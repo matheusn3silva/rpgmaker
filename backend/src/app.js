@@ -3,6 +3,8 @@ const cors = require('cors')
 const cookieParser = require('cookie-parser')
 const passport = require('passport')
 const routes = require('./routes/routes')
+const http = require('http')
+const setupSocket = require('./lib/socket')
 
 const swaggerUi = require('swagger-ui-express')
 const swaggerSpec = require('./config/swagger')
@@ -25,4 +27,7 @@ app.use([
 
 app.use(routes)
 
-module.exports = app
+const server = http.createServer(app)
+setupSocket(server)
+
+module.exports = server

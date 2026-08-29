@@ -67,6 +67,12 @@ const router = createRouter({
       component: () => import('@/views/settings/AccountSettingsView.vue'),
       meta: { requiresAuth: true }
     },
+    {
+      path: '/socket-test',
+      name: 'socket-test',
+      component: () => import('@/views/SocketTestView.vue'),
+      meta: { requiresAuth: true }
+    },
 
     // ── Redirects ─────────────────────────────────
     {
