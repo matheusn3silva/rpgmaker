@@ -37,6 +37,11 @@ enum SessionStatus {
   CLOSED
 }
 
+enum SessionRole {
+  MESTRE
+  JOGADOR
+}
+
 // ── Models ────────────────────────────────────────────────
 
 model User {
@@ -55,7 +60,7 @@ model User {
   updatedAt DateTime @updatedAt
 
   characters Character[]
-  session Session[]
+  sessionMember SessionMember[]
 }
 
 model RPGClass {
@@ -183,10 +188,22 @@ model CharacterProficiency {
 
 model Session {
   id        Int      @id @default(autoincrement())
-  code      String   @unique @db.VarChar(9)   // "A7K9-X2P4" = 9 chars
-  masterId  Int
+  code      String   @unique @db.VarChar(9)
   status    SessionStatus @default(ACTIVE)
   createdAt DateTime @default(now())
 
-  master    User     @relation(fields: [masterId], references: [id])
+  members SessionMember[]
+}
+
+model SessionMember {
+  id        Int         @id @default(autoincrement())
+  sessionId Int
+  userId    Int
+  role      SessionRole @default(JOGADOR)
+  joinedAt  DateTime    @default(now())
+
+  session   Session     @relation(fields: [sessionId], references: [id])
+  user      User        @relation(fields: [userId], references: [id]) 
+
+  @@unique([sessionId, userId])
 }

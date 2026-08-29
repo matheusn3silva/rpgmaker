@@ -26,7 +26,12 @@ router.post('/', authMiddleware, async (req, res) => {
         const session = await prisma.session.create({
         data: {
             code,
-            masterId: userId,
+            members: {
+                create: {
+                    userId,
+                    role: 'MESTRE'
+                }
+            }
         }})
 
         return res.status(201).json({ id: session.id, code: session.code })
@@ -34,6 +39,118 @@ router.post('/', authMiddleware, async (req, res) => {
     } catch (error) {
         console.error(error)
         return res.status(500).json({ message: 'Erro ao criar sessão' })
+    }
+})
+
+router.post('/join', authMiddleware, async (req, res) => {
+    const userId = req.user.id
+    const { code } = req.body
+
+    if (!code) {
+        return res.status(400).json({ message: 'Código da sessão é obrigatório' })
+    }
+
+    try {
+        const session = await prisma.session.findUnique({
+            where: { code: code.trim().toUpperCase() }
+        })
+
+        if (!session) {
+            return res.status(404).json({ message: 'Sessão não encontrada' })
+        }
+
+        if (session.status !== 'ACTIVE') {
+            return res.status(400).json({ message: 'Esta sessão não está mais ativa' })
+        }
+
+        const existingMember = await prisma.sessionMember.findUnique({
+            where: { 
+                sessionId_userId: {
+                    sessionId: session.id,
+                    userId
+                } 
+            }
+        })
+
+        if (existingMember) {
+            return res.json({ id: session.id, code: session.code, role: existingMember.role })
+        }
+
+        const member = await prisma.sessionMember.create({
+            data: {
+                sessionId: session.id,
+                userId,
+                role: 'JOGADOR'
+            }
+        })
+
+        return res.status(201).json({ id: session.id, code: session.code, role: member.role })
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: 'Erro ao entrar na sessão' })
+    }
+})
+
+router.delete('/:id/leave', authMiddleware, async (req, res) => {
+    const userId = req.user.id
+    const sessionId = Number(req.params.id)
+
+    if (isNaN(sessionId)) {
+        return res.status(400).json({ message: 'ID inválido' })
+    }
+
+    try {
+        const membership = await prisma.sessionMember.findUnique({
+            where: {
+                sessionId_userId: { sessionId, userId }
+            }
+        })
+
+        if (!membership) {
+            return res.status(404).json({ message: 'Você não é membro desta sessão' })
+        }
+
+        if (membership.role !== 'MESTRE') {
+            await prisma.sessionMember.delete({
+                where: { id: membership.id }
+            })
+
+            return res.json({ message: 'Você saiu da sessão '})
+        }
+
+        const otherMembers = await prisma.sessionMember.findMany({
+            where: {
+                sessionId,
+                userId: { not: userId }
+            },
+            orderBy: { joinedAt: 'asc' }
+        })
+
+        if (otherMembers.length === 0) {
+            await prisma.$transaction([
+                prisma.sessionMember.delete({ where: { id: membership.id } }),
+                prisma.session.update({
+                    where: { id: sessionId },
+                    data: { status: 'CLOSED' }
+                })
+            ])
+            return res.json({ message: 'Sessão encerrada (você era o único membro)' })
+        }
+
+        const newMaster = otherMembers[0]
+
+        await prisma.$transaction([
+            prisma.sessionMember.delete({ where: { id: membership.id } }),
+            prisma.sessionMember.update({
+                where: { id: newMaster.id },
+                data: { role: 'MESTRE' }
+            })
+        ])
+
+        return res.json({ message: 'Você saiu. A função de mestre da sessão foi transferida.'})
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: 'Erro ao sair da sessão' })
     }
 })
 
