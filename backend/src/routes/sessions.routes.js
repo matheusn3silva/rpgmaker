@@ -154,4 +154,55 @@ router.delete('/:id/leave', authMiddleware, async (req, res) => {
     }
 })
 
+router.post('/:id/characters', authMiddleware, async (req, res) => {
+    const userId = req.user.id
+    const sessionId = Number(req.params.id)
+    const { characterId } = req.body
+
+    if (isNaN(sessionId) || !characterId) {
+        return res.status(400).json({ message: 'Dados inválidos' })
+    }
+
+    try {
+        const membership = await prisma.sessionMember.findUnique({
+            where: {
+                sessionId_userId: { sessionId, userId }
+            }
+        })
+
+        if (!membership) {
+            return res.status(404).json({ message: 'Sessão não encontrada' })
+        }
+
+        const character = await prisma.character.findFirst({
+            where: { id: characterId, userId }
+        })
+
+        if (!character) {
+            return res.status(404).json({ message: 'Personagem não encontrado' })
+        }
+
+        const existing = await prisma.sessionCharacter.findUnique({
+            where: {
+                sessionId_characterId: {
+                    sessionId, characterId
+                }
+            }
+        })
+
+        if (existing) {
+            return res.status(409).json({ message: 'Este personagem já está na sessão' })
+        }
+
+        const sessionCharacter = await prisma.sessionCharacter.create({
+            data: { sessionId, characterId }
+        })
+
+        return res.status(201).json(sessionCharacter)
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: 'Erro ao adicionar personagme na sessão' })
+    }
+})
+
 module.exports = router

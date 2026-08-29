@@ -115,6 +115,7 @@ model Character {
   status        CharacterStatus?
   proficiencies CharacterProficiency[]
   skills        CharacterSkill[]
+  session       sessionCharacter[]
   
   createdAt DateTime @default(now())
 }
@@ -193,6 +194,7 @@ model Session {
   createdAt DateTime @default(now())
 
   members SessionMember[]
+  characters sessionCharacter[]
 }
 
 model SessionMember {
@@ -206,4 +208,16 @@ model SessionMember {
   user      User        @relation(fields: [userId], references: [id]) 
 
   @@unique([sessionId, userId])
+}
+
+model sessionCharacter {
+  id          Int       @id @default(autoincrement())
+  sessionId   Int
+  characterId Int
+  addedAt     DateTime  @default(now())
+
+  session     Session   @relation(fields: [sessionId], references: [id])
+  character   Character @relation(fields: [characterId], references: [id])
+
+  @@unique([sessionId, characterId])
 }
