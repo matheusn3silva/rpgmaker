@@ -270,4 +270,100 @@ router.get('/:sessionId/characters/:sessionCharacterId/sheet', authMiddleware, a
     }
 })
 
+router.get('/:id/characters', authMiddleware, async (req, res) => {
+  const userId = req.user.id
+  const sessionId = Number(req.params.id)
+
+  try {
+    const membership = await prisma.sessionMember.findUnique({
+      where: { sessionId_userId: { sessionId, userId } }
+    })
+
+    if (!membership) {
+      return res.status(404).json({ message: 'Sessão não encontrada' })
+    }
+
+    const isMaster = membership.role === 'MESTRE'
+
+    const sessionCharacters = await prisma.sessionCharacter.findMany({
+      where: {
+        sessionId,
+        ...(isMaster ? {} : {
+          OR: [
+            { visible: true },
+            { character: { userId } }
+          ]
+        })
+      },
+      include: {
+        character: { select: { id: true, name: true, userId: true } }
+      }
+    })
+
+    return res.json(sessionCharacters.map(sc => ({
+      id: sc.id,
+      characterId: sc.characterId,
+      characterName: sc.character.name,
+      ownerId: sc.character.userId,
+      positionX: sc.positionX,
+      positionY: sc.positionY,
+      visible: sc.visible
+    })))
+
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({ message: 'Erro ao buscar personagens da sessão' })
+  }
+})
+
+router.patch('/:id/characters/:sessionCharacterId/position', authMiddleware, async (req, res) => {
+  const userId = req.user.id
+  const sessionId = Number(req.params.id)
+  const sessionCharacterId = Number(req.params.sessionCharacterId)
+  const { x, y } = req.body
+
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0) {
+    return res.status(400).json({ message: 'Posição inválida' })
+  }
+
+  try {
+    const sessionCharacter = await prisma.sessionCharacter.findFirst({
+      where: { id: sessionCharacterId, sessionId },
+      include: { character: { select: { userId: true } } }
+    })
+
+    if (!sessionCharacter) {
+      return res.status(404).json({ message: 'Personagem não encontrado nesta sessão' })
+    }
+
+    const isOwner = sessionCharacter.character.userId === userId
+
+    if (!isOwner) {
+      const membership = await prisma.sessionMember.findUnique({
+        where: { sessionId_userId: { sessionId, userId } }
+      })
+      if (membership?.role !== 'MESTRE') {
+        return res.status(404).json({ message: 'Personagem não encontrado nesta sessão' })
+      }
+    }
+
+    const updated = await prisma.sessionCharacter.update({
+      where: { id: sessionCharacterId },
+      data: { positionX: x, positionY: y }
+    })
+
+    getIO().to(`session-${sessionId}`).emit('session:token-moved', {
+      sessionCharacterId: updated.id,
+      positionX: updated.positionX,
+      positionY: updated.positionY
+    })
+
+    return res.json(updated)
+
+  } catch (error) {
+    console.error(error)
+    return res.status(500).json({ message: 'Erro ao mover personagem' })
+  }
+})
+
 module.exports = router

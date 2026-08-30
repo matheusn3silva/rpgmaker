@@ -215,6 +215,9 @@ model sessionCharacter {
   sessionId   Int
   characterId Int
   addedAt     DateTime  @default(now())
+  positionX   Int?
+  positionY   Int?
+  visible     Boolean @default(true)
 
   session     Session   @relation(fields: [sessionId], references: [id])
   character   Character @relation(fields: [characterId], references: [id])
