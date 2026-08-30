@@ -32,6 +32,14 @@
           Entrar na sessão
         </button>
       </div>
+
+      <button @click="sendChatMessage(3, 'Oi pessoal')" class="px-4 py-2 border border-slate-600 text-slate-300 text-sm rounded-lg">
+          Enviar mensagem
+      </button>
+
+      <button @click="rollDice(3, '1d20+5')" class="px-4 py-2 border border-slate-600 text-slate-300 text-sm rounded-lg">
+          Rolar dado
+      </button>
     </div>
   </AppLayout>
 </template>
@@ -41,6 +49,6 @@ import { ref } from 'vue'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useSessionSocket } from '@/composables/useSessionSocket'
 
-const { connect, enterSession, connected, currentRole, error } = useSessionSocket()
+const { connect, enterSession, sendChatMessage, rollDice, connected, currentRole, error } = useSessionSocket()
 const sessionIdInput = ref<number>()
 </script>

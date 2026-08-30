@@ -34,6 +34,10 @@ export function useSessionSocket() {
         socket.on('session:character-added', (data) => {
             console.log('Personagem adicionado a mesa:', data)
         })
+
+        socket.on('chat:new-message', (message) => {
+            console.log('Nova mesagem:', message)
+        })
     }
 
     function enterSession(sessionId: number) {
@@ -45,5 +49,13 @@ export function useSessionSocket() {
         connected.value = false
     }
 
-    return { connect, enterSession, disconnect, connected, currentRole, error }
+    function sendChatMessage(sessionId: number, text: string) {
+        socket?.emit('chat:message', { sessionId, text })
+    }
+
+    function rollDice(sessionId: number, notation: string) {
+        socket?.emit('chat:roll', { sessionId, notation })
+    }
+
+    return { connect, enterSession, disconnect, sendChatMessage, rollDice, connected, currentRole, error }
 }
