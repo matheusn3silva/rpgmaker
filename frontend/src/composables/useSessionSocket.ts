@@ -30,6 +30,10 @@ export function useSessionSocket() {
         socket.on('error', ({ message }) => {
             error.value = message
         })
+
+        socket.on('session:character-added', (data) => {
+            console.log('Personagem adicionado a mesa:', data)
+        })
     }
 
     function enterSession(sessionId: number) {

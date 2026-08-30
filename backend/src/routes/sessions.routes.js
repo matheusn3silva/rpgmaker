@@ -3,6 +3,7 @@ const router = express.Router()
 const prisma = require('../lib/prisma')
 const authMiddleware = require('../middlewares/auth.middleware')
 const { generateCode } = require('../lib/sessionCode')
+const { getIO } = require('../lib/socket')
 
 async function generateUniqueCode() {
     let code
@@ -195,7 +196,17 @@ router.post('/:id/characters', authMiddleware, async (req, res) => {
         }
 
         const sessionCharacter = await prisma.sessionCharacter.create({
-            data: { sessionId, characterId }
+            data: { sessionId, characterId },
+            include: {
+                character: { select: { name: true } }
+            }
+        })
+
+        getIO().to(`session-${sessionId}`).emit('session:character-added', {
+            sessionCharacterId: sessionCharacter.id,
+            characterId: sessionCharacter.characterId,
+            characterName: sessionCharacter.character.name,
+            addedByUserId: userId
         })
 
         return res.status(201).json(sessionCharacter)

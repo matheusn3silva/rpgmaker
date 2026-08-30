@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken')
 const cookieParser = require('cookie-parser')
 const prisma = require('./prisma')
 
+let ioInstance = null
 
 function setupSocket(httpServer) {
     const io = new Server(httpServer, {
@@ -70,7 +71,16 @@ function setupSocket(httpServer) {
         })
     })
 
+    ioInstance = io
     return io
 }
 
-module.exports = setupSocket
+function getIO() {
+    if (!ioInstance) {
+        throw new Error('Socket.IO ainda não foi inicializado')
+    }
+
+    return ioInstance
+}
+
+module.exports = { setupSocket, getIO }
