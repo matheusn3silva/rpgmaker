@@ -73,6 +73,12 @@ const router = createRouter({
       component: () => import('@/views/SocketTestView.vue'),
       meta: { requiresAuth: true }
     },
+    {
+      path: '/sessions/:id/room',
+      name: 'session-room',
+      component: () => import('@/views/session/SessionRoomView.vue'),
+      meta: { requiresAuth: true }
+    },
 
     // ── Redirects ─────────────────────────────────
     {
