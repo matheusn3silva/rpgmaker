@@ -205,4 +205,58 @@ router.post('/:id/characters', authMiddleware, async (req, res) => {
     }
 })
 
+router.get('/:sessionId/characters/:sessionCharacterId/sheet', authMiddleware, async (req, res) => {
+    const userId = req.user.id
+    const sessionId = Number(req.params.sessionId)
+    const sessionCharacterId = Number(req.params.sessionCharacterId)
+
+    if (isNaN(sessionId) || isNaN(sessionCharacterId)) {
+        return res.status(400).json({ message: 'ID inválidos' })
+    }
+
+    try {
+        const sessionCharacter = await prisma.sessionCharacter.findFirst({
+            where: {
+                id: sessionCharacterId,
+                sessionId: sessionId
+            },
+            include: {
+                character: {
+                    include: {
+                        attributes: true,
+                        status: true,
+                        skills: true,
+                        proficiencies: { include: { proficiency: true }}
+                    }
+                }
+            }
+        })
+
+        if (!sessionCharacter) {
+            return res.status(404).json({ message: 'Personagem não encontrado nesta sessão' })
+        }
+
+        const isOwner = sessionCharacter.character.userId === userId
+
+        let isMaster = false
+        if (!isOwner) {
+            const membership = await prisma.sessionMember.findUnique({
+                where: {
+                    sessionId_userId: { sessionId, userId }
+                }
+            })
+            isMaster = membership?.role === 'MESTRE'
+        }
+
+        if (!isOwner && !isMaster) {
+            return res.status(404).json({ message: 'Personagem não encontrado nesta sessão' })
+        }
+
+        return res.json(sessionCharacter.character)
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: 'Erro ao buscar ficha' })
+    }
+})
+
 module.exports = router
