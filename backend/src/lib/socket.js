@@ -7,6 +7,7 @@ const { rollDice } = require('./diceRoller')
 let ioInstance = null
 
 const chatHistory = new Map()
+const sessionPresence = new Map()
 
 function setupSocket(httpServer) {
     const io = new Server(httpServer, {
@@ -16,13 +17,19 @@ function setupSocket(httpServer) {
         }
     })
 
-    io.use((socket, next) => {
+    function broadcastPresence(sessionId) {
+        const presence = sessionPresence.get(sessionId)
+        const list = presence ? Array.from(presence.entries()).map(([userId, v]) => ({ userId, ...v })) : []
+        io.to(`session-${sessionId}`).emit('session:presence', list)
+    }
+
+    io.use(async (socket, next) => {
         try {
             const rawCookies = socket.handshake.headers.cookie || ''
-            
+
             const req = { headers: { cookie: rawCookies } }
-            cookieParser()(req, {}, () => {})
-            
+            cookieParser()(req, {}, () => { })
+
             const token = req.cookies?.token
 
             if (!token) {
@@ -31,7 +38,14 @@ function setupSocket(httpServer) {
             }
 
             const payload = jwt.verify(token, process.env.JWT_SECRET)
+            const user = await prisma.user.findUnique({
+                where: { id: payload.id },
+                select: { name: true }
+            })
+
             socket.data.userId = payload.id
+            socket.data.userName = user?.name ?? 'Desconhecido'
+
             next()
         } catch (error) {
             console.error('Erro na validação do socket:', error.message)
@@ -59,6 +73,11 @@ function setupSocket(httpServer) {
 
                 const room = `session-${sessionId}`
                 socket.join(room)
+
+                if (!sessionPresence.has(sessionId)) sessionPresence.set(sessionId, new Map())
+                sessionPresence.get(sessionId).set(socket.data.userId, { userName: socket.data.userName, role: membership.role })
+                broadcastPresence(sessionId)
+
                 socket.data.currentRoom = room
 
                 socket.to(room).emit('session:member-joined', { userId: socket.data.userId })
@@ -69,7 +88,7 @@ function setupSocket(httpServer) {
                 socket.emit('error', { message: 'Erro ao entrar na sessão' })
             }
         })
-        
+
         socket.on('disconnect', () => {
             console.log(`Socket desconectado: userId ${socket.data.userId}`)
 
@@ -84,21 +103,32 @@ function setupSocket(httpServer) {
                     console.log(`Histórico de chat limpo para sessão ${sessionId}`)
                 }
             }
+
+            if (socket.data.currentRoom) {
+                const sid = Number(socket.data.currentRoom.replace('session-', ''))
+                sessionPresence.get(sid)?.delete(socket.data.userId)
+                broadcastPresence(sid)
+            }
         })
 
         /* CHAT SOCKET */
-        socket.on('chat:message', ({ sessionId, text }) => {
+        socket.on('chat:message', async ({ sessionId, text }) => {
             if (!socket.data.currentRoom || socket.data.currentRoom !== `session-${sessionId}`) {
                 return socket.emit('error', { message: 'Você não está nesta sessão.' })
             }
-
             if (!text || text.trim().length === 0 || text.length > 500) {
                 return socket.emit('error', { message: 'Mensagem inválida' })
             }
 
+            const user = await prisma.user.findUnique({
+                where: { id: socket.data.userId },
+                select: { name: true }
+            })
+
             const message = {
                 type: 'message',
                 userId: socket.data.userId,
+                userName: user?.name ?? 'Desconhecido',
                 text: text.trim(),
                 timestamp: new Date().toISOString()
             }
@@ -113,7 +143,7 @@ function setupSocket(httpServer) {
             }
 
             const result = rollDice(notation)
-            
+
             if (!result) {
                 return socket.emit('error', { message: 'Notação de dado inválida. Use algo como 1d20 ou 2d6+3' })
             }
@@ -121,6 +151,7 @@ function setupSocket(httpServer) {
             const message = {
                 type: 'roll',
                 userId: socket.data.userId,
+                userName: socket.data.userName,
                 notation,
                 timestamp: new Date().toISOString(),
                 ...result
