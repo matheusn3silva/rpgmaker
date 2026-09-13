@@ -184,7 +184,9 @@ router.patch('/:id/characters/:sessionCharacterId/position', authMiddleware, asy
   const sessionCharacterId = Number(req.params.sessionCharacterId)
   const { x, y } = req.body
 
-  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0) {
+  const isUnpositioning = x === null && y === null
+
+  if (!isUnpositioning && (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0)) {
     return res.status(400).json({ message: 'Posição inválida' })
   }
 
@@ -199,7 +201,6 @@ router.patch('/:id/characters/:sessionCharacterId/position', authMiddleware, asy
     }
 
     const isOwner = sessionCharacter.character.userId === userId
-
     if (!isOwner) {
       const membership = await prisma.sessionMember.findUnique({
         where: { sessionId_userId: { sessionId, userId } }
@@ -211,7 +212,7 @@ router.patch('/:id/characters/:sessionCharacterId/position', authMiddleware, asy
 
     const updated = await prisma.sessionCharacter.update({
       where: { id: sessionCharacterId },
-      data: { positionX: x, positionY: y }
+      data: { positionX: isUnpositioning ? null : x, positionY: isUnpositioning ? null : y }
     })
 
     getIO().to(`session-${sessionId}`).emit('session:token-moved', {

@@ -9,6 +9,9 @@
       @touchstart="handleTouchStart"
       @touchmove="handleTouchMove"
       @touchend="handleTouchEnd"
+      @click="handleStageClick"
+      @tap="handleStageClick"
+      :class="{ 'cursor-crosshair': placingToken }"
     >
       <v-layer ref="layerRef">
         <!-- Fundo -->
@@ -93,6 +96,17 @@
       Exibir ficha
     </button>
 
+    <button
+      v-if="selectedToken"
+      :style="removeButtonStyle"
+      @click="emit('tokenRemoved', selectedToken.id); selectedToken = null"
+      class="absolute px-2 py-1 rounded-md bg-slate-800 hover:bg-red-900/60 border border-slate-600 hover:border-red-700
+            text-slate-300 hover:text-red-300 text-[11px] font-medium shadow-lg whitespace-nowrap
+            -translate-x-1/2 pointer-events-auto transition-colors"
+    >
+      Tirar do tabuleiro
+    </button>
+
     <!-- Botão Ajustar Fundo -->
     <button
       v-if="canEditBackground"
@@ -118,6 +132,7 @@ export interface SceneCanvasProps {
   backgroundTransform?: { x: number; y: number; scale: number } | null
   canDrag: (token: SessionCharacterToken) => boolean
   canEditBackground?: boolean
+  placingToken?: SessionCharacterToken | null
   rows?: number
   cols?: number
 }
@@ -126,6 +141,7 @@ const props = withDefaults(defineProps<SceneCanvasProps>(), {
   backgroundUrl: null,
   backgroundTransform: null,
   canEditBackground: false,
+  placingToken: null,
   rows: 8,
   cols: 12
 })
@@ -133,13 +149,13 @@ const props = withDefaults(defineProps<SceneCanvasProps>(), {
 const emit = defineEmits<{
   showSheet: [token: SessionCharacterToken]
   tokenMoved: [sessionCharacterId: number, x: number, y: number]
+  tokenRemoved: [sessionCharacterId: number]
   backgroundTransformed: [transform: { x: number; y: number; scale: number }]
   moveDenied: []
 }>()
 
 const containerRef = ref<HTMLDivElement>()
 const stageRef = ref<any>()
-const layerRef = ref<any>()
 const bgImageRef = ref<any>()
 const transformerRef = ref<any>()
 const bgImageNode = ref<HTMLImageElement | null>(null)
@@ -149,14 +165,11 @@ const isTouchDevice = ref(false)
 const editingBackground = ref(false)
 
 
-
-// Trigger reativo para forçar recálculo das linhas quando o stage move/zoom
 const stagePosVersion = ref(0)
 
 const stageConfig = ref({ width: 0, height: 0 })
 let resizeObserver: ResizeObserver | null = null
 
-// Variáveis para controlar o Zoom Pinch no mobile
 let lastCenter: { x: number; y: number } | null = null
 let lastDist = 0
 
@@ -164,7 +177,6 @@ const positionedTokens = computed(() =>
   props.tokens.filter(t => t.positionX !== null && t.positionY !== null)
 )
 
-// No celular, a movimentação (pan) fica liberada por padrão desde que não esteja ajustando o fundo
 const canPanStage = computed(() => !editingBackground.value && (spacePressed.value || isTouchDevice.value))
 
 const bgImageConfig = computed(() => ({
@@ -176,10 +188,9 @@ const bgImageConfig = computed(() => ({
   draggable: editingBackground.value
 }))
 
-// ── Cálculo dos limites do viewport ──
 const gridBounds = computed(() => {
-  // eslint-disable-next-unused-expressions
-  stagePosVersion.value // Mantém reatividade ao mover o mapa
+
+  stagePosVersion.value
   const stage = stageRef.value?.getStage()
   if (!stage) return { left: 0, right: 0, top: 0, bottom: 0 }
 
@@ -220,7 +231,6 @@ function setupSize() {
   stagePosVersion.value++
 }
 
-// ── Zoom Scroll (Desktop) ──
 function handleWheel(e: any) {
   e.evt.preventDefault()
   const stage = stageRef.value.getStage()
@@ -311,8 +321,28 @@ function handleTouchEnd() {
   lastCenter = null
 }
 
+function handleStageClick(event: any) {
+  if (event.target !== event.target.getStage()) return
+
+  if (props.placingToken) {
+    const stage = event.target.getStage()
+    const pointer = stage.getPointerPosition()
+    const scale = stage.scaleX()
+
+    const boardX = (pointer.x - stage.x()) / scale
+    const boardY = (pointer.y - stage.y()) / scale
+
+    const cellX = Math.round((boardX - CELL_SIZE / 2) / CELL_SIZE)
+    const cellY = Math.round((boardY - CELL_SIZE / 2) / CELL_SIZE)
+
+    emit('tokenMoved', props.placingToken.id, cellX, cellY)
+    return
+  }
+
+  selectedToken.value = null
+}
+
 function onTokenDragStart(e: any) {
-  // Evita que arrastar o token mova o palco junto
   e.cancelBubble = true
 }
 
@@ -352,7 +382,6 @@ async function toggleEditBackground() {
 function onBackgroundDragEnd() {}
 
 const sheetButtonStyle = computed(() => {
-  // eslint-disable-next-unused-expressions
   stagePosVersion.value
   if (!selectedToken.value || selectedToken.value.positionX === null) return { display: 'none' }
   const stage = stageRef.value?.getStage()
@@ -363,7 +392,7 @@ const sheetButtonStyle = computed(() => {
   const worldY = selectedToken.value.positionY! * CELL_SIZE
   return {
     left: `${worldX * scale + stage.x()}px`,
-    top: `${worldY * scale + stage.y() - 14}px`
+    top: `${worldY * scale + stage.y() - 20}px`
   }
 })
 
@@ -381,6 +410,21 @@ function handleKeyDown(e: KeyboardEvent) {
 function handleKeyUp(e: KeyboardEvent) {
   if (e.code === 'Space') spacePressed.value = false
 }
+
+const removeButtonStyle = computed(() => {
+  stagePosVersion.value
+  if (!selectedToken.value || selectedToken.value.positionX === null) return { display: 'none' }
+  const stage = stageRef.value?.getStage()
+  if (!stage) return { display: 'none' }
+
+  const scale = stage.scaleX()
+  const worldX = selectedToken.value.positionX * CELL_SIZE + CELL_SIZE / 2
+  const worldY = selectedToken.value.positionY! * CELL_SIZE
+  return {
+    left: `${worldX * scale + stage.x()}px`,
+    top: `${worldY * scale + stage.y() - 46}px`   // um pouco acima do "Exibir ficha"
+  }
+})
 
 onMounted(() => {
   isTouchDevice.value = 'ontouchstart' in window || navigator.maxTouchPoints > 0

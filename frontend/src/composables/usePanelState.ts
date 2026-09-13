@@ -36,5 +36,5 @@ export function usePanelState() {
     mediaQuery?.removeEventListener('change', handleMediaChange)
   })
 
-  return { isOpen, togglePanel }
+  return { isOpen, togglePanel, isDesktop }
 }

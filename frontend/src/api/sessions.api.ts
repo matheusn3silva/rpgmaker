@@ -39,5 +39,8 @@ export const sessionsApi = {
     },
     removeCharacter(sessionId: number, sessionCharacterId: number) {
         return api.delete(`/sessions/${sessionId}/characters/${sessionCharacterId}`)
+    },
+    unpositionCharacter(sessionId: number, sessionCharacterId: number) {
+        return api.patch(`/sessions/${sessionId}/characters/${sessionCharacterId}/position`, { x: null, y: null })
     }
 }
