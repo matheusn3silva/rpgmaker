@@ -58,7 +58,8 @@
       v-if="!state.loading.value && !state.loadError.value"
       class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-page/90 backdrop-blur"
     >
-      <div class="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
+      <!-- pb com safe-area: no iPhone a barra não fica atrás da barra de gestos -->
+      <div class="mx-auto flex max-w-3xl items-center gap-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
         <p v-if="hasErrors" class="hidden flex-1 text-sm text-danger sm:block">
           Preencha os campos obrigatórios em "Dados gerais".
         </p>
@@ -67,7 +68,10 @@
           Cancelar
         </BaseButton>
         <BaseButton class="flex-1 sm:flex-none" :loading="state.submitting.value" @click="handleSubmit">
-          {{ state.submitting.value ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Criar personagem' }}
+          <template v-if="state.submitting.value">Salvando...</template>
+          <!-- Rótulo curto no celular para caber numa linha -->
+          <template v-else-if="isEditing">Salvar<span class="hidden sm:inline">&nbsp;alterações</span></template>
+          <template v-else>Criar<span class="hidden sm:inline">&nbsp;personagem</span></template>
         </BaseButton>
       </div>
     </div>

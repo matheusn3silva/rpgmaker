@@ -28,7 +28,7 @@
             <span v-if="selectedClass" class="text-xs text-spark">{{ SPARK_FORMULA_LABEL[selectedClass.archetype] }}</span>
           </p>
           <div
-            class="flex items-baseline gap-1.5 rounded-lg border border-dashed border-line-strong px-3.5 py-2.5 text-sm"
+            class="flex items-baseline gap-1.5 rounded-md border border-dashed border-line-strong px-3.5 py-2.5 text-sm"
             data-testid="spark-preview"
           >
             <template v-if="sparkPreview !== null">

@@ -11,7 +11,7 @@
         <label
           v-for="prof in group.items"
           :key="prof.id"
-          class="flex items-center gap-3 rounded-lg border bg-raised px-3 py-1.5 transition-colors"
+          class="flex items-center gap-3 rounded-md border bg-raised px-3 py-1.5 transition-colors"
           :class="isAboveRecommended(prof.id) ? 'border-accent/60' : 'border-line'"
         >
           <span class="flex-1 truncate text-sm text-fg">{{ prof.name }}</span>
@@ -20,7 +20,7 @@
             type="number"
             min="0"
             :max="99"
-            class="w-16 rounded-md border border-line bg-surface px-2 py-1 text-center text-sm text-fg
+            class="w-16 rounded-md border border-line bg-surface px-2 py-1 text-center text-base sm:text-sm text-fg
                    focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
             :aria-label="prof.name"
             @input="update(prof.id, $event)"

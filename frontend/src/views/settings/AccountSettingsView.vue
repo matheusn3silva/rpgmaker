@@ -54,12 +54,12 @@
             type="button"
             role="radio"
             :aria-checked="themeStore.theme === option.id"
-            class="rounded-xl border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            class="rounded-md border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             :class="themeStore.theme === option.id ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'"
             @click="themeStore.setTheme(option.id)"
           >
             <!-- Miniatura do tema (cores fixas de propósito: mostram o tema, não o atual) -->
-            <div class="mb-3 h-16 overflow-hidden rounded-lg border" :style="{ background: option.page, borderColor: option.line }">
+            <div class="mb-3 h-16 overflow-hidden rounded-md border" :style="{ background: option.page, borderColor: option.line }">
               <div class="h-4" :style="{ background: option.surface, borderBottom: `1px solid ${option.line}` }" />
               <div class="m-2 h-2 w-10 rounded" style="background: #f59e0b" />
               <div class="mx-2 h-2 w-16 rounded" :style="{ background: option.line }" />

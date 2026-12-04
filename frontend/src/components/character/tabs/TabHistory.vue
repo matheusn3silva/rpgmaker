@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!character.history" class="rounded-lg border border-dashed border-line-strong p-6 text-center">
+  <div v-if="!character.history" class="rounded-md border border-dashed border-line-strong p-6 text-center">
     <p class="text-sm text-fg-faint">Nenhuma história escrita ainda.</p>
     <BaseButton variant="ghost" size="sm" class="mt-2" :to="`/characters/${character.id}/edit?tab=history`">
       <AppIcon name="edit" :size="14" /> Escrever história

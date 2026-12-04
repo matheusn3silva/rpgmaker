@@ -7,8 +7,8 @@
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="flex items-start gap-2.5 w-full sm:w-auto sm:max-w-sm px-4 py-3 rounded-xl text-sm
-               bg-surface border border-line shadow-lg pointer-events-auto text-fg"
+        class="flex items-start gap-2.5 w-full sm:w-auto sm:max-w-sm px-4 py-3 rounded-md text-sm
+               frame shadow-lg pointer-events-auto text-fg"
       >
         <AppIcon :name="ICONS[toast.type]" :size="16" class="mt-0.5 shrink-0" :class="COLORS[toast.type]" />
         <span>{{ toast.message }}</span>

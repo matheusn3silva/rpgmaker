@@ -1,8 +1,8 @@
 <template>
-  <AppLayout>
+  <AppLayout wide>
     <header class="mb-6 flex items-center justify-between gap-4">
-      <div>
-        <h1 class="font-display text-2xl font-bold text-fg">Meus personagens</h1>
+      <div class="min-w-0">
+        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Meus personagens</h1>
         <p v-if="store.pagination" class="mt-0.5 text-sm text-fg-faint">
           {{ store.pagination.total }} {{ store.pagination.total === 1 ? 'personagem' : 'personagens' }}
         </p>
@@ -29,17 +29,9 @@
     </StateMessage>
 
     <template v-else>
-      <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <!-- 6 por página: 1 coluna no celular, 2 no tablet, 3 no computador -->
+      <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         <CharacterCard v-for="character in store.characters" :key="character.id" :character="character" @delete="deleteTargetId = $event" />
-
-        <RouterLink
-          to="/characters/new"
-          class="flex min-h-24 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong
-                 text-sm text-fg-faint transition-colors hover:border-accent hover:text-accent"
-        >
-          <AppIcon name="plus" :size="20" />
-          Criar novo personagem
-        </RouterLink>
       </div>
 
       <nav

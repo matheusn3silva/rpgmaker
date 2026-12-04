@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="inline-flex rounded-lg border border-line p-0.5" role="group" aria-label="Modo">
+      <div class="inline-flex rounded-md border border-line p-0.5" role="group" aria-label="Modo">
         <button
           v-for="mode in MODES"
           :key="mode.id"
@@ -26,7 +26,7 @@
       mono
       :placeholder="PLACEHOLDER"
     />
-    <div v-else class="min-h-64 rounded-lg border border-line bg-raised p-4">
+    <div v-else class="min-h-64 rounded-md border border-line bg-raised p-4">
       <div v-if="history.trim()" class="prose-rpg break-words" v-html="rendered" />
       <p v-else class="text-sm text-fg-faint">Nada para pré-visualizar ainda.</p>
     </div>

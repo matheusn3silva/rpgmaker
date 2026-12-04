@@ -18,7 +18,9 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@fontsource/alegreya": "^5.3.0",
     "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/cinzel-decorative": "^5.3.0",
     "axios": "^1.13.6",
     "dompurify": "^3.5.1",
     "marked": "^18.0.2",

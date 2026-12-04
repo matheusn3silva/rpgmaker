@@ -1,16 +1,13 @@
 <template>
   <article
-    class="group relative flex gap-4 overflow-hidden rounded-xl border border-line bg-surface p-4 transition-colors
+    class="frame group relative flex gap-3.5 rounded-md p-4 transition-colors
            hover:border-line-strong focus-within:border-line-strong"
   >
-    <!-- Faixa com a cor do arquétipo -->
-    <span class="absolute inset-y-0 left-0 w-1 bg-current" :class="archetype.colorClass" aria-hidden="true" />
-
     <CharacterAvatar :src="character.photoUrl" :name="character.name" :archetype="character.archetype" />
 
     <div class="flex min-w-0 flex-1 flex-col">
       <div class="flex items-start justify-between gap-2">
-        <h3 class="min-w-0 truncate font-semibold text-fg">
+        <h3 class="min-w-0 line-clamp-2 break-words font-display font-bold leading-snug text-fg">
           <!-- O link cobre o card inteiro (área de clique grande e acessível) -->
           <RouterLink :to="`/characters/${character.id}`" class="after:absolute after:inset-0 focus-visible:outline-none group-hover:text-accent">
             {{ character.name }}
@@ -19,8 +16,8 @@
         <BaseBadge tone="accent" class="shrink-0">{{ gradeLabel(character.level) }}</BaseBadge>
       </div>
 
-      <p class="mt-0.5 truncate text-xs text-fg-faint">
-        {{ character.race }} · <span :class="archetype.colorClass">{{ character.class_name }}</span>
+      <p class="mt-0.5 truncate text-sm text-fg-faint">
+        {{ character.race }} · <span class="font-medium" :class="archetype.colorClass">{{ character.class_name }}</span>
       </p>
 
       <div class="relative z-10 mt-auto flex justify-end gap-1 pt-2">

@@ -9,8 +9,7 @@
 
     <template v-else-if="character">
       <!-- Cabeçalho da ficha -->
-      <BaseCard class="relative overflow-hidden">
-        <span class="absolute inset-x-0 top-0 h-1 bg-current" :class="archetype.colorClass" aria-hidden="true" />
+      <BaseCard>
 
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
           <CharacterAvatar :src="character.photoUrl" :name="character.name" :archetype="character.archetype" size="lg" class="self-center sm:self-start" />
@@ -18,7 +17,7 @@
           <div class="min-w-0 flex-1 text-center sm:text-left">
             <div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div class="min-w-0">
-                <h1 class="font-display text-3xl font-bold text-fg break-words">{{ character.name }}</h1>
+                <h1 class="font-display text-2xl font-bold text-fg break-words sm:text-3xl">{{ character.name }}</h1>
                 <p class="mt-1 text-sm text-fg-muted">
                   {{ character.race }} ·
                   <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>

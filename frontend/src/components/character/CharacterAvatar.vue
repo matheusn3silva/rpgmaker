@@ -1,7 +1,9 @@
 <template>
+  <!-- Medalhão: retrato redondo com aro na cor do arquétipo -->
   <div
-    class="flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-raised"
-    :class="SIZES[size]"
+    class="flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-raised
+           ring-2 ring-offset-0"
+    :class="[SIZES[size], RINGS[archetype]]"
   >
     <img v-if="src" :src="src" :alt="`Foto de ${name}`" class="size-full object-cover" />
     <span v-else class="font-display font-bold" :class="[ARCHETYPES[archetype]?.colorClass, LETTER[size]]" aria-hidden="true">
@@ -20,4 +22,9 @@ withDefaults(
 
 const SIZES = { md: 'size-16', lg: 'size-28 sm:size-32' } as const
 const LETTER = { md: 'text-2xl', lg: 'text-5xl' } as const
+const RINGS: Record<Archetype, string> = {
+  ASHEN: 'ring-ashen/55',
+  SHARD: 'ring-shard/55',
+  LUMEN: 'ring-lumen/55',
+}
 </script>

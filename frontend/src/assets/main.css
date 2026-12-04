@@ -1,6 +1,13 @@
 @import "tailwindcss";
+/* Tipografia medieval: Cinzel (títulos, letras romanas gravadas), Cinzel Decorative
+   (só o logotipo) e Alegreya (texto corrido: serifa de livro antigo, legível no celular). */
 @import "@fontsource/cinzel/latin-600.css";
 @import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/cinzel-decorative/latin-700.css";
+@import "@fontsource/alegreya/latin-400.css";
+@import "@fontsource/alegreya/latin-400-italic.css";
+@import "@fontsource/alegreya/latin-500.css";
+@import "@fontsource/alegreya/latin-700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -11,11 +18,26 @@
  * text-accent…), nunca cores fixas como bg-slate-800. É isso que faz o
  * tema claro funcionar em todas as telas.
  *
- * Identidade: slate + amber. Recursos do jogo têm cor própria
- * (Vida, Centelha, Brasa, Alma) e cada arquétipo também.
+ * Identidade medieval e suave:
+ *  - claro  = pergaminho (creme, tinta sépia)
+ *  - escuro = salão à luz de velas (couro escuro, texto cor de pergaminho)
+ *  - destaque = ouro envelhecido (não o âmbar saturado de antes)
+ * Recursos do jogo (Vida, Centelha, Brasa, Alma) e arquétipos têm tons
+ * próprios, todos dessaturados para não "gritarem" na tela.
  */
 @theme inline {
+  --font-sans: 'Alegreya', ui-serif, Georgia, serif;
   --font-display: 'Cinzel', ui-serif, Georgia, serif;
+  --font-decorative: 'Cinzel Decorative', 'Cinzel', ui-serif, Georgia, serif;
+
+  /* A Alegreya tem olho pequeno: os tamanhos de texto sobem um pouco para
+     manter a leitura confortável (principalmente no celular). */
+  --text-xs: 0.8rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.94rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.06rem;
+  --text-base--line-height: 1.55;
 
   --color-page: var(--c-page);
   --color-surface: var(--c-surface);
@@ -54,78 +76,85 @@
   --color-lumen: var(--c-lumen);
 }
 
+/* Tema claro: pergaminho */
 :root {
-  --c-page: #f8fafc;
-  --c-surface: #ffffff;
-  --c-raised: #f1f5f9;
-  --c-line: #e2e8f0;
-  --c-line-strong: #cbd5e1;
+  --c-page: #f3ebdc;
+  --c-surface: #fbf7ee;
+  --c-raised: #f1e8d6;
+  --c-line: #e2d5bb;
+  --c-line-strong: #cdbb98;
 
-  --c-fg: #0f172a;
-  --c-fg-muted: #475569;
-  --c-fg-faint: #64748b;
+  --c-fg: #2e241b;
+  --c-fg-muted: #5e4d3c;
+  --c-fg-faint: #7a6750;
 
-  --c-accent: #b45309;
-  --c-accent-soft: #fef3c7;
-  --c-accent-bg: #f59e0b;
-  --c-accent-bg-hover: #fbbf24;
-  --c-on-accent: #0f172a;
+  --c-accent: #87621f;
+  --c-accent-soft: #f0e2c0;
+  --c-accent-bg: #b8924f;
+  --c-accent-bg-hover: #c6a160;
+  --c-on-accent: #1f170e;
 
-  --c-danger: #dc2626;
-  --c-danger-soft: #fee2e2;
-  --c-danger-bg: #dc2626;
-  --c-danger-bg-hover: #b91c1c;
-  --c-success: #15803d;
-  --c-success-soft: #dcfce7;
-  --c-info: #1d4ed8;
-  --c-info-soft: #dbeafe;
+  --c-danger: #a1392e;
+  --c-danger-soft: #f5ddd6;
+  --c-danger-bg: #9b3b30;
+  --c-danger-bg-hover: #85322a;
+  --c-success: #4d7436;
+  --c-success-soft: #e2ecd5;
+  --c-info: #3e6383;
+  --c-info-soft: #dde7ef;
 
-  --c-vitality: #dc2626;
-  --c-spark: #0284c7;
-  --c-ember: #ea580c;
-  --c-soul: #7c3aed;
+  --c-vitality: #a4443a;
+  --c-spark: #3a6d8c;
+  --c-ember: #a65e26;
+  --c-soul: #6a5590;
 
-  --c-ashen: #c2410c;
-  --c-shard: #6d28d9;
-  --c-lumen: #0369a1;
+  --c-ashen: #9c522b;
+  --c-shard: #67568c;
+  --c-lumen: #3b7186;
+
+  /* Textura de papel: ruído bem leve + bordas um pouco mais escuras */
+  --page-vignette: rgb(120 90 50 / 0.1);
 
   color-scheme: light;
 }
 
+/* Tema escuro: couro e luz de velas */
 .dark {
-  --c-page: #0f172a;
-  --c-surface: #1e293b;
-  --c-raised: #273449;
-  --c-line: #334155;
-  --c-line-strong: #475569;
+  --c-page: #16120e;
+  --c-surface: #1f1a15;
+  --c-raised: #29221b;
+  --c-line: #3a3026;
+  --c-line-strong: #4e4134;
 
-  --c-fg: #f1f5f9;
-  --c-fg-muted: #94a3b8;
-  --c-fg-faint: #64748b;
+  --c-fg: #e9dfcc;
+  --c-fg-muted: #b3a48c;
+  --c-fg-faint: #8f806a;
 
-  --c-accent: #fbbf24;
-  --c-accent-soft: rgb(245 158 11 / 0.14);
-  --c-accent-bg: #f59e0b;
-  --c-accent-bg-hover: #fbbf24;
-  --c-on-accent: #0f172a;
+  --c-accent: #d4b26a;
+  --c-accent-soft: rgb(201 162 90 / 0.13);
+  --c-accent-bg: #b8924f;
+  --c-accent-bg-hover: #c9a45f;
+  --c-on-accent: #1a140d;
 
-  --c-danger: #f87171;
-  --c-danger-soft: rgb(248 113 113 / 0.14);
-  --c-danger-bg: #b91c1c;
-  --c-danger-bg-hover: #dc2626;
-  --c-success: #4ade80;
-  --c-success-soft: rgb(74 222 128 / 0.14);
-  --c-info: #93c5fd;
-  --c-info-soft: rgb(96 165 250 / 0.16);
+  --c-danger: #d9877b;
+  --c-danger-soft: rgb(196 92 80 / 0.15);
+  --c-danger-bg: #8f3b31;
+  --c-danger-bg-hover: #a3473b;
+  --c-success: #a3c48f;
+  --c-success-soft: rgb(140 180 120 / 0.14);
+  --c-info: #a2bcd4;
+  --c-info-soft: rgb(120 160 200 / 0.14);
 
-  --c-vitality: #f87171;
-  --c-spark: #38bdf8;
-  --c-ember: #fb923c;
-  --c-soul: #a78bfa;
+  --c-vitality: #d98a80;
+  --c-spark: #8fb8cf;
+  --c-ember: #d9a06a;
+  --c-soul: #ac9bcc;
 
-  --c-ashen: #fb923c;
-  --c-shard: #a78bfa;
-  --c-lumen: #38bdf8;
+  --c-ashen: #d4916a;
+  --c-shard: #a99bc9;
+  --c-lumen: #8ebdcb;
+
+  --page-vignette: rgb(0 0 0 / 0.35);
 
   color-scheme: dark;
 }
@@ -133,10 +162,38 @@
 @layer base {
   body {
     @apply bg-page text-fg antialiased;
+    /* Números alinhados (a Alegreya usa números "antigos" por padrão, ruins em fichas) */
+    font-variant-numeric: lining-nums;
+    /* Vinheta + grão de papel. Leve e sem background-attachment: fixed (lento no celular). */
+    background-image:
+      radial-gradient(ellipse at center, transparent 55%, var(--page-vignette) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0 0.18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 100% 100%, 180px 180px;
+    min-height: 100vh;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
   }
 
   ::selection {
-    background-color: rgb(245 158 11 / 0.35);
+    background-color: rgb(184 146 79 / 0.35);
+  }
+}
+
+@layer components {
+  /*
+   * Moldura de manuscrito: borda externa + um filete interno (borda dupla).
+   * Usada em cards, modais e painéis. A cor do filete segue o tema.
+   */
+  .frame {
+    border: 1px solid var(--c-line);
+    background-color: var(--c-surface);
+    box-shadow:
+      inset 0 0 0 3px var(--c-surface),
+      inset 0 0 0 4px color-mix(in oklab, var(--c-line) 70%, transparent),
+      0 1px 2px rgb(40 25 10 / 0.06),
+      0 6px 18px -10px rgb(40 25 10 / 0.25);
   }
 }
 
@@ -146,20 +203,23 @@
     margin-top: 0;
   }
   .prose-rpg h1 {
-    font-size: 1.4rem;
-    font-weight: 600;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
     color: var(--c-fg);
     margin: 1.2rem 0 0.5rem;
     padding-bottom: 0.3rem;
     border-bottom: 1px solid var(--c-line);
   }
   .prose-rpg h2 {
+    font-family: var(--font-display);
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--c-fg);
     margin: 1rem 0 0.4rem;
   }
   .prose-rpg h3 {
+    font-family: var(--font-display);
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--c-fg-muted);
@@ -169,11 +229,21 @@
     color: var(--c-fg-muted);
     line-height: 1.7;
     margin-bottom: 0.75rem;
-    font-size: 0.9rem;
+    font-size: 1rem;
+  }
+  /* Letra capitular no primeiro parágrafo, como num livro antigo */
+  .prose-rpg > p:first-of-type::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2.6em;
+    line-height: 0.85;
+    margin: 0.08em 0.12em 0 0;
+    color: var(--c-accent);
   }
   .prose-rpg strong {
     color: var(--c-fg);
-    font-weight: 600;
+    font-weight: 700;
   }
   .prose-rpg em {
     color: var(--c-fg-muted);
@@ -184,13 +254,16 @@
     color: var(--c-fg-muted);
     padding-left: 1.25rem;
     margin-bottom: 0.75rem;
-    font-size: 0.9rem;
+    font-size: 1rem;
   }
   .prose-rpg ul {
     list-style: disc;
   }
   .prose-rpg ol {
     list-style: decimal;
+  }
+  .prose-rpg li::marker {
+    color: var(--c-accent);
   }
   .prose-rpg a {
     color: var(--c-accent);
@@ -209,7 +282,8 @@
   }
   .prose-rpg hr {
     border: none;
-    border-top: 1px solid var(--c-line);
-    margin: 1rem 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--c-line-strong), transparent);
+    margin: 1.25rem 0;
   }
 }

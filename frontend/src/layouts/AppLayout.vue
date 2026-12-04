@@ -1,7 +1,9 @@
 <template>
-  <div class="min-h-screen bg-page text-fg transition-colors duration-200">
-    <nav class="sticky top-0 z-40 border-b border-line bg-page/85 backdrop-blur">
-      <div class="mx-auto flex max-w-4xl items-center gap-2 px-4 py-2.5">
+  <div class="min-h-screen text-fg">
+    <nav class="sticky top-0 z-40 border-b border-line bg-page/90 backdrop-blur">
+      <!-- Filete dourado sob a barra -->
+      <span class="absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-accent-bg/60 to-transparent" aria-hidden="true" />
+      <div class="mx-auto flex items-center gap-1 px-3 py-2 sm:gap-2 sm:px-4" :class="wide ? 'max-w-5xl' : 'max-w-4xl'">
         <RouterLink to="/characters" class="mr-auto rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60">
           <AppWordmark />
         </RouterLink>
@@ -10,7 +12,7 @@
           v-for="link in LINKS"
           :key="link.to"
           :to="link.to"
-          class="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors"
+          class="hidden sm:inline-flex items-center gap-1.5 rounded-md px-3 py-2 font-display text-sm tracking-wide transition-colors"
           :class="isActive(link.to) ? 'text-fg bg-raised' : 'text-fg-muted hover:text-fg'"
         >
           <AppIcon :name="link.icon" :size="16" />
@@ -36,7 +38,7 @@
       </div>
     </nav>
 
-    <main class="mx-auto max-w-4xl px-4 py-6 sm:py-8">
+    <main class="mx-auto px-3 py-5 sm:px-4 sm:py-8" :class="wide ? 'max-w-5xl' : 'max-w-4xl'">
       <slot />
     </main>
   </div>
@@ -49,6 +51,9 @@ import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import AppWordmark from '@/components/ui/AppWordmark.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
+
+/** `wide`: telas de grade (lista de personagens) usam uma largura maior. */
+defineProps<{ wide?: boolean }>()
 
 const LINKS: { to: string; label: string; icon: IconName }[] = [
   { to: '/characters', label: 'Personagens', icon: 'users' },

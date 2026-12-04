@@ -17,7 +17,7 @@
 
     <button
       type="button"
-      class="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong py-3 text-sm
+      class="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-line-strong py-3 text-sm
              text-fg-muted transition-colors hover:border-accent hover:text-accent
              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       @click="$emit('create')"

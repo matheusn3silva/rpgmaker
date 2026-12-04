@@ -4,7 +4,7 @@ Guia de contexto para trabalhar neste repositório. Itens marcados **(a confirma
 
 ## 0. Regras de trabalho (definidas pelo autor)
 
-- **Branches + PRs:** nunca commitar direto na `main`. Branch por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`, `test/`) e PR para a `main`.
+- **Branches + PRs:** nunca commitar direto na `main` nem na `develop`. Branch por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`, `test/`) e PR para a **`develop`**. A `main` é o que está publicado: ela só recebe a `develop` quando o autor decidir lançar (a Vercel publica a partir da `main`).
 - **Em partes:** a refatoração segue as fases de [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md). Cada PR deixa o app funcionando.
 - **Só em desenvolvimento por enquanto:** nada é publicado (deploy) até o autor decidir que o app está numa fase boa. Ele valida cada passo no ambiente de teste local (Docker).
 - **A cada ajuste, explicar ao autor onde foi alterado e por quê.**
@@ -130,7 +130,7 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 - Commits no padrão Conventional Commits (`feat:`, `fix:`, `style:`, `refactor:`, `docs:`…). Daqui em diante, trabalho sempre via branch + PR (ver seção 0).
 - Backend: controller → service → domain/mapper. Erros são exceções do Nest com mensagem em PT-BR; o filtro global garante `{ message, code? }`. Todo input passa por um DTO com `class-validator`. Toda rota é autenticada, exceto as marcadas com `@Public()`. Convenções completas em `docs/dev/BACKEND.md`.
 - Frontend: `<script setup lang="ts">`, alias `@/`. O interceptor do axios converte erros em `Error(message)` (usa a mensagem do backend ou uma mensagem amigável por status). Feedback ao usuário via `useToast()`.
-- Tema dark/light: classe `.dark` no `<html>` + CSS vars (`--bg-page`, `--bg-surface`, `--text-primary`…) em `assets/main.css`. Cor de destaque **amber** (`#f59e0b`). Mobile-first.
+- Tema dark/light: classe `.dark` no `<html>` + CSS vars (`--c-page`, `--c-surface`, `--c-fg`…) em `assets/main.css`. Visual medieval e suave (pergaminho / couro), destaque em **ouro envelhecido**, fontes Alegreya (texto) e Cinzel (títulos); ver docs/dev/FRONTEND.md. **Mobile-first**: muitos jogadores só usam celular.
 
 ## 6. Dívida técnica e bugs conhecidos (levantado em 2026-12-04; os itens da Fase 1 já foram removidos)
 
@@ -142,5 +142,5 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 
 **Frontend**
 - Use só os tokens de tema (`bg-surface`, `text-fg`…; ver docs/dev/FRONTEND.md). Não há mais classes fixas `slate-*`/`amber-*` no app.
-- A lista pede 5 por página de propósito (`CHARACTERS_PER_PAGE`): somando o card "criar", a grade fica par.
+- A lista mostra 6 por página (`CHARACTERS_PER_PAGE`, igual ao padrão do backend): a grade fica completa com 2 ou 3 colunas.
 - Testes do frontend: componentes base, labels, stores, utils, formulário da ficha (`character-form`, `useCharacterForm`) e componentes da ficha. As views em si não têm testes de montagem. Testes que usam DOMPurify precisam de `// @vitest-environment jsdom`, porque o happy-dom não é compatível.

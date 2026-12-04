@@ -23,6 +23,16 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - a aba de perícias mostra o **total de pontos** e avisa quando uma passa do recomendado (18);
   - dá para **pré-visualizar a história** antes de salvar.
 - As listas na história do personagem voltaram a mostrar os marcadores (•).
+- **Visual medieval:**
+  - cores mais suaves: pergaminho no tema claro, couro à luz de velas no escuro, e detalhes em ouro envelhecido;
+  - letras de livro antigo, molduras nos cartões e retratos em medalhão;
+  - a história começa com uma letra capitular.
+- A lista mostra **6 personagens por página**.
+- **Melhor no celular:**
+  - a tela não dá mais zoom ao tocar num campo;
+  - o botão Salvar cabe numa linha;
+  - as abas acompanham a aba escolhida;
+  - os números da ficha não ficam mais cortados.
 - Ao excluir um personagem, a lista se ajusta na hora, sem deixar buracos na página.
 - **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam com a cara do RPG Maker, com um botão claro e um link reserva caso o botão não funcione.
 
@@ -42,7 +52,6 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 ## Em breve
 Estamos reorganizando o app por dentro para preparar grandes novidades:
 - **Mesa de jogo:** um espaço da campanha com o Mestre e os jogadores, chat e rolagem de dados direto da ficha.
-- **Visual novo**, com tema claro e escuro caprichados.
 
 ---
 

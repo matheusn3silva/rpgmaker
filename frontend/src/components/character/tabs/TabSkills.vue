@@ -5,7 +5,7 @@
       <div v-if="characterSkills.length" class="space-y-3">
         <SkillCard v-for="skill in characterSkills" :key="skill.id" :skill="skill" />
       </div>
-      <div v-else class="rounded-lg border border-dashed border-line-strong p-5 text-center">
+      <div v-else class="rounded-md border border-dashed border-line-strong p-5 text-center">
         <p class="text-sm text-fg-faint">Nenhuma habilidade própria criada.</p>
         <BaseButton variant="ghost" size="sm" class="mt-2" :to="`/characters/${characterId}/edit?tab=skills`">
           <AppIcon name="plus" :size="14" /> Criar habilidade

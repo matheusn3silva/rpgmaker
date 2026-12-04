@@ -12,7 +12,7 @@ import { charactersApi } from '@/api/characters.api'
 const summary = (id: number) => ({ id, name: `P${id}` }) as CharacterSummary
 
 function page(ids: number[], pageNumber: number, total: number) {
-  return { data: { data: ids.map(summary), pagination: { page: pageNumber, limit: 5, total, totalPages: Math.ceil(total / 5) } } }
+  return { data: { data: ids.map(summary), pagination: { page: pageNumber, limit: 6, total, totalPages: Math.ceil(total / 6) } } }
 }
 
 beforeEach(() => {
@@ -24,27 +24,27 @@ beforeEach(() => {
 describe('character store — deleteCharacter', () => {
   test('recarrega a página atual sem mostrar carregamento (total e grade corretos)', async () => {
     const store = useCharacterStore()
-    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 2, 3, 4, 5], 1, 7) as never)
+    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 2, 3, 4, 5, 6], 1, 8) as never)
     await store.fetchCharacters(1)
 
-    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 3, 4, 5, 6], 1, 6) as never)
+    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 3, 4, 5, 6, 7], 1, 7) as never)
     const deletion = store.deleteCharacter(2)
     expect(store.loading).toBe(false)
     await deletion
 
     expect(charactersApi.delete).toHaveBeenCalledWith(2)
     expect(charactersApi.getAll).toHaveBeenLastCalledWith(1)
-    expect(store.characters.map((c) => c.id)).toEqual([1, 3, 4, 5, 6])
-    expect(store.pagination!.total).toBe(6)
+    expect(store.characters.map((c) => c.id)).toEqual([1, 3, 4, 5, 6, 7])
+    expect(store.pagination!.total).toBe(7)
   })
 
   test('volta uma página quando o último personagem da página é excluído', async () => {
     const store = useCharacterStore()
-    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([6], 2, 6) as never)
+    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([7], 2, 7) as never)
     await store.fetchCharacters(2)
 
-    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 2, 3, 4, 5], 1, 5) as never)
-    await store.deleteCharacter(6)
+    vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 2, 3, 4, 5, 6], 1, 6) as never)
+    await store.deleteCharacter(7)
 
     expect(charactersApi.getAll).toHaveBeenLastCalledWith(1)
     expect(store.pagination!.page).toBe(1)

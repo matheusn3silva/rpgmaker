@@ -1,5 +1,5 @@
 <template>
-  <div class="rounded-lg border border-line bg-raised px-3 py-2.5">
+  <div class="rounded-md border border-line bg-raised px-3 py-2.5">
     <div class="mb-1.5 flex items-baseline justify-between gap-2">
       <span class="text-sm text-fg-muted">
         {{ label }} <span class="text-xs text-fg-faint">{{ abbr }}</span>

@@ -62,6 +62,12 @@ Guia: [FRONTEND.md](./FRONTEND.md). Validação no ambiente de teste local (Dock
 - [x] Quebrar `CharacterEditView` em componentes de aba + composable do formulário (com testes)
 - [x] Modais de classe e de habilidade nos componentes base; remover as vars de compatibilidade
 
+**3c — visual medieval e celular** (branch `feat/fase-3c-visual-medieval`)
+- [x] Paleta suave (pergaminho / couro + ouro envelhecido) e fontes medievais (Alegreya + Cinzel)
+- [x] Ornamentos: moldura dupla, títulos com losango, medalhão, capitular
+- [x] 6 personagens por página
+- [x] Revisão para celular (360px): zoom do iOS, barra de salvar, abas, recursos
+
 Fica para a Fase 4: a **ficha da Mesa** (clicar na perícia → escolher o dado → rolagem no chat) vai reaproveitar `SkillCard`, `ResourceStat`, `TabProficiencies` e os tokens daqui.
 
 ### Fase 4 — Mesa (tabuleiro virtual)

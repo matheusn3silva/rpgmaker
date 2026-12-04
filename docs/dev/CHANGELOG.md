@@ -18,6 +18,54 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Fase 3c — visual medieval suave, 6 por página e celular  (branch `feat/fase-3c-visual-medieval`)
+- **Onde:**
+  - `frontend/src/assets/main.css`, `frontend/index.html`, `frontend/package.json`
+  - `components/ui/` (BaseButton, BaseCard, BaseModal, BaseTabs, SectionTitle, AppWordmark, AppToast, field-classes; novo `OrnamentDivider`)
+  - `layouts/*`, `components/character/{CharacterCard,CharacterAvatar,ResourceStat}.vue`, `form/FormProficiencies.vue`
+  - `views/characters/{CharacterListView,CharacterDetailsView,CharacterEditView}.vue`
+  - `stores/theme.store.ts`, `api/characters.api.ts`
+  - `.github/workflows/ci.yml`
+- **O quê:**
+  - **Paleta nova, dessaturada.**
+    - Tema claro: pergaminho (`#f3ebdc` / tinta sépia).
+    - Tema escuro: couro à luz de velas (`#16120e` / texto cor de pergaminho).
+    - O destaque passou do âmbar saturado `#f59e0b` para um ouro envelhecido (`#b8924f`).
+    - Recursos e arquétipos foram suavizados nos dois temas.
+  - **Fontes:**
+    - Alegreya no texto (`font-sans`), com os tamanhos `xs`/`sm`/`base` um pouco maiores porque ela tem olho pequeno;
+    - Cinzel em títulos, botões e abas;
+    - Cinzel Decorative no logotipo;
+    - `lining-nums` para os números da ficha ficarem alinhados.
+  - **Ornamentos:**
+    - textura leve de papel com vinheta no fundo da página (SVG inline);
+    - classe `.frame` (borda dupla de manuscrito) em cards, modais e toasts;
+    - `SectionTitle` com losango e filete; `OrnamentDivider` na tela de entrada;
+    - retrato em medalhão com o aro na cor do arquétipo;
+    - capitular no primeiro parágrafo da história;
+    - cantos `rounded-md`.
+  - **Lista:** 6 personagens por página (antes 5), em grade de 1, 2 ou 3 colunas. O card "Criar novo" saiu da grade, porque o botão "Novo" do topo já cumpre esse papel. O layout aceita `wide` (max-w-5xl).
+  - **Celular:**
+    - campos com 17px no celular (abaixo de 16px o iOS dá zoom ao focar);
+    - barra de salvar com rótulo curto ("Salvar"/"Criar") e `safe-area-inset-bottom`, com `viewport-fit=cover`;
+    - as abas rolam até a aba ativa, inclusive ao abrir com `?tab=`;
+    - os rótulos dos recursos cabem em 360px;
+    - o modal usa `90dvh`;
+    - `<meta name="theme-color">` acompanha o tema escolhido.
+  - **CI:** passa a rodar também em push na `develop`.
+- **Por quê:** o autor achou as cores fortes demais e pediu um estilo que lembre o medieval. Também pediu 6 personagens por página e atenção ao celular, porque há jogadores sem PC.
+- **Impacto:**
+  - Sem mudança de API.
+  - Duas dependências novas de fonte, servidas localmente: no Docker, rode `up -d --build -V frontend`.
+  - Testes: 67 (+3 da store de tema; a store de personagens foi ajustada para 6 por página).
+  - Conferido em 360px e no desktop, nos dois temas.
+
+### infra: branch `develop`
+- **O quê:**
+  - A `develop` foi recriada com o mesmo conteúdo da `main`. Foi um revert do commit `bab0fb1`, o início do protótipo da Mesa, que continua preservado em `feat/table-rpg-sessions`.
+  - A cadeia de PRs (#7 em diante) agora aponta para a `develop`.
+- **Por quê:** juntar as fases sem publicar, porque a Vercel publica a partir da `main`.
+
 ### refactor: Fase 3b — ficha do personagem (detalhes e edição)  (branch `refactor/fase-3b-ficha`)
 - **Onde:**
   - `frontend/src/domain/character-form.ts` (novo), `composables/useCharacterForm.ts` (novo)
