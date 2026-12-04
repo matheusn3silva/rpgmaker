@@ -108,11 +108,19 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Arrastar, tocar-e-tocar (celular) e setas do teclado; zoom; presença (quem está com a mesa aberta)
 - Decisão: comandos pela API REST (validação e testes de sempre); o WebSocket só **avisa** as mudanças. Em produção, o host do backend precisa aceitar WebSocket (entra na D2).
 
-**4c — chat e rolagens:** chat da mesa com histórico salvo; rolagens validadas no servidor (`2d6+3`); macros de perícia/habilidade (depende da D3).
+**4c — mesa em tela cheia** (branch `feat/fase-4c-mesa-imersiva`; pedido do autor em 2026-12-04)
+- [x] Tabuleiro **infinito** em canvas (grade + desenhos), peças no DOM com um único transform; andar arrastando o fundo, com Espaço ou com o botão do meio; zoom pela roda, pela pinça e por botões
+- [x] A tela inteira é a mesa: nome no canto superior esquerdo, menu do app retrátil, painéis sobre o tabuleiro (Peças, Jogadores, Mesa)
+- [x] Várias peças por pessoa; **criaturas/NPCs** do Mestre (nome + Vida), duplicar e numerar
+- [x] Vida/Centelha atuais por peça, editáveis (dono ou Mestre); a Vida das criaturas só aparece para o Mestre
+- [x] Desenhos: traço livre, linha, retângulo e círculo; borracha; o Mestre limpa tudo
+- [x] **Regra de RPG** por mesa (hoje só a autoral; D&D e Ordem Paranormal como "em breve"); a descrição da mesa saiu
 
-**4d — desenhos e controle de tokens:** o Mestre desenha no grid; NPCs/monstros do Mestre; Vida/Centelha e anotações por token.
+**4d — chat, rolagens e ficha na mesa:** chat com histórico salvo; rolagens validadas no servidor (`2d6+3`); perícias que rolam o dado (modelo provisório da D3); painéis de ficha (status, habilidades, perícias) e **inventário** em texto.
 
-**4e — conteúdos de jogo:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura.
+**4e — tutorial:** uma aba de tutorial para cada menu, com animações de exemplo.
+
+**4f — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)

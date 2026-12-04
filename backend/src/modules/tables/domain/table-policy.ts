@@ -2,8 +2,8 @@ import type { TableRole } from '@prisma/client'
 
 /**
  * Quem pode fazer o quê numa mesa.
- * O Mestre gerencia tudo (nome, convite, membros, excluir); o Jogador só
- * cuida da própria participação (escolher personagem, sair).
+ * O Mestre gerencia tudo (nome, regra, convite, membros, criaturas, todas as
+ * peças e desenhos); o Jogador cuida das próprias peças e dos próprios desenhos.
  */
 export const TablePolicy = {
   canManage: (role: TableRole) => role === 'MESTRE',
@@ -11,6 +11,12 @@ export const TablePolicy = {
   canLeave: (role: TableRole) => role !== 'MESTRE',
   /** Só o Mestre vê o código de convite. */
   canSeeInvite: (role: TableRole) => role === 'MESTRE',
-  /** O Mestre move qualquer peça; o Jogador, só a do próprio personagem. */
-  canMoveToken: (role: TableRole, ownsCharacter: boolean) => role === 'MESTRE' || ownsCharacter,
+  /** Mover, mudar a Vida/Centelha e tirar a peça: o Mestre faz com todas; o Jogador, com as suas. */
+  canControlToken: (role: TableRole, ownsToken: boolean) => role === 'MESTRE' || ownsToken,
+  /** Criaturas (NPCs/monstros) são do Mestre. */
+  canAddCreature: (role: TableRole) => role === 'MESTRE',
+  /** Apagar um desenho: o autor ou o Mestre. */
+  canEraseDrawing: (role: TableRole, isAuthor: boolean) => role === 'MESTRE' || isAuthor,
+  /** Limpar todos os desenhos de uma vez: só o Mestre. */
+  canClearDrawings: (role: TableRole) => role === 'MESTRE',
 }

@@ -18,6 +18,47 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesas — fase 4c (mesa em tela cheia: tabuleiro infinito, várias peças, criaturas, desenhos)  (branch `feat/fase-4c-mesa-imersiva`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migration `20261204220000_mesa_imersiva`
+  - `backend/src/modules/tables/`:
+    - `domain/board-rules.ts` (grade infinita: `isValidCell`, `nearestFreeCell`, `clampResource`, `currentResource`), `domain/drawing-rules.ts`, `domain/rulesets.ts`, `domain/table-policy.ts` (`canControlToken`, `canAddCreature`, `canEraseDrawing`, `canClearDrawings`) — todos com spec;
+    - `board.mapper.ts` (+ spec): peça e desenho no formato da API;
+    - service, controller, DTOs (`PlaceTokenDto`, `UpdateTokenDto`, `CreateDrawingDto`), `realtime/table-events.ts`
+  - `backend/test/tables.e2e-spec.ts` (tabuleiro e desenhos reescritos) e `tables.realtime.e2e-spec.ts` (`token:updated`)
+  - `frontend/src/`:
+    - `components/table/`: `TableCanvas.vue` (novo tabuleiro), `BoardToolbar.vue`, `TokenCard.vue`, `ResourceBar.vue`, `FloatingPanel.vue`, `PiecesPanel.vue`, `PlayersPanel.vue`, `TableSettingsPanel.vue`; `TableFormModal.vue` (só criar); `BattleGrid.vue` removido;
+    - `domain/board.ts` (câmera, listas, Vida/Centelha, `nextCreatureName`), `domain/drawing.ts`, `domain/rulesets.ts` (+ testes);
+    - `views/tables/TableView.vue` (reescrita), `TableListView.vue`; `layouts/AppLayout.vue` (`immersive`); `composables/useTableRealtime.ts`;
+    - `api/tables.api.ts`, `types/table.types.ts`, `AppIcon` (ícones das ferramentas), `BaseSelect` (opção desabilitada), `main.css` (`--grid-line-strong`; sai `.battle-grid`)
+- **O quê:**
+  - **Banco:**
+    - `GameTable`: saem `description`, `gridCols` e `gridRows`; entra `ruleset` (padrão `RPGMAKER`);
+    - `TableMember.characterId` sai: o que cada um "leva" para a mesa agora são as peças;
+    - `TableToken`: `ownerId` (preenchido pelo dono do personagem nas peças que já existiam), `characterId` opcional (sem personagem = criatura, com `name` e `maxHp`), `hp`/`spark` atuais (`null` = cheio) e `createdAt`;
+    - nova tabela `TableDrawing { shape, color, width, points (JSON, em casas), authorId }`.
+  - **API:**
+    - `POST /tables/:id/tokens` coloca um personagem do próprio usuário (uma vez por mesa; 409 se repetido) ou, só o Mestre, uma criatura; a peça vai para a casa livre mais perto do ponto pedido (o meio da tela de quem colocou);
+    - `PATCH /tables/:id/tokens/:tokenId` move (x e y juntos; coordenadas negativas valem; limite de ±10.000) e/ou muda `hp`/`spark` (limitados ao máximo; criatura não tem Centelha);
+    - `DELETE /tables/:id/tokens/:tokenId` tira a peça (dono ou Mestre);
+    - `POST/DELETE /tables/:id/drawings[/:drawingId]`: qualquer membro desenha; apaga o autor ou o Mestre; limpar tudo, só o Mestre. Até 1.000 desenhos por mesa e 2.000 pontos por traço; os pontos são arredondados para centésimos de casa;
+    - `PUT /tables/:id/character` foi removido; sair ou ser removido tira as peças da pessoa (os desenhos ficam).
+  - **Tempo real:** `token:added`/`token:updated` levam a peça inteira (`{ token, byUserId }`), `token:removed { ids }`, `drawing:added`, `drawing:removed`, `drawing:cleared`. Sai `token:moved`.
+  - **Frontend:**
+    - a Mesa ocupa a tela inteira (`AppLayout immersive`: o menu vira gaveta, aberta pelo botão no canto do nome da mesa);
+    - `TableCanvas`: a grade e os desenhos ficam num `<canvas>` (só a parte visível, redesenhada com `requestAnimationFrame` quando algo muda; linha mais forte a cada 5 casas); as peças ficam num plano de DOM com **um único** `transform` (andar e dar zoom não re-renderizam as peças);
+    - gestos: arrastar o fundo, segurar Espaço ou o botão do meio para andar; roda do mouse e pinça de dois dedos para o zoom (em torno do cursor); peça com arrastar, tocar-e-tocar e setas; ferramentas Desenhar (traço livre, linha, retângulo, círculo; 6 cores; 3 espessuras) e Borracha (toque/arraste; destaca o desenho sob o mouse);
+    - painéis sobre o tabuleiro (Peças, Jogadores, Mesa), que no celular sobem de baixo; cartão da peça selecionada com barras de Vida/Centelha editáveis (−/+ ou digitando), Centralizar, Duplicar (criatura) e Tirar da mesa;
+    - a barra de Vida das criaturas só aparece para o Mestre; criaturas repetidas ganham número ("Lobo 2");
+    - câmera salva por mesa no `localStorage`; sem câmera salva, enquadra as peças;
+    - atualizações otimistas com rollback; ecos das próprias mudanças ignorados enquanto há requisição pendente; desenho com id provisório até a resposta.
+- **Por quê:** pedido do autor (2026-12-04): grade infinita, várias peças por pessoa, criaturas, desenhar, zoom, a tela inteira como mesa (arrastar com o mouse ou com Espaço), painéis sobrepostos, regra de RPG por mesa e sem descrição. **Decisão (pesquisa):** canvas para a grade e os desenhos, e peças no DOM com um único transform. É a abordagem dos VTTs (Foundry usa PixiJS/WebGL; o Konva tem exemplo de canvas infinito) e evita o problema conhecido de re-renderizar cada elemento no zoom. As peças continuam acessíveis (botões com foco e setas).
+- **Impacto:**
+  - **1 migration com perda de dados planejada:** a descrição das mesas e o tamanho da grade são apagados; as peças existentes viram do dono do personagem. Aplicar com `docker compose up -d --build -V backend frontend`.
+  - **Quebra de contrato** (sem cliente publicado): `GET /tables` não traz mais `description`/`character`; `board` agora é `{ tokens, drawings }`; `PUT /tables/:id/character` e `token:moved` saíram.
+  - Testes: backend 27 unitários da Mesa e 88 e2e; frontend 126 (câmera, desenhos, regras de RPG, nomes de criatura).
+  - O bestiário (criaturas salvas) fica para depois: hoje a criatura nasce no painel Peças.
+
 ### feat: Mesas — fase 4b (tabuleiro em tempo real)  (branch `feat/fase-4b-tabuleiro`)
 - **Onde:**
   - `backend/prisma/schema.prisma` + migrations `20261204184316_tabuleiro` e `20261204193000_pecas_existentes`

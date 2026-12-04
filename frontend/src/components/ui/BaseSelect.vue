@@ -13,7 +13,7 @@
       @change="onChange"
     >
       <option v-if="placeholder" :value="placeholderValue" disabled>{{ placeholder }}</option>
-      <option v-for="option in options" :key="option.value" :value="option.value">
+      <option v-for="option in options" :key="option.value" :value="option.value" :disabled="option.disabled">
         {{ option.label }}
       </option>
     </select>
@@ -27,7 +27,7 @@ import { fieldClasses } from './field-classes'
 
 const props = defineProps<{
   modelValue: T
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; disabled?: boolean }[]
   label?: string
   placeholder?: string
   /** Valor que representa "nada selecionado" (ex.: 0 para ids). */

@@ -1,20 +1,40 @@
 import { Injectable, Logger } from '@nestjs/common'
 import type { Namespace } from 'socket.io'
+import type { BoardToken } from '../board.mapper'
 
 /** Sala do Socket.IO de uma mesa. */
 export const tableRoom = (tableId: number) => `table:${tableId}`
 
 /** Eventos que o servidor manda para quem está com a mesa aberta. */
 export const TABLE_EVENTS = {
-  /** Algo da mesa mudou (membros, personagens, grade): o cliente recarrega a mesa. */
+  /** Algo da mesa mudou (nome, regra, membros): o cliente recarrega a mesa. */
   changed: 'table:changed',
-  /** Uma peça andou: `{ id, x, y, byUserId }` (o cliente só atualiza a peça). */
-  tokenMoved: 'token:moved',
+  /** Peça nova: `{ token, byUserId }`. */
+  tokenAdded: 'token:added',
+  /** Peça mudou (posição, Vida, Centelha): `{ token, byUserId }`. */
+  tokenUpdated: 'token:updated',
+  /** Peça saiu do tabuleiro: `{ ids, byUserId }`. */
+  tokenRemoved: 'token:removed',
+  /** Desenho novo: `{ drawing, byUserId }`. */
+  drawingAdded: 'drawing:added',
+  /** Desenho apagado: `{ id, byUserId }`. */
+  drawingRemoved: 'drawing:removed',
+  /** O Mestre limpou todos os desenhos. */
+  drawingsCleared: 'drawing:cleared',
   /** A mesa foi excluída ou o usuário foi removido dela. */
   closed: 'table:closed',
   /** Quem está com a mesa aberta agora: `{ userIds }`. */
   presence: 'presence',
 } as const
+
+export interface BoardDrawingPayload {
+  id: number
+  shape: string
+  color: string
+  width: number
+  points: number[]
+  authorId: number
+}
 
 /**
  * Ponte entre o TablesService (regras + banco) e o gateway (Socket.IO).
@@ -29,12 +49,36 @@ export class TableEvents {
     this.server = server
   }
 
-  changed(tableId: number) {
-    this.server?.to(tableRoom(tableId)).emit(TABLE_EVENTS.changed, { tableId })
+  private emit(tableId: number, event: string, payload: object) {
+    this.server?.to(tableRoom(tableId)).emit(event, payload)
   }
 
-  tokenMoved(tableId: number, token: { id: number; x: number; y: number }, byUserId: number) {
-    this.server?.to(tableRoom(tableId)).emit(TABLE_EVENTS.tokenMoved, { ...token, byUserId })
+  changed(tableId: number) {
+    this.emit(tableId, TABLE_EVENTS.changed, { tableId })
+  }
+
+  tokenAdded(tableId: number, token: BoardToken, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.tokenAdded, { token, byUserId })
+  }
+
+  tokenUpdated(tableId: number, token: BoardToken, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.tokenUpdated, { token, byUserId })
+  }
+
+  tokensRemoved(tableId: number, ids: number[], byUserId: number) {
+    if (ids.length) this.emit(tableId, TABLE_EVENTS.tokenRemoved, { ids, byUserId })
+  }
+
+  drawingAdded(tableId: number, drawing: BoardDrawingPayload, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.drawingAdded, { drawing, byUserId })
+  }
+
+  drawingRemoved(tableId: number, id: number, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.drawingRemoved, { id, byUserId })
+  }
+
+  drawingsCleared(tableId: number, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.drawingsCleared, { byUserId })
   }
 
   /** Mesa excluída: avisa todos e esvazia a sala. */

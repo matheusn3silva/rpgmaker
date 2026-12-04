@@ -1,5 +1,14 @@
 import api from './axios.instance'
-import type { TableDetail, TableInput, TableSummary, TableUpdateInput } from '@/types/table.types'
+import type {
+  BoardDrawing,
+  BoardToken,
+  DrawingInput,
+  PlaceTokenInput,
+  TableDetail,
+  TableInput,
+  TableSummary,
+  TokenUpdateInput,
+} from '@/types/table.types'
 
 export const tablesApi = {
   list() {
@@ -14,7 +23,7 @@ export const tablesApi = {
     return api.post<TableDetail>('/tables', input)
   },
 
-  update(id: number, input: TableUpdateInput) {
+  update(id: number, input: Partial<TableInput>) {
     return api.patch<TableDetail>(`/tables/${id}`, input)
   },
 
@@ -24,10 +33,6 @@ export const tablesApi = {
 
   join(code: string) {
     return api.post<{ id: number }>('/tables/join', { code })
-  },
-
-  selectCharacter(id: number, characterId: number | null) {
-    return api.put<TableDetail>(`/tables/${id}/character`, { characterId })
   },
 
   leave(id: number) {
@@ -42,7 +47,29 @@ export const tablesApi = {
     return api.post<TableDetail>(`/tables/${id}/invite-code`)
   },
 
-  moveToken(id: number, tokenId: number, x: number, y: number) {
-    return api.patch<{ id: number; x: number; y: number }>(`/tables/${id}/tokens/${tokenId}`, { x, y })
+  // ── Peças ──
+  placeToken(id: number, input: PlaceTokenInput) {
+    return api.post<BoardToken>(`/tables/${id}/tokens`, input)
+  },
+
+  updateToken(id: number, tokenId: number, input: TokenUpdateInput) {
+    return api.patch<BoardToken>(`/tables/${id}/tokens/${tokenId}`, input)
+  },
+
+  removeToken(id: number, tokenId: number) {
+    return api.delete(`/tables/${id}/tokens/${tokenId}`)
+  },
+
+  // ── Desenhos ──
+  addDrawing(id: number, input: DrawingInput) {
+    return api.post<BoardDrawing>(`/tables/${id}/drawings`, input)
+  },
+
+  removeDrawing(id: number, drawingId: number) {
+    return api.delete(`/tables/${id}/drawings/${drawingId}`)
+  },
+
+  clearDrawings(id: number) {
+    return api.delete(`/tables/${id}/drawings`)
   },
 }

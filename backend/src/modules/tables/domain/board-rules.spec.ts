@@ -1,16 +1,15 @@
-import { firstFreeCell, isInsideGrid, isOccupied, relocateOutside } from './board-rules'
+import { clampResource, currentResource, isOccupied, isValidCell, nearestFreeCell, BOARD_LIMIT } from './board-rules'
 
-describe('isInsideGrid', () => {
-  it('aceita as casas de 0 até cols-1 / rows-1', () => {
-    expect(isInsideGrid({ x: 0, y: 0 }, 3, 2)).toBe(true)
-    expect(isInsideGrid({ x: 2, y: 1 }, 3, 2)).toBe(true)
+describe('isValidCell', () => {
+  it('aceita casas inteiras, inclusive negativas (grade infinita)', () => {
+    expect(isValidCell({ x: 0, y: 0 })).toBe(true)
+    expect(isValidCell({ x: -40, y: 125 })).toBe(true)
   })
 
-  it('recusa casas fora, negativas ou fracionadas', () => {
-    expect(isInsideGrid({ x: 3, y: 0 }, 3, 2)).toBe(false)
-    expect(isInsideGrid({ x: 0, y: 2 }, 3, 2)).toBe(false)
-    expect(isInsideGrid({ x: -1, y: 0 }, 3, 2)).toBe(false)
-    expect(isInsideGrid({ x: 1.5, y: 0 }, 3, 2)).toBe(false)
+  it('recusa casas fracionadas ou além do limite de segurança', () => {
+    expect(isValidCell({ x: 1.5, y: 0 })).toBe(false)
+    expect(isValidCell({ x: BOARD_LIMIT + 1, y: 0 })).toBe(false)
+    expect(isValidCell({ x: 0, y: -BOARD_LIMIT - 1 })).toBe(false)
   })
 })
 
@@ -27,36 +26,35 @@ describe('isOccupied', () => {
   })
 })
 
-describe('firstFreeCell', () => {
-  it('lê linha por linha', () => {
-    expect(firstFreeCell([], 3, 3)).toEqual({ x: 0, y: 0 })
-    expect(firstFreeCell([{ x: 0, y: 0 }, { x: 1, y: 0 }], 3, 3)).toEqual({ x: 2, y: 0 })
-    expect(firstFreeCell([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }], 3, 3)).toEqual({ x: 0, y: 1 })
+describe('nearestFreeCell', () => {
+  it('usa o ponto pedido se estiver livre', () => {
+    expect(nearestFreeCell({ x: 5, y: -2 }, [{ x: 0, y: 0 }])).toEqual({ x: 5, y: -2 })
   })
 
-  it('devolve null com a grade cheia', () => {
-    expect(firstFreeCell([{ x: 0, y: 0 }, { x: 1, y: 0 }], 2, 1)).toBeNull()
+  it('ocupado: vai para a casa livre mais próxima (anel de volta)', () => {
+    expect(nearestFreeCell({ x: 0, y: 0 }, [{ x: 0, y: 0 }])).toEqual({ x: -1, y: -1 })
+  })
+
+  it('pula as casas ocupadas do anel', () => {
+    const ring = [
+      { x: 0, y: 0 },
+      { x: -1, y: -1 },
+      { x: 0, y: -1 },
+    ]
+    expect(nearestFreeCell({ x: 0, y: 0 }, ring)).toEqual({ x: 1, y: -1 })
   })
 })
 
-describe('relocateOutside', () => {
-  it('só move as peças que ficaram fora, para casas livres diferentes', () => {
-    const tokens = [
-      { id: 1, x: 0, y: 0 },
-      { id: 2, x: 9, y: 0 },
-      { id: 3, x: 0, y: 9 },
-    ]
-    expect(relocateOutside(tokens, 5, 5)).toEqual([
-      { id: 2, x: 1, y: 0 },
-      { id: 3, x: 2, y: 0 },
-    ])
+describe('clampResource / currentResource', () => {
+  it('mantém a Vida entre 0 e o máximo', () => {
+    expect(clampResource(-3, 20)).toBe(0)
+    expect(clampResource(25, 20)).toBe(20)
+    expect(clampResource(7.6, 20)).toBe(8)
   })
 
-  it('sem casa livre, a peça vai para o canto (nunca fica fora)', () => {
-    expect(relocateOutside([{ id: 1, x: 0, y: 0 }, { id: 2, x: 5, y: 5 }], 1, 1)).toEqual([{ id: 2, x: 0, y: 0 }])
-  })
-
-  it('nada muda se todas estão dentro', () => {
-    expect(relocateOutside([{ id: 1, x: 1, y: 1 }], 5, 5)).toEqual([])
+  it('valor nunca mexido (null) = cheio', () => {
+    expect(currentResource(null, 20)).toBe(20)
+    expect(currentResource(12, 20)).toBe(12)
+    expect(currentResource(30, 20)).toBe(20)
   })
 })

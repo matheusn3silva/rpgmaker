@@ -51,22 +51,28 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - A janela de confirmação de exclusão voltou a ter fundo.
 
 **Mesas**
-- Novo item **Mesas** no menu. Crie uma mesa para a sua campanha: quem cria é o **Mestre**.
-- **Convide os jogadores por link:** na mesa, o botão **Copiar link** copia o convite para você colar no grupo. Quem abrir o link entra na mesa (se não estiver logado, entra na conta antes). Também dá para digitar o código em **Entrar com código**.
-- Cada jogador **escolhe qual personagem leva** para a mesa, e todos veem quem está jogando com quem.
-- O Mestre pode trocar o código do convite (o link antigo para de valer), remover jogadores, renomear e excluir a mesa. O jogador pode sair quando quiser.
-- **Tabuleiro ao vivo:** cada personagem vira uma peça numa grade de combate. Quando alguém move uma peça, todos veem na hora, sem recarregar a página.
-  - Para mover: **arraste** a peça, ou **toque nela e depois na casa** de destino (mais fácil no celular). No computador, as setas do teclado também movem.
-  - Cada jogador move só a própria peça; o **Mestre move todas**.
-  - Os botões **−** e **+** aproximam e afastam a grade (o app lembra o zoom).
-  - O Mestre escolhe o tamanho da grade em **Editar** (de 5 a 60 casas).
-- Uma **bolinha verde** no retrato mostra quem está com a mesa aberta agora, e o tabuleiro avisa quando está "Ao vivo".
+- Novo item **Mesas** no menu. Crie uma mesa para a sua campanha: quem cria é o **Mestre**, que escolhe a **regra de RPG** (por enquanto, o sistema autoral; D&D e Ordem Paranormal aparecem como "em breve").
+- **Convide os jogadores por link:** no painel **Jogadores**, o botão **Copiar link** copia o convite para você colar no grupo. Quem abrir o link entra na mesa (se não estiver logado, entra na conta antes). Também dá para digitar o código em **Entrar com código**.
+- **A mesa ocupa a tela inteira.** O nome fica no canto de cima, e o menu do app abre pelo botão ☰ ao lado dele.
+- **Tabuleiro sem bordas:** a grade continua para todos os lados.
+  - Para **andar pela mesa**, arraste o fundo com o mouse ou com o dedo (ou segure **Espaço** e mova o mouse).
+  - Para o **zoom**, use a roda do mouse, dois dedos no celular ou os botões **−** e **+**. O botão de mira mostra todas as peças.
+  - O app lembra onde você parou em cada mesa.
+- **Várias peças por pessoa:** no painel **Peças**, coloque quantos personagens quiser. O Mestre também coloca **criaturas e NPCs**, só com nome e Vida; nomes repetidos ganham número ("Lobo 2"), e o botão **Duplicar** cria mais uma igual.
+- **Mover:** arraste a peça, ou toque nela e depois na casa. No computador, as setas do teclado também funcionam. Cada jogador mexe só nas próprias peças; o **Mestre mexe em todas**.
+- **Vida e Centelha na mesa:** toque numa peça para ver a barra de Vida (e de Centelha) e mudar o valor com **−**, **+** ou digitando. Todos veem a Vida dos personagens; a das criaturas, só o Mestre.
+- **Desenhar:** a ferramenta **Desenhar** faz traço livre, linha, retângulo ou círculo (ótimo para áreas de magia, fogo ou escuridão), em 6 cores e 3 espessuras. A **Borracha** apaga os seus desenhos; o Mestre apaga qualquer um ou limpa todos de uma vez.
+- Tudo aparece **na hora** para todos. Uma **bolinha verde** no painel Jogadores mostra quem está com a mesa aberta.
+- O Mestre pode trocar o código do convite (o link antigo para de valer), remover jogadores, renomear e excluir a mesa. O jogador pode sair quando quiser, e as peças dele saem junto.
+- As mesas não têm mais descrição.
 
 ---
 
 ## Em breve
 - **Chat e rolagens:** clique numa perícia, escolha o dado e o resultado cai no chat da mesa.
-- **Desenhos do Mestre, NPCs e conteúdos** (textos e imagens revelados na hora certa).
+- **Ficha na mesa e inventário:** habilidades, perícias e inventário sem sair do tabuleiro.
+- **Bestiário:** criaturas salvas para usar de novo.
+- **Conteúdos** (textos e imagens revelados na hora certa) e **tutorial** de cada tela.
 
 ---
 

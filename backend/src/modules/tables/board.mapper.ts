@@ -1,0 +1,71 @@
+import type { Prisma } from '@prisma/client'
+import { currentResource } from './domain/board-rules'
+
+/** O que cada peça carrega do banco para virar `BoardToken`. */
+export const TOKEN_INCLUDE = {
+  character: {
+    select: {
+      id: true,
+      name: true,
+      level: true,
+      photoUrl: true,
+      class: { select: { name: true, archetype: true } },
+      status: { select: { vitality: true, spark: true } },
+    },
+  },
+} satisfies Prisma.TableTokenInclude
+
+export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLUDE }>
+
+/** Vida padrão de uma criatura sem Vida informada. */
+export const DEFAULT_CREATURE_HP = 10
+
+/** Máximos da peça: os da ficha (personagem) ou os da própria peça (criatura). */
+export function tokenMaximums(row: Pick<TokenRow, 'character' | 'maxHp'>) {
+  if (row.character) {
+    return { maxHp: row.character.status?.vitality ?? 0, maxSpark: row.character.status?.spark ?? 0 }
+  }
+  return { maxHp: row.maxHp ?? DEFAULT_CREATURE_HP, maxSpark: null }
+}
+
+/**
+ * Peça como o frontend recebe. Vida/Centelha atuais já resolvidas
+ * (`null` no banco = cheia). Criaturas não têm Centelha.
+ */
+export function toBoardToken(row: TokenRow) {
+  const { maxHp, maxSpark } = tokenMaximums(row)
+  const { status: _status, ...character } = row.character ?? { status: null }
+  return {
+    id: row.id,
+    x: row.x,
+    y: row.y,
+    ownerId: row.ownerId,
+    name: row.character?.name ?? row.name ?? 'Criatura',
+    hp: currentResource(row.hp, maxHp),
+    maxHp,
+    spark: maxSpark === null ? null : currentResource(row.spark, maxSpark),
+    maxSpark,
+    character: row.character ? (character as Omit<NonNullable<TokenRow['character']>, 'status'>) : null,
+  }
+}
+
+export type BoardToken = ReturnType<typeof toBoardToken>
+
+/** Desenho como o frontend recebe. */
+export function toBoardDrawing(row: {
+  id: number
+  shape: string
+  color: string
+  width: number
+  points: Prisma.JsonValue
+  authorId: number
+}) {
+  return {
+    id: row.id,
+    shape: row.shape,
+    color: row.color,
+    width: row.width,
+    points: Array.isArray(row.points) ? (row.points as number[]) : [],
+    authorId: row.authorId,
+  }
+}

@@ -16,7 +16,7 @@ Os temas claro e escuro são feitos com **CSS vars** em [`src/assets/main.css`](
 | Recursos do jogo | `text-vitality`, `text-spark`, `text-ember`, `text-soul` |
 | Arquétipos | `text-ashen`, `text-shard`, `text-lumen` |
 | Fontes | `font-sans` = Source Sans 3 (texto, padrão), `font-display` = Cinzel (títulos, botões, abas), `font-decorative` = Cinzel Decorative (só o logotipo). Todas servidas localmente via `@fontsource` |
-| Superfícies especiais | `frame` (painel: cards, modais, toasts), `board` (fundo de tabuleiro com grade), `battle-grid` (grade de combate da Mesa: quadrados de 48px, linhas mais visíveis, token `--grid-line`), `wood` (madeira do menu; texto com `text-wood-fg` / `text-wood-fg-muted`) |
+| Superfícies especiais | `frame` (painel: cards, modais, toasts), `board` (fundo de tabuleiro com grade), grade da Mesa desenhada em canvas por `TableCanvas` (tokens `--grid-line` e `--grid-line-strong`, linha forte a cada 5 casas), `wood` (madeira do menu; texto com `text-wood-fg` / `text-wood-fg-muted`) |
 
 ❌ Não use `bg-slate-800`, `text-amber-400` etc. Essas cores fixas só funcionam num tema e foram a causa do tema claro quebrado.
 Opacidade funciona normalmente: `ring-accent/60`, `bg-page/85`.
@@ -26,6 +26,8 @@ Para criar uma cor nova, defina `--c-nome` em `:root` (claro) e em `.dark` (escu
 ### Estilo visual
 
 **Mesa de jogo**: o menu lateral (`AppLayout`) é a madeira da borda da mesa e o conteúdo fica sobre o tabuleiro. A madeira fica **só** no menu e na barra do celular; o resto é neutro (cinza claro / grafite). Os tons são dessaturados de propósito; evite cores vivas. **Texto sempre com contraste alto**: não use opacidade para "apagar" texto (`text-fg/60` etc.). Para hierarquia use `text-fg-muted` / `text-fg-faint`, que já passam de 6:1. Os cantos são pouco arredondados (`rounded-md`). Para ornamento, use `SectionTitle` (losango + filete) e `OrnamentDivider`; não invente enfeites novos por tela.
+
+**Mesa em tela cheia** (`TableView` com `AppLayout immersive`): o tabuleiro ocupa a tela e o menu vira gaveta. Tudo que fica por cima (nome, painéis, barra de ferramentas, cartão da peça) vive num contêiner `pointer-events-none`, e cada elemento reativa com `pointer-events-auto`, para que os cliques nos espaços vazios cheguem ao tabuleiro. Painéis novos usam `FloatingPanel` (janela à direita no computador, gaveta de baixo no celular). A câmera (`domain/board.ts`) é `{ x, y, scale }` em casas: converta com `screenToWorld`/`worldToScreen` e não guarde posições em pixels.
 
 ### Celular
 

@@ -2,24 +2,22 @@ import type { Archetype } from '@/domain/labels'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
-/** Personagem como aparece na mesa (painel de membros e, depois, os tokens). */
+/** Personagem de uma peça (o essencial para o retrato). */
 export interface TableCharacter {
   id: number
   name: string
   level: number
   photoUrl: string | null
   class: { name: string; archetype: Archetype }
-  status: { vitality: number; spark: number; embers: number } | null
 }
 
 /** Item de `GET /tables`. */
 export interface TableSummary {
   id: number
   name: string
-  description: string | null
+  ruleset: string
   role: TableRole
   memberCount: number
-  character: TableCharacter | null
 }
 
 export interface TableMember {
@@ -27,14 +25,50 @@ export interface TableMember {
   name: string
   role: TableRole
   isMe: boolean
+}
+
+/**
+ * Peça no tabuleiro (posição em casas; a grade é infinita, pode ser negativa).
+ * Personagem: Vida/Centelha máximas vêm da ficha. Criatura (`character: null`):
+ * nome e Vida da própria peça, sem Centelha.
+ */
+export interface BoardToken {
+  id: number
+  x: number
+  y: number
+  /** Quem controla a peça (dono do personagem ou o Mestre que criou a criatura). */
+  ownerId: number
+  name: string
+  hp: number
+  maxHp: number
+  spark: number | null
+  maxSpark: number | null
   character: TableCharacter | null
+}
+
+export type DrawingShape = 'free' | 'line' | 'rect' | 'circle'
+
+/** Desenho no tabuleiro. Pontos em casas: [x0, y0, x1, y1, ...]. */
+export interface BoardDrawing {
+  id: number
+  shape: DrawingShape
+  color: string
+  /** Espessura do traço, em casas. */
+  width: number
+  points: number[]
+  authorId: number
+}
+
+export interface Board {
+  tokens: BoardToken[]
+  drawings: BoardDrawing[]
 }
 
 /** `GET /tables/:id`. `inviteCode` só vem para o Mestre. */
 export interface TableDetail {
   id: number
   name: string
-  description: string | null
+  ruleset: string
   inviteCode: string | null
   myRole: TableRole
   members: TableMember[]
@@ -43,28 +77,17 @@ export interface TableDetail {
 
 export interface TableInput {
   name: string
-  description?: string
+  ruleset?: string
 }
 
-/** Peça no tabuleiro (posição em casas; 0,0 = canto superior esquerdo). */
-export interface BoardToken {
-  id: number
-  x: number
-  y: number
-  /** Dono do personagem (usuário). */
-  ownerId: number
-  /** O usuário logado pode mover esta peça? (Mestre: todas; Jogador: a sua) */
-  canMove: boolean
-  character: TableCharacter
+/** Colocar peça: um personagem seu, ou (Mestre) uma criatura. */
+export type PlaceTokenInput = { x: number; y: number } & ({ characterId: number } | { name: string; maxHp?: number })
+
+export interface TokenUpdateInput {
+  x?: number
+  y?: number
+  hp?: number
+  spark?: number
 }
 
-export interface Board {
-  cols: number
-  rows: number
-  tokens: BoardToken[]
-}
-
-export interface TableUpdateInput extends TableInput {
-  gridCols?: number
-  gridRows?: number
-}
+export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId'>

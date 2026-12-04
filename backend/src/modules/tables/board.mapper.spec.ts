@@ -1,0 +1,56 @@
+import { DEFAULT_CREATURE_HP, toBoardDrawing, toBoardToken, type TokenRow } from './board.mapper'
+
+const base = {
+  id: 1,
+  x: 3,
+  y: -2,
+  hp: null,
+  spark: null,
+  tableId: 9,
+  ownerId: 7,
+  characterId: null,
+  name: null,
+  maxHp: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  character: null,
+} satisfies TokenRow
+
+const iris = {
+  id: 4,
+  name: 'Iris',
+  level: 2,
+  photoUrl: null,
+  class: { name: 'Lumen', archetype: 'LUMEN' as const },
+  status: { vitality: 20, spark: 6 },
+}
+
+describe('toBoardToken', () => {
+  it('personagem: máximos da ficha e Vida/Centelha cheias quando nunca mexidas', () => {
+    const token = toBoardToken({ ...base, characterId: 4, character: iris })
+    expect(token).toMatchObject({ name: 'Iris', hp: 20, maxHp: 20, spark: 6, maxSpark: 6 })
+    expect(token.character).toEqual({ id: 4, name: 'Iris', level: 2, photoUrl: null, class: iris.class })
+  })
+
+  it('personagem: usa os valores da mesa, sem passar do máximo', () => {
+    const token = toBoardToken({ ...base, hp: 25, spark: 2, characterId: 4, character: iris })
+    expect(token).toMatchObject({ hp: 20, spark: 2 })
+  })
+
+  it('criatura: nome e Vida da própria peça, sem Centelha', () => {
+    const token = toBoardToken({ ...base, name: 'Lobo Cinzento', maxHp: 14, hp: 9 })
+    expect(token).toMatchObject({ name: 'Lobo Cinzento', hp: 9, maxHp: 14, spark: null, maxSpark: null, character: null })
+  })
+
+  it('criatura sem Vida informada usa o padrão', () => {
+    expect(toBoardToken(base)).toMatchObject({ name: 'Criatura', maxHp: DEFAULT_CREATURE_HP, hp: DEFAULT_CREATURE_HP })
+  })
+})
+
+describe('toBoardDrawing', () => {
+  it('devolve os pontos como lista (ou vazia se o JSON vier estranho)', () => {
+    const row = { id: 1, shape: 'line', color: '#ff0000', width: 0.1, authorId: 2 }
+    expect(toBoardDrawing({ ...row, points: [0, 0, 1, 1] }).points).toEqual([0, 0, 1, 1])
+    expect(toBoardDrawing({ ...row, points: { x: 1 } }).points).toEqual([])
+  })
+})

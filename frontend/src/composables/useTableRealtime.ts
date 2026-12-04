@@ -1,11 +1,21 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/api/axios.instance'
+import type { BoardDrawing, BoardToken } from '@/types/table.types'
+
+/** Cada aviso traz quem fez a mudança (para ignorar o "eco" das suas). */
+interface ByUser {
+  byUserId: number
+}
 
 export interface TableRealtimeHandlers {
-  /** Uma peça andou (movida por qualquer membro, inclusive você). */
-  onTokenMoved: (move: { id: number; x: number; y: number; byUserId: number }) => void
-  /** Membros, personagens ou grade mudaram: recarregue a mesa. Também é chamado ao reconectar. */
+  /** Peça nova ou que mudou (posição, Vida, Centelha). */
+  onToken: (payload: { token: BoardToken } & ByUser) => void
+  onTokensRemoved: (payload: { ids: number[] } & ByUser) => void
+  onDrawingAdded: (payload: { drawing: BoardDrawing } & ByUser) => void
+  onDrawingRemoved: (payload: { id: number } & ByUser) => void
+  onDrawingsCleared: () => void
+  /** Nome, regra ou membros mudaram: recarregue a mesa. Também é chamado ao reconectar. */
   onChanged: () => void
   /** A mesa foi excluída ou você foi removido. */
   onClosed: (reason: 'deleted' | 'removed') => void
@@ -40,7 +50,12 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
     online.value = []
   })
   socket.on('presence', (payload: { userIds: number[] }) => (online.value = payload.userIds))
-  socket.on('token:moved', handlers.onTokenMoved)
+  socket.on('token:added', handlers.onToken)
+  socket.on('token:updated', handlers.onToken)
+  socket.on('token:removed', handlers.onTokensRemoved)
+  socket.on('drawing:added', handlers.onDrawingAdded)
+  socket.on('drawing:removed', handlers.onDrawingRemoved)
+  socket.on('drawing:cleared', () => handlers.onDrawingsCleared())
   socket.on('table:changed', () => handlers.onChanged())
   socket.on('table:closed', (payload: { reason: 'deleted' | 'removed' }) => handlers.onClosed(payload.reason))
 

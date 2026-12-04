@@ -1,7 +1,26 @@
+import { applyDecorators } from '@nestjs/common'
 import { ApiPropertyOptional } from '@nestjs/swagger'
-import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
-import { GRID_LIMITS } from '../domain/board-rules'
+import { BOARD_LIMIT } from '../domain/board-rules'
+import { COLOR_PATTERN, DRAWING_LIMITS, DRAWING_SHAPES, type DrawingShape } from '../domain/drawing-rules'
+import { AVAILABLE_RULESETS } from '../domain/rulesets'
+
+const RULESET_MESSAGE = 'Escolha uma regra de RPG disponível'
 
 export class CreateTableDto {
   @Trim()
@@ -10,29 +29,26 @@ export class CreateTableDto {
   @MaxLength(80, { message: 'O nome da mesa deve ter no máximo 80 caracteres' })
   name: string
 
+  @ApiPropertyOptional({ enum: AVAILABLE_RULESETS })
+  @IsOptional()
+  @IsIn(AVAILABLE_RULESETS, { message: RULESET_MESSAGE })
+  ruleset?: string
+}
+
+/** Edição (Mestre): só os campos enviados mudam. */
+export class UpdateTableDto {
   @ApiPropertyOptional()
   @IsOptional()
   @Trim()
-  @IsString({ message: 'Descrição inválida' })
-  @MaxLength(500, { message: 'A descrição deve ter no máximo 500 caracteres' })
-  description?: string
-}
+  @IsString({ message: 'Informe o nome da mesa' })
+  @IsNotEmpty({ message: 'Informe o nome da mesa' })
+  @MaxLength(80, { message: 'O nome da mesa deve ter no máximo 80 caracteres' })
+  name?: string
 
-/** Edição: mesmos campos + tamanho da grade (opcional). Descrição vazia apaga. */
-export class UpdateTableDto extends CreateTableDto {
-  @ApiPropertyOptional({ minimum: GRID_LIMITS.min, maximum: GRID_LIMITS.max })
+  @ApiPropertyOptional({ enum: AVAILABLE_RULESETS })
   @IsOptional()
-  @IsInt({ message: 'Número de colunas inválido' })
-  @Min(GRID_LIMITS.min, { message: `A grade precisa de pelo menos ${GRID_LIMITS.min} colunas` })
-  @Max(GRID_LIMITS.max, { message: `A grade pode ter no máximo ${GRID_LIMITS.max} colunas` })
-  gridCols?: number
-
-  @ApiPropertyOptional({ minimum: GRID_LIMITS.min, maximum: GRID_LIMITS.max })
-  @IsOptional()
-  @IsInt({ message: 'Número de linhas inválido' })
-  @Min(GRID_LIMITS.min, { message: `A grade precisa de pelo menos ${GRID_LIMITS.min} linhas` })
-  @Max(GRID_LIMITS.max, { message: `A grade pode ter no máximo ${GRID_LIMITS.max} linhas` })
-  gridRows?: number
+  @IsIn(AVAILABLE_RULESETS, { message: RULESET_MESSAGE })
+  ruleset?: string
 }
 
 export class JoinTableDto {
@@ -42,21 +58,88 @@ export class JoinTableDto {
   code: string
 }
 
-export class SelectCharacterDto {
-  /** `null` = não levar personagem (ex.: o Mestre). */
-  @ValidateIf((_, value) => value !== null)
-  @IsInt({ message: 'Personagem inválido' })
-  @Min(1, { message: 'Personagem inválido' })
-  characterId: number | null
-}
+/** Coordenada de casa (grade infinita, com um limite de segurança). */
+const Coordinate = () =>
+  applyDecorators(
+    IsInt({ message: 'Posição inválida' }),
+    Min(-BOARD_LIMIT, { message: 'Essa casa está longe demais' }),
+    Max(BOARD_LIMIT, { message: 'Essa casa está longe demais' }),
+  )
 
-/** Nova posição de uma peça, em casas da grade (0 = canto superior esquerdo). */
-export class MoveTokenDto {
-  @IsInt({ message: 'Posição inválida' })
-  @Min(0, { message: 'Essa casa está fora do tabuleiro' })
+/**
+ * Coloca uma peça perto da casa (x, y): um personagem SEU (`characterId`) ou,
+ * só o Mestre, uma criatura (`name` + `maxHp`).
+ */
+export class PlaceTokenDto {
+  @ApiPropertyOptional()
+  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined)
+  @IsInt({ message: 'Escolha um personagem ou dê um nome à criatura' })
+  @Min(1, { message: 'Personagem inválido' })
+  characterId?: number
+
+  @ApiPropertyOptional()
+  @ValidateIf((dto: PlaceTokenDto) => dto.characterId === undefined)
+  @Trim()
+  @IsString({ message: 'Dê um nome à criatura' })
+  @IsNotEmpty({ message: 'Dê um nome à criatura' })
+  @MaxLength(50, { message: 'O nome da criatura deve ter no máximo 50 caracteres' })
+  name?: string
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 9999 })
+  @IsOptional()
+  @IsInt({ message: 'Vida inválida' })
+  @Min(1, { message: 'A Vida precisa ser pelo menos 1' })
+  @Max(9999, { message: 'Vida alta demais' })
+  maxHp?: number
+
+  @Coordinate()
   x: number
 
-  @IsInt({ message: 'Posição inválida' })
-  @Min(0, { message: 'Essa casa está fora do tabuleiro' })
+  @Coordinate()
   y: number
+}
+
+/** Muda a posição e/ou a Vida/Centelha atuais da peça (só o que for enviado). */
+export class UpdateTokenDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Coordinate()
+  x?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Coordinate()
+  y?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Vida inválida' })
+  @Min(0, { message: 'A Vida não pode ser negativa' })
+  @Max(9999, { message: 'Vida alta demais' })
+  hp?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Centelha inválida' })
+  @Min(0, { message: 'A Centelha não pode ser negativa' })
+  @Max(9999, { message: 'Centelha alta demais' })
+  spark?: number
+}
+
+export class CreateDrawingDto {
+  @IsIn(DRAWING_SHAPES, { message: 'Forma de desenho inválida' })
+  shape: DrawingShape
+
+  @Matches(COLOR_PATTERN, { message: 'Cor inválida' })
+  color: string
+
+  @IsNumber({}, { message: 'Espessura inválida' })
+  @Min(DRAWING_LIMITS.minWidth, { message: 'Traço fino demais' })
+  @Max(DRAWING_LIMITS.maxWidth, { message: 'Traço grosso demais' })
+  width: number
+
+  @IsArray({ message: 'Desenho inválido' })
+  @ArrayMaxSize(DRAWING_LIMITS.maxPoints * 2, { message: 'Desenho muito longo: faça em partes' })
+  @IsNumber({}, { each: true, message: 'Desenho inválido' })
+  points: number[]
 }

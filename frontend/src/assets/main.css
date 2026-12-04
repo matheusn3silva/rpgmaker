@@ -111,6 +111,8 @@
 
   --board-line: rgb(30 40 50 / 0.05);
   --grid-line: rgb(30 40 50 / 0.13);
+  /* Linha a cada 5 casas no tabuleiro da Mesa */
+  --grid-line-strong: rgb(30 40 50 / 0.27);
 
   --wood-base: #7a5a3c;
   --wood-fg: #fbf6ef;
@@ -159,6 +161,7 @@
 
   --board-line: rgb(255 255 255 / 0.035);
   --grid-line: rgb(255 255 255 / 0.09);
+  --grid-line-strong: rgb(255 255 255 / 0.2);
 
   --wood-base: #3b2c20;
   --wood-fg: #f5efe7;
@@ -198,14 +201,6 @@
   }
 
   /* Grade de combate da Mesa: quadrados maiores e linhas mais visíveis que o fundo. */
-  .battle-grid {
-    background-color: var(--c-surface);
-    background-image:
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-    background-size: 48px 48px;
-    background-position: -1px -1px;
-  }
 
   /*
    * Madeira: veios verticais desenhados só com CSS/SVG (sem imagem para baixar).

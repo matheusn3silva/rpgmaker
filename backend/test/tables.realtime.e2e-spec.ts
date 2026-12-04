@@ -57,8 +57,8 @@ async function setup() {
   await http().post('/tables/join').set('Cookie', player).send({ code: table.inviteCode }).expect(200)
   const rpgClass = await ensureClass(prisma)
   const character = (await http().post('/characters').set('Cookie', player).send({ name: 'Iris', race: 'Humana', classId: rpgClass.id })).body
-  const withToken = await http().put(`/tables/${table.id}/character`).set('Cookie', player).send({ characterId: character.id }).expect(200)
-  return { master, player, tableId: table.id as number, tokenId: withToken.body.board.tokens[0].id as number }
+  const token = await http().post(`/tables/${table.id}/tokens`).set('Cookie', player).send({ characterId: character.id, x: 0, y: 0 }).expect(201)
+  return { master, player, tableId: table.id as number, tokenId: token.body.id as number }
 }
 
 describe('tempo real da Mesa (/tables)', () => {
@@ -84,9 +84,9 @@ describe('tempo real da Mesa (/tables)', () => {
     expect(await watch(masterSocket, tableId)).toEqual({ ok: true })
     expect((await presence).userIds).toHaveLength(1)
 
-    const moved = next<{ id: number; x: number; y: number }>(masterSocket, 'token:moved')
+    const moved = next<{ token: { id: number; x: number; y: number } }>(masterSocket, 'token:updated')
     await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ x: 4, y: 2 }).expect(200)
-    expect(await moved).toMatchObject({ id: tokenId, x: 4, y: 2 })
+    expect((await moved).token).toMatchObject({ id: tokenId, x: 4, y: 2 })
   })
 
   it('jogador removido recebe table:closed; os outros recebem table:changed', async () => {
