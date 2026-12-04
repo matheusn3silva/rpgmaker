@@ -113,6 +113,7 @@ defineSlots<{ default(props: { openMenu: () => void }): unknown }>()
 const NAV: { label: string; icon: IconName; to?: string }[] = [
   { label: 'Personagens', icon: 'users', to: '/characters' },
   { label: 'Mesas', icon: 'board', to: '/tables' },
+  { label: 'Tutorial', icon: 'book', to: '/tutorial' },
   { label: 'Configurações', icon: 'settings', to: '/settings' },
 ]
 

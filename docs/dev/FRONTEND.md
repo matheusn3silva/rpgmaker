@@ -55,6 +55,7 @@ Muitos jogadores usam só o celular. Por isso:
 - **Textos e agrupamentos do jogo** (nome das categorias de perícia, tipos de habilidade, arquétipos, atributos, "Grau"): [`src/domain/labels.ts`](../../frontend/src/domain/labels.ts). Nunca duplique esses mapas numa tela.
 - **Regras de jogo espelhadas do backend** (prévia da Centelha): `src/utils/spark.ts`. Precisa ficar igual ao `SparkCalculator` do backend.
 - **Chamadas HTTP**: `src/api/*`. **Estado compartilhado**: `src/stores/*` (Pinia setup stores).
+- **Tutorial**: textos em [`src/domain/tutorial.ts`](../../frontend/src/domain/tutorial.ts) e uma cena animada por tema em `components/tutorial/TutorialAnimation.vue` (SVG + `@keyframes`; o estado sem animação é o fim da cena, para quem usa "reduzir movimento"). **Mudou um botão ou fluxo? Atualize o texto do tutorial.** Tema novo: adicione o id em `TUTORIAL_TOPIC_IDS`, o conteúdo em `TUTORIAL_TOPICS` e uma cena (o teste exige uma cena por tema).
 - **Testes**: `src/tests/**`, espelhando a estrutura de `src/`. Componentes com `Teleport` usam `global: { stubs: { teleport: true } }`.
 
 ## Conferindo o visual

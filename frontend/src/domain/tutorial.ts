@@ -1,0 +1,282 @@
+/**
+ * Conteúdo do tutorial: uma aba por menu do app e por painel da Mesa.
+ * Textos curtos, em passos. `**assim**` vira negrito (ver `emphasis`).
+ * Cada tema tem uma animação própria em `components/tutorial/TutorialAnimation.vue`.
+ */
+import type { IconName } from '@/components/ui/AppIcon.vue'
+
+export const TUTORIAL_TOPIC_IDS = [
+  'characters',
+  'tables',
+  'account',
+  'board',
+  'pieces',
+  'drawing',
+  'sheet',
+  'skills',
+  'chat',
+  'inventory',
+  'players',
+  'table-settings',
+] as const
+
+export type TutorialTopicId = (typeof TUTORIAL_TOPIC_IDS)[number]
+
+export interface TutorialTopic {
+  id: TutorialTopicId
+  /** Nome curto da aba. */
+  label: string
+  title: string
+  icon: IconName
+  /** `app` = menus do app; `mesa` = painéis dentro da Mesa. */
+  group: 'app' | 'mesa'
+  summary: string
+  steps: string[]
+  tips?: string[]
+  /** O que só o Mestre pode fazer neste menu. */
+  master?: string
+}
+
+export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
+  {
+    id: 'characters',
+    label: 'Personagens',
+    title: 'Criar e cuidar dos seus personagens',
+    icon: 'users',
+    group: 'app',
+    summary: 'Aqui ficam as fichas de todos os seus personagens.',
+    steps: [
+      'Toque em **Novo personagem**.',
+      'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
+      'Toque em **Salvar**. A **Centelha** é calculada sozinha pelo arquétipo e pelo Poder (POD).',
+      'Toque no cartão do personagem para ver a ficha completa ou editá-la.',
+    ],
+    tips: [
+      '**Exportar** baixa a ficha num arquivo. **Importar** abre um arquivo desses já preenchido para você conferir e salvar.',
+      'Uma aba com bolinha vermelha tem um campo para corrigir.',
+    ],
+  },
+  {
+    id: 'tables',
+    label: 'Mesas',
+    title: 'Criar uma mesa e chamar os jogadores',
+    icon: 'board',
+    group: 'app',
+    summary: 'A Mesa é onde a sessão acontece: tabuleiro, peças, chat e dados.',
+    steps: [
+      'Em **Mesas**, toque em **Criar mesa**, dê um nome e escolha a regra de RPG. Quem cria a mesa é o **Mestre**.',
+      'Abra a mesa e, no painel **Jogadores**, toque em **Copiar link** (só o Mestre vê o convite).',
+      'Mande o link para o grupo. Quem abrir o link entra como **Jogador**.',
+      'Também dá para entrar digitando o código em **Mesas → Entrar com código**.',
+    ],
+    tips: ['Se o jogador ainda não tem conta, ele cria a conta e depois abre o link de novo.'],
+  },
+  {
+    id: 'account',
+    label: 'Conta',
+    title: 'Sua conta e a aparência',
+    icon: 'settings',
+    group: 'app',
+    summary: 'Nome, senha e tema claro ou escuro.',
+    steps: [
+      'Abra **Configurações** no menu.',
+      'Troque o **nome** que aparece para a mesa ou a **senha**.',
+      'Em **Aparência**, escolha o tema **claro** ou **escuro**. O ícone de sol e lua no menu também troca o tema.',
+    ],
+    tips: ['Não lembra a senha? Na tela de entrar, toque em **Esqueceu a senha?**.'],
+  },
+  {
+    id: 'board',
+    label: 'Tabuleiro',
+    title: 'Andar pelo tabuleiro e dar zoom',
+    icon: 'hand',
+    group: 'mesa',
+    summary: 'O tabuleiro não tem fim: ande para qualquer lado e aproxime quanto quiser.',
+    steps: [
+      '**Andar:** arraste o fundo com o mouse ou o dedo. No computador, também dá para **segurar Espaço** e mover o mouse.',
+      '**Zoom:** use a rodinha do mouse, o gesto de pinça com dois dedos ou os botões **−** e **+**.',
+      'O botão de **mira** mostra todas as peças de uma vez.',
+      'O menu do app fica guardado no botão do canto superior esquerdo.',
+    ],
+    tips: ['Cada mesa lembra onde você parou da última vez.'],
+  },
+  {
+    id: 'pieces',
+    label: 'Peças',
+    title: 'Colocar e mover peças',
+    icon: 'layers',
+    group: 'mesa',
+    summary: 'Cada peça é um personagem ou uma criatura no tabuleiro.',
+    steps: [
+      'Abra **Peças** e toque num dos seus personagens. Ele aparece no meio da tela.',
+      '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
+      'Toque na peça para ver a Vida e a Centelha, centralizar ou tirar do tabuleiro.',
+    ],
+    tips: ['Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.'],
+    master: 'O Mestre cria **criaturas** (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas só aparece para o Mestre.',
+  },
+  {
+    id: 'drawing',
+    label: 'Desenhar',
+    title: 'Desenhar no tabuleiro',
+    icon: 'pen',
+    group: 'mesa',
+    summary: 'Marque salas, caminhos e áreas de efeito. Todos veem na hora.',
+    steps: [
+      'Escolha **Desenhar** na barra de baixo.',
+      'Escolha a forma (**traço livre**, **linha**, **retângulo** ou **círculo**), a cor e a espessura.',
+      'Arraste no tabuleiro para desenhar.',
+      'Para apagar, escolha **Borracha** e toque ou passe por cima do desenho.',
+      'Volte para **Mover** quando terminar.',
+    ],
+    tips: ['Cada um apaga os próprios desenhos.'],
+    master: 'O Mestre apaga qualquer desenho e pode **limpar todos** de uma vez.',
+  },
+  {
+    id: 'sheet',
+    label: 'Ficha',
+    title: 'A ficha na mesa e as rolagens de perícia',
+    icon: 'scroll',
+    group: 'mesa',
+    summary: 'Vida, Centelha, atributos e perícias sem sair do tabuleiro.',
+    steps: [
+      'Abra **Ficha**. Se tiver mais de um personagem na mesa, escolha qual.',
+      '**Vida e Centelha:** use **−** e **+** ou digite o valor. Todos veem a barra mudar.',
+      '**Perícias:** escolha o dado (d20 é o padrão) e toque na perícia. O app rola o dado, soma o valor da perícia e manda para o chat.',
+    ],
+    tips: [
+      'Por padrão aparecem só as perícias com pontos. Toque em **Mostrar todas** para ver o resto.',
+      'A regra da rolagem (`1d20 + valor`) é provisória, até o sistema definir a sua.',
+    ],
+    master: 'O Mestre abre a ficha de qualquer personagem da mesa.',
+  },
+  {
+    id: 'skills',
+    label: 'Habilidades',
+    title: 'Habilidades e rolagens prontas',
+    icon: 'sparkles',
+    group: 'mesa',
+    summary: 'As habilidades do arquétipo e as suas, prontas para usar.',
+    steps: [
+      'Abra **Habilidades** e toque numa habilidade para ler a descrição e o aprimoramento.',
+      'Toque em **Usar**: a Centelha é gasta e o chat avisa a todos.',
+      'Em **Rolagens prontas**, dê um nome e uma fórmula (como `Espada` e `1d20+3`). Depois é só tocar para rolar.',
+    ],
+    tips: ['Se faltar Centelha, o app avisa e não usa a habilidade.'],
+  },
+  {
+    id: 'chat',
+    label: 'Chat e dados',
+    title: 'Conversar e rolar dados',
+    icon: 'message',
+    group: 'mesa',
+    summary: 'O chat guarda a conversa e todas as rolagens da mesa.',
+    steps: [
+      'Escreva e aperte **Enter** (ou toque em enviar).',
+      'Para rolar, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
+      'No seletor ao lado dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
+    ],
+    tips: [
+      '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
+      'O 20 natural aparece em verde, e o 1, em vermelho.',
+      'Com o chat fechado, as rolagens aparecem num aviso no canto, e o botão mostra as mensagens novas.',
+    ],
+  },
+  {
+    id: 'inventory',
+    label: 'Inventário',
+    title: 'O que o personagem carrega',
+    icon: 'backpack',
+    group: 'mesa',
+    summary: 'Um bloco de notas do personagem, salvo para sempre.',
+    steps: [
+      'Abra **Inventário** e escolha o personagem.',
+      'Escreva do jeito que preferir: um item por linha, quantidades, anotações.',
+      'Pare de digitar e pronto: **salva sozinho**.',
+    ],
+    tips: ['O inventário é do personagem: aparece em qualquer mesa onde ele estiver.'],
+  },
+  {
+    id: 'players',
+    label: 'Jogadores',
+    title: 'Quem está na mesa',
+    icon: 'users',
+    group: 'mesa',
+    summary: 'Veja quem faz parte da mesa e quem está com ela aberta agora.',
+    steps: [
+      'Abra **Jogadores**. A **bolinha verde** mostra quem está online.',
+      'O selo **Mestre** mostra quem conduz a mesa.',
+      'Embaixo de cada nome aparecem as peças da pessoa no tabuleiro.',
+    ],
+    master: 'Só o Mestre vê o convite: **Copiar link** para chamar mais gente e **Novo código** para trocar o convite (o link antigo para de funcionar). Ele também pode **remover** jogadores; as peças de quem sai também saem.',
+  },
+  {
+    id: 'table-settings',
+    label: 'Config. da mesa',
+    title: 'Configurar a mesa',
+    icon: 'settings',
+    group: 'mesa',
+    summary: 'Nome, regra de RPG e saída da mesa.',
+    steps: [
+      'Abra o painel **Mesa** (a engrenagem).',
+      'O Mestre muda o **nome** e a **regra de RPG** e toca em **Salvar**.',
+      'O jogador encontra aqui o botão **Sair da mesa**.',
+    ],
+    tips: ['Outras regras (como D&D e Ordem Paranormal) vão aparecer na lista quando ficarem prontas.'],
+    master: 'Só o Mestre pode **excluir a mesa**. Os personagens não são apagados.',
+  },
+]
+
+const BY_ID = new Map(TUTORIAL_TOPICS.map((t) => [t.id, t]))
+
+export function isTutorialTopic(value: unknown): value is TutorialTopicId {
+  return typeof value === 'string' && BY_ID.has(value as TutorialTopicId)
+}
+
+/** Tema pelo id (vindo da URL, por exemplo); id desconhecido abre o primeiro. */
+export function findTopic(id: unknown): TutorialTopic {
+  return (isTutorialTopic(id) && BY_ID.get(id)) || TUTORIAL_TOPICS[0]!
+}
+
+export function topicsOf(group: TutorialTopic['group']): TutorialTopic[] {
+  return TUTORIAL_TOPICS.filter((t) => t.group === group)
+}
+
+/** Painel da Mesa → tema do tutorial. Sem painel aberto, ensina a andar pelo tabuleiro. */
+const PANEL_TOPICS: Record<string, TutorialTopicId> = {
+  pieces: 'pieces',
+  sheet: 'sheet',
+  skills: 'skills',
+  inventory: 'inventory',
+  chat: 'chat',
+  players: 'players',
+  table: 'table-settings',
+}
+
+export function topicForPanel(panel: string | null | undefined, tool?: string): TutorialTopicId {
+  if (panel && PANEL_TOPICS[panel]) return PANEL_TOPICS[panel]
+  if (tool === 'draw' || tool === 'erase') return 'drawing'
+  return 'board'
+}
+
+export interface TextPart {
+  text: string
+  strong?: boolean
+  code?: boolean
+}
+
+/** Quebra `**negrito**` e `` `código` `` em partes (sem HTML: nada de v-html). */
+export function emphasis(text: string): TextPart[] {
+  const parts: TextPart[] = []
+  const pattern = /\*\*(.+?)\*\*|`(.+?)`/g
+  let last = 0
+  for (const match of text.matchAll(pattern)) {
+    const index = match.index ?? 0
+    if (index > last) parts.push({ text: text.slice(last, index) })
+    if (match[1] !== undefined) parts.push({ text: match[1], strong: true })
+    else parts.push({ text: match[2]!, code: true })
+    last = index + match[0].length
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) })
+  return parts
+}

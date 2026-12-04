@@ -18,6 +18,28 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: tutorial com animações (fase 4e)  (branch `feat/fase-4e-tutorial`)
+- **Onde:**
+  - `frontend/src/domain/tutorial.ts` (conteúdo e regras puras) + `tests/domain/tutorial.test.ts`
+  - `components/tutorial/TutorialAnimation.vue` (12 cenas SVG/CSS) e `TutorialTopicView.vue` + `tests/components/tutorial.test.ts`
+  - `views/TutorialView.vue` (rota `/tutorial?t=<tema>`), `router/index.ts`, `layouts/AppLayout.vue` (item **Tutorial** no menu)
+  - `components/table/HelpPanel.vue` e `views/tables/TableView.vue` (painel **Ajuda**; botões em 2 colunas no celular)
+  - `components/ui/AppIcon.vue` (ícones `play`, `pause`, `book`)
+- **O quê:**
+  - Um tema por menu do app (Personagens, Mesas, Conta) e por painel da Mesa (Tabuleiro, Peças, Desenhar, Ficha, Habilidades, Chat e dados, Inventário, Jogadores, Config. da mesa).
+  - Cada tema tem resumo, passos numerados, dicas e o que "só o Mestre" faz. O texto usa `**negrito**` e `` `código` ``, renderizados por `emphasis()` **sem `v-html`**.
+  - As animações foram feitas à mão em SVG + CSS `@keyframes`, com as cores do tema (claro/escuro) e um cursor/dedo que "mostra" o gesto.
+    - O estado parado de cada elemento é o **fim** da cena. Com `prefers-reduced-motion`, a cena aparece pronta e sem cursores.
+    - Um botão pausa a animação (WCAG 2.2.2).
+  - Página `/tutorial`: lista agrupada ("No app" / "Na mesa") no computador e abas no celular. A aba fica na URL; há botões anterior/próximo.
+  - Mesa: o botão **Ajuda** abre o tema do painel em uso (`topicForPanel`: painel → tema; sem painel, Desenhar ou Tabuleiro conforme a ferramenta), com abas para os outros temas e um link para o tutorial completo.
+  - Mesa no celular: a barra de painéis virou grade de 2 colunas (antes, 8 botões numa coluna ficavam embaixo do painel aberto). O título e a dica de mesa vazia foram ajustados para não sobrepor.
+- **Por quê:** pedido do autor: "uma aba de tutorial de cada menu, com explicações limpas e simples… imagens ou animações de exemplo".
+- **Impacto:**
+  - Sem backend e sem migration.
+  - **Ao mudar um rótulo ou fluxo da interface, atualize o texto em `domain/tutorial.ts`** (os textos citam os nomes dos botões).
+  - Testes do frontend: 158 (+23).
+
 ### feat: Mesas — fase 4d (chat, rolagens, ficha na mesa e inventário)  (branch `feat/fase-4d-chat-ficha`)
 - **Onde:**
   - `backend/prisma/schema.prisma` + migration `20261204230000_chat_ficha`

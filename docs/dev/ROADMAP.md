@@ -123,7 +123,10 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Rolagens prontas (macros) por personagem
 - [x] Painéis Ficha (Vida/Centelha editáveis, status, atributos, perícias), Habilidades (Usar gasta Centelha) e Inventário (texto, salva sozinho)
 
-**4e — tutorial:** uma aba de tutorial para cada menu, com animações de exemplo.
+**4e — tutorial** (branch `feat/fase-4e-tutorial`)
+- [x] Página `/tutorial` com um tema por menu do app e por painel da Mesa
+- [x] Animações próprias em SVG/CSS (respeitam "reduzir movimento"; podem ser pausadas)
+- [x] Botão **Ajuda** na Mesa, que abre no tema do painel em uso
 
 **4f — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
 

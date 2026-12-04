@@ -87,6 +87,9 @@ const ICONS = {
     'M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2', 'M8 21v-5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v5', 'M8 10h8',
   ],
   'panel-left': ['M3 3h18v18H3z', 'M9 3v18'],
+  play: ['m7 4 13 8-13 8z'],
+  pause: ['M7 4h3v16H7z', 'M14 4h3v16h-3z'],
+  book: ['M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20', 'M8 7h8', 'M8 11h6'],
 } as const satisfies Record<string, readonly string[]>
 
 export type IconName = keyof typeof ICONS

@@ -35,7 +35,7 @@
         <!-- Tudo abaixo flutua sobre o tabuleiro (cliques passam pelos espaços vazios) -->
         <div class="pointer-events-none absolute inset-0">
           <!-- Canto superior esquerdo: menu + nome da mesa -->
-          <div class="pointer-events-auto absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2 sm:max-w-[50%]">
+          <div class="pointer-events-auto absolute top-3 left-3 flex max-w-[calc(100%-7.5rem)] items-center gap-2 sm:max-w-[50%]">
             <button
               type="button"
               class="wood flex size-10 shrink-0 items-center justify-center rounded-lg text-wood-fg shadow-lg focus-visible:ring-2 focus-visible:ring-accent-bg focus-visible:outline-none"
@@ -58,9 +58,9 @@
             </div>
           </div>
 
-          <!-- Canto superior direito: painéis -->
+          <!-- Canto superior direito: painéis (celular: 2 colunas, para não ficar embaixo do painel aberto) -->
           <nav
-            class="pointer-events-auto absolute top-3 right-3 flex flex-col gap-1 rounded-xl border border-line bg-surface/95 p-1 shadow-lg sm:flex-row"
+            class="pointer-events-auto absolute top-3 right-3 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface/95 p-1 shadow-lg sm:flex"
             aria-label="Painéis da mesa"
           >
             <button
@@ -168,6 +168,7 @@
             @delete="dialog = 'delete'"
             @leave="dialog = 'leave'"
           />
+          <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" :class="shiftClass" @close="panel = null" />
 
           <!-- Chat: no computador grande, fica aberto junto com outro painel -->
           <ChatPanel
@@ -227,10 +228,13 @@
           <!-- Dica para quem chega sem peças -->
           <p
             v-if="table.board.tokens.length === 0 && !panel"
-            class="pointer-events-auto absolute top-20 left-1/2 w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-line bg-surface/95 px-4 py-3 text-center text-sm text-fg shadow-lg"
+            class="pointer-events-auto absolute top-48 left-1/2 sm:top-20 w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-line bg-surface/95 px-4 py-3 text-center text-sm text-fg shadow-lg"
           >
             A mesa está vazia. Abra <button type="button" class="font-semibold text-accent underline" @click="panel = 'pieces'">Peças</button>
             para colocar o seu personagem{{ isMaster ? ' ou uma criatura' : '' }}.
+            <span class="mt-1 block text-fg-muted">
+              Primeira vez? Veja a <button type="button" class="font-semibold text-accent underline" @click="togglePanel('help')">Ajuda</button>.
+            </span>
           </p>
         </div>
       </div>
@@ -282,6 +286,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import BoardToolbar from '@/components/table/BoardToolbar.vue'
 import ChatPanel from '@/components/table/ChatPanel.vue'
+import HelpPanel from '@/components/table/HelpPanel.vue'
 import InventoryPanel from '@/components/table/InventoryPanel.vue'
 import RollResultView from '@/components/table/RollResultView.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
@@ -313,6 +318,7 @@ import {
   type Camera,
 } from '@/domain/board'
 import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
+import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
@@ -330,7 +336,7 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 
-type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'table'
+type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'table' | 'help'
 const PANELS: { value: Panel | 'chat'; label: string; icon: IconName }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
   { value: 'sheet', label: 'Ficha', icon: 'scroll' },
@@ -339,6 +345,7 @@ const PANELS: { value: Panel | 'chat'; label: string; icon: IconName }[] = [
   { value: 'chat', label: 'Chat', icon: 'message' },
   { value: 'players', label: 'Jogadores', icon: 'users' },
   { value: 'table', label: 'Mesa', icon: 'settings' },
+  { value: 'help', label: 'Ajuda', icon: 'help' },
 ]
 
 const route = useRoute()
@@ -433,7 +440,13 @@ function isOpen(value: Panel | 'chat') {
   return value === 'chat' ? chatOpen.value : panel.value === value
 }
 
+/** Tema da Ajuda: o do painel/ferramenta em uso quando ela foi aberta. */
+const helpTopic = ref<TutorialTopicId>('board')
+
 function togglePanel(value: Panel | 'chat') {
+  if (value === 'help' && panel.value !== 'help') {
+    helpTopic.value = topicForPanel(panel.value ?? (chatOpen.value ? 'chat' : null), tool.value)
+  }
   if (value === 'chat') {
     chatOpen.value = !chatOpen.value
     if (chatOpen.value && !isWide.value) panel.value = null

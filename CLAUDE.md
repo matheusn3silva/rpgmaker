@@ -77,9 +77,9 @@ rpgmaker/
 │   └── src/
 │       ├── api/        um objeto por recurso (authApi, charactersApi...) sobre axios.instance
 │       ├── stores/     Pinia setup-stores: auth, character, theme
-│       ├── views/      auth/*, characters/{List,Details,Edit}View, tables/{List,Join}View + TableView, settings/
-│       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), ui/ (Base* do design system, AppIcon, Toast)
-│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (câmera do tabuleiro infinito, peças, Vida/Centelha), drawing.ts (desenhos), rulesets.ts (regras de RPG)
+│       ├── views/      auth/*, characters/{List,Details,Edit}View, tables/{List,Join}View + TableView, settings/, TutorialView
+│       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), table/ (tabuleiro e painéis da Mesa), tutorial/ (cenas animadas), ui/ (Base* do design system, AppIcon, Toast)
+│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (câmera do tabuleiro infinito, peças, Vida/Centelha), drawing.ts (desenhos), rulesets.ts (regras de RPG), dice.ts (chat e rolagens), tutorial.ts (textos do tutorial)
 │       ├── composables/ useToast (estado global em módulo), usePhotoUpload, useCharacterForm, useTableRealtime (Socket.IO da mesa)
 │       ├── layouts/    AppLayout (navbar), AuthLayout
 │       └── types/      auth.types, character.types
@@ -132,7 +132,7 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 
 - Commits no padrão Conventional Commits (`feat:`, `fix:`, `style:`, `refactor:`, `docs:`…). Daqui em diante, trabalho sempre via branch + PR (ver seção 0).
 - Backend: controller → service → domain/mapper. Erros são exceções do Nest com mensagem em PT-BR; o filtro global garante `{ message, code? }`. Todo input passa por um DTO com `class-validator`. Toda rota é autenticada, exceto as marcadas com `@Public()`. Convenções completas em `docs/dev/BACKEND.md`.
-- Frontend: `<script setup lang="ts">`, alias `@/`. O interceptor do axios converte erros em `Error(message)` (usa a mensagem do backend ou uma mensagem amigável por status). Feedback ao usuário via `useToast()`.
+- Frontend: `<script setup lang="ts">`, alias `@/`. O interceptor do axios converte erros em `Error(message)` (usa a mensagem do backend ou uma mensagem amigável por status). Feedback ao usuário via `useToast()`. **Tutorial:** os textos de `domain/tutorial.ts` citam os nomes dos botões; ao mudar um rótulo ou fluxo da interface, atualize o tutorial no mesmo PR.
 - Tema dark/light: classe `.dark` no `<html>` + CSS vars (`--c-page`, `--c-surface`, `--c-fg`…) em `assets/main.css`. Visual de **mesa de jogo**: menu lateral de madeira (`AppLayout`), conteúdo sobre um tabuleiro com grade, cores neutras e suaves, destaque em latão suave, fontes Source Sans 3 (texto) e Cinzel (títulos); ver docs/dev/FRONTEND.md. O autor **rejeitou** o tom marrom geral e textos com pouca opacidade: mantenha o texto com contraste alto e a madeira só no menu. **Mobile-first**: muitos jogadores só usam celular.
 
 ## 6. Dívida técnica e bugs conhecidos (levantado em 2026-12-04; os itens da Fase 1 já foram removidos)

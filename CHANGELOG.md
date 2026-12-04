@@ -71,12 +71,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Habilidades:** veja a descrição e o aprimoramento. O botão **Usar** gasta a Centelha e avisa no chat. Crie **rolagens prontas** (como "Ataque com espada: 1d20+3") e role com um toque.
 - **Inventário:** escreva o que o personagem carrega. Salva sozinho e fica guardado no personagem.
 - O Mestre abre a ficha, as habilidades e o inventário de todos os personagens da mesa.
+- **Tutorial:** um item novo no menu ensina cada parte do app, passo a passo, com animações de exemplo. Dentro da mesa, o botão **Ajuda (?)** abre a explicação do painel que você está usando. As animações podem ser pausadas e ficam paradas se o seu aparelho pede menos movimento.
+- No celular, os botões da mesa ficam em duas colunas, para não ficarem escondidos atrás do painel aberto.
 
 ---
 
 ## Em breve
 - **Bestiário:** criaturas salvas para usar de novo.
-- **Conteúdos** (textos e imagens revelados na hora certa) e **tutorial** de cada tela.
+- **Conteúdos:** textos e imagens revelados na hora certa.
 
 ---
 
