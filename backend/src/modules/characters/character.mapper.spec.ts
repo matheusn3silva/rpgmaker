@@ -24,12 +24,17 @@ describe('CharacterMapper', () => {
     const attributes = CharacterMapper.toAttributes({ ...minimal, strength: 18 })
     expect(attributes.strength).toBe(18)
     expect(attributes.power).toBe(10)
-    expect(Object.keys(attributes)).toHaveLength(7)
+    expect(attributes.size).toBe(10)
+    expect(Object.keys(attributes)).toHaveLength(8)
   })
 
-  it('monta o status com defaults e Centelha calculada', () => {
-    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, vitality: 25 }, 'SHARD')
-    expect(status).toEqual({ vitality: 25, embers: 1, soul: 0, initiative: 0, movement: 1, spark: 14 })
+  it('monta o status: Brasa e Iniciativa digitadas, o resto calculado', () => {
+    const status = CharacterMapper.toStatus(
+      { ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11, embers: 3, initiative: 2 },
+      'SHARD',
+    )
+    // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
+    expect(status).toEqual({ embers: 3, initiative: 2, vitality: 12, spark: 14, soul: 144, movement: 8 })
   })
 
   it('remove perícias duplicadas mantendo o último valor', () => {

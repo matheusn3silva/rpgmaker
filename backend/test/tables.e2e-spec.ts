@@ -236,7 +236,7 @@ describe('tabuleiro', () => {
 
   it('coloca a peça na casa pedida ou na livre mais próxima', async () => {
     const { masterToken, playerToken } = await boardWithTokens()
-    expect(masterToken).toMatchObject({ x: 0, y: 0, name: 'Vilão', hp: 20, maxHp: 20 })
+    expect(masterToken).toMatchObject({ x: 0, y: 0, name: 'Vilão', hp: 10, maxHp: 10 })
     expect(playerToken).toMatchObject({ x: -1, y: -1 })
   })
 
@@ -304,10 +304,10 @@ describe('tabuleiro', () => {
     const { player, table, playerToken } = await boardWithTokens()
     const url = `/tables/${table.id}/tokens/${playerToken.id}`
     const hurt = await http().patch(url).set('Cookie', player).send({ hp: 7, spark: 0 }).expect(200)
-    expect(hurt.body).toMatchObject({ hp: 7, maxHp: 20, spark: 0 })
+    expect(hurt.body).toMatchObject({ hp: 7, maxHp: 10, spark: 0 })
 
     const healed = await http().patch(url).set('Cookie', player).send({ hp: 500 }).expect(200)
-    expect(healed.body.hp).toBe(20)
+    expect(healed.body.hp).toBe(10)
     await http().patch(url).set('Cookie', player).send({ hp: -1 }).expect(400)
   })
 

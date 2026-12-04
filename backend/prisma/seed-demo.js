@@ -25,8 +25,8 @@ const CHARACTERS = [
     coins: 120,
     height: 1.88,
     weight: 97,
-    attributes: { strength: 16, dexterity: 11, constitution: 15, intelligence: 9, education: 10, presence: 12, power: 13 },
-    status: { vitality: 28, embers: 2, soul: 0, initiative: 1, movement: 1 },
+    attributes: { strength: 16, dexterity: 11, constitution: 15, intelligence: 9, education: 10, presence: 12, size: 16, power: 13 },
+    status: { embers: 2, initiative: 1 },
     proficiencies: { 'Lutar (Briga)': 14, 'Atletismo': 12, 'Fortitude': 13, 'Intimidação': 10 },
     skill: {
       name: 'Golpe de Brasa',
@@ -48,8 +48,8 @@ const CHARACTERS = [
     coins: 45,
     height: 1.63,
     weight: 54,
-    attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, power: 12 },
-    status: { vitality: 20, embers: 1, soul: 0, initiative: 3, movement: 2 },
+    attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, size: 12, power: 12 },
+    status: { embers: 1, initiative: 3 },
     proficiencies: { 'Furtividade': 15, 'Esquivar': 14, 'Percepção (Visual)': 12, 'Dirigir / Cavalgar': 10 },
     skill: null,
     history: null,
@@ -65,8 +65,8 @@ const CHARACTERS = [
     coins: 300,
     height: 1.7,
     weight: 62,
-    attributes: { strength: 8, dexterity: 10, constitution: 10, intelligence: 17, education: 16, presence: 11, power: 12 },
-    status: { vitality: 18, embers: 1, soul: 0, initiative: 0, movement: 1 },
+    attributes: { strength: 8, dexterity: 10, constitution: 10, intelligence: 17, education: 16, presence: 11, size: 12, power: 12 },
+    status: { embers: 1, initiative: 0 },
     proficiencies: { 'Ocultismo': 16, 'Usar Bibliotecas': 15, 'História': 13, 'Psicologia': 9 },
     skill: {
       name: 'Sussurro Astral',
@@ -102,8 +102,14 @@ async function seedDemo(prisma) {
 
   for (const c of CHARACTERS) {
     const rpgClass = await prisma.rPGClass.findUnique({ where: { archetype: c.archetype } })
-    // Mesma regra do SparkCalculator: floor((atributo do arquétipo + POD) / 2)
-    const spark = Math.floor((c.attributes[PRIMARY_ATTRIBUTE[c.archetype]] + c.attributes.power) / 2)
+    // Mesmas regras de characters/domain/derived-stats.ts
+    const a = c.attributes
+    const calculated = {
+      spark: Math.floor((a[PRIMARY_ATTRIBUTE[c.archetype]] + a.power) / 2),
+      vitality: Math.floor((a.constitution + a.size) / 2),
+      soul: a.power * 12,
+      movement: a.strength > a.size && a.dexterity > a.size ? 9 : a.strength < a.size && a.dexterity < a.size ? 7 : 8,
+    }
 
     await prisma.character.create({
       data: {
@@ -120,7 +126,7 @@ async function seedDemo(prisma) {
         weight: c.weight,
         history: c.history,
         attributes: { create: c.attributes },
-        status: { create: { ...c.status, spark } },
+        status: { create: { ...c.status, ...calculated } },
         proficiencies: {
           create: Object.entries(c.proficiencies)
             .filter(([name]) => profId[name])

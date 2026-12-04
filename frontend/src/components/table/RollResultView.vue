@@ -20,16 +20,27 @@
           <span v-else class="text-sm font-bold text-fg" aria-hidden="true">{{ term.value }}</span>
         </template>
       </p>
-      <p class="mt-1 text-xs text-fg-muted">{{ roll.formula }}</p>
+      <p class="mt-1 text-xs text-fg-muted">
+        {{ roll.formula }}
+        <template v-if="test && test.mode !== 'NORMAL'"> · {{ TEST_MODE_LABELS[test.mode].label }}</template>
+      </p>
     </div>
     <span
       class="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-lg border-2 px-2 font-display text-2xl font-bold tabular-nums"
-      :class="natural === 'critical' ? 'border-success bg-success-soft text-success' : natural === 'fumble' ? 'border-danger bg-danger-soft text-danger' : 'border-accent-bg bg-accent-soft text-fg'"
+      :class="totalClass"
     >
       {{ roll.total }}
     </span>
   </div>
-  <p v-if="natural" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
+
+  <!-- Teste de perícia/atributo: nível de sucesso pela tabela do sistema -->
+  <div v-if="test" class="mt-2 rounded-md border px-2.5 py-1.5" :class="TONE_BOX[outcome!.tone]">
+    <p class="font-display text-sm font-bold" :class="TONE_TEXT[outcome!.tone]" data-testid="test-outcome">{{ outcome!.label }}</p>
+    <p class="text-xs text-fg-muted">
+      {{ test.name }} {{ test.value }} · {{ describeThresholds(test.thresholds) }}
+    </p>
+  </div>
+  <p v-else-if="natural" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
     {{ natural === 'critical' ? '20 natural!' : '1 natural…' }}
   </p>
 </template>
@@ -37,10 +48,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { describeRoll, naturalResult } from '@/domain/dice'
+import { describeThresholds, TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
 import type { RollResult } from '@/types/play.types'
 
 const props = defineProps<{ roll: RollResult }>()
 const natural = computed(() => naturalResult(props.roll))
+const test = computed(() => props.roll.test ?? null)
+const outcome = computed(() => (test.value ? TEST_OUTCOMES[test.value.outcome] : null))
+
+type Tone = (typeof TEST_OUTCOMES)[keyof typeof TEST_OUTCOMES]['tone']
+const TONE_TEXT: Record<Tone, string> = {
+  success: 'text-success',
+  info: 'text-info',
+  accent: 'text-accent',
+  muted: 'text-fg-muted',
+  danger: 'text-danger',
+}
+const TONE_BOX: Record<Tone, string> = {
+  success: 'border-success/40 bg-success-soft',
+  info: 'border-info/40 bg-info-soft',
+  accent: 'border-accent/30 bg-accent-soft',
+  muted: 'border-line bg-raised',
+  danger: 'border-danger/40 bg-danger-soft',
+}
+
+const totalClass = computed(() => {
+  const o = test.value?.outcome
+  if (o === 'CRITICO' || (!test.value && natural.value === 'critical')) return 'border-success bg-success-soft text-success'
+  if (o === 'DESASTRE' || (!test.value && natural.value === 'fumble')) return 'border-danger bg-danger-soft text-danger'
+  return 'border-accent-bg bg-accent-soft text-fg'
+})
 
 function dieClass(sides: number, value: number) {
   if (value === sides) return 'border-success text-success'

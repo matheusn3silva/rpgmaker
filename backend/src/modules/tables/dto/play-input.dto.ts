@@ -3,7 +3,8 @@ import { Type } from 'class-transformer'
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { DICE_LIMITS } from '../domain/dice'
-import { ROLL_DICE } from '../domain/roll-rules'
+import { TEST_MODES, type TestMode } from '../domain/test-rules'
+import { ATTRIBUTE_KEYS, type AttributeKey } from '../../characters/domain/attributes'
 
 export const MESSAGE_MAX = 500
 export const INVENTORY_MAX = 5000
@@ -35,12 +36,13 @@ export class ListMessagesQuery {
 /**
  * Rolagem. Uma destas formas:
  *  - `formula` (+ `label`): rolagem livre, opcionalmente em nome de uma peça (`tokenId`);
- *  - `tokenId` + `proficiencyId` + `sides`: perícia do personagem (o servidor busca o valor);
+ *  - `tokenId` + `proficiencyId` ou `attribute` (+ `mode`): teste de perícia/atributo
+ *    (1d20 contra a tabela do sistema; o servidor busca o valor na ficha);
  *  - `tokenId` + `macroId`: rolagem pronta do personagem.
  */
 export class RollDto {
   @ApiPropertyOptional({ example: '2d6+3' })
-  @ValidateIf((dto: RollDto) => dto.proficiencyId === undefined && dto.macroId === undefined)
+  @ValidateIf((dto: RollDto) => dto.proficiencyId === undefined && dto.attribute === undefined && dto.macroId === undefined)
   @IsString({ message: 'Digite uma rolagem, como 1d20+3' })
   @IsNotEmpty({ message: 'Digite uma rolagem, como 1d20+3' })
   @MaxLength(DICE_LIMITS.maxLength, { message: 'Rolagem longa demais' })
@@ -54,7 +56,10 @@ export class RollDto {
   label?: string
 
   @ApiPropertyOptional()
-  @ValidateIf((dto: RollDto) => dto.tokenId !== undefined || dto.proficiencyId !== undefined || dto.macroId !== undefined)
+  @ValidateIf(
+    (dto: RollDto) =>
+      dto.tokenId !== undefined || dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.macroId !== undefined,
+  )
   @IsInt({ message: 'Escolha o personagem que rola' })
   @Min(1, { message: 'Peça inválida' })
   tokenId?: number
@@ -65,10 +70,16 @@ export class RollDto {
   @Min(1, { message: 'Perícia inválida' })
   proficiencyId?: number
 
-  @ApiPropertyOptional({ enum: ROLL_DICE })
-  @ValidateIf((dto: RollDto) => dto.proficiencyId !== undefined)
-  @IsIn(ROLL_DICE as unknown as number[], { message: `Escolha um dado: ${ROLL_DICE.map((d) => `d${d}`).join(', ')}` })
-  sides?: number
+  @ApiPropertyOptional({ enum: ATTRIBUTE_KEYS })
+  @IsOptional()
+  @IsIn(ATTRIBUTE_KEYS as unknown as string[], { message: 'Atributo inválido' })
+  attribute?: AttributeKey
+
+  /** Teste normal, com vantagem (2d20, fica o maior) ou desvantagem (fica o menor). */
+  @ApiPropertyOptional({ enum: TEST_MODES, default: 'NORMAL' })
+  @IsOptional()
+  @IsIn(TEST_MODES as unknown as string[], { message: 'Escolha: normal, vantagem ou desvantagem' })
+  mode?: TestMode
 
   @ApiPropertyOptional()
   @IsOptional()

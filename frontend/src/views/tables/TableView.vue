@@ -118,6 +118,7 @@
             @close="panel = null"
             @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
             @roll-proficiency="rollProficiency"
+            @roll-attribute="rollAttribute"
           />
           <SkillsPanel
             v-else-if="panel === 'skills'"
@@ -322,7 +323,8 @@ import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
-import type { CharacterSummary } from '@/types/character.types'
+import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
+import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
   BoardDrawing,
@@ -700,8 +702,13 @@ async function loadSheet() {
   }
 }
 
-function rollProficiency(proficiencyId: number, sides: number) {
-  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, proficiencyId, sides })
+/** Testes da ficha: 1d20 (ou 2d20 com vantagem/desvantagem) contra a tabela; o servidor decide o resultado. */
+function rollProficiency(proficiencyId: number, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, proficiencyId, mode })
+}
+
+function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, attribute, mode })
 }
 
 /** Usar habilidade: gasta a Centelha na peça e avisa no chat. */

@@ -31,7 +31,8 @@ export class CharacterProficiencyInputDto {
  * Ficha completa do personagem (criação e edição).
  * O formato "achatado" (atributos e status no mesmo nível) é o mesmo que o frontend já envia.
  *
- * Observação: `spark` (Centelha) NÃO faz parte do DTO — é calculada no servidor.
+ * Observação: Vida, Centelha, Alma e Movimento NÃO fazem parte do DTO — são calculados
+ * no servidor a partir dos atributos (`domain/derived-stats.ts`). Se vierem, são descartados.
  */
 export class CharacterInputDto {
   // ── Dados gerais ─────────────────────────────────────
@@ -117,24 +118,19 @@ export class CharacterInputDto {
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   presence?: number
 
+  /** Tamanho (TAM) */
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  size?: number
+
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   power?: number
 
-  // ── Status manuais ───────────────────────────────────
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  vitality?: number
-
+  // ── Status digitados ─────────────────────────────────
   @IsOptional() @IsInt({ message: 'Status inválido' })
   embers?: number
 
   @IsOptional() @IsInt({ message: 'Status inválido' })
-  soul?: number
-
-  @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
-
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  movement?: number
 
   // ── Perícias ─────────────────────────────────────────
   @IsOptional()

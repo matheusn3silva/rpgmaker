@@ -5,7 +5,7 @@ import {
   DEFAULT_ATTRIBUTE_VALUE,
   DEFAULT_STATUS,
 } from './domain/attributes'
-import { SparkCalculator } from './domain/spark-calculator'
+import { calculatedStatus } from './domain/derived-stats'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
 
 /**
@@ -39,14 +39,12 @@ export class CharacterMapper {
     ) as unknown as AttributeValues
   }
 
+  /** Brasa e Iniciativa são digitadas; Vida, Centelha, Alma e Movimento saem dos atributos. */
   static toStatus(dto: CharacterInputDto, archetype: ArchetypeType) {
     return {
-      vitality: dto.vitality ?? DEFAULT_STATUS.vitality,
       embers: dto.embers ?? DEFAULT_STATUS.embers,
-      soul: dto.soul ?? DEFAULT_STATUS.soul,
       initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
-      movement: dto.movement ?? DEFAULT_STATUS.movement,
-      spark: SparkCalculator.calculate(archetype, CharacterMapper.toAttributes(dto)),
+      ...calculatedStatus(archetype, CharacterMapper.toAttributes(dto)),
     }
   }
 

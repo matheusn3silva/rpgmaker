@@ -74,6 +74,19 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial:** um item novo no menu ensina cada parte do app, passo a passo, com animações de exemplo. Dentro da mesa, o botão **Ajuda (?)** abre a explicação do painel que você está usando. As animações podem ser pausadas e ficam paradas se o seu aparelho pede menos movimento.
 - No celular, os botões da mesa ficam em duas colunas, para não ficarem escondidos atrás do painel aberto.
 
+**Regras do sistema RPG Maker**
+- **Novo atributo: Tamanho (TAM)**, que representa a altura e o peso. Ao digitar o TAM, a ficha mostra a altura e o peso típicos.
+- Na ficha, aparece a sugestão de pontos para distribuir: 8, 10, 10, 10, 12, 12, 14, 16 (total 92), e quanto você já usou.
+- **Vida, Alma e Movimento agora são calculados sozinhos**, como já acontecia com a Centelha:
+  - Vida = (CON + TAM) ÷ 2;
+  - Alma = POD × 12;
+  - Movimento = 7, 8 ou 9, comparando a Força e a Destreza com o Tamanho.
+- **Dano Extra e Corpo** aparecem na ficha (saem de FOR + TAM).
+- As fichas que já existiam receberam TAM 10 e foram recalculadas. Ajuste o TAM do seu personagem e salve para acertar a Vida e o Movimento.
+- **Testes na mesa:** toque num atributo ou perícia e o app rola 1d20 contra a tabela do sistema. O chat mostra se foi **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Sucesso Crítico** (20) ou **Desastre** (1), junto com quanto era preciso tirar.
+- Quando o Mestre der **Vantagem** ou **Desvantagem**, escolha antes de tocar: o app rola dois d20 e fica com o maior ou o menor.
+- O tutorial foi atualizado com as regras novas.
+
 ---
 
 ## Em breve

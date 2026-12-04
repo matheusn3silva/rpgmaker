@@ -20,7 +20,8 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 
 **Direção (confirmada em 2026-12-04):** hoje o app atende **uma mesa específica**. Os próximos passos são:
 - Criar a **Mesa**: um **tabuleiro virtual** com tokens de personagens e monstros, para sessões dinâmicas. Tem papéis (Mestre com permissão total; cada jogador com seu personagem) e chat.
-- Ao clicar numa perícia, o jogador escolhe o dado e a rolagem cai automaticamente no chat (feito na 4d). A regra é provisória (`1dX + valor`, em `tables/domain/roll-rules.ts`) até o autor definir a mecânica.
+- Ao tocar num atributo ou perícia, o app faz um **teste** (1d20 contra a tabela do sistema) e o resultado cai no chat (4d + 4f, `tables/domain/test-rules.ts`).
+- Criar uma aba de **Sistemas de RPG** (criar o seu ou usar um existente), escolhido ao criar a mesa. As regras do RPG Maker ficam isoladas para virar o primeiro sistema.
 - Fazer um redesign com tema claro e escuro.
 - Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
 - Hospedagem: os jogadores acessam **só por link**, sem VPN. Onde o banco fica ainda será decidido.
@@ -45,12 +46,15 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 | **Shard** | `SHARD` | Velocidade/agilidade, sombras. Centelha = (DES + POD) / 2 |
 | **Lumen** | `LUMEN` | Magia/conhecimento sobrenatural, elementos. Centelha = (INT + POD) / 2 |
 | Grau (de Força) | `Character.level` | Nível; começa em **0**. A UI mistura "Grau" e "Nível", o termo correto é **Grau** |
-| Atributos | `CharacterAttributes` | FOR `strength`, DES `dexterity`, CON `constitution`, INT `intelligence`, EDU `education`, PRE `presence`, POD `power`. Padrão 10 |
-| Pontos de Vida / Vitalidade | `status.vitality` | Padrão 20 |
-| **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades. Hoje é digitada manualmente; **deve passar a ser calculada** como `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)`, arredondando para baixo (confirmado) |
+| Atributos | `CharacterAttributes` | FOR `strength`, DES `dexterity`, CON `constitution`, INT `intelligence`, EDU `education`, PRE `presence`, **TAM `size`** (altura e peso), POD `power`. Padrão 10. Distribuição sugerida: 8, 10, 10, 10, 12, 12, 14, 16 (= 92) |
+| Pontos de Vida / Vitalidade | `status.vitality` | **Calculada**: ⌊(CON + TAM) / 2⌋ |
+| **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades (gasta mesmo na falha). **Calculada**: ⌊(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2⌋ |
 | **Brasa** (PE) | `status.embers`, `emberCost` | Recurso gasto para **aprimorar** uma habilidade (`upgradeDescription`) |
-| Alma | `status.soul` | Padrão 0. Significado mecânico **pendente**: o autor vai verificar. Manter manual até lá |
-| Iniciativa, Movimento | `status.initiative`, `status.movement` | Valores manuais, sem fórmula (confirmado). O mesmo vale para Vida |
+| Alma | `status.soul` | **Calculada**: POD × 12 (definido pelo autor) |
+| Movimento | `status.movement` | **Calculado**: FOR e DES < TAM → 7; FOR e DES > TAM → 9; senão 8 |
+| Iniciativa | `status.initiative` | Digitada (o PDF só diz que DES é usada para a iniciativa) |
+| Dano Extra e Corpo | (não salvo; `derived-stats.ts`) | Tabela de FOR + TAM: 17–24 = nenhum/0; 25–32 = +1d4/1… +1d6 e +1 a cada 16 acima de 104 |
+| Teste | `tables/domain/test-rules.ts` | 1d20 contra o valor: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Sucesso Crítico, 1 = Desastre. Vantagem/Desvantagem = 2d20, fica o maior/menor |
 | Moedas **Luminar** | `Character.coins` | Moeda do mundo |
 | Perícias / Proficiências | `Proficiency` + `CharacterProficiency.value` | 31 fixas no seed, em 6 categorias: COMBATE, SOBRENATURAL, INVESTIGACAO, SOCIAL, PRATICA, ESPECIAL. Máximo recomendado de 18 |
 | Habilidades de classe | `Skill` (ligada a `RPGClass`) | Fixas no seed, 2 por arquétipo (1 PASSIVA + 1 ATIVA_REACAO) |
@@ -79,7 +83,7 @@ rpgmaker/
 │       ├── stores/     Pinia setup-stores: auth, character, theme
 │       ├── views/      auth/*, characters/{List,Details,Edit}View, tables/{List,Join}View + TableView, settings/, TutorialView
 │       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), table/ (tabuleiro e painéis da Mesa), tutorial/ (cenas animadas), ui/ (Base* do design system, AppIcon, Toast)
-│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (câmera do tabuleiro infinito, peças, Vida/Centelha), drawing.ts (desenhos), rulesets.ts (regras de RPG), dice.ts (chat e rolagens), tutorial.ts (textos do tutorial)
+│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (câmera do tabuleiro infinito, peças, Vida/Centelha), drawing.ts (desenhos), rulesets.ts (regras de RPG), dice.ts (chat e rolagens), test-rules.ts (testes d20 do sistema), derived-stats.ts (Vida, Alma, Movimento, Dano Extra), tutorial.ts (textos do tutorial)
 │       ├── composables/ useToast (estado global em módulo), usePhotoUpload, useCharacterForm, useTableRealtime (Socket.IO da mesa)
 │       ├── layouts/    AppLayout (navbar), AuthLayout
 │       └── types/      auth.types, character.types
@@ -89,11 +93,11 @@ rpgmaker/
 ### Fluxos principais
 - **Auth:** registro → e-mail de verificação (Resend) → login define um cookie HttpOnly `token` (JWT, 1h, sem refresh). O axios usa `withCredentials`. O guard do router chama `fetchMe()` se ainda não tem usuário.
 - **Personagem:** `CharacterEditView` serve para criar e editar (`/characters/new` e `/characters/:id/edit`). As regras (validação, payload, plano de habilidades) ficam em `domain/character-form.ts`; o estado e as chamadas, em `useCharacterForm`. Ao salvar: validação local → `create`/`update` → habilidades (uma chamada por skill: criar/editar/remover) → upload da foto. `?tab=` abre uma aba específica.
-- **Exportar/importar:** formato `rpgmaker.character` v1 em `domain/character-transfer.ts` (portátil: classe e perícias por nome, sem ids nem foto). A importação **não salva sozinha**: a lista lê o arquivo (`useCharacterImport`), guarda em memória e abre `/characters/new` preenchido para o jogador conferir. Ao mudar o formato, suba a versão e mantenha a leitura das anteriores.
+- **Exportar/importar:** formato `rpgmaker.character` v2 (v2 = TAM; lê a v1) em `domain/character-transfer.ts` (portátil: classe e perícias por nome, sem ids nem foto). A importação **não salva sozinha**: a lista lê o arquivo (`useCharacterImport`), guarda em memória e abre `/characters/new` preenchido para o jogador conferir. Ao mudar o formato, suba a versão e mantenha a leitura das anteriores.
 - **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
 - **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
 - **Mesa:** quem não é membro recebe 404 (não revela que a mesa existe). Só o Mestre vê o código, edita, exclui, troca o convite e remove jogadores (`tables/domain/table-policy.ts`). O código tem 8 caracteres sem 0/O/1/I/L e é aceito com hífen ou em minúsculas. Excluir um personagem deixa o membro sem personagem (`SetNull`). **Tabuleiro:** infinito (casas podem ser negativas). Grade e desenhos num `<canvas>`; peças em DOM com um único `transform` (`TableCanvas.vue`). Peça = personagem (do dono; um por mesa) ou criatura do Mestre (`characterId` nulo). Vida/Centelha atuais ficam na peça (`null` = cheia). Os comandos vão pela API REST, que valida e salva; o WebSocket (namespace `/tables`, autenticado pelo cookie) só avisa (`token:added|updated|removed`, `drawing:*`, `chat:message`, `sheet:changed`, `table:changed`, `table:closed`, `presence`). Ver `docs/dev/BACKEND.md`.
-- **Centelha:** calculada no servidor em toda criação/edição (`SparkCalculator`). O payload não aceita `spark`. O frontend mostra uma prévia (`utils/spark.ts`), que precisa ficar igual à regra do backend.
+- **Status calculados:** Vida, Centelha, Alma e Movimento são calculados no servidor em toda criação/edição (`characters/domain/derived-stats.ts`). O payload não aceita esses campos. O frontend mostra uma prévia (`utils/spark.ts`, `domain/derived-stats.ts`), que precisa ficar igual à regra do backend.
 
 ### Endpoints
 `/auth/*` (register, login, logout, me, google, google/callback, verify-email, resend-verification, forgot-password, reset-password) ·
@@ -127,6 +131,7 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 - Não há Node global. Existe um Node 22 portátil: use `export PATH="/c/Users/Manasi/AppData/Local/Programs/node-v22.23.5-win-x64:$PATH"`.
 - Testes e2e: o `backend/.env.test` aponta para o banco `rpgmaker_test` do container `rpgmaker-db` (localhost:5432).
 - Não chame `python`: o atalho da Microsoft Store trava o terminal.
+- **Vitest:** rode a partir de `C:/...` (drive em maiúscula: `cd "C:/Users/Manasi/Documents/Projetos/rpgmaker/frontend"`). Com o terminal em `c:\` (minúscula), o vitest carrega a si mesmo duas vezes e todos os arquivos falham com "Cannot read properties of undefined (reading 'config')".
 
 ## 5. Convenções observadas
 

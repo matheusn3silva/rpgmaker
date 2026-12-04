@@ -14,7 +14,11 @@ import { emptyForm, type CharacterForm } from './character-form'
 import { ARCHETYPES, ATTRIBUTES, type Archetype } from './labels'
 
 export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
-export const CHARACTER_FILE_VERSION = 1
+/**
+ * v2: atributo Tamanho (TAM). Arquivos v1 continuam abrindo (TAM fica 10).
+ * Vida, Centelha, Alma e Movimento vão no arquivo só como informação: ao salvar, o servidor recalcula.
+ */
+export const CHARACTER_FILE_VERSION = 2
 /** Um personagem com história longa ainda fica bem abaixo disso. */
 export const MAX_CHARACTER_FILE_BYTES = 512 * 1024
 
@@ -42,7 +46,7 @@ export interface PortableCharacter {
   coins: number
   history: string
   attributes: Record<(typeof ATTRIBUTES)[number]['key'], number>
-  /** `spark` vai só como informação: ao salvar, o servidor recalcula. */
+  /** Só Brasa e Iniciativa são usadas na importação; o resto o servidor recalcula. */
   status: { vitality: number; spark: number; embers: number; soul: number; initiative: number; movement: number }
   proficiencies: { name: string; value: number }[]
   skills: PortableSkill[]
@@ -82,12 +86,12 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
       history: character.history ?? '',
       attributes,
       status: {
-        vitality: character.status?.vitality ?? base.vitality,
+        vitality: character.status?.vitality ?? 0,
         spark: character.status?.spark ?? 0,
         embers: character.status?.embers ?? base.embers,
-        soul: character.status?.soul ?? base.soul,
+        soul: character.status?.soul ?? 0,
         initiative: character.status?.initiative ?? base.initiative,
-        movement: character.status?.movement ?? base.movement,
+        movement: character.status?.movement ?? 0,
       },
       // Só as perícias com pontos (as demais voltam como 0 na importação)
       proficiencies: character.proficiencies
@@ -179,12 +183,12 @@ export function parseCharacterFile(raw: string): ParseResult {
           ATTRIBUTES.map(({ key }) => [key, count(attrs[key], base[key])]),
         ) as PortableCharacter['attributes'],
         status: {
-          vitality: count(status.vitality, base.vitality),
+          vitality: count(status.vitality, 0),
           spark: count(status.spark, 0),
           embers: count(status.embers, base.embers),
-          soul: count(status.soul, base.soul),
+          soul: count(status.soul, 0),
           initiative: count(status.initiative, base.initiative),
-          movement: count(status.movement, base.movement),
+          movement: count(status.movement, 0),
         },
         proficiencies: (Array.isArray(c.proficiencies) ? c.proficiencies : [])
           .filter(isObject)
@@ -260,11 +264,8 @@ export function fromCharacterFile(
     weight: c.weight,
     coins: c.coins,
     ...c.attributes,
-    vitality: c.status.vitality,
     embers: c.status.embers,
-    soul: c.status.soul,
     initiative: c.status.initiative,
-    movement: c.status.movement,
     history: c.history,
   }
 

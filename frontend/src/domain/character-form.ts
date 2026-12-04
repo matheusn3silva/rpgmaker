@@ -28,13 +28,11 @@ export interface CharacterForm {
   intelligence: number
   education: number
   presence: number
+  size: number
   power: number
-  // Status (a Centelha não fica aqui: é calculada pelo servidor)
-  vitality: number
+  // Status digitados (Vida, Centelha, Alma e Movimento saem dos atributos, no servidor)
   embers: number
-  soul: number
   initiative: number
-  movement: number
   history: string
 }
 
@@ -57,12 +55,10 @@ export function emptyForm(): CharacterForm {
     intelligence: 10,
     education: 10,
     presence: 10,
+    size: 10,
     power: 10,
-    vitality: 20,
     embers: 1,
-    soul: 0,
     initiative: 0,
-    movement: 1,
     history: '',
   }
 }
@@ -82,15 +78,12 @@ export function formFromCharacter(character: Character): CharacterForm {
     height: character.height ?? 0,
     weight: character.weight ?? 0,
     coins: character.coins ?? 0,
-    // Só as 7 chaves de atributo (o objeto do backend também traz id/characterId)
+    // Só as chaves de atributo (o objeto do backend também traz id/characterId)
     ...(character.attributes &&
-      Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key]]))),
+      Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key] ?? base[key]]))),
     ...(character.status && {
-      vitality: character.status.vitality,
       embers: character.status.embers,
-      soul: character.status.soul,
       initiative: character.status.initiative,
-      movement: character.status.movement,
     }),
     history: character.history ?? '',
   }

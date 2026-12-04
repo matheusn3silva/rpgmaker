@@ -161,22 +161,22 @@
       </g>
       <text x="166" y="46" font-size="11" font-weight="700" class="cursor sh-float fill-danger">−3</text>
       <text x="32" y="92" font-size="10" class="fill-fg-muted">Perícias</text>
-      <rect x="148" y="82" width="42" height="16" rx="8" class="fill-accent-soft" />
-      <text x="169" y="94" text-anchor="middle" font-size="10" font-weight="700" class="fill-accent">d20</text>
+      <rect x="140" y="82" width="50" height="16" rx="8" class="fill-accent-soft" />
+      <text x="165" y="94" text-anchor="middle" font-size="10" font-weight="700" class="fill-accent">1d20</text>
       <rect x="28" y="102" width="166" height="24" rx="6" class="sh-row fill-raised" />
       <text x="38" y="118" class="fill-fg">Luta</text>
-      <text x="184" y="118" text-anchor="end" font-weight="700" class="fill-fg">+3</text>
+      <text x="184" y="118" text-anchor="end" font-weight="700" class="fill-fg">12</text>
       <rect x="28" y="130" width="166" height="24" rx="6" class="fill-raised" />
       <text x="38" y="146" class="fill-fg">Furtividade</text>
-      <text x="184" y="146" text-anchor="end" font-weight="700" class="fill-fg">+5</text>
+      <text x="184" y="146" text-anchor="end" font-weight="700" class="fill-fg">9</text>
       <g class="sh-bubble">
         <rect x="212" y="66" width="98" height="62" rx="8" class="fill-surface stroke-line-strong" />
-        <text x="220" y="82" font-size="9" class="fill-fg-muted">Iris · Luta</text>
-        <rect x="220" y="92" width="22" height="22" rx="5" class="fill-raised stroke-line-strong" />
-        <text x="231" y="107" text-anchor="middle" font-weight="700" class="fill-fg">14</text>
-        <text x="252" y="107" text-anchor="middle" class="fill-fg-muted">+3</text>
-        <rect x="266" y="90" width="36" height="26" rx="6" class="fill-accent-bg" />
-        <text x="284" y="108" text-anchor="middle" font-size="14" font-weight="700" class="fill-on-accent">17</text>
+        <text x="220" y="82" font-size="9" class="fill-fg-muted">Iris · Luta 12</text>
+        <rect x="220" y="89" width="26" height="22" rx="5" class="fill-raised stroke-line-strong" />
+        <text x="233" y="104" text-anchor="middle" font-weight="700" class="fill-fg">16</text>
+        <rect x="252" y="89" width="50" height="22" rx="5" class="fill-info-soft" />
+        <text x="277" y="104" text-anchor="middle" font-size="10" font-weight="700" class="fill-info">Bom</text>
+        <text x="220" y="122" font-size="8" class="fill-fg-muted">Normal 9+ · Bom 15+</text>
       </g>
       <g transform="translate(100 114)">
         <g class="cursor sh-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>

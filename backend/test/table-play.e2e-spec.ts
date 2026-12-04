@@ -92,20 +92,32 @@ describe('rolagens', () => {
     expect(res.body.message).toBe('Faltou algo entre os sinais da rolagem')
   })
 
-  it('perícia: 1dX + valor da ficha (o valor vem do servidor)', async () => {
+  it('teste de perícia: 1d20 contra a tabela do valor da ficha (o valor vem do servidor)', async () => {
     const { player, tableId, tokenId, profId } = await setup()
-    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, sides: 12, formula: '1d1000' })
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, formula: '1d1000' })
     expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ text: 'Investigação', characterName: 'Iris', roll: { formula: '1d12+7' } })
-    expect(res.body.roll.total).toBeGreaterThanOrEqual(8)
-    expect(res.body.roll.total).toBeLessThanOrEqual(19)
+    expect(res.body).toMatchObject({ text: 'Investigação', characterName: 'Iris', roll: { formula: '1d20' } })
+    // Valor 7 → Normal 14+, Bom 18+, Extremo 20
+    const test = res.body.roll.test
+    expect(test).toMatchObject({ kind: 'PERICIA', name: 'Investigação', value: 7, mode: 'NORMAL', thresholds: { normal: 14, good: 18, extreme: 20 } })
+    expect(test.natural).toBe(res.body.roll.total)
+    expect(['CRITICO', 'EXTREMO', 'BOM', 'NORMAL', 'FRACASSO', 'DESASTRE']).toContain(test.outcome)
   })
 
-  it('perícia exige um dado comum e uma peça sua (ou o Mestre)', async () => {
+  it('teste de atributo com vantagem: 2d20, fica o maior', async () => {
+    const { player, tableId, tokenId } = await setup()
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, attribute: 'strength', mode: 'VANTAGEM' }).expect(201)
+    expect(res.body).toMatchObject({ text: 'Força', roll: { formula: '2d20kh1', test: { kind: 'ATRIBUTO', value: 10, mode: 'VANTAGEM' } } })
+    expect(res.body.roll.test.natural).toBe(Math.max(...res.body.roll.terms[0].rolls))
+  })
+
+  it('teste exige modo e atributo válidos e uma peça sua (ou o Mestre)', async () => {
     const { master, player, tableId, tokenId, wolfId, profId } = await setup()
-    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, sides: 7 }).expect(400)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, mode: 'SORTE' }).expect(400)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, attribute: 'charm' }).expect(400)
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId: wolfId, formula: '1d20' }).expect(403)
-    await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId, proficiencyId: profId, sides: 20 }).expect(201)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, attribute: 'strength' }).expect(400)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId, proficiencyId: profId, mode: 'DESVANTAGEM' }).expect(201)
     const wolf = await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, formula: '1d6', label: 'Mordida' })
     expect(wolf.body).toMatchObject({ characterName: 'Lobo', text: 'Mordida' })
   })
@@ -116,7 +128,9 @@ describe('ficha na mesa', () => {
     const { master, player, tableId, tokenId, wolfId } = await setup()
     const res = await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', player).expect(200)
     expect(res.body).toMatchObject({ name: 'Iris', inventory: '', macros: [], proficiencies: [{ name: 'Investigação', value: 7 }] })
-    expect(res.body.attributes).toMatchObject({ strength: 10 })
+    expect(res.body.attributes).toMatchObject({ strength: 10, size: 10 })
+    // FOR 10 + TAM 10 = 20 → sem Dano Extra, Corpo 0
+    expect(res.body.derived).toEqual({ damageBonus: null, build: 0 })
     await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', master).expect(200)
     await http().get(`/tables/${tableId}/tokens/${wolfId}/sheet`).set('Cookie', master).expect(404)
 

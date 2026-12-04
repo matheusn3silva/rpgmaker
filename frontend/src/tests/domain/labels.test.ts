@@ -34,7 +34,7 @@ describe('labels do domínio', () => {
     expect(gradeLabel(0)).toBe('Grau 0')
   })
 
-  test('lista os 7 atributos com as siglas da ficha', () => {
-    expect(ATTRIBUTES.map((a) => a.abbr)).toEqual(['FOR', 'DES', 'CON', 'INT', 'EDU', 'PRE', 'POD'])
+  test('lista os 8 atributos com as siglas da ficha', () => {
+    expect(ATTRIBUTES.map((a) => a.abbr)).toEqual(['FOR', 'DES', 'CON', 'INT', 'EDU', 'PRE', 'TAM', 'POD'])
   })
 })

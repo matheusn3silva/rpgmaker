@@ -18,6 +18,33 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: regras do sistema RPG Maker (fase 4f)  (branch `feat/fase-4f-regras-sistema`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` + migration `20261205000000_regras_sistema`.
+  - **Backend, personagens:** `characters/domain/{attributes,derived-stats}.ts` (+ spec), `character.mapper.ts`, `dto/character-input.dto.ts`.
+  - **Backend, mesa:** `tables/domain/test-rules.ts` (+ spec com a tabela inteira do PDF; substitui `roll-rules.ts`), `table-play.service.ts`, `dto/play-input.dto.ts`, `prisma/seed-demo.js`, e2e de personagens, mesa e rolagens.
+  - **Frontend, regras:** `domain/{derived-stats,test-rules}.ts` (+ testes), `domain/labels.ts`, `domain/character-form.ts`, `domain/character-transfer.ts` (formato v2).
+  - **Frontend, telas:** `components/character/form/{FormAttributes,CalculatedStat}.vue`, `tabs/TabAttributes.vue`, `components/table/{SheetPanel,RollResultView}.vue`, `views/tables/TableView.vue`, `domain/tutorial.ts` e a cena da Ficha.
+- **O quê:**
+  - **Atributo TAM:** coluna `size` com padrão 10. Dicas no formulário: altura e peso pela tabela do PDF e soma dos atributos comparada à distribuição sugerida (92).
+  - **Status calculados no servidor:** Vida = ⌊(CON+TAM)/2⌋, Alma = POD×12, Movimento 7/8/9 e Centelha (como antes). Saíram do DTO (o `whitelist` descarta se vierem); só Brasa e Iniciativa continuam digitadas.
+  - **Dano Extra e Corpo:** tabela de FOR+TAM, com +1d6/+1 a cada 16 pontos acima de 104. Não são salvos; aparecem em `GET /tables/:id/tokens/:tokenId/sheet` (`derived`) e na ficha.
+  - **Testes:** `POST /tables/:id/rolls` aceita `proficiencyId` **ou** `attribute`, mais `mode` (`NORMAL`/`VANTAGEM`/`DESVANTAGEM`). O parâmetro `sides` foi removido.
+    - O servidor rola `1d20`, `2d20kh1` ou `2d20kl1` e devolve `roll.test = { kind, name, value, mode, natural, outcome, thresholds }`.
+    - Limiares: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋, com o valor limitado a 0–20.
+    - O 1 é sempre Desastre. O 20 é Crítico quando há sucesso possível (com valor 0 não há, porque a tabela diz que 1 ponto = 5%) **(a confirmar)**.
+  - **Ficha da mesa:** os atributos também são botões de teste. O seletor de dado deu lugar a Normal/Vantagem/Desvantagem, que volta para Normal depois de rolar (o Mestre concede caso a caso).
+  - **Chat:** mostra o nível de sucesso e "Normal 11+ · Bom 16+ · Extremo 19+".
+  - **Migration:** adiciona `size`, muda os padrões (Vida 10, Alma 120, Movimento 8) e recalcula Vida/Alma/Movimento das fichas existentes com TAM 10.
+- **Por quê:** o autor enviou os PDFs do sistema ("Atributos" e "Sistemas Importantes") e definiu Alma = POD × 12, fechando as decisões D3 e D4.
+  - As regras ficam isoladas (`test-rules.ts`, `derived-stats.ts`) porque o próximo passo pedido é uma aba de **Sistemas de RPG** (criar o seu ou usar um existente).
+- **Impacto:**
+  - **1 migration que reescreve dados:** Vida, Alma e Movimento de todas as fichas. Os valores antigos eram digitados e deixaram de ser editáveis.
+  - **Contrato:** `RollDto.sides` saiu (agora `mode`/`attribute`); `CharacterInputDto` não tem mais `vitality`/`soul`/`movement`.
+  - Peças: a Vida máxima dos personagens muda; a Vida atual é limitada à nova máxima na leitura.
+  - Testes: backend 143 unitários e 100 e2e; frontend 174.
+  - **Causa da falha intermitente do vitest** ("reading 'config'"): com o terminal no drive `c:` em minúscula, o vitest carrega duas cópias de si mesmo. Rode a partir de `C:/...` (anotado no CLAUDE.md).
+
 ### feat: tutorial com animações (fase 4e)  (branch `feat/fase-4e-tutorial`)
 - **Onde:**
   - `frontend/src/domain/tutorial.ts` (conteúdo e regras puras) + `tests/domain/tutorial.test.ts`

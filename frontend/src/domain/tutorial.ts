@@ -48,7 +48,8 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
-      'Toque em **Salvar**. A **Centelha** é calculada sozinha pelo arquétipo e pelo Poder (POD).',
+      'Nos atributos, a sugestão é distribuir **8, 10, 10, 10, 12, 12, 14, 16** (total 92). O Tamanho (TAM) mostra a altura e o peso típicos.',
+      'Toque em **Salvar**. **Vida**, **Centelha**, **Alma** e **Movimento** são calculados sozinhos pelos atributos.',
       'Toque no cartão do personagem para ver a ficha completa ou editá-la.',
     ],
     tips: [
@@ -135,18 +136,21 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
   {
     id: 'sheet',
     label: 'Ficha',
-    title: 'A ficha na mesa e as rolagens de perícia',
+    title: 'A ficha na mesa e os testes',
     icon: 'scroll',
     group: 'mesa',
     summary: 'Vida, Centelha, atributos e perícias sem sair do tabuleiro.',
     steps: [
       'Abra **Ficha**. Se tiver mais de um personagem na mesa, escolha qual.',
       '**Vida e Centelha:** use **−** e **+** ou digite o valor. Todos veem a barra mudar.',
-      '**Perícias:** escolha o dado (d20 é o padrão) e toque na perícia. O app rola o dado, soma o valor da perícia e manda para o chat.',
+      '**Testes:** toque num atributo ou numa perícia. O app rola **1d20** e compara com o valor: quanto maior o valor, mais fácil o sucesso.',
+      'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
+      'Se o Mestre der **Vantagem** (rola 2d20 e fica o maior) ou **Desvantagem** (fica o menor), escolha antes de tocar.',
     ],
     tips: [
+      'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. Valor 10: Normal 11+, Bom 16+, Extremo 19+.',
       'Por padrão aparecem só as perícias com pontos. Toque em **Mostrar todas** para ver o resto.',
-      'A regra da rolagem (`1d20 + valor`) é provisória, até o sistema definir a sua.',
+      'Dano Extra e Corpo saem de FOR + TAM e aparecem junto com os status.',
     ],
     master: 'O Mestre abre a ficha de qualquer personagem da mesa.',
   },

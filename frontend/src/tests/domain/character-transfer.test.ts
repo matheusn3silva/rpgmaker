@@ -35,7 +35,7 @@ const IRIS: Character = {
   coins: 45,
   height: 1.63,
   weight: 54,
-  attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, power: 12 },
+  attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, size: 12, power: 12 },
   status: { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 },
   proficiencies: [
     { id: 1, value: 15, proficiencyId: 10, proficiency: PROFICIENCIES[0]! },
@@ -131,7 +131,8 @@ describe('parseCharacterFile (importar)', () => {
     expect(c.coins).toBe(0)
     expect(c.attributes.strength).toBe(14)
     expect(c.attributes.power).toBe(10)
-    expect(c.status.vitality).toBe(20)
+    expect(c.attributes.size).toBe(10) // arquivo v1, sem TAM
+    expect(c.status.embers).toBe(1)
     expect(c.proficiencies).toEqual([{ name: 'Furtividade', value: 3 }])
     expect(c.skills).toEqual([{ name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' }])
   })
@@ -147,6 +148,7 @@ describe('fromCharacterFile (preencher o formulário)', () => {
     expect(data.form.classId).toBe(2)
     expect(data.form.name).toBe('Íris Vex')
     expect(data.form.dexterity).toBe(17)
+    expect(data.form.size).toBe(12)
     expect(data.form.occupation).toBe('')
     expect(data.proficiencyValues).toEqual({ 10: 15, 11: 8 })
     expect(data.skills).toHaveLength(1)

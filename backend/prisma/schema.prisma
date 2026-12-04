@@ -126,6 +126,8 @@ model CharacterAttributes {
   intelligence Int @default(10)
   education    Int @default(10)
   presence     Int @default(10)
+  // Tamanho (TAM): altura e peso num número só
+  size         Int @default(10)
   power        Int @default(10)
 
   characterId Int       @unique
@@ -135,12 +137,13 @@ model CharacterAttributes {
 model CharacterStatus {
   id Int @id @default(autoincrement())
 
-  vitality   Int @default(20)
+  // Vida, Centelha, Alma e Movimento são calculados pelo servidor (characters/domain/derived-stats.ts)
+  vitality   Int @default(10)
   spark      Int @default(1)
   embers     Int @default(1)
-  soul       Int @default(0)
+  soul       Int @default(120)
   initiative Int @default(0)
-  movement   Int @default(1)
+  movement   Int @default(8)
 
   characterId Int       @unique
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)

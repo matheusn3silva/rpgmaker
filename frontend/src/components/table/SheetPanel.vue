@@ -26,35 +26,55 @@
         />
       </div>
 
-      <dl v-if="sheet.status" class="mt-3 grid grid-cols-4 gap-1.5 text-center">
+      <dl v-if="sheet.status" class="mt-3 grid grid-cols-3 gap-1.5 text-center">
         <div v-for="s in statusList" :key="s.label" class="rounded-md border border-line bg-raised px-1 py-1.5">
           <dt class="text-[0.7rem] font-semibold tracking-wide text-fg-muted uppercase">{{ s.label }}</dt>
           <dd class="text-lg font-bold text-fg tabular-nums">{{ s.value }}</dd>
         </div>
       </dl>
 
-      <!-- Atributos -->
-      <h3 class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Atributos</h3>
-      <dl v-if="sheet.attributes" class="grid grid-cols-4 gap-1.5 text-center">
-        <div v-for="a in ATTRIBUTES" :key="a.key" class="rounded-md border border-line px-1 py-1.5" :title="a.label">
-          <dt class="text-[0.7rem] font-semibold tracking-wide text-fg-muted">{{ a.abbr }}</dt>
-          <dd class="text-lg font-bold text-fg tabular-nums">{{ sheet.attributes[a.key] }}</dd>
+      <!-- Testes: 1d20 contra a tabela do valor; o Mestre pode dar vantagem ou desvantagem -->
+      <div class="mt-4 rounded-lg bg-raised p-2">
+        <p class="mb-1.5 text-xs text-fg-muted">
+          Toque num atributo ou perícia para fazer um <strong class="text-fg">teste (1d20)</strong>. O resultado vai para o chat.
+        </p>
+        <div class="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Tipo de teste">
+          <button
+            v-for="m in TEST_MODES"
+            :key="m"
+            type="button"
+            role="radio"
+            :aria-checked="mode === m"
+            class="rounded-md px-1 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+            :class="mode === m ? 'bg-accent-bg text-on-accent' : 'bg-surface text-fg-muted hover:text-fg'"
+            :title="TEST_MODE_LABELS[m].hint"
+            @click="mode = m"
+          >
+            {{ TEST_MODE_LABELS[m].label }}
+          </button>
         </div>
-      </dl>
-
-      <!-- Perícias: toque para rolar -->
-      <div class="mt-4 mb-1.5 flex items-center gap-2">
-        <h3 class="mr-auto text-sm font-semibold text-fg-muted">Perícias</h3>
-        <label class="text-xs text-fg-muted" :for="dieId">Dado</label>
-        <select
-          :id="dieId"
-          v-model.number="die"
-          class="h-8 cursor-pointer rounded-md border border-line bg-surface px-1.5 text-sm font-bold text-fg focus:border-accent focus:outline-none"
-        >
-          <option v-for="d in ROLL_DICE" :key="d" :value="d">d{{ d }}</option>
-        </select>
       </div>
-      <p class="mb-2 text-xs text-fg-muted">Toque numa perícia para rolar <strong class="text-fg">1d{{ die }} + valor</strong>. O resultado vai para o chat.</p>
+
+      <!-- Atributos (toque = teste) -->
+      <h3 class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Atributos</h3>
+      <ul v-if="sheet.attributes" class="grid grid-cols-4 gap-1.5 text-center">
+        <li v-for="a in ATTRIBUTES" :key="a.key">
+          <button
+            type="button"
+            class="w-full rounded-md border border-line px-1 py-1.5 hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
+            :disabled="rolling"
+            :title="`Teste de ${a.label}: ${describeThresholds(successThresholds(sheet.attributes[a.key]))}`"
+            :aria-label="`Teste de ${a.label} (${sheet.attributes[a.key]})`"
+            @click="test('roll-attribute', a.key)"
+          >
+            <span class="block text-[0.7rem] font-semibold tracking-wide text-fg-muted">{{ a.abbr }}</span>
+            <span class="block text-lg font-bold text-fg tabular-nums">{{ sheet.attributes[a.key] }}</span>
+          </button>
+        </li>
+      </ul>
+
+      <!-- Perícias (toque = teste) -->
+      <h3 class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Perícias</h3>
 
       <div v-for="group in groups" :key="group.category" class="mb-2">
         <p class="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.label }}</p>
@@ -64,11 +84,11 @@
               type="button"
               class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
               :disabled="rolling"
-              :title="`Rolar ${proficiencyFormula(p.value, die)}`"
-              @click="$emit('roll-proficiency', p.id, die)"
+              :title="`Teste de ${p.name}: ${describeThresholds(successThresholds(p.value))}`"
+              @click="test('roll-proficiency', p.id)"
             >
               <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ p.name }}</span>
-              <span class="text-sm font-bold text-fg tabular-nums" :class="p.value ? '' : 'text-fg-muted'">{{ p.value > 0 ? `+${p.value}` : p.value }}</span>
+              <span class="text-sm font-bold tabular-nums" :class="p.value ? 'text-fg' : 'text-fg-muted'">{{ p.value }}</span>
             </button>
           </li>
         </ul>
@@ -81,16 +101,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import ResourceBar from './ResourceBar.vue'
 import SheetPicker from './SheetPicker.vue'
 import { proficienciesApi } from '@/api/proficiencies.api'
-import { DEFAULT_ROLL_DIE, proficiencyFormula, ROLL_DICE } from '@/domain/dice'
+import { damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
-import type { Proficiency } from '@/types/character.types'
+import { describeThresholds, successThresholds, TEST_MODE_LABELS, TEST_MODES, type TestMode } from '@/domain/test-rules'
+import type { CharacterAttributes, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
 
@@ -101,13 +122,27 @@ const props = defineProps<{
   loading: boolean
   rolling: boolean
 }>()
-defineEmits<{ close: []; update: [input: TokenUpdateInput]; 'roll-proficiency': [proficiencyId: number, sides: number] }>()
+const emit = defineEmits<{
+  close: []
+  update: [input: TokenUpdateInput]
+  'roll-proficiency': [proficiencyId: number, mode: TestMode]
+  'roll-attribute': [attribute: keyof CharacterAttributes, mode: TestMode]
+}>()
 const tokenId = defineModel<number | null>('tokenId', { required: true })
 
-const dieId = useId()
-const DIE_KEY = 'rpgmaker.table.rollDie'
-const die = ref<number>(Number(localStorage.getItem(DIE_KEY)) || DEFAULT_ROLL_DIE)
-watch(die, (value) => localStorage.setItem(DIE_KEY, String(value)))
+/**
+ * Vantagem/desvantagem vale para um teste: o Mestre concede caso a caso,
+ * então volta para "Normal" depois de rolar.
+ */
+const mode = ref<TestMode>('NORMAL')
+
+function test(event: 'roll-proficiency', id: number): void
+function test(event: 'roll-attribute', id: keyof CharacterAttributes): void
+function test(event: 'roll-proficiency' | 'roll-attribute', id: number | keyof CharacterAttributes) {
+  if (event === 'roll-proficiency') emit('roll-proficiency', id as number, mode.value)
+  else emit('roll-attribute', id as keyof CharacterAttributes, mode.value)
+  mode.value = 'NORMAL'
+}
 
 const showAll = ref(false)
 const allProficiencies = ref<Proficiency[]>([])
@@ -118,11 +153,13 @@ watch(showAll, async (all) => {
 const statusList = computed(() => {
   const s = props.sheet?.status
   if (!s) return []
+  const d = props.sheet?.derived
   return [
     { label: 'Brasa', value: s.embers },
     { label: 'Alma', value: s.soul },
     { label: 'Inic.', value: s.initiative },
     { label: 'Mov.', value: s.movement },
+    ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus) }, { label: 'Corpo', value: d.build }] : []),
   ]
 })
 

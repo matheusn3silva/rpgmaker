@@ -4,7 +4,9 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { parseFormula, rollTerms } from './domain/dice'
-import { proficiencyFormula } from './domain/roll-rules'
+import { successThresholds, testFormula, testOutcome, type TestMode } from './domain/test-rules'
+import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
+import { damageBonus } from '../characters/domain/derived-stats'
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
@@ -51,20 +53,26 @@ export class TablePlayService {
     let formula = dto.formula ?? ''
     let label = dto.label || null
     let characterName: string | null = null
+    /** Teste de perícia/atributo: o resultado sai da tabela do sistema. */
+    let test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode } | null = null
 
     if (dto.tokenId !== undefined) {
       const token = await this.access.controllableToken(userId, tableId, dto.tokenId)
       characterName = toBoardToken(token).name
-      if (dto.proficiencyId !== undefined || dto.macroId !== undefined) {
+      if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
+        const mode = dto.mode ?? 'NORMAL'
         if (dto.proficiencyId !== undefined) {
           const proficiency = await this.prisma.proficiency.findUnique({ where: { id: dto.proficiencyId } })
           if (!proficiency) throw new NotFoundException('Perícia não encontrada')
           const own = await this.prisma.characterProficiency.findUnique({
             where: { characterId_proficiencyId: { characterId: token.characterId, proficiencyId: proficiency.id } },
           })
-          formula = proficiencyFormula(own?.value ?? 0, dto.sides!)
-          label = proficiency.name
+          test = { kind: 'PERICIA', name: proficiency.name, value: own?.value ?? 0, mode }
+        } else if (dto.attribute !== undefined) {
+          const attributes = await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } })
+          const key: AttributeKey = dto.attribute
+          test = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: attributes?.[key] ?? 0, mode }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')
@@ -74,15 +82,21 @@ export class TablePlayService {
       }
     }
 
+    if (test) {
+      formula = testFormula(test.mode)
+      label = test.name
+    }
+
     const parsed = parseFormula(formula)
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const result = rollTerms(parsed.formula, parsed.terms)
+    const roll = test ? { ...result, test: testResult(test, result) } : result
     return this.publish(tableId, {
       tableId,
       authorId: userId,
       characterName,
       text: label ?? parsed.formula,
-      roll: result as unknown as Prisma.InputJsonValue,
+      roll: roll as unknown as Prisma.InputJsonValue,
     })
   }
 
@@ -119,6 +133,8 @@ export class TablePlayService {
       className: character.class.name,
       archetype: character.class.archetype,
       attributes: character.attributes ? attributes : null,
+      /** Dano Extra e Corpo (FOR + TAM), calculados na hora. */
+      derived: character.attributes ? damageBonus(character.attributes) : null,
       status: character.status
         ? {
             embers: character.status.embers,
@@ -168,6 +184,16 @@ export class TablePlayService {
     if (!count) throw new NotFoundException('Rolagem pronta não encontrada')
     this.events.sheetChanged(tableId, token.characterId, userId)
   }
+}
+
+/** Dado que valeu no teste (na vantagem/desvantagem, o que ficou) e o nível de sucesso. */
+function testResult(
+  test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode },
+  result: ReturnType<typeof rollTerms>,
+) {
+  const dice = result.terms[0]
+  const natural = dice && 'rolls' in dice ? (dice.rolls.find((_, i) => dice.kept[i]) ?? dice.rolls[0] ?? 0) : result.total
+  return { ...test, natural, outcome: testOutcome(natural, test.value), thresholds: successThresholds(test.value) }
 }
 
 function pickSkill(s: { id: number; name: string; type: string; description: string; sparkCost: number; upgradeDescription: string | null; emberCost: number }) {

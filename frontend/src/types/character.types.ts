@@ -47,6 +47,8 @@ export interface CharacterAttributes {
     intelligence: number
     education: number
     presence: number
+    /** Tamanho (TAM) */
+    size: number
     power: number
 }
 

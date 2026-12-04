@@ -16,8 +16,8 @@
 | D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
 | D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
 | D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
-| D3 | Mecânica de rolagem das perícias | Clicar na perícia → escolher o dado → resultado no chat (feito na 4d). Modelo provisório: `1dX + valor` (`tables/domain/roll-rules.ts`). Falta o autor confirmar a fórmula | parcial |
-| D4 | Significado da **Alma** | definir com o autor | pendente |
+| D3 | Mecânica de rolagem das perícias | Teste = 1d20 contra a tabela do valor (Normal/Bom/Extremo; 20 Crítico, 1 Desastre), com vantagem/desvantagem. PDF "Sistemas Importantes" (`tables/domain/test-rules.ts`) | ✅ decidido (2026-12-04) |
+| D4 | Significado da **Alma** | **Alma = POD × 12** | ✅ decidido (2026-12-04) |
 | D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
 
 ## Fases
@@ -119,7 +119,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 **4d — chat, rolagens e ficha na mesa** (branch `feat/fase-4d-chat-ficha`)
 - [x] Chat com histórico salvo (paginado); mensagens em nome de um personagem
 - [x] Rolagens calculadas no servidor (`2d6+3`, `d%`, `2d20kh1`), com dados rápidos e `/r`
-- [x] Perícias que rolam o dado: `1dX + valor` (**modelo provisório da D3**, em `roll-rules.ts`)
+- [x] Perícias que rolam o dado (o modelo provisório `1dX + valor` foi trocado pela regra do sistema na 4f)
 - [x] Rolagens prontas (macros) por personagem
 - [x] Painéis Ficha (Vida/Centelha editáveis, status, atributos, perícias), Habilidades (Usar gasta Centelha) e Inventário (texto, salva sozinho)
 
@@ -128,7 +128,13 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Animações próprias em SVG/CSS (respeitam "reduzir movimento"; podem ser pausadas)
 - [x] Botão **Ajuda** na Mesa, que abre no tema do painel em uso
 
-**4f — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
+**4f — regras do sistema RPG Maker** (branch `feat/fase-4f-regras-sistema`; PDFs "Atributos" e "Sistemas Importantes")
+- [x] Atributo **Tamanho (TAM)**, com a dica de altura e peso e a distribuição sugerida (8, 10, 10, 10, 12, 12, 14, 16 = 92)
+- [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra e Corpo pela tabela de FOR + TAM
+- [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
+- [ ] Sistema de morte (contagem de rodadas com Vida ≤ 0) — próximo passo
+
+**4g — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)
@@ -136,5 +142,6 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - Acesso dos jogadores **só por link** (túnel, ex.: Cloudflare Tunnel; D2), backups do Postgres, storage local de imagens (substituindo o Supabase). Hospedagem do banco: D2b
 
 ### Fase 6 — Futuro
+- **Sistemas de RPG** (pedido do autor em 2026-12-04): uma aba onde se cria um sistema próprio ou se usa um existente; o sistema é escolhido ao criar a mesa. As regras do RPG Maker já ficam isoladas por sistema (`tables/domain/test-rules.ts`, `characters/domain/derived-stats.ts`) para virar o primeiro sistema da lista
 - **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)

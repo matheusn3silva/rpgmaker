@@ -35,6 +35,7 @@ describe('POST /characters', () => {
       personality: '  Calmo  ',
       strength: 16,
       power: 12,
+      size: 14,
       vitality: 30,
       proficiencies: [{ proficiencyId: prof.id, value: 7 }],
     })
@@ -45,7 +46,10 @@ describe('POST /characters', () => {
     })
     expect(saved?.personality).toBe('Calmo') // espaços removidos
     expect(saved?.attributes?.strength).toBe(16)
-    expect(saved?.status?.vitality).toBe(30)
+    expect(saved?.attributes?.size).toBe(14)
+    // Vida, Alma e Movimento saem dos atributos (o valor enviado é ignorado)
+    // Vida (CON 10 + TAM 14) / 2 = 12 · Alma 12 × 12 = 144 · Movimento: FOR 16 > TAM 14, DES 10 < 14 → 8
+    expect(saved?.status).toMatchObject({ vitality: 12, soul: 144, movement: 8 })
     expect(saved?.proficiencies).toHaveLength(1)
     expect(saved?.proficiencies[0].value).toBe(7)
   })

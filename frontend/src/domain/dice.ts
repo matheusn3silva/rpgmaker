@@ -4,19 +4,8 @@
  */
 import type { ChatMessage, RollResult } from '@/types/play.types'
 
-/** Dados dos botões rápidos e da escolha de dado das perícias (iguais ao servidor). */
+/** Dados dos botões rápidos do chat. Testes de perícia/atributo usam sempre o d20 (ver `test-rules.ts`). */
 export const ROLL_DICE = [4, 6, 8, 10, 12, 20, 100] as const
-export const DEFAULT_ROLL_DIE = 20
-
-/**
- * Perícia: `1dX + valor` (modelo provisório da D3, igual a `backend/.../roll-rules.ts`).
- * Aqui serve para mostrar a fórmula antes de rolar.
- */
-export function proficiencyFormula(value: number, sides: number): string {
-  if (value > 0) return `1d${sides}+${value}`
-  if (value < 0) return `1d${sides}-${Math.abs(value)}`
-  return `1d${sides}`
-}
 
 /** Parece uma fórmula de dados? (`2d6+3`, `d20`, `4d6kh3`) */
 export function looksLikeFormula(text: string): boolean {

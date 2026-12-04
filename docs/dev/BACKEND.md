@@ -60,16 +60,17 @@ backend/src/
 | Regra | Onde | Teste |
 |---|---|---|
 | Centelha = `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` (ASHEN→FOR, SHARD→DES, LUMEN→INT) | `characters/domain/spark-calculator.ts` | `spark-calculator.spec.ts` |
-| Defaults: atributos 10; Vida 20, Brasa 1, Alma 0, Iniciativa 0, Movimento 1 | `characters/domain/attributes.ts` | `character.mapper.spec.ts` |
+| 8 atributos (com TAM), padrão 10; Brasa 1 e Iniciativa 0 são digitadas | `characters/domain/attributes.ts` | `character.mapper.spec.ts` |
+| Calculados: Vida = ⌊(CON + TAM)/2⌋; Alma = POD × 12; Movimento 7/8/9 (FOR e DES comparados ao TAM); Dano Extra e Corpo pela tabela de FOR + TAM | `characters/domain/derived-stats.ts` | `derived-stats.spec.ts` + `test/characters.e2e-spec.ts` |
 | Convite da Mesa: 8 caracteres sem 0/O/1/I/L; aceita minúsculas, hífen e espaços | `tables/domain/invite-code.ts` | `invite-code.spec.ts` |
 | Papéis da Mesa: só o Mestre gerencia (editar, excluir, convite, remover); o Mestre não pode sair | `tables/domain/table-policy.ts` | `table-policy.spec.ts` + `test/tables.e2e-spec.ts` |
 | Tabuleiro infinito (±10.000 casas), uma peça por casa; peça nova na casa livre mais perto; o Mestre controla todas e o Jogador só as suas; criaturas só do Mestre; Vida/Centelha entre 0 e o máximo (`null` = cheia) | `tables/domain/board-rules.ts`, `table-policy.ts`, `board.mapper.ts` | `board-rules.spec.ts`, `board.mapper.spec.ts` + `test/tables.e2e-spec.ts` |
 | Desenhos: 4 formas, cor `#rrggbb`, até 2.000 pontos e 1.000 por mesa; apaga o autor ou o Mestre | `tables/domain/drawing-rules.ts` | `drawing-rules.spec.ts` + e2e |
 | Regra de RPG da mesa: só as disponíveis em `RULESETS` | `tables/domain/rulesets.ts` | e2e |
 | Dados: fórmulas `NdX`, `d%`, `kh`/`kl`, `+`/`-`; limites (100 dados, d2–d1000); sorteio com `crypto.randomInt` | `tables/domain/dice.ts` | `dice.spec.ts` + `test/table-play.e2e-spec.ts` |
-| Perícia rola `1dX + valor` (X ∈ d4…d100), com o valor lido do banco — **provisório (D3)** | `tables/domain/roll-rules.ts` | `roll-rules.spec.ts` + e2e |
+| Teste de perícia/atributo: 1d20 (vantagem 2d20kh1, desvantagem 2d20kl1) contra a tabela do valor: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Crítico, 1 = Desastre; o valor é lido do banco | `tables/domain/test-rules.ts` | `test-rules.spec.ts` (tabela inteira do PDF) + e2e |
 
-A Centelha **não é aceita no payload**: é recalculada em toda criação/edição. O frontend mostra uma prévia com a mesma fórmula (`frontend/src/utils/spark.ts`).
+Vida, Centelha, Alma e Movimento **não são aceitos no payload**: são recalculados em toda criação/edição. O frontend mostra uma prévia com as mesmas fórmulas (`frontend/src/utils/spark.ts` e `frontend/src/domain/derived-stats.ts`), que precisam ficar iguais às do backend.
 
 ## Tempo real (Mesa)
 
