@@ -61,7 +61,7 @@
             <!-- Miniatura do tema (cores fixas de propósito: mostram o tema, não o atual) -->
             <div class="mb-3 h-16 overflow-hidden rounded-md border" :style="{ background: option.page, borderColor: option.line }">
               <div class="h-4" :style="{ background: option.surface, borderBottom: `1px solid ${option.line}` }" />
-              <div class="m-2 h-2 w-10 rounded" style="background: #f59e0b" />
+              <div class="m-2 h-2 w-10 rounded" :style="{ background: option.accent }" />
               <div class="mx-2 h-2 w-16 rounded" :style="{ background: option.line }" />
             </div>
             <p class="flex items-center gap-1.5 text-sm font-medium text-fg">
@@ -99,8 +99,8 @@ const TABS: { id: TabId; label: string }[] = [
 ]
 
 const THEMES = [
-  { id: 'dark', label: 'Escuro', icon: 'moon', page: '#0f172a', surface: '#1e293b', line: '#334155' },
-  { id: 'light', label: 'Claro', icon: 'sun', page: '#f8fafc', surface: '#ffffff', line: '#e2e8f0' },
+  { id: 'dark', label: 'Escuro', icon: 'moon', page: '#1d1f22', surface: '#26292d', line: '#3b3f45', accent: '#b6a684' },
+  { id: 'light', label: 'Claro', icon: 'sun', page: '#e3e5e3', surface: '#f5f5f2', line: '#d4d7d4', accent: '#c8b997' },
 ] as const
 
 const nameForm = ref({ name: '' })

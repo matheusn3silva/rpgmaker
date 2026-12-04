@@ -18,6 +18,27 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: paleta mais suave para sessões longas  (branch `style/paleta-suave`)
+- **Onde:** `frontend/src/assets/main.css`, `domain/drawing.ts`, `components/ui/BaseButton.vue`, `views/tables/TableView.vue`, `views/settings/AccountSettingsView.vue`, `components/tutorial/TutorialAnimation.vue`, `docs/dev/FRONTEND.md`.
+- **O quê:**
+  - **Tokens dos dois temas refeitos com contraste moderado.** Não há mais branco nem preto puros: superfície `#f5f5f2` / `#26292d` e texto `#363b40` / `#d8dbde`. Destaques e estados ficaram mais dessaturados.
+  - **Contrastes medidos** (texto/superfície):
+
+    | Texto | Claro | Escuro | Antes |
+    |---|---|---|---|
+    | Principal | 10,4:1 | 10,5:1 | 16,6:1 (claro) e 13,8:1 (escuro) |
+    | Secundário (`fg-muted`) | 6,9:1 | 7,5:1 | — |
+    | `fg-faint` | 5,0:1 | 5,3:1 | — |
+    | Cores de estado e recursos | 4,7–5,6:1 | 6,3–7,9:1 | — |
+
+    Tudo fica ≥ 4,5:1 (WCAG AA).
+  - A grade da Mesa ficou um pouco mais discreta.
+  - **Token novo `on-danger`:** o botão de perigo e o selo de mensagens novas usavam `text-white`. No escuro, o selo era branco sobre rosa-claro (`bg-danger`), ilegível; agora usa `bg-danger-bg text-on-danger`. O selo de pessoas online virou `bg-success-soft text-success`.
+  - `DRAW_COLORS` dessaturadas. O backend aceita qualquer hex; os desenhos existentes não mudam.
+  - A prévia de tema em Configurações usava cores slate/amber antigas e agora usa as da paleta. A cena "Conta" do tutorial também.
+- **Por quê:** o autor achou as cores com muito contraste e fortes demais, cansativas em sessões longas.
+- **Impacto:** só visual. Sem migration nem mudança de contrato; testes do frontend inalterados (174).
+
 ### feat: regras do sistema RPG Maker (fase 4f)  (branch `feat/fase-4f-regras-sistema`)
 - **Onde:**
   - **Banco:** `backend/prisma/schema.prisma` + migration `20261205000000_regras_sistema`.

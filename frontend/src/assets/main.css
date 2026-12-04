@@ -22,7 +22,9 @@
  *  - o conteúdo fica sobre um TABULEIRO (fundo neutro com grade discreta);
  *  - o menu lateral é a MADEIRA da borda da mesa (tokens --wood-*);
  *  - cores de destaque bem dessaturadas (latão envelhecido) para não cansar;
- *  - texto sempre com contraste alto: nada de texto "apagado" por opacidade.
+ *  - contraste MODERADO para sessões longas: sem branco nem preto puros;
+ *    texto principal ≈ 10:1, secundário ≥ 5:1, nunca abaixo de 4,5:1 (WCAG AA);
+ *  - texto sempre sólido: nada de texto "apagado" por opacidade.
  */
 @theme inline {
   --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
@@ -49,6 +51,7 @@
   --color-danger-soft: var(--c-danger-soft);
   --color-danger-bg: var(--c-danger-bg);
   --color-danger-bg-hover: var(--c-danger-bg-hover);
+  --color-on-danger: var(--c-on-danger);
   --color-success: var(--c-success);
   --color-success-soft: var(--c-success-soft);
   --color-info: var(--c-info);
@@ -73,49 +76,50 @@
   --color-wood-active: var(--wood-active);
 }
 
-/* Tema claro: tabuleiro cinza-claro, madeira de carvalho */
+/* Tema claro: tabuleiro cinza-claro, papel off-white (sem branco puro), madeira de carvalho */
 :root {
-  --c-page: #eceef0;
-  --c-surface: #ffffff;
-  --c-raised: #f3f4f6;
-  --c-line: #d9dde2;
-  --c-line-strong: #bfc5cc;
+  --c-page: #e3e5e3;
+  --c-surface: #f5f5f2;
+  --c-raised: #ebece9;
+  --c-line: #d4d7d4;
+  --c-line-strong: #babfbc;
 
-  --c-fg: #1b1f24;
-  --c-fg-muted: #3b424a;
-  --c-fg-faint: #555d66;
+  --c-fg: #363b40;
+  --c-fg-muted: #4e555b;
+  --c-fg-faint: #636a70;
 
-  --c-accent: #6f5a2e;
-  --c-accent-soft: #f1ead9;
-  --c-accent-bg: #c9b48a;
-  --c-accent-bg-hover: #d3c09b;
-  --c-on-accent: #1d1a13;
+  --c-accent: #75633e;
+  --c-accent-soft: #ede7da;
+  --c-accent-bg: #c8b997;
+  --c-accent-bg-hover: #d1c3a5;
+  --c-on-accent: #2a261d;
 
-  --c-danger: #a3463d;
-  --c-danger-soft: #f6e4e1;
-  --c-danger-bg: #a3463d;
-  --c-danger-bg-hover: #8d3c34;
-  --c-success: #4a6e3d;
-  --c-success-soft: #e4ede0;
-  --c-info: #3d6380;
-  --c-info-soft: #e0e9f0;
+  --c-danger: #9a4f48;
+  --c-danger-soft: #f1e3e0;
+  --c-danger-bg: #9a4f48;
+  --c-danger-bg-hover: #874540;
+  --c-on-danger: #f5f5f2;
+  --c-success: #52704a;
+  --c-success-soft: #e3eadf;
+  --c-info: #476679;
+  --c-info-soft: #e1e8ec;
 
-  --c-vitality: #9c4f48;
-  --c-spark: #3f6a86;
-  --c-ember: #8c6237;
-  --c-soul: #645a88;
+  --c-vitality: #95564f;
+  --c-spark: #4a6c82;
+  --c-ember: #866443;
+  --c-soul: #675f85;
 
-  --c-ashen: #8f5c41;
-  --c-shard: #625a88;
-  --c-lumen: #3f7282;
+  --c-ashen: #8a604a;
+  --c-shard: #655e85;
+  --c-lumen: #4a7480;
 
   --board-line: rgb(30 40 50 / 0.05);
-  --grid-line: rgb(30 40 50 / 0.13);
+  --grid-line: rgb(30 40 50 / 0.11);
   /* Linha a cada 5 casas no tabuleiro da Mesa */
-  --grid-line-strong: rgb(30 40 50 / 0.27);
+  --grid-line-strong: rgb(30 40 50 / 0.22);
 
   --wood-base: #7a5a3c;
-  --wood-fg: #fbf6ef;
+  --wood-fg: #f6f0e7;
   --wood-fg-muted: #ecdfcf;
   --wood-line: rgb(255 255 255 / 0.16);
   --wood-active: rgb(255 255 255 / 0.16);
@@ -123,49 +127,50 @@
   color-scheme: light;
 }
 
-/* Tema escuro: tabuleiro grafite, madeira de nogueira */
+/* Tema escuro: grafite suave (sem preto puro), texto cinza-claro (sem branco puro), madeira de nogueira */
 .dark {
-  --c-page: #16181b;
-  --c-surface: #202327;
-  --c-raised: #292d32;
-  --c-line: #363b42;
-  --c-line-strong: #4b525a;
+  --c-page: #1d1f22;
+  --c-surface: #26292d;
+  --c-raised: #2e3136;
+  --c-line: #3b3f45;
+  --c-line-strong: #4d5259;
 
-  --c-fg: #eef0f2;
-  --c-fg-muted: #ccd1d6;
-  --c-fg-faint: #a9b0b8;
+  --c-fg: #d8dbde;
+  --c-fg-muted: #b5babf;
+  --c-fg-faint: #969ca3;
 
-  --c-accent: #d6c49e;
-  --c-accent-soft: #2e2b24;
-  --c-accent-bg: #c2ae86;
-  --c-accent-bg-hover: #cfbd99;
-  --c-on-accent: #1a1814;
+  --c-accent: #cdbd9b;
+  --c-accent-soft: #322f29;
+  --c-accent-bg: #b6a684;
+  --c-accent-bg-hover: #c2b393;
+  --c-on-accent: #1f1d18;
 
-  --c-danger: #e3a199;
-  --c-danger-soft: #3a2725;
-  --c-danger-bg: #9a4a41;
-  --c-danger-bg-hover: #ab554b;
-  --c-success: #aec7a3;
-  --c-success-soft: #26302a;
-  --c-info: #aac2d6;
-  --c-info-soft: #25303a;
+  --c-danger: #d39d96;
+  --c-danger-soft: #3b2b29;
+  --c-danger-bg: #8d4c45;
+  --c-danger-bg-hover: #9c574f;
+  --c-on-danger: #ece7e4;
+  --c-success: #a7bd9e;
+  --c-success-soft: #29322c;
+  --c-info: #a3b9ca;
+  --c-info-soft: #28323b;
 
-  --c-vitality: #dba7a1;
-  --c-spark: #a9c6da;
-  --c-ember: #d9bc9b;
-  --c-soul: #bdb4d6;
+  --c-vitality: #cea39e;
+  --c-spark: #a3bccd;
+  --c-ember: #cdb497;
+  --c-soul: #b5aecb;
 
-  --c-ashen: #d6ad94;
-  --c-shard: #bab2d4;
-  --c-lumen: #a6c9d3;
+  --c-ashen: #cba792;
+  --c-shard: #b2abca;
+  --c-lumen: #a1c0c8;
 
   --board-line: rgb(255 255 255 / 0.035);
-  --grid-line: rgb(255 255 255 / 0.09);
-  --grid-line-strong: rgb(255 255 255 / 0.2);
+  --grid-line: rgb(255 255 255 / 0.08);
+  --grid-line-strong: rgb(255 255 255 / 0.17);
 
   --wood-base: #3b2c20;
-  --wood-fg: #f5efe7;
-  --wood-fg-muted: #ddd1c3;
+  --wood-fg: #e6ded3;
+  --wood-fg-muted: #cbbfb0;
   --wood-line: rgb(255 255 255 / 0.1);
   --wood-active: rgb(255 255 255 / 0.1);
 

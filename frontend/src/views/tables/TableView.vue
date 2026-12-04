@@ -77,14 +77,14 @@
               <span class="hidden text-sm font-semibold lg:inline">{{ p.label }}</span>
               <span
                 v-if="p.value === 'chat' && unread > 0"
-                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-bg px-1 text-[10px] font-bold text-on-danger"
                 :aria-label="`${unread} mensagens novas`"
               >
                 {{ unread > 9 ? '9+' : unread }}
               </span>
               <span
                 v-else-if="p.value === 'players' && online.length > 1"
-                class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-[10px] font-bold text-white"
+                class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success-soft text-[10px] font-bold text-success ring-1 ring-success/60"
                 :aria-label="`${online.length} pessoas na mesa agora`"
               >
                 {{ online.length }}

@@ -687,12 +687,12 @@ const PLAYERS = [
 }
 
 /* Conta: tema claro ⇄ escuro (cores fixas de propósito: mostram os dois temas) */
-.ac-window { fill: #ffffff; animation-name: ac-window; }
-.ac-card { fill: #f3f4f6; animation-name: ac-card; }
-.ac-ink { fill: #1b1f24; animation-name: ac-ink; }
-@keyframes ac-window { 0%, 40% { fill: #ffffff; } 46%, 84% { fill: #202327; } 90%, 100% { fill: #ffffff; } }
-@keyframes ac-card { 0%, 40% { fill: #f3f4f6; } 46%, 84% { fill: #292d32; } 90%, 100% { fill: #f3f4f6; } }
-@keyframes ac-ink { 0%, 40% { fill: #1b1f24; } 46%, 84% { fill: #eef0f2; } 90%, 100% { fill: #1b1f24; } }
+.ac-window { fill: #f5f5f2; animation-name: ac-window; }
+.ac-card { fill: #ebece9; animation-name: ac-card; }
+.ac-ink { fill: #363b40; animation-name: ac-ink; }
+@keyframes ac-window { 0%, 40% { fill: #f5f5f2; } 46%, 84% { fill: #26292d; } 90%, 100% { fill: #f5f5f2; } }
+@keyframes ac-card { 0%, 40% { fill: #ebece9; } 46%, 84% { fill: #2e3136; } 90%, 100% { fill: #ebece9; } }
+@keyframes ac-ink { 0%, 40% { fill: #363b40; } 46%, 84% { fill: #d8dbde; } 90%, 100% { fill: #363b40; } }
 .ac-moon { opacity: 0; animation-name: ac-moon; }
 .ac-sun { animation-name: ac-sun; }
 @keyframes ac-sun { 0%, 40% { opacity: 1; transform: translateX(0); } 46%, 84% { opacity: 0; transform: translateX(20px); } 90%, 100% { opacity: 1; transform: translateX(0); } }

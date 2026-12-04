@@ -87,6 +87,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Quando o Mestre der **Vantagem** ou **Desvantagem**, escolha antes de tocar: o app rola dois d20 e fica com o maior ou o menor.
 - O tutorial foi atualizado com as regras novas.
 
+**Cores mais suaves**
+- As cores do app ficaram mais suaves nos temas claro e escuro, para cansar menos a vista em sessões longas: nada de branco ou preto puros, e os destaques estão menos vibrantes. O texto continua fácil de ler.
+- As cores dos desenhos na mesa também ficaram menos fortes. Desenhos antigos mantêm a cor que tinham.
+- No tema escuro, os avisos de mensagens novas e de pessoas online nos botões da mesa ficaram legíveis.
+- A prévia dos temas em Configurações mostra as cores de verdade.
+
 ---
 
 ## Em breve
