@@ -13,22 +13,46 @@ export function escapeHtml(value: string): string {
 }
 
 /**
- * Paleta dos e-mails: a mesma identidade do app (slate escuro + destaque amber).
+ * Paleta dos e-mails: a mesma do app no tema claro (pergaminho + ouro envelhecido).
+ * O e-mail parece uma carta: papel creme, moldura dupla e ornamento.
  * E-mail não aceita CSS externo nem variáveis: tudo vai inline, com layout em tabelas,
  * que é o que Gmail, Outlook e Apple Mail renderizam de forma consistente.
  */
-const COLORS = {
-  page: '#0f172a', // slate-900
-  card: '#1e293b', // slate-800
-  border: '#334155', // slate-700
-  text: '#e2e8f0', // slate-200
-  muted: '#94a3b8', // slate-400
-  faint: '#64748b', // slate-500
-  accent: '#f59e0b', // amber-500
-  onAccent: '#0f172a',
+export const EMAIL_COLORS = {
+  page: '#efe6d3', // pergaminho um tom abaixo do cartão
+  card: '#fbf7ee',
+  border: '#e2d5bb',
+  borderStrong: '#cdbb98',
+  text: '#2e241b', // tinta sépia
+  muted: '#5e4d3c',
+  faint: '#7a6750',
+  accent: '#87621f', // ouro envelhecido para texto (contraste AA sobre o papel)
+  accentBg: '#b8924f', // ouro envelhecido do botão
+  accentBorder: '#9c7a3e',
+  onAccent: '#1f170e',
 } as const
 
-const FONT = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`
+const COLORS = EMAIL_COLORS
+
+/**
+ * Serifas de sistema com ar de livro antigo. As fontes web do app (Cinzel/Alegreya)
+ * ficam de fora de propósito: carregá-las do Google avisaria o Google a cada e-mail
+ * aberto, e o Gmail as ignora de qualquer forma.
+ */
+const FONT = `Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Roman', serif`
+const DISPLAY_FONT = `'Trajan Pro', Cinzel, Georgia, 'Times New Roman', serif`
+
+/** Divisor decorativo: filete ◆ filete (o mesmo ornamento do app). */
+function ornament(width: number): string {
+  const line = `<td valign="middle"><div style="height:1px;line-height:1px;font-size:0;background-color:${COLORS.borderStrong};">&nbsp;</div></td>`
+  return `<table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+              <tr>
+                ${line}
+                <td width="28" align="center" style="font-family:${FONT};font-size:11px;line-height:11px;color:${COLORS.accentBg};">&#9670;</td>
+                ${line}
+              </tr>
+            </table>`
+}
 
 export interface EmailLayout {
   /** Texto curto que aparece na prévia da caixa de entrada (fica oculto no corpo). */
@@ -49,7 +73,7 @@ export function renderEmail(layout: EmailLayout): string {
   const paragraphs = layout.paragraphs
     .map(
       (p) =>
-        `<p style="margin:0 0 16px;font-family:${FONT};font-size:15px;line-height:24px;color:${COLORS.text};">${p}</p>`,
+        `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:25px;color:${COLORS.text};">${p}</p>`,
     )
     .join('\n')
   const note = layout.note
@@ -61,38 +85,46 @@ export function renderEmail(layout: EmailLayout): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="supported-color-schemes" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>${escapeHtml(layout.heading)}</title>
 </head>
 <body style="margin:0;padding:0;background-color:${COLORS.page};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(layout.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${COLORS.page};">
   <tr>
-    <td align="center" style="padding:40px 16px;">
+    <td align="center" style="padding:40px 12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
         <tr>
-          <td align="center" style="padding:0 0 24px;">
-            <div style="font-family:${FONT};font-size:26px;font-weight:700;letter-spacing:6px;text-transform:uppercase;color:${COLORS.accent};">RPG Maker</div>
-            <div style="font-family:${FONT};font-size:13px;color:${COLORS.faint};padding-top:4px;">Forje sua lenda</div>
+          <td align="center" style="padding:0 0 22px;">
+            <div style="font-family:${DISPLAY_FONT};font-size:28px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:${COLORS.accent};">RPG Maker</div>
+            <div style="font-family:${DISPLAY_FONT};font-size:11px;letter-spacing:4px;text-transform:uppercase;color:${COLORS.faint};padding:6px 0 12px;">Forje sua lenda</div>
+            ${ornament(180)}
           </td>
         </tr>
         <tr>
-          <td style="background-color:${COLORS.card};border:1px solid ${COLORS.border};border-top:3px solid ${COLORS.accent};border-radius:12px;padding:32px;">
-            <h1 style="margin:0 0 20px;font-family:${FONT};font-size:22px;line-height:30px;font-weight:700;color:${COLORS.text};">${escapeHtml(layout.heading)}</h1>
-            ${paragraphs}
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0;">
+          <!-- Moldura dupla de manuscrito: borda externa + filete interno -->
+          <td style="background-color:${COLORS.card};border:1px solid ${COLORS.borderStrong};border-radius:6px;padding:4px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td align="center" bgcolor="${COLORS.accent}" style="border-radius:8px;">
-                  <a href="${url}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:15px;font-weight:700;color:${COLORS.onAccent};text-decoration:none;border-radius:8px;">${escapeHtml(layout.action.label)}</a>
+                <td style="border:1px solid ${COLORS.border};border-radius:4px;padding:28px 26px;">
+                  <h1 style="margin:0 0 20px;font-family:${DISPLAY_FONT};font-size:21px;line-height:28px;font-weight:700;letter-spacing:1px;color:${COLORS.text};">${escapeHtml(layout.heading)}</h1>
+                  ${paragraphs}
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0;">
+                    <tr>
+                      <td align="center" bgcolor="${COLORS.accentBg}" style="border:1px solid ${COLORS.accentBorder};border-radius:5px;">
+                        <a href="${url}" target="_blank" style="display:inline-block;padding:13px 28px;font-family:${DISPLAY_FONT};font-size:15px;font-weight:700;letter-spacing:1px;color:${COLORS.onAccent};text-decoration:none;border-radius:5px;">${escapeHtml(layout.action.label)}</a>
+                      </td>
+                    </tr>
+                  </table>
+                  ${note}
+                  <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${COLORS.border};font-family:${FONT};font-size:12px;line-height:18px;color:${COLORS.faint};">
+                    O botão não funciona? Copie e cole este endereço no navegador:<br>
+                    <a href="${url}" target="_blank" style="color:${COLORS.accent};word-break:break-all;">${url}</a>
+                  </p>
                 </td>
               </tr>
             </table>
-            ${note}
-            <p style="margin:24px 0 0;padding-top:20px;border-top:1px solid ${COLORS.border};font-family:${FONT};font-size:12px;line-height:18px;color:${COLORS.faint};">
-              O botão não funciona? Copie e cole este endereço no navegador:<br>
-              <a href="${url}" target="_blank" style="color:${COLORS.accent};word-break:break-all;">${url}</a>
-            </p>
           </td>
         </tr>
         <tr>

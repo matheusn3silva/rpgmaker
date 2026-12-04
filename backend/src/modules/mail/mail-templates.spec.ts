@@ -1,4 +1,4 @@
-import { escapeHtml, MailTemplates, renderEmail } from './mail-templates'
+import { EMAIL_COLORS, escapeHtml, MailTemplates, renderEmail } from './mail-templates'
 
 describe('escapeHtml', () => {
   it('escapa caracteres especiais de HTML', () => {
@@ -44,6 +44,15 @@ describe('renderEmail', () => {
   it('só mostra a observação quando ela é informada', () => {
     expect(renderEmail(base)).not.toContain('Nota importante')
     expect(renderEmail({ ...base, note: 'Nota importante' })).toContain('Nota importante')
+  })
+
+  it('usa a paleta do app (pergaminho + ouro envelhecido), não o âmbar antigo', () => {
+    const html = renderEmail(base)
+    expect(html).toContain(`background-color:${EMAIL_COLORS.page}`)
+    expect(html).toContain(`bgcolor="${EMAIL_COLORS.accentBg}"`)
+    expect(html).toContain('&#9670;') // ornamento
+    expect(html.toLowerCase()).not.toContain('#f59e0b')
+    expect(html).toContain('content="light"')
   })
 })
 

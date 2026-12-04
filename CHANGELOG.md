@@ -34,7 +34,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - as abas acompanham a aba escolhida;
   - os números da ficha não ficam mais cortados.
 - Ao excluir um personagem, a lista se ajusta na hora, sem deixar buracos na página.
-- **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam com a cara do RPG Maker, com um botão claro e um link reserva caso o botão não funcione.
+- **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam como uma carta em pergaminho, no mesmo estilo medieval do app. Eles trazem um botão claro e um link reserva caso o botão não funcione.
 
 **Segurança**
 - O login não informa mais se um e-mail tem conta: a mensagem de erro é sempre "E-mail ou senha inválidos."

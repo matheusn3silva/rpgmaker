@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat(mail): e-mails na paleta medieval  (branch `feat/emails-paleta-medieval`)
+- **Onde:** `backend/src/modules/mail/mail-templates.ts` (+ spec)
+- **O quê:**
+  - O layout dos e-mails trocou o slate escuro com âmbar pela paleta do app no tema claro: papel `#efe6d3`/`#fbf7ee`, tinta sépia e ouro envelhecido (`#b8924f` no botão, `#87621f` no texto).
+  - Ganhou moldura dupla de manuscrito (tabela aninhada), ornamento ◆ sob o logo e títulos em caixa alta espaçada.
+  - Serifas de sistema (Georgia/Palatino; Trajan nos títulos, quando existir). `color-scheme: light`.
+  - A paleta agora é exportada (`EMAIL_COLORS`), com um teste que garante que o âmbar antigo não volta.
+- **Por quê:**
+  - Manter os e-mails com a mesma identidade do app depois da Fase 3c.
+  - Sem fontes web de propósito: carregar Cinzel/Alegreya do Google avisaria o Google a cada e-mail aberto, e o Gmail as ignora.
+- **Impacto:**
+  - Só visual; assunto, textos e links continuam iguais.
+  - 46 testes unitários no backend (+1).
+  - Conferido no Mailpit em 700px e 360px.
+
 ### feat: Fase 3c — visual medieval suave, 6 por página e celular  (branch `feat/fase-3c-visual-medieval`)
 - **Onde:**
   - `frontend/src/assets/main.css`, `frontend/index.html`, `frontend/package.json`
