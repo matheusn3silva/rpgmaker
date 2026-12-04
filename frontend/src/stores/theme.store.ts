@@ -3,8 +3,8 @@ import { ref, watch } from 'vue'
 
 type Theme = 'dark' | 'light'
 
-/** Cor da barra do navegador no celular (igual ao fundo da página de cada tema). */
-export const BROWSER_BAR_COLORS: Record<Theme, string> = { dark: '#16120e', light: '#f3ebdc' }
+/** Cor da barra do navegador no celular (igual à madeira da barra superior de cada tema). */
+export const BROWSER_BAR_COLORS: Record<Theme, string> = { dark: '#3b2c20', light: '#7a5a3c' }
 
 export const useThemeStore = defineStore('theme', () => {
     const saved = localStorage.getItem('theme') as Theme | null

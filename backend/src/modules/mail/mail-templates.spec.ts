@@ -46,11 +46,11 @@ describe('renderEmail', () => {
     expect(renderEmail({ ...base, note: 'Nota importante' })).toContain('Nota importante')
   })
 
-  it('usa a paleta do app (pergaminho + ouro envelhecido), não o âmbar antigo', () => {
+  it('usa a paleta do app (fundo neutro, faixa de madeira, latão), não o âmbar antigo', () => {
     const html = renderEmail(base)
     expect(html).toContain(`background-color:${EMAIL_COLORS.page}`)
     expect(html).toContain(`bgcolor="${EMAIL_COLORS.accentBg}"`)
-    expect(html).toContain('&#9670;') // ornamento
+    expect(html).toContain(`bgcolor="${EMAIL_COLORS.wood}"`)
     expect(html.toLowerCase()).not.toContain('#f59e0b')
     expect(html).toContain('content="light"')
   })

@@ -18,6 +18,40 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Fase 3d — layout de mesa de jogo (menu lateral, tabuleiro, contraste)  (branch `feat/fase-3d-layout-lateral`)
+- **Onde:**
+  - `frontend/src/layouts/AppLayout.vue` (reescrito), `layouts/AuthLayout.vue`
+  - `frontend/src/assets/main.css`, `frontend/index.html`, `frontend/package.json`
+  - `components/ui/{AppWordmark,AppIcon}.vue`, `components/character/ResourceStat.vue`
+  - `views/characters/CharacterEditView.vue`, `stores/theme.store.ts`
+  - `backend/src/modules/mail/mail-templates.ts` (+ spec)
+- **O quê:**
+  - **Menu lateral** (`aside`, w-64, sticky) com o conteúdo à direita.
+    - Itens: Personagens, **Mesas (Em breve, sem link)**, Configurações; no rodapé, nome, tema e sair.
+    - No celular (< md) vira uma gaveta: barra superior de madeira com ☰, fundo escurecido, e fecha com Esc, ao navegar ou no X.
+    - A barra de salvar da edição ganhou `md:left-64`.
+  - **Superfícies:**
+    - `.wood`: veios gerados por `feTurbulence` em SVG inline, sem imagem para baixar; tokens `--wood-*` / `text-wood-fg`.
+    - `.board`: grade de 32px no fundo do conteúdo e das telas de entrada.
+    - `.frame`: virou um painel simples; a borda dupla saiu.
+    - A textura de papel e a vinheta saíram.
+  - **Paleta neutra:**
+    - claro: cinza `#eceef0` / branco; escuro: grafite `#16181b` / `#202327`;
+    - destaque em latão dessaturado (`#c9b48a` / `#c2ae86`);
+    - recursos e arquétipos ainda mais suaves.
+  - **Contraste:**
+    - `fg-muted` e `fg-faint` agora passam de 6:1 nos dois temas (antes `faint` ficava perto de 4:1);
+    - `ResourceStat` sem fundo translúcido.
+  - **Fonte do texto:** Source Sans 3 no lugar da Alegreya (olho maior, melhor em tamanhos pequenos). Os tamanhos de texto voltaram ao padrão do Tailwind.
+  - `theme-color` acompanha a madeira da barra superior.
+  - **E-mails:** mesma paleta, com faixa de madeira no topo, cartão branco e fonte sem serifa de sistema.
+- **Por quê:** o autor não gostou do marrom geral e achou o texto de baixa opacidade difícil de ler. Pediu menu lateral (a Mesa vai entrar nele) e um estilo de madeira e tabuleiro.
+- **Impacto:**
+  - Sem mudança de API.
+  - Troca de dependência de fonte: no Docker, rode `up -d --build -V frontend`.
+  - Testes: frontend 67 e backend 46 passando.
+  - Conferido em 1280px e 360px, nos dois temas, mais o e-mail no Mailpit.
+
 ### feat(mail): e-mails na paleta medieval  (branch `feat/emails-paleta-medieval`)
 - **Onde:** `backend/src/modules/mail/mail-templates.ts` (+ spec)
 - **O quê:**

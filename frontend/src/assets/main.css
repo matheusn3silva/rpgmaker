@@ -1,13 +1,13 @@
 @import "tailwindcss";
-/* Tipografia medieval: Cinzel (títulos, letras romanas gravadas), Cinzel Decorative
-   (só o logotipo) e Alegreya (texto corrido: serifa de livro antigo, legível no celular). */
+/* Tipografia: Source Sans 3 no texto (letra aberta, ótima leitura no celular),
+   Cinzel nos títulos e Cinzel Decorative só no logotipo. Tudo servido localmente. */
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-400-italic.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+@import "@fontsource/source-sans-3/latin-700.css";
 @import "@fontsource/cinzel/latin-600.css";
 @import "@fontsource/cinzel/latin-700.css";
 @import "@fontsource/cinzel-decorative/latin-700.css";
-@import "@fontsource/alegreya/latin-400.css";
-@import "@fontsource/alegreya/latin-400-italic.css";
-@import "@fontsource/alegreya/latin-500.css";
-@import "@fontsource/alegreya/latin-700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -18,26 +18,16 @@
  * text-accent…), nunca cores fixas como bg-slate-800. É isso que faz o
  * tema claro funcionar em todas as telas.
  *
- * Identidade medieval e suave:
- *  - claro  = pergaminho (creme, tinta sépia)
- *  - escuro = salão à luz de velas (couro escuro, texto cor de pergaminho)
- *  - destaque = ouro envelhecido (não o âmbar saturado de antes)
- * Recursos do jogo (Vida, Centelha, Brasa, Alma) e arquétipos têm tons
- * próprios, todos dessaturados para não "gritarem" na tela.
+ * Identidade "mesa de jogo":
+ *  - o conteúdo fica sobre um TABULEIRO (fundo neutro com grade discreta);
+ *  - o menu lateral é a MADEIRA da borda da mesa (tokens --wood-*);
+ *  - cores de destaque bem dessaturadas (latão envelhecido) para não cansar;
+ *  - texto sempre com contraste alto: nada de texto "apagado" por opacidade.
  */
 @theme inline {
-  --font-sans: 'Alegreya', ui-serif, Georgia, serif;
+  --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Cinzel', ui-serif, Georgia, serif;
   --font-decorative: 'Cinzel Decorative', 'Cinzel', ui-serif, Georgia, serif;
-
-  /* A Alegreya tem olho pequeno: os tamanhos de texto sobem um pouco para
-     manter a leitura confortável (principalmente no celular). */
-  --text-xs: 0.8rem;
-  --text-xs--line-height: 1.35;
-  --text-sm: 0.94rem;
-  --text-sm--line-height: 1.45;
-  --text-base: 1.06rem;
-  --text-base--line-height: 1.55;
 
   --color-page: var(--c-page);
   --color-surface: var(--c-surface);
@@ -74,87 +64,105 @@
   --color-ashen: var(--c-ashen);
   --color-shard: var(--c-shard);
   --color-lumen: var(--c-lumen);
+
+  /* Madeira (menu lateral / barra do celular) */
+  --color-wood: var(--wood-base);
+  --color-wood-fg: var(--wood-fg);
+  --color-wood-fg-muted: var(--wood-fg-muted);
+  --color-wood-line: var(--wood-line);
+  --color-wood-active: var(--wood-active);
 }
 
-/* Tema claro: pergaminho */
+/* Tema claro: tabuleiro cinza-claro, madeira de carvalho */
 :root {
-  --c-page: #f3ebdc;
-  --c-surface: #fbf7ee;
-  --c-raised: #f1e8d6;
-  --c-line: #e2d5bb;
-  --c-line-strong: #cdbb98;
+  --c-page: #eceef0;
+  --c-surface: #ffffff;
+  --c-raised: #f3f4f6;
+  --c-line: #d9dde2;
+  --c-line-strong: #bfc5cc;
 
-  --c-fg: #2e241b;
-  --c-fg-muted: #5e4d3c;
-  --c-fg-faint: #7a6750;
+  --c-fg: #1b1f24;
+  --c-fg-muted: #3b424a;
+  --c-fg-faint: #555d66;
 
-  --c-accent: #87621f;
-  --c-accent-soft: #f0e2c0;
-  --c-accent-bg: #b8924f;
-  --c-accent-bg-hover: #c6a160;
-  --c-on-accent: #1f170e;
+  --c-accent: #6f5a2e;
+  --c-accent-soft: #f1ead9;
+  --c-accent-bg: #c9b48a;
+  --c-accent-bg-hover: #d3c09b;
+  --c-on-accent: #1d1a13;
 
-  --c-danger: #a1392e;
-  --c-danger-soft: #f5ddd6;
-  --c-danger-bg: #9b3b30;
-  --c-danger-bg-hover: #85322a;
-  --c-success: #4d7436;
-  --c-success-soft: #e2ecd5;
-  --c-info: #3e6383;
-  --c-info-soft: #dde7ef;
+  --c-danger: #a3463d;
+  --c-danger-soft: #f6e4e1;
+  --c-danger-bg: #a3463d;
+  --c-danger-bg-hover: #8d3c34;
+  --c-success: #4a6e3d;
+  --c-success-soft: #e4ede0;
+  --c-info: #3d6380;
+  --c-info-soft: #e0e9f0;
 
-  --c-vitality: #a4443a;
-  --c-spark: #3a6d8c;
-  --c-ember: #a65e26;
-  --c-soul: #6a5590;
+  --c-vitality: #9c4f48;
+  --c-spark: #3f6a86;
+  --c-ember: #8c6237;
+  --c-soul: #645a88;
 
-  --c-ashen: #9c522b;
-  --c-shard: #67568c;
-  --c-lumen: #3b7186;
+  --c-ashen: #8f5c41;
+  --c-shard: #625a88;
+  --c-lumen: #3f7282;
 
-  /* Textura de papel: ruído bem leve + bordas um pouco mais escuras */
-  --page-vignette: rgb(120 90 50 / 0.1);
+  --board-line: rgb(30 40 50 / 0.05);
+
+  --wood-base: #7a5a3c;
+  --wood-fg: #fbf6ef;
+  --wood-fg-muted: #ecdfcf;
+  --wood-line: rgb(255 255 255 / 0.16);
+  --wood-active: rgb(255 255 255 / 0.16);
 
   color-scheme: light;
 }
 
-/* Tema escuro: couro e luz de velas */
+/* Tema escuro: tabuleiro grafite, madeira de nogueira */
 .dark {
-  --c-page: #16120e;
-  --c-surface: #1f1a15;
-  --c-raised: #29221b;
-  --c-line: #3a3026;
-  --c-line-strong: #4e4134;
+  --c-page: #16181b;
+  --c-surface: #202327;
+  --c-raised: #292d32;
+  --c-line: #363b42;
+  --c-line-strong: #4b525a;
 
-  --c-fg: #e9dfcc;
-  --c-fg-muted: #b3a48c;
-  --c-fg-faint: #8f806a;
+  --c-fg: #eef0f2;
+  --c-fg-muted: #ccd1d6;
+  --c-fg-faint: #a9b0b8;
 
-  --c-accent: #d4b26a;
-  --c-accent-soft: rgb(201 162 90 / 0.13);
-  --c-accent-bg: #b8924f;
-  --c-accent-bg-hover: #c9a45f;
-  --c-on-accent: #1a140d;
+  --c-accent: #d6c49e;
+  --c-accent-soft: #2e2b24;
+  --c-accent-bg: #c2ae86;
+  --c-accent-bg-hover: #cfbd99;
+  --c-on-accent: #1a1814;
 
-  --c-danger: #d9877b;
-  --c-danger-soft: rgb(196 92 80 / 0.15);
-  --c-danger-bg: #8f3b31;
-  --c-danger-bg-hover: #a3473b;
-  --c-success: #a3c48f;
-  --c-success-soft: rgb(140 180 120 / 0.14);
-  --c-info: #a2bcd4;
-  --c-info-soft: rgb(120 160 200 / 0.14);
+  --c-danger: #e3a199;
+  --c-danger-soft: #3a2725;
+  --c-danger-bg: #9a4a41;
+  --c-danger-bg-hover: #ab554b;
+  --c-success: #aec7a3;
+  --c-success-soft: #26302a;
+  --c-info: #aac2d6;
+  --c-info-soft: #25303a;
 
-  --c-vitality: #d98a80;
-  --c-spark: #8fb8cf;
-  --c-ember: #d9a06a;
-  --c-soul: #ac9bcc;
+  --c-vitality: #dba7a1;
+  --c-spark: #a9c6da;
+  --c-ember: #d9bc9b;
+  --c-soul: #bdb4d6;
 
-  --c-ashen: #d4916a;
-  --c-shard: #a99bc9;
-  --c-lumen: #8ebdcb;
+  --c-ashen: #d6ad94;
+  --c-shard: #bab2d4;
+  --c-lumen: #a6c9d3;
 
-  --page-vignette: rgb(0 0 0 / 0.35);
+  --board-line: rgb(255 255 255 / 0.035);
+
+  --wood-base: #3b2c20;
+  --wood-fg: #f5efe7;
+  --wood-fg-muted: #ddd1c3;
+  --wood-line: rgb(255 255 255 / 0.1);
+  --wood-active: rgb(255 255 255 / 0.1);
 
   color-scheme: dark;
 }
@@ -162,14 +170,7 @@
 @layer base {
   body {
     @apply bg-page text-fg antialiased;
-    /* Números alinhados (a Alegreya usa números "antigos" por padrão, ruins em fichas) */
     font-variant-numeric: lining-nums;
-    /* Vinheta + grão de papel. Leve e sem background-attachment: fixed (lento no celular). */
-    background-image:
-      radial-gradient(ellipse at center, transparent 55%, var(--page-vignette) 100%),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0 0.18 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    background-size: 100% 100%, 180px 180px;
-    min-height: 100vh;
   }
 
   h1, h2 {
@@ -177,23 +178,43 @@
   }
 
   ::selection {
-    background-color: rgb(184 146 79 / 0.35);
+    background-color: rgb(194 174 134 / 0.4);
   }
 }
 
 @layer components {
   /*
-   * Moldura de manuscrito: borda externa + um filete interno (borda dupla).
-   * Usada em cards, modais e painéis. A cor do filete segue o tema.
+   * Tabuleiro: fundo da área de conteúdo, com a grade discreta de um mapa de batalha.
+   * (A Mesa da Fase 4 usa a mesma ideia, com a grade de verdade.)
    */
+  .board {
+    background-color: var(--c-page);
+    background-image:
+      linear-gradient(var(--board-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /*
+   * Madeira: veios verticais desenhados só com CSS/SVG (sem imagem para baixar).
+   * Usada no menu lateral e na barra superior do celular.
+   */
+  .wood {
+    background-color: var(--wood-base);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='480'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
+      linear-gradient(90deg, rgb(0 0 0 / 0.18), transparent 18%, transparent 82%, rgb(0 0 0 / 0.22));
+    background-size: 240px 480px, 100% 100%;
+    color: var(--wood-fg);
+  }
+
+  /* Painel (cards, modais, toasts): peça de jogo com borda e sombra leves */
   .frame {
     border: 1px solid var(--c-line);
     background-color: var(--c-surface);
     box-shadow:
-      inset 0 0 0 3px var(--c-surface),
-      inset 0 0 0 4px color-mix(in oklab, var(--c-line) 70%, transparent),
-      0 1px 2px rgb(40 25 10 / 0.06),
-      0 6px 18px -10px rgb(40 25 10 / 0.25);
+      0 1px 2px rgb(0 0 0 / 0.06),
+      0 6px 16px -10px rgb(0 0 0 / 0.3);
   }
 }
 

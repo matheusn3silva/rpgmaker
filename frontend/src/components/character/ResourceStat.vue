@@ -1,5 +1,5 @@
 <template>
-  <div class="min-w-0 rounded-md border border-line bg-raised/70 px-2 py-2 sm:px-3" :title="hint">
+  <div class="min-w-0 rounded-md border border-line bg-raised px-2 py-2 sm:px-3" :title="hint">
     <p class="flex items-center gap-1 font-display text-[0.64rem] font-semibold uppercase tracking-normal text-fg-faint sm:text-[0.68rem] sm:tracking-wider">
       <AppIcon v-if="icon" :name="icon" :size="12" class="shrink-0" :class="colorClass" />
       {{ label }}

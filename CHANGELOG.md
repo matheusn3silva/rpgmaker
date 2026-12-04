@@ -23,18 +23,19 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - a aba de perícias mostra o **total de pontos** e avisa quando uma passa do recomendado (18);
   - dá para **pré-visualizar a história** antes de salvar.
 - As listas na história do personagem voltaram a mostrar os marcadores (•).
-- **Visual medieval:**
-  - cores mais suaves: pergaminho no tema claro, couro à luz de velas no escuro, e detalhes em ouro envelhecido;
-  - letras de livro antigo, molduras nos cartões e retratos em medalhão;
-  - a história começa com uma letra capitular.
-- A lista mostra **6 personagens por página**.
+- **Visual de mesa de jogo:**
+  - **menu lateral** em madeira, com o conteúdo à direita; no celular, ele abre pelo botão ☰;
+  - o conteúdo fica sobre um fundo de **tabuleiro** quadriculado;
+  - cores suaves e neutras, com **textos mais escuros e fáceis de ler**;
+  - letra nova no texto, mais legível no celular; títulos com cara de livro antigo;
+  - retratos em medalhão e letra capitular no começo da história.- A lista mostra **6 personagens por página**.
 - **Melhor no celular:**
   - a tela não dá mais zoom ao tocar num campo;
   - o botão Salvar cabe numa linha;
   - as abas acompanham a aba escolhida;
   - os números da ficha não ficam mais cortados.
 - Ao excluir um personagem, a lista se ajusta na hora, sem deixar buracos na página.
-- **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam como uma carta em pergaminho, no mesmo estilo medieval do app. Eles trazem um botão claro e um link reserva caso o botão não funcione.
+- **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam no mesmo visual do app, com a faixa de madeira no topo. Eles trazem um botão claro e um link reserva caso o botão não funcione.
 
 **Segurança**
 - O login não informa mais se um e-mail tem conta: a mensagem de erro é sempre "E-mail ou senha inválidos."

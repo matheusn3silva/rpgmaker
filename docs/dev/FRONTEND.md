@@ -11,12 +11,12 @@ Os temas claro e escuro são feitos com **CSS vars** em [`src/assets/main.css`](
 | Fundos | `bg-page` (página), `bg-surface` (cards), `bg-raised` (inputs, blocos internos) |
 | Bordas | `border-line`, `border-line-strong` (hover/ênfase) |
 | Texto | `text-fg`, `text-fg-muted`, `text-fg-faint` |
-| Destaque (ouro envelhecido) | `text-accent`, `bg-accent-soft`, `bg-accent-bg` + `text-on-accent` (botão principal) |
+| Destaque (latão suave) | `text-accent`, `bg-accent-soft`, `bg-accent-bg` + `text-on-accent` (botão principal) |
 | Estados | `danger`, `success`, `info` (cada um com `-soft` para fundos) |
 | Recursos do jogo | `text-vitality`, `text-spark`, `text-ember`, `text-soul` |
 | Arquétipos | `text-ashen`, `text-shard`, `text-lumen` |
-| Fontes | `font-sans` = Alegreya (texto, padrão), `font-display` = Cinzel (títulos, botões, abas), `font-decorative` = Cinzel Decorative (só o logotipo). Todas servidas localmente via `@fontsource` |
-| Moldura | `frame` (borda dupla de manuscrito; já usada pelo `BaseCard`, modais e toasts) |
+| Fontes | `font-sans` = Source Sans 3 (texto, padrão), `font-display` = Cinzel (títulos, botões, abas), `font-decorative` = Cinzel Decorative (só o logotipo). Todas servidas localmente via `@fontsource` |
+| Superfícies especiais | `frame` (painel: cards, modais, toasts), `board` (fundo de tabuleiro com grade), `wood` (madeira do menu; texto com `text-wood-fg` / `text-wood-fg-muted`) |
 
 ❌ Não use `bg-slate-800`, `text-amber-400` etc. Essas cores fixas só funcionam num tema e foram a causa do tema claro quebrado.
 Opacidade funciona normalmente: `ring-accent/60`, `bg-page/85`.
@@ -25,7 +25,7 @@ Para criar uma cor nova, defina `--c-nome` em `:root` (claro) e em `.dark` (escu
 
 ### Estilo visual
 
-Medieval e **suave**: o tema claro é pergaminho, o escuro é couro à luz de velas. Os tons são dessaturados de propósito; evite cores vivas. Os cantos são pouco arredondados (`rounded-md`). Para ornamento, use `SectionTitle` (losango + filete) e `OrnamentDivider`; não invente enfeites novos por tela.
+**Mesa de jogo**: o menu lateral (`AppLayout`) é a madeira da borda da mesa e o conteúdo fica sobre o tabuleiro. A madeira fica **só** no menu e na barra do celular; o resto é neutro (cinza claro / grafite). Os tons são dessaturados de propósito; evite cores vivas. **Texto sempre com contraste alto**: não use opacidade para "apagar" texto (`text-fg/60` etc.). Para hierarquia use `text-fg-muted` / `text-fg-faint`, que já passam de 6:1. Os cantos são pouco arredondados (`rounded-md`). Para ornamento, use `SectionTitle` (losango + filete) e `OrnamentDivider`; não invente enfeites novos por tela.
 
 ### Celular
 

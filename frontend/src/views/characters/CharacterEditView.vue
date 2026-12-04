@@ -56,7 +56,7 @@
     <!-- Barra de ações fixa: salvar fica sempre à mão em qualquer aba -->
     <div
       v-if="!state.loading.value && !state.loadError.value"
-      class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-page/90 backdrop-blur"
+      class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:left-64"
     >
       <!-- pb com safe-area: no iPhone a barra não fica atrás da barra de gestos -->
       <div class="mx-auto flex max-w-3xl items-center gap-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">

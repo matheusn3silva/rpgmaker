@@ -16,7 +16,7 @@
 | D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
 | D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
 | D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
-| D3 | Mecânica de rolagem das perícias | definir com o autor | pendente |
+| D3 | Mecânica de rolagem das perícias | Clicar na perícia/habilidade → escolher os lados do dado → macro calcula e manda pro chat (decidido). Falta a fórmula de cada perícia | parcial |
 | D4 | Significado da **Alma** | definir com o autor | pendente |
 | D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
 
@@ -68,6 +68,12 @@ Guia: [FRONTEND.md](./FRONTEND.md). Validação no ambiente de teste local (Dock
 - [x] 6 personagens por página
 - [x] Revisão para celular (360px): zoom do iOS, barra de salvar, abas, recursos
 
+**3d — layout de mesa de jogo** (branch `feat/fase-3d-layout-lateral`). O autor rejeitou o marrom geral da 3c e o texto de pouco contraste.
+- [x] Menu lateral de madeira, com o conteúdo à direita; gaveta no celular; item "Mesas (em breve)"
+- [x] Conteúdo sobre um tabuleiro com grade; paleta neutra e dessaturada; texto de alto contraste
+- [x] Fonte de texto Source Sans 3 (legibilidade); e-mails na mesma paleta
+- [x] Exportar/importar personagem em `.json` (branch `feat/exportar-importar-personagem`)
+
 Fica para a Fase 4: a **ficha da Mesa** (clicar na perícia → escolher o dado → rolagem no chat) vai reaproveitar `SkillCard`, `ResourceStat`, `TabProficiencies` e os tokens daqui.
 
 ### Fase 4 — Mesa (tabuleiro virtual)
@@ -76,8 +82,15 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 > **Protótipo existente:** a branch `feat/table-rpg-sessions` (set/2026, não mesclada) tem uma v1 da Mesa em Express + Socket.IO. Ela tem `Session` com código de convite, `SessionMember` (MESTRE/JOGADOR), `sessionCharacter` com posição x/y e visibilidade, fundo com posição e escala, canvas com grade, chat com presença e rolagens no formato `2d6+3` / `3#d20` (até 20 dados, d2–d100). Também tem a ficha visível para o dono ou o Mestre. O histórico do chat fica só em memória e não existem monstros. Ela serve como **especificação de referência**; a Fase 4 reimplementa sobre o backend NestJS (gateway WebSocket + guards de papel).
 - Entidades: `Table` (mesa/campanha), `TableMember` (papel `MESTRE` | `JOGADOR`), `Character` ligado à mesa, `Monster` (criado pelo Mestre), `Board`/`Scene` (mapa de fundo + grade), `Token` (posição x/y, ligado a um personagem ou monstro, visibilidade), `ChatMessage`, `DiceRoll`
 - Papéis: **Admin** (da instância), **Mestre** (tudo na mesa: cenas, monstros, todos os tokens), **Jogador** (só o próprio personagem e o próprio token)
-- Ficha nova acessível dentro da Mesa: ao clicar numa perícia, o jogador escolhe o dado e o resultado vai automaticamente para o chat (mecânica: D3)
 - Rolagens e movimentos validados **no servidor** (evita trapaça) e transmitidos em tempo real (WebSocket/Socket.IO via gateway do NestJS)
+
+**Funcionalidades pedidas pelo autor (2026-12-04):**
+- **Rolagens automáticas e macros:** o jogador define uma vez a conta de uma habilidade ou perícia (macro). Na mesa, ele clica nela, escolhe a quantidade de lados do dado e o resultado já calculado vai para o chat. (Fecha parte da D3; falta a fórmula de cada perícia.)
+- **Grid de combate:** tokens num grid fácil de usar, para posição e tática.
+- **Desenhos no grid:** o Mestre desenha efeitos e objetos no terreno, e todos veem.
+- **Controle de tokens:** gerenciar fichas de vários personagens ao mesmo tempo (jogadores e NPCs), controlar Vida e Centelha, adicionar habilidades personalizadas e anotações.
+- **Conteúdos de jogo:** compartilhar textos e imagens com os jogadores, escolhendo quando e para quem revelar, com o registro da aventura organizado.
+- O menu lateral já tem o item **Mesas** ("Em breve"). A Mesa abre na área de conteúdo, à direita do menu.
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)
@@ -85,5 +98,5 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - Acesso dos jogadores **só por link** (túnel, ex.: Cloudflare Tunnel; D2), backups do Postgres, storage local de imagens (substituindo o Supabase). Hospedagem do banco: D2b
 
 ### Fase 6 — Futuro
-- Fichas customizáveis pela tela (templates de ficha com campos definidos pelo usuário)
+- **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)
