@@ -41,6 +41,23 @@ export class AppConfigService {
     return this.config.get<string>('RESEND_API_KEY') || undefined
   }
 
+  /** SMTP genérico (ex.: Mailpit no ambiente de desenvolvimento). Usado quando não há RESEND_API_KEY. */
+  get smtp(): { host: string; port: number } | null {
+    const host = this.config.get<string>('SMTP_HOST')
+    if (!host) return null
+    return { host, port: Number(this.config.get<string>('SMTP_PORT') ?? 1025) }
+  }
+
+  /** URL pública desta API, usada para montar links de arquivos salvos localmente. */
+  get publicApiUrl(): string {
+    return (this.config.get<string>('PUBLIC_API_URL') ?? `http://localhost:${this.port}`).replace(/\/$/, '')
+  }
+
+  /** Pasta das fotos quando o Supabase não está configurado. */
+  get uploadDir(): string {
+    return this.config.get<string>('UPLOAD_DIR') ?? 'uploads'
+  }
+
   get emailFrom(): string {
     return this.config.get<string>('EMAIL_FROM') ?? 'RPG Maker <noreply@rpgmaker.com>'
   }

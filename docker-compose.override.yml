@@ -1,4 +1,6 @@
-# docker-compose.override.yml — aplicado automaticamente no `docker compose up` (desenvolvimento)
+# docker-compose.override.yml — aplicado automaticamente no `docker compose up`.
+# Transforma o compose em AMBIENTE DE TESTE local: hot reload, caixa de e-mail falsa
+# (Mailpit), fotos salvas em disco e um usuário de demonstração com personagens.
 services:
   backend:
     build:
@@ -8,6 +10,13 @@ services:
       - /app/node_modules          # protege node_modules (e o Prisma Client gerado) do container
     environment:
       TSC_WATCHFILE: DynamicPriorityPolling   # detecta mudanças em volumes montados do Windows
+      SMTP_HOST: mailpit           # e-mails vão para o Mailpit (http://localhost:8025)
+      SMTP_PORT: 1025
+      SEED_DEMO: "true"            # cria teste@rpgmaker.local / teste123 com 3 personagens
+      PUBLIC_API_URL: http://localhost:3000
+    depends_on:
+      mailpit:
+        condition: service_started
 
   frontend:
     build:
@@ -17,6 +26,14 @@ services:
       - ./frontend:/app
       - /app/node_modules          # protege node_modules do container
     ports:
-      - "5173:5173"                # sobrescreve o mapeamento de porta (era 80)
+      - "5173:5173"
     environment:
       VITE_API_URL: ${VITE_API_URL}
+
+  # Caixa de e-mail de teste: captura tudo que o backend envia (nada sai para a internet)
+  mailpit:
+    image: axllent/mailpit
+    container_name: rpgmaker-mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"                # interface web

@@ -328,15 +328,25 @@ describe('POST /characters/:id/photo', () => {
     expect(res.body.message).toContain('Formato de imagem não suportado')
   })
 
-  it('responde 503 quando o armazenamento não está configurado', async () => {
+  it('sem Supabase, salva a foto em disco e a serve em /uploads', async () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')
     const id = await createCharacter(cookie)
 
     const res = await http()
       .post(`/characters/${id}/photo`)
       .set('Cookie', cookie)
-      .attach('photo', Buffer.from('fake'), { filename: 'a.png', contentType: 'image/png' })
+      .attach('photo', Buffer.from('fake-png'), { filename: 'a.png', contentType: 'image/png' })
 
-    expect(res.status).toBe(503)
+    expect(res.status).toBe(200)
+    expect(res.body.photoUrl).toMatch(new RegExp(`/uploads/characters/\\d+/${id}/photo\\.png\\?v=\\d+$`))
+
+    const path = new URL(res.body.photoUrl).pathname
+    const file = await http().get(path)
+    expect(file.status).toBe(200)
+    expect(file.headers['content-type']).toBe('image/png')
+    expect(file.headers['x-content-type-options']).toBe('nosniff')
+
+    const character = await http().get(`/characters/${id}`).set('Cookie', cookie)
+    expect(character.body.photoUrl).toBe(res.body.photoUrl)
   })
 })

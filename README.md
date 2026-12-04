@@ -76,11 +76,19 @@ docker compose up --build
 
 Ao subir, o backend aplica as migrations e roda o seed automaticamente (arquétipos, habilidades de classe e perícias).
 
+O `.env.example` já vem pronto para o **ambiente de teste local**: dá para subir sem editar nada. Nesse modo:
+- Um usuário de demonstração já existe: **`teste@rpgmaker.local` / `teste123`**, com 3 personagens (um de cada arquétipo).
+- Os e-mails (confirmação, redefinição de senha) não saem para a internet: eles aparecem no **Mailpit**.
+- As fotos ficam salvas em `backend/uploads/` (sem precisar do Supabase).
+
 Acesse:
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 - API Docs: http://localhost:3000/docs
+- Mailpit (caixa de e-mail de teste): http://localhost:8025
 - Adminer (visualizar o banco): http://localhost:8080
+
+Para parar: `docker compose down`. Para apagar também o banco de teste: `docker compose down -v`.
 
 ---
 
@@ -124,18 +132,21 @@ No Docker, todas ficam no `.env` da raiz. Rodando localmente, as do backend fica
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Credenciais do container do banco (só Docker) | ✅ Docker |
 | `JWT_SECRET` | Segredo para assinar os tokens JWT | ✅ |
 | `FRONTEND_URL` | URL do frontend (para CORS e emails) | ✅ |
-| `RESEND_API_KEY` | Chave da API do Resend para emails | ✅ |
+| `RESEND_API_KEY` | Chave da API do Resend para emails | ✅ produção |
 | `EMAIL_FROM` | Endereço de origem dos emails | ✅ |
 | `GOOGLE_CLIENT_ID` | Client ID do Google OAuth | ⚠️ opcional |
 | `GOOGLE_CLIENT_SECRET` | Secret do Google OAuth | ⚠️ opcional |
 | `GOOGLE_CALLBACK_URL` | URL de callback do Google OAuth | ⚠️ opcional |
-| `SUPABASE_URL` | URL do projeto Supabase (upload de fotos) | ⚠️ para fotos |
-| `SUPABASE_SERVICE_ROLE_KEY` | Chave service role do Supabase | ⚠️ para fotos |
+| `SUPABASE_URL` | URL do projeto Supabase (upload de fotos). Sem ela, as fotos ficam em disco | ⚠️ opcional |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave service role do Supabase | ⚠️ opcional |
+| `UPLOAD_DIR` / `PUBLIC_API_URL` | Pasta das fotos em disco (padrão `uploads`) e URL pública da API usada nos links delas | ❌ |
+| `SMTP_HOST` / `SMTP_PORT` | Servidor SMTP usado quando não há `RESEND_API_KEY` (no ambiente de teste, o Mailpit) | ❌ |
+| `SEED_DEMO` | `true` cria o usuário de demonstração (só no ambiente de teste) | ❌ |
 | `NODE_ENV` | `production` ativa cookies seguros no domínio de produção | ❌ |
 | `COOKIE_DOMAIN` | Domínio do cookie de sessão (ex.: `.meudominio.com`). Sem ela, usa `.rpgmaker.net.br` em produção | ❌ |
 | `PORT` | Porta do servidor (padrão: 3000) | ❌ |
 
-> Sem `RESEND_API_KEY`, os emails não são enviados: o conteúdo (incluindo os links de verificação) aparece no log do backend, o que é útil em desenvolvimento.
+> Sem `RESEND_API_KEY` nem `SMTP_HOST`, os emails não são enviados: o conteúdo (incluindo os links de verificação) aparece no log do backend.
 
 ### Frontend (`frontend/.env`)
 
@@ -236,6 +247,8 @@ npm run test:coverage     # com relatório de cobertura
 ```
 
 Os testes de integração do backend usam um banco real: crie `backend/.env.test` com `DATABASE_URL`, `DIRECT_URL` e `JWT_SECRET` apontando para um banco **separado** para testes (ele é limpo a cada teste). Na primeira vez, rode `npx prisma generate`.
+
+Com o Docker rodando, dá para usar o próprio container: `docker exec rpgmaker-db psql -U rpgmaker -c "CREATE DATABASE rpgmaker_test"` e, no `.env.test`, `postgresql://rpgmaker:rpgmaker@localhost:5432/rpgmaker_test`.
 
 ---
 

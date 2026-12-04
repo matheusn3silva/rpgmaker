@@ -1,8 +1,10 @@
 import type { INestApplication } from '@nestjs/common'
+import type { NestExpressApplication } from '@nestjs/platform-express'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import cookieParser from 'cookie-parser'
 import { createValidationPipe } from './common/pipes/validation.pipe'
 import { AppConfigService } from './config/app-config.service'
+import { LOCAL_UPLOADS_ROUTE, StorageService } from './modules/storage/storage.service'
 
 /**
  * Configuração HTTP compartilhada entre o servidor (main.ts) e os testes e2e,
@@ -14,6 +16,16 @@ export function setupApp(app: INestApplication): INestApplication {
   app.use(cookieParser())
   app.enableCors({ origin: config.frontendUrl, credentials: true })
   app.useGlobalPipes(createValidationPipe())
+
+  // Sem Supabase, as fotos ficam no disco e são servidas pela própria API.
+  const storage = app.get(StorageService)
+  if (storage.usesLocalDisk) {
+    ;(app as NestExpressApplication).useStaticAssets(storage.localDir, {
+      prefix: LOCAL_UPLOADS_ROUTE,
+      // Impede o navegador de "adivinhar" outro tipo de conteúdo para um arquivo enviado.
+      setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+    })
+  }
 
   const document = SwaggerModule.createDocument(
     app,

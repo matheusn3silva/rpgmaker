@@ -18,6 +18,25 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### infra: ambiente de teste local com Docker  (branch `infra/ambiente-dev`)
+- **Onde:**
+  - `docker-compose.override.yml`, `.env.example`
+  - `backend/prisma/seed-demo.js` + `seed.js`
+  - `backend/src/modules/mail/mail.service.ts`, `backend/src/modules/storage/storage.service.ts`
+  - `backend/src/app.setup.ts`, `backend/src/config/app-config.service.ts`
+  - `backend/test/helpers.ts`, `backend/test/characters.e2e-spec.ts`
+- **O quê:**
+  - `docker compose up` sobe um ambiente de teste completo sem configurar nada: o `.env.example` agora vem com valores locais.
+  - **Mailpit** (http://localhost:8025): o `MailService` ganhou um canal SMTP (nodemailer), usado quando não há `RESEND_API_KEY` e `SMTP_HOST` está definido. A ordem de escolha é Resend → SMTP → log.
+  - **Fotos em disco:** sem Supabase, o `StorageService` salva em `UPLOAD_DIR` (padrão `uploads`). A API serve essa pasta em `/uploads` com `X-Content-Type-Options: nosniff`. A URL é montada com `PUBLIC_API_URL`.
+  - **Seed de demonstração** (`SEED_DEMO=true`, só no override): cria o usuário verificado `teste@rpgmaker.local` / `teste123` com 3 personagens (um por arquétipo). A Centelha segue a mesma regra do `SparkCalculator`. O seed é idempotente.
+- **Por quê:** o autor precisa validar cada passo da refatoração localmente antes de publicar, com e-mails e fotos funcionando, sem depender do Resend e do Supabase de produção.
+- **Impacto:**
+  - Novas variáveis opcionais: `SMTP_HOST`, `SMTP_PORT`, `UPLOAD_DIR`, `PUBLIC_API_URL`, `SEED_DEMO`. Produção (com Resend e Supabase) não muda.
+  - Nova dependência: `nodemailer`.
+  - O e2e "503 sem storage" virou "salva em disco e serve em /uploads".
+  - Testes: 45 unitários (+6: `mail.service.spec`, `storage.service.spec`) e 51 e2e.
+
 ### feat: novo visual dos e-mails  (branch `feat/emails-visual`)
 - **Onde:** `backend/src/modules/mail/mail-templates.ts` e `mail-templates.spec.ts`.
 - **O quê:**

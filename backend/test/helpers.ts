@@ -2,6 +2,8 @@ import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import type { User } from '@prisma/client'
 import * as bcrypt from 'bcrypt'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { setupApp } from '../src/app.setup'
@@ -10,6 +12,8 @@ import { PrismaService } from '../src/prisma/prisma.service'
 export const TEST_PASSWORD = 'senha123'
 
 process.env.NODE_ENV = 'test'
+// Fotos dos testes vão para uma pasta temporária (sem Supabase, o storage usa o disco)
+process.env.UPLOAD_DIR ??= join(tmpdir(), 'rpgmaker-e2e-uploads')
 
 /** Sobe o app Nest completo (mesma configuração do main.ts). */
 export async function createTestApp(): Promise<{ app: INestApplication; prisma: PrismaService }> {

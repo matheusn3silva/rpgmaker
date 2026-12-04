@@ -6,6 +6,7 @@ Guia de contexto para trabalhar neste repositório. Itens marcados **(a confirma
 
 - **Branches + PRs:** nunca commitar direto na `main`. Branch por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`, `test/`) e PR para a `main`.
 - **Em partes:** a refatoração segue as fases de [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md). Cada PR deixa o app funcionando.
+- **Só em desenvolvimento por enquanto:** nada é publicado (deploy) até o autor decidir que o app está numa fase boa. Ele valida cada passo no ambiente de teste local (Docker).
 - **A cada ajuste, explicar ao autor onde foi alterado e por quê.**
 - **Duas documentações, sempre atualizadas no mesmo PR:**
   - [CHANGELOG.md](CHANGELOG.md): para **usuários/jogadores**, linguagem simples, sem jargão técnico.
@@ -115,7 +116,13 @@ cd frontend && npm run dev
 npm run test:run | npm run type-check | npm run lint | npm run build
 ```
 
-**Ambiente local deste PC (Windows):** não há Docker nem Node global. Existe um Node 22 portátil em `C:\Users\Manasi\AppData\Local\Programs\node-v22.23.5-win-x64` (use `export PATH="/c/Users/Manasi/AppData/Local/Programs/node-v22.23.5-win-x64:$PATH"` no Bash). Para os testes e2e, use um Postgres embutido (pacote `embedded-postgres`) numa pasta temporária, na porta 54329. Não chame `python`: o atalho da Microsoft Store trava o terminal.
+**Ambiente de teste (para o autor validar):** `docker compose up --build -d` na raiz, com o `.env` copiado do `.env.example`. O override liga o Mailpit (:8025), o seed demo (`teste@rpgmaker.local` / `teste123`) e as fotos em disco (`backend/uploads/`). O app fica em http://localhost:5173.
+
+**Ambiente local deste PC (Windows):**
+- O Docker Desktop está instalado. Se `docker` não estiver no PATH, use `export PATH="/c/Program Files/Docker/Docker/resources/bin:$PATH"`.
+- Não há Node global. Existe um Node 22 portátil: use `export PATH="/c/Users/Manasi/AppData/Local/Programs/node-v22.23.5-win-x64:$PATH"`.
+- Testes e2e: o `backend/.env.test` aponta para o banco `rpgmaker_test` do container `rpgmaker-db` (localhost:5432).
+- Não chame `python`: o atalho da Microsoft Store trava o terminal.
 
 ## 5. Convenções observadas
 
