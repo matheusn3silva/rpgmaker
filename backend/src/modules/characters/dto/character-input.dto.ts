@@ -1,0 +1,145 @@
+import { Type } from 'class-transformer'
+import {
+  IsArray,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator'
+import { Trim } from '../../../common/transformers/trim'
+
+/** Mesma mensagem da API antiga (o frontend e os testes dependem dela). */
+export const REQUIRED_FIELDS_MESSAGE = 'Nome, raça e classe são obrigatórios'
+
+export class CharacterProficiencyInputDto {
+  @IsInt({ message: 'Perícia inválida' })
+  @Min(1, { message: 'Perícia inválida' })
+  proficiencyId: number
+
+  @IsInt({ message: 'O valor da perícia deve ser um número inteiro' })
+  @Min(0, { message: 'O valor da perícia não pode ser negativo' })
+  @Max(99, { message: 'O valor da perícia deve ser no máximo 99' })
+  value: number
+}
+
+/**
+ * Ficha completa do personagem (criação e edição).
+ * O formato "achatado" (atributos e status no mesmo nível) é o mesmo que o frontend já envia.
+ *
+ * Observação: `spark` (Centelha) NÃO faz parte do DTO — é calculada no servidor.
+ */
+export class CharacterInputDto {
+  // ── Dados gerais ─────────────────────────────────────
+  @Trim()
+  @IsString({ message: REQUIRED_FIELDS_MESSAGE })
+  @IsNotEmpty({ message: REQUIRED_FIELDS_MESSAGE })
+  @MaxLength(50, { message: 'O nome deve ter no máximo 50 caracteres' })
+  name: string
+
+  @Trim()
+  @IsString({ message: REQUIRED_FIELDS_MESSAGE })
+  @IsNotEmpty({ message: REQUIRED_FIELDS_MESSAGE })
+  @MaxLength(30, { message: 'A raça deve ter no máximo 30 caracteres' })
+  race: string
+
+  @IsInt({ message: REQUIRED_FIELDS_MESSAGE })
+  @Min(1, { message: REQUIRED_FIELDS_MESSAGE })
+  classId: number
+
+  /** Grau do personagem (começa em 0) */
+  @IsOptional()
+  @IsInt({ message: 'O grau deve ser um número inteiro' })
+  @Min(0, { message: 'O grau não pode ser negativo' })
+  level?: number
+
+  @IsOptional()
+  @IsInt({ message: 'A idade deve ser um número inteiro' })
+  @Min(0, { message: 'A idade não pode ser negativa' })
+  age?: number
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(50, { message: 'A personalidade deve ter no máximo 50 caracteres' })
+  personality?: string
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(50, { message: 'A ocupação deve ter no máximo 50 caracteres' })
+  occupation?: string
+
+  /** História em Markdown */
+  @IsOptional()
+  @Trim()
+  @IsString()
+  history?: string
+
+  /** Moedas Luminar */
+  @IsOptional()
+  @IsInt({ message: 'As moedas devem ser um número inteiro' })
+  @Min(0, { message: 'As moedas não podem ser negativas' })
+  coins?: number
+
+  /** Altura em metros */
+  @IsOptional()
+  @IsNumber({}, { message: 'Altura inválida' })
+  @Min(0, { message: 'Altura inválida' })
+  height?: number
+
+  /** Peso em kg */
+  @IsOptional()
+  @IsNumber({}, { message: 'Peso inválido' })
+  @Min(0, { message: 'Peso inválido' })
+  weight?: number
+
+  // ── Atributos (padrão 10) ────────────────────────────
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  strength?: number
+
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  dexterity?: number
+
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  constitution?: number
+
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  intelligence?: number
+
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  education?: number
+
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  presence?: number
+
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  power?: number
+
+  // ── Status manuais ───────────────────────────────────
+  @IsOptional() @IsInt({ message: 'Status inválido' })
+  vitality?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' })
+  embers?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' })
+  soul?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' })
+  initiative?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' })
+  movement?: number
+
+  // ── Perícias ─────────────────────────────────────────
+  @IsOptional()
+  @IsArray({ message: 'Perícias inválidas' })
+  @ValidateNested({ each: true })
+  @Type(() => CharacterProficiencyInputDto)
+  proficiencies?: CharacterProficiencyInputDto[]
+}

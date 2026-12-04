@@ -1,0 +1,79 @@
+import type { ArchetypeType, Prisma } from '@prisma/client'
+import {
+  ATTRIBUTE_KEYS,
+  AttributeValues,
+  DEFAULT_ATTRIBUTE_VALUE,
+  DEFAULT_STATUS,
+} from './domain/attributes'
+import { SparkCalculator } from './domain/spark-calculator'
+import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
+
+/**
+ * Funções puras que traduzem o DTO da ficha para os dados do banco.
+ * Separadas do service para serem testadas sem banco.
+ *
+ * Semântica: criação e edição recebem a ficha COMPLETA (é o que o frontend envia).
+ * Campos omitidos assumem o valor padrão — inclusive textos opcionais, que viram `null`
+ * (antes, apagar a personalidade/ocupação não tinha efeito na edição).
+ */
+export class CharacterMapper {
+  static toCharacterData(dto: CharacterInputDto) {
+    return {
+      name: dto.name,
+      race: dto.race,
+      classId: dto.classId,
+      level: dto.level ?? 0,
+      age: dto.age ?? 0,
+      personality: dto.personality || null,
+      occupation: dto.occupation || null,
+      history: dto.history || null,
+      coins: dto.coins ?? 0,
+      height: dto.height ?? 0,
+      weight: dto.weight ?? 0,
+    }
+  }
+
+  static toAttributes(dto: CharacterInputDto): AttributeValues {
+    return Object.fromEntries(
+      ATTRIBUTE_KEYS.map((key) => [key, dto[key] ?? DEFAULT_ATTRIBUTE_VALUE]),
+    ) as unknown as AttributeValues
+  }
+
+  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType) {
+    return {
+      vitality: dto.vitality ?? DEFAULT_STATUS.vitality,
+      embers: dto.embers ?? DEFAULT_STATUS.embers,
+      soul: dto.soul ?? DEFAULT_STATUS.soul,
+      initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
+      movement: dto.movement ?? DEFAULT_STATUS.movement,
+      spark: SparkCalculator.calculate(archetype, CharacterMapper.toAttributes(dto)),
+    }
+  }
+
+  /** Remove perícias repetidas (a última vence) para não violar a unique (personagem, perícia). */
+  static uniqueProficiencies(
+    proficiencies: CharacterProficiencyInputDto[] = [],
+  ): CharacterProficiencyInputDto[] {
+    const byId = new Map<number, number>()
+    for (const p of proficiencies) byId.set(p.proficiencyId, p.value)
+    return [...byId].map(([proficiencyId, value]) => ({ proficiencyId, value }))
+  }
+}
+
+/** Formato de cada item da listagem (igual ao da API antiga). */
+export function toCharacterSummary(
+  c: Prisma.CharacterGetPayload<{ include: { class: { select: { name: true; archetype: true } } } }>,
+) {
+  return {
+    id: c.id,
+    name: c.name,
+    race: c.race,
+    level: c.level,
+    classId: c.classId,
+    class_name: c.class.name,
+    archetype: c.class.archetype,
+    photoUrl: c.photoUrl,
+    createdAt: c.createdAt,
+    history: c.history,
+  }
+}

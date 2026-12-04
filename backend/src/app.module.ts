@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common'
+import { APP_FILTER, APP_GUARD } from '@nestjs/core'
+import { JwtModule } from '@nestjs/jwt'
+import { JwtAuthGuard } from './common/auth/jwt-auth.guard'
+import { HttpExceptionFilter } from './common/filters/http-exception.filter'
+import { AppConfigService } from './config/app-config.service'
+import { AppConfigModule } from './config/config.module'
+import { AuthModule } from './modules/auth/auth.module'
+import { CharactersModule } from './modules/characters/characters.module'
+import { ClassesModule } from './modules/classes/classes.module'
+import { ProficienciesModule } from './modules/proficiencies/proficiencies.module'
+import { UsersModule } from './modules/users/users.module'
+import { PrismaModule } from './prisma/prisma.module'
+
+@Module({
+  imports: [
+    AppConfigModule,
+    PrismaModule,
+    JwtModule.registerAsync({
+      global: true,
+      inject: [AppConfigService],
+      useFactory: (config: AppConfigService) => ({
+        secret: config.jwtSecret,
+        signOptions: { expiresIn: '1h' },
+      }),
+    }),
+    AuthModule,
+    UsersModule,
+    CharactersModule,
+    ClassesModule,
+    ProficienciesModule,
+  ],
+  providers: [
+    // Toda rota exige login, exceto as marcadas com @Public()
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+  ],
+})
+export class AppModule {}

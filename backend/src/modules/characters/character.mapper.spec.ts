@@ -1,0 +1,51 @@
+import { CharacterMapper } from './character.mapper'
+import type { CharacterInputDto } from './dto/character-input.dto'
+
+const minimal: CharacterInputDto = { name: 'Aragorn', race: 'Humano', classId: 1 }
+
+describe('CharacterMapper', () => {
+  it('aplica valores padrão e converte textos vazios em null', () => {
+    expect(CharacterMapper.toCharacterData({ ...minimal, personality: '', history: '' })).toEqual({
+      name: 'Aragorn',
+      race: 'Humano',
+      classId: 1,
+      level: 0,
+      age: 0,
+      personality: null,
+      occupation: null,
+      history: null,
+      coins: 0,
+      height: 0,
+      weight: 0,
+    })
+  })
+
+  it('usa 10 para atributos não informados', () => {
+    const attributes = CharacterMapper.toAttributes({ ...minimal, strength: 18 })
+    expect(attributes.strength).toBe(18)
+    expect(attributes.power).toBe(10)
+    expect(Object.keys(attributes)).toHaveLength(7)
+  })
+
+  it('monta o status com defaults e Centelha calculada', () => {
+    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, vitality: 25 }, 'SHARD')
+    expect(status).toEqual({ vitality: 25, embers: 1, soul: 0, initiative: 0, movement: 1, spark: 14 })
+  })
+
+  it('remove perícias duplicadas mantendo o último valor', () => {
+    expect(
+      CharacterMapper.uniqueProficiencies([
+        { proficiencyId: 1, value: 3 },
+        { proficiencyId: 2, value: 5 },
+        { proficiencyId: 1, value: 9 },
+      ]),
+    ).toEqual([
+      { proficiencyId: 1, value: 9 },
+      { proficiencyId: 2, value: 5 },
+    ])
+  })
+
+  it('aceita lista de perícias ausente', () => {
+    expect(CharacterMapper.uniqueProficiencies(undefined)).toEqual([])
+  })
+})

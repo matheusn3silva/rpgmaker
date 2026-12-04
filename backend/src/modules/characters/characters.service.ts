@@ -1,0 +1,152 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import { Prisma } from '@prisma/client'
+import { PrismaService } from '../../prisma/prisma.service'
+import { CharacterMapper, toCharacterSummary } from './character.mapper'
+import type { CharacterInputDto } from './dto/character-input.dto'
+
+const DETAIL_INCLUDE = {
+  attributes: true,
+  status: true,
+  skills: true,
+  proficiencies: { include: { proficiency: true } },
+  class: { select: { name: true, archetype: true, sparkFormula: true } },
+} satisfies Prisma.CharacterInclude
+
+export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
+
+@Injectable()
+export class CharactersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(userId: number, page: number, limit: number) {
+    const where = { userId }
+
+    const [total, characters] = await Promise.all([
+      this.prisma.character.count({ where }),
+      this.prisma.character.findMany({
+        where,
+        include: { class: { select: { name: true, archetype: true } } },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+    ])
+
+    return {
+      data: characters.map(toCharacterSummary),
+      pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    }
+  }
+
+  async findOne(userId: number, id: number) {
+    const character = await this.prisma.character.findFirst({
+      where: { id, userId },
+      include: DETAIL_INCLUDE,
+    })
+
+    if (!character) throw new NotFoundException(CHARACTER_NOT_FOUND)
+
+    // Campos "achatados" da classe mantidos por compatibilidade com o frontend
+    return {
+      ...character,
+      class_name: character.class.name,
+      archetype: character.class.archetype,
+      sparkFormula: character.class.sparkFormula,
+    }
+  }
+
+  async create(userId: number, dto: CharacterInputDto): Promise<{ id: number }> {
+    const archetype = await this.getArchetypeOrThrow(dto.classId)
+
+    // Uma única operação aninhada = atômica (antes as perícias eram gravadas depois, fora de transação)
+    const character = await this.withFriendlyErrors(() =>
+      this.prisma.character.create({
+        data: {
+          userId,
+          ...CharacterMapper.toCharacterData(dto),
+          attributes: { create: CharacterMapper.toAttributes(dto) },
+          status: { create: CharacterMapper.toStatus(dto, archetype) },
+          proficiencies: {
+            createMany: { data: CharacterMapper.uniqueProficiencies(dto.proficiencies) },
+          },
+        },
+        select: { id: true },
+      }),
+    )
+
+    return { id: character.id }
+  }
+
+  async update(userId: number, id: number, dto: CharacterInputDto): Promise<void> {
+    await this.assertOwnership(userId, id)
+    const archetype = await this.getArchetypeOrThrow(dto.classId)
+
+    const attributes = CharacterMapper.toAttributes(dto)
+    const status = CharacterMapper.toStatus(dto, archetype)
+
+    await this.withFriendlyErrors(() =>
+      this.prisma.$transaction([
+        this.prisma.character.update({
+          where: { id },
+          data: {
+            ...CharacterMapper.toCharacterData(dto),
+            attributes: { upsert: { create: attributes, update: attributes } },
+            status: { upsert: { create: status, update: status } },
+          },
+        }),
+        ...CharacterMapper.uniqueProficiencies(dto.proficiencies).map((p) =>
+          this.prisma.characterProficiency.upsert({
+            where: { characterId_proficiencyId: { characterId: id, proficiencyId: p.proficiencyId } },
+            update: { value: p.value },
+            create: { characterId: id, proficiencyId: p.proficiencyId, value: p.value },
+          }),
+        ),
+      ]),
+    )
+  }
+
+  async remove(userId: number, id: number): Promise<void> {
+    const { count } = await this.prisma.character.deleteMany({ where: { id, userId } })
+    if (count === 0) throw new NotFoundException(CHARACTER_NOT_FOUND)
+  }
+
+  async updatePhotoUrl(userId: number, id: number, photoUrl: string): Promise<string> {
+    await this.assertOwnership(userId, id)
+    const character = await this.prisma.character.update({
+      where: { id },
+      data: { photoUrl },
+      select: { photoUrl: true },
+    })
+    return character.photoUrl!
+  }
+
+  /** Lança 404 se o personagem não existir ou não pertencer ao usuário. */
+  async assertOwnership(userId: number, id: number): Promise<void> {
+    const character = await this.prisma.character.findFirst({
+      where: { id, userId },
+      select: { id: true },
+    })
+    if (!character) throw new NotFoundException(CHARACTER_NOT_FOUND)
+  }
+
+  private async getArchetypeOrThrow(classId: number) {
+    const rpgClass = await this.prisma.rPGClass.findUnique({
+      where: { id: classId },
+      select: { archetype: true },
+    })
+    if (!rpgClass) throw new BadRequestException('Classe inválida')
+    return rpgClass.archetype
+  }
+
+  /** Converte erro de chave estrangeira (ex.: perícia inexistente) em 400 em vez de 500. */
+  private async withFriendlyErrors<T>(operation: () => Promise<T>): Promise<T> {
+    try {
+      return await operation()
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+        throw new BadRequestException('Perícia inválida')
+      }
+      throw error
+    }
+  }
+}

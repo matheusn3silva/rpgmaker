@@ -1,0 +1,30 @@
+import type { INestApplication } from '@nestjs/common'
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import cookieParser from 'cookie-parser'
+import { createValidationPipe } from './common/pipes/validation.pipe'
+import { AppConfigService } from './config/app-config.service'
+
+/**
+ * Configuração HTTP compartilhada entre o servidor (main.ts) e os testes e2e,
+ * para que os testes exercitem exatamente o mesmo app.
+ */
+export function setupApp(app: INestApplication): INestApplication {
+  const config = app.get(AppConfigService)
+
+  app.use(cookieParser())
+  app.enableCors({ origin: config.frontendUrl, credentials: true })
+  app.useGlobalPipes(createValidationPipe())
+
+  const document = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder()
+      .setTitle('RPG Maker API')
+      .setDescription('API de fichas de personagem do RPG Maker')
+      .setVersion(process.env.npm_package_version ?? '2.0.0')
+      .addCookieAuth('token')
+      .build(),
+  )
+  SwaggerModule.setup('docs', app, document, { customSiteTitle: 'RPG Maker API Docs' })
+
+  return app
+}
