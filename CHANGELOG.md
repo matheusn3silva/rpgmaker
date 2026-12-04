@@ -28,7 +28,8 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - o conteúdo fica sobre um fundo de **tabuleiro** quadriculado;
   - cores suaves e neutras, com **textos mais escuros e fáceis de ler**;
   - letra nova no texto, mais legível no celular; títulos com cara de livro antigo;
-  - retratos em medalhão e letra capitular no começo da história.- A lista mostra **6 personagens por página** e ocupa a tela toda. Os cards ficaram maiores e mostram o retrato, o Grau em destaque, a Vida, a Centelha e a Brasa (no computador, também a Iniciativa e o Movimento) e um trecho da história.
+  - retratos em medalhão e letra capitular no começo da história.
+- A lista mostra **6 personagens por página** e ocupa a tela toda. Os cards ficaram maiores e mostram o retrato, o Grau em destaque, a Vida, a Centelha e a Brasa (no computador, também a Iniciativa e o Movimento) e um trecho da história.
 - **Exportar e importar personagem:** na ficha, o botão **Exportar** baixa o personagem num arquivo. Na lista, o botão **Importar** lê esse arquivo e abre o formulário já preenchido para você conferir e salvar. Serve para fazer cópia de segurança ou levar o personagem para outra conta. A foto não vai junto no arquivo.
 - **Melhor no celular:**
   - a tela não dá mais zoom ao tocar num campo;
@@ -49,11 +50,19 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - A foto do personagem não é mais enviada duas vezes ao salvar.
 - A janela de confirmação de exclusão voltou a ter fundo.
 
+**Mesas (primeira parte)**
+- Novo item **Mesas** no menu. Crie uma mesa para a sua campanha: quem cria é o **Mestre**.
+- **Convide os jogadores por link:** na mesa, o botão **Copiar link** copia o convite para você colar no grupo. Quem abrir o link entra na mesa (se não estiver logado, entra na conta antes). Também dá para digitar o código em **Entrar com código**.
+- Cada jogador **escolhe qual personagem leva** para a mesa, e todos veem quem está jogando com quem.
+- O Mestre pode trocar o código do convite (o link antigo para de valer), remover jogadores, renomear e excluir a mesa. O jogador pode sair quando quiser.
+- O **tabuleiro** já aparece na mesa, mas ainda está sendo preparado.
+
 ---
 
 ## Em breve
-Estamos reorganizando o app por dentro para preparar grandes novidades:
-- **Mesa de jogo:** um espaço da campanha com o Mestre e os jogadores, chat e rolagem de dados direto da ficha.
+- **Tabuleiro da mesa:** grade de combate com tokens que todos veem se mexer na hora.
+- **Chat e rolagens:** clique numa perícia, escolha o dado e o resultado cai no chat da mesa.
+- **Desenhos do Mestre, NPCs e conteúdos** (textos e imagens revelados na hora certa).
 
 ---
 

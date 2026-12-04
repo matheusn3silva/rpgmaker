@@ -23,8 +23,9 @@ export async function createTestApp(): Promise<{ app: INestApplication; prisma: 
   return { app, prisma: app.get(PrismaService) }
 }
 
-/** Limpa as tabelas de usuário/personagem (classes e perícias ficam). */
+/** Limpa as tabelas de usuário/personagem/mesa (classes e perícias ficam). */
 export async function clearDatabase(prisma: PrismaService): Promise<void> {
+  await prisma.gameTable.deleteMany() // membros saem em cascata
   await prisma.characterSkill.deleteMany()
   await prisma.characterProficiency.deleteMany()
   await prisma.characterStatus.deleteMany()

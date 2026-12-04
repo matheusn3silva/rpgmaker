@@ -49,7 +49,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  characters Character[]
+  characters       Character[]
+  tableMemberships TableMember[]
 }
 
 model RPGClass {
@@ -96,6 +97,8 @@ model Character {
 
   userId  Int
   user    User  @relation(fields: [userId], references: [id])
+
+  tableMemberships TableMember[]
 
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id])
@@ -173,4 +176,45 @@ model CharacterProficiency {
   @@unique([characterId, proficiencyId])
   @@index([characterId])
   @@index([proficiencyId])
+}
+
+// ── Mesa (Fase 4) ─────────────────────────────────────────────
+// Uma mesa reúne o Mestre e os jogadores de uma campanha. Entra-se por um
+// código/link de convite; cada membro escolhe UM dos seus personagens.
+
+enum TableRole {
+  MESTRE
+  JOGADOR
+}
+
+model GameTable {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(80)
+  description String? @db.VarChar(500)
+  /// Código do link de convite (ex.: K7PX2QMA). Pode ser trocado pelo Mestre.
+  inviteCode  String  @unique @db.VarChar(16)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members TableMember[]
+}
+
+model TableMember {
+  id       Int       @id @default(autoincrement())
+  role     TableRole @default(JOGADOR)
+  joinedAt DateTime  @default(now())
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Personagem que o jogador leva para esta mesa (opcional; o Mestre geralmente não tem).
+  characterId Int?
+  character   Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+
+  @@unique([tableId, userId])
+  @@index([userId])
 }

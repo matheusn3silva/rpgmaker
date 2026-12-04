@@ -90,7 +90,24 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - **Desenhos no grid:** o Mestre desenha efeitos e objetos no terreno, e todos veem.
 - **Controle de tokens:** gerenciar fichas de vários personagens ao mesmo tempo (jogadores e NPCs), controlar Vida e Centelha, adicionar habilidades personalizadas e anotações.
 - **Conteúdos de jogo:** compartilhar textos e imagens com os jogadores, escolhendo quando e para quem revelar, com o registro da aventura organizado.
-- O menu lateral já tem o item **Mesas** ("Em breve"). A Mesa abre na área de conteúdo, à direita do menu.
+- A Mesa abre na área de conteúdo, à direita do menu (item **Mesas** do menu lateral).
+
+**Etapas** (um PR cada, sempre deixando o app funcionando):
+
+**4a — base da Mesa** (branch `feat/fase-4a-mesas`)
+- [x] `GameTable` + `TableMember` (papel `MESTRE` | `JOGADOR`, personagem escolhido, opcional) com migration
+- [x] Criar, editar e excluir mesa (o criador é o Mestre); listar as mesas do usuário
+- [x] Convite por código/link (`/join/:code`, passa pelo login); o Mestre troca o código e remove jogadores; o jogador sai
+- [x] Cada membro escolhe um dos seus personagens para a mesa
+- [x] Tela da mesa com área do tabuleiro (provisória), painel de membros e convite; funciona no celular
+
+**4b — tabuleiro em tempo real:** gateway WebSocket do NestJS (autenticado pelo cookie), grade de combate, tokens dos personagens com posição salva, o Mestre move tudo e o jogador move só o próprio token.
+
+**4c — chat e rolagens:** chat da mesa com histórico salvo; rolagens validadas no servidor (`2d6+3`); macros de perícia/habilidade (depende da D3).
+
+**4d — desenhos e controle de tokens:** o Mestre desenha no grid; NPCs/monstros do Mestre; Vida/Centelha e anotações por token.
+
+**4e — conteúdos de jogo:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura.
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)

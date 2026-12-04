@@ -16,7 +16,7 @@ Os temas claro e escuro são feitos com **CSS vars** em [`src/assets/main.css`](
 | Recursos do jogo | `text-vitality`, `text-spark`, `text-ember`, `text-soul` |
 | Arquétipos | `text-ashen`, `text-shard`, `text-lumen` |
 | Fontes | `font-sans` = Source Sans 3 (texto, padrão), `font-display` = Cinzel (títulos, botões, abas), `font-decorative` = Cinzel Decorative (só o logotipo). Todas servidas localmente via `@fontsource` |
-| Superfícies especiais | `frame` (painel: cards, modais, toasts), `board` (fundo de tabuleiro com grade), `wood` (madeira do menu; texto com `text-wood-fg` / `text-wood-fg-muted`) |
+| Superfícies especiais | `frame` (painel: cards, modais, toasts), `board` (fundo de tabuleiro com grade), `battle-grid` (grade de combate da Mesa: quadrados de 48px, linhas mais visíveis, token `--grid-line`), `wood` (madeira do menu; texto com `text-wood-fg` / `text-wood-fg-muted`) |
 
 ❌ Não use `bg-slate-800`, `text-amber-400` etc. Essas cores fixas só funcionam num tema e foram a causa do tema claro quebrado.
 Opacidade funciona normalmente: `ring-accent/60`, `bg-page/85`.

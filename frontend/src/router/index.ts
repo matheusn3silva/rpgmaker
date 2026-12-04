@@ -62,6 +62,25 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/tables',
+      name: 'tables',
+      component: () => import('@/views/tables/TableListView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      path: '/tables/:id',
+      name: 'table',
+      component: () => import('@/views/tables/TableView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
+      // Link de convite: entra na mesa e redireciona (sem login, passa pelo login antes)
+      path: '/join/:code',
+      name: 'table-join',
+      component: () => import('@/views/tables/TableJoinView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/settings',
       name: 'settings',
       component: () => import('@/views/settings/AccountSettingsView.vue'),

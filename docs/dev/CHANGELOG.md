@@ -18,6 +18,40 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesas — fase 4a (membros, convite e personagem)  (branch `feat/fase-4a-mesas`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migration `20261204180239_mesas`
+  - `backend/src/modules/tables/` (module, controller, service, `dto/`, `domain/invite-code.ts`, `domain/table-policy.ts` + specs); `app.module.ts`
+  - `backend/test/tables.e2e-spec.ts`; `test/helpers.ts` (`clearDatabase` limpa as mesas)
+  - `frontend/src/{api/tables.api.ts, types/table.types.ts, domain/table.ts}` + `tests/domain/table.test.ts`
+  - `frontend/src/views/tables/{TableListView,TableView,TableJoinView}.vue`, `components/table/TableFormModal.vue`, `router/index.ts`, `layouts/AppLayout.vue`
+  - Pequenos: `AppIcon` (copy, refresh, crown, log-in), `CharacterAvatar` (tamanho `sm`), `BaseTextarea` (prop `maxlength`), `main.css` (`.battle-grid`, `--grid-line`)
+- **O quê:**
+  - **Banco:** `enum TableRole { MESTRE JOGADOR }`; `GameTable` (nome ≤80, descrição ≤500, `inviteCode` único); `TableMember` (`@@unique([tableId, userId])`; cascata ao apagar mesa/usuário; `characterId` com `SetNull` ao apagar o personagem).
+  - **API** (todas autenticadas):
+    - `GET/POST /tables`, `POST /tables/join`, `GET/PATCH/DELETE /tables/:id`;
+    - `PUT /tables/:id/character` (`{ characterId | null }`, só personagem próprio);
+    - `POST /tables/:id/leave` (o Mestre recebe 400), `DELETE /tables/:id/members/:userId`, `POST /tables/:id/invite-code`.
+  - **Regras:**
+    - quem não é membro recebe **404** (não revela a mesa);
+    - ações de gestão para jogador → **403** "Só o Mestre pode fazer isso";
+    - `inviteCode` só vem no detalhe para o Mestre;
+    - código de 8 caracteres de um alfabeto sem 0/O/1/I/L (`crypto.randomInt`), com nova tentativa em colisão (P2002).
+    - `join` é idempotente e não rebaixa o Mestre.
+  - **Frontend:**
+    - lista de mesas (cards com papel, membros e personagem);
+    - modais "Criar mesa" e "Entrar com código" (aceita o código ou o link inteiro, `parseInviteInput`);
+    - tela da mesa: área do tabuleiro provisória com os personagens como medalhões, e painéis "Seu personagem" (select), "Convite" (código formatado `XXXX-XXXX`, copiar link com fallback `prompt`, novo código) e "Membros" (remover, só para o Mestre);
+    - `/join/:code` entra e redireciona (sem login, o guard manda para `/login?redirect=`).
+    - Menu "Mesas" deixa de ser "Em breve".
+- **Por quê:** é a Fase 4 do ROADMAP. A base de membros e papéis precisa existir antes do tabuleiro em tempo real (4b), que vai autorizar pelo `TableMember`.
+- **Impacto:**
+  - **Migration nova** (só cria tabelas). No Docker: `docker compose up -d --build -V backend` (o Prisma Client é gerado no build).
+  - Backend: 53 testes unitários e 69 e2e (+18 da Mesa).
+  - Frontend: 96 testes (+11).
+  - Limitação conhecida: o `?redirect=` se perde no cadastro e no login com Google.
+  - Conferido no navegador: criar → copiar convite → outra conta entra pelo link (passando pelo login) → escolher personagem (remover jogador e sair: cobertos pelos e2e). Em 1440px, 1280px e 390px, nos dois temas.
+
 ### fix: cards da lista sem espaço vazio (recursos na listagem)  (branch `fix/cards-lista-espaco`)
 - **Onde:**
   - `backend/src/modules/characters/{character.mapper,characters.service}.ts` (+ specs e e2e)

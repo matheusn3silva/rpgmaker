@@ -100,7 +100,7 @@ defineProps<{ wide?: boolean }>()
 /** Itens do menu. Sem `to` = ainda não disponível (aparece com "Em breve"). */
 const NAV: { label: string; icon: IconName; to?: string }[] = [
   { label: 'Personagens', icon: 'users', to: '/characters' },
-  { label: 'Mesas', icon: 'board' },
+  { label: 'Mesas', icon: 'board', to: '/tables' },
   { label: 'Configurações', icon: 'settings', to: '/settings' },
 ]
 

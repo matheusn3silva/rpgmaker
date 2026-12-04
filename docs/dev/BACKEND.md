@@ -25,6 +25,8 @@ backend/src/
     │   ├── dto/            # entrada validada
     │   └── character.mapper.ts  # DTO → dados do banco (puro)
     ├── classes/            # arquétipos + habilidades de classe (só leitura)
+    ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, personagem escolhido
+    │   └── domain/         # invite-code (gera/normaliza), table-policy (o que cada papel pode)
     ├── proficiencies/      # perícias (só leitura)
     ├── mail/               # MailService (Resend) + MailTemplates
     └── storage/            # StorageService (Supabase hoje; local na Fase 5)
@@ -55,6 +57,8 @@ backend/src/
 |---|---|---|
 | Centelha = `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` (ASHEN→FOR, SHARD→DES, LUMEN→INT) | `characters/domain/spark-calculator.ts` | `spark-calculator.spec.ts` |
 | Defaults: atributos 10; Vida 20, Brasa 1, Alma 0, Iniciativa 0, Movimento 1 | `characters/domain/attributes.ts` | `character.mapper.spec.ts` |
+| Convite da Mesa: 8 caracteres sem 0/O/1/I/L; aceita minúsculas, hífen e espaços | `tables/domain/invite-code.ts` | `invite-code.spec.ts` |
+| Papéis da Mesa: só o Mestre gerencia (editar, excluir, convite, remover); o Mestre não pode sair | `tables/domain/table-policy.ts` | `table-policy.spec.ts` + `test/tables.e2e-spec.ts` |
 
 A Centelha **não é aceita no payload**: é recalculada em toda criação/edição. O frontend mostra uma prévia com a mesma fórmula (`frontend/src/utils/spark.ts`).
 
