@@ -18,9 +18,6 @@ import {
 import { Trim } from '../../../common/transformers/trim'
 import { BOARD_LIMIT } from '../domain/board-rules'
 import { COLOR_PATTERN, DRAWING_LIMITS, DRAWING_SHAPES, type DrawingShape } from '../domain/drawing-rules'
-import { AVAILABLE_RULESETS } from '../domain/rulesets'
-
-const RULESET_MESSAGE = 'Escolha uma regra de RPG disponível'
 
 export class CreateTableDto {
   @Trim()
@@ -29,10 +26,12 @@ export class CreateTableDto {
   @MaxLength(80, { message: 'O nome da mesa deve ter no máximo 80 caracteres' })
   name: string
 
-  @ApiPropertyOptional({ enum: AVAILABLE_RULESETS })
+  /** Sistema de RPG (o oficial, um público ou um seu). Sem ele, a mesa usa o oficial. */
+  @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(AVAILABLE_RULESETS, { message: RULESET_MESSAGE })
-  ruleset?: string
+  @IsInt({ message: 'Escolha um sistema de RPG' })
+  @Min(1, { message: 'Escolha um sistema de RPG' })
+  systemId?: number
 }
 
 /** Edição (Mestre): só os campos enviados mudam. */
@@ -45,10 +44,12 @@ export class UpdateTableDto {
   @MaxLength(80, { message: 'O nome da mesa deve ter no máximo 80 caracteres' })
   name?: string
 
-  @ApiPropertyOptional({ enum: AVAILABLE_RULESETS })
+  /** Sistema de RPG (o oficial, um público ou um seu). Sem ele, a mesa usa o oficial. */
+  @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(AVAILABLE_RULESETS, { message: RULESET_MESSAGE })
-  ruleset?: string
+  @IsInt({ message: 'Escolha um sistema de RPG' })
+  @Min(1, { message: 'Escolha um sistema de RPG' })
+  systemId?: number
 }
 
 export class JoinTableDto {

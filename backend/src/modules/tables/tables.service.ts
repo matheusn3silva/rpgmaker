@@ -6,7 +6,7 @@ import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './bo
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
-import { DEFAULT_RULESET } from './domain/rulesets'
+import { OFFICIAL_SYSTEM_KEY, readQuickRolls, SystemPolicy } from '../systems/domain/system-policy'
 import { TablePolicy } from './domain/table-policy'
 import type { CreateDrawingDto, CreateTableDto, PlaceTokenDto, UpdateTableDto, UpdateTokenDto } from './dto/table-input.dto'
 import { TableEvents } from './realtime/table-events'
@@ -27,23 +27,24 @@ export class TablesService {
     const memberships = await this.prisma.tableMember.findMany({
       where: { userId },
       orderBy: { table: { updatedAt: 'desc' } },
-      include: { table: { include: { _count: { select: { members: true } } } } },
+      include: { table: { include: { _count: { select: { members: true } }, system: { select: { id: true, name: true } } } } },
     })
     return memberships.map((m) => ({
       id: m.table.id,
       name: m.table.name,
-      ruleset: m.table.ruleset,
+      system: m.table.system,
       role: m.role,
       memberCount: m.table._count.members,
     }))
   }
 
   async create(userId: number, dto: CreateTableDto) {
+    const systemId = await this.usableSystemId(userId, dto.systemId)
     const table = await this.withUniqueInvite((inviteCode) =>
       this.prisma.gameTable.create({
         data: {
           name: dto.name,
-          ruleset: dto.ruleset ?? DEFAULT_RULESET,
+          systemId,
           inviteCode,
           members: { create: { userId, role: 'MESTRE' } },
         },
@@ -61,12 +62,20 @@ export class TablesService {
         members: { orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }], include: { user: { select: { id: true, name: true } } } },
         tokens: { orderBy: { id: 'asc' }, include: TOKEN_INCLUDE },
         drawings: { orderBy: { id: 'asc' } },
+        system: true,
       },
     })
     return {
       id: table.id,
       name: table.name,
-      ruleset: table.ruleset,
+      /** Sistema de RPG: regra de teste e rolagens rápidas valem para todos na mesa. */
+      system: {
+        id: table.system.id,
+        key: table.system.key,
+        name: table.system.name,
+        testRule: table.system.testRule,
+        quickRolls: readQuickRolls(table.system.quickRolls),
+      },
       inviteCode: TablePolicy.canSeeInvite(me.role) ? table.inviteCode : null,
       myRole: me.role,
       members: table.members.map((m) => ({
@@ -84,7 +93,13 @@ export class TablesService {
 
   async update(userId: number, tableId: number, dto: UpdateTableDto) {
     await this.requireMaster(userId, tableId)
-    await this.prisma.gameTable.update({ where: { id: tableId }, data: { name: dto.name, ruleset: dto.ruleset } })
+    let systemId: number | undefined
+    if (dto.systemId !== undefined) {
+      const current = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
+      // Manter o sistema atual é sempre permitido (mesmo que ele tenha virado privado)
+      systemId = dto.systemId === current.systemId ? undefined : await this.usableSystemId(userId, dto.systemId)
+    }
+    await this.prisma.gameTable.update({ where: { id: tableId }, data: { name: dto.name, systemId } })
     this.events.changed(tableId)
     return this.findOne(userId, tableId)
   }
@@ -93,6 +108,18 @@ export class TablesService {
     await this.requireMaster(userId, tableId)
     await this.prisma.gameTable.delete({ where: { id: tableId } })
     this.events.deleted(tableId)
+  }
+
+  /** Sistema que o usuário pode pôr numa mesa; sem id, o oficial. */
+  private async usableSystemId(userId: number, systemId?: number): Promise<number> {
+    if (systemId === undefined) {
+      const official = await this.prisma.rpgSystem.findUnique({ where: { key: OFFICIAL_SYSTEM_KEY }, select: { id: true } })
+      if (!official) throw new Error('Sistema oficial ausente: rode as migrations')
+      return official.id
+    }
+    const system = await this.prisma.rpgSystem.findUnique({ where: { id: systemId } })
+    if (!system || !SystemPolicy.canUse(system, userId)) throw new BadRequestException('Escolha um sistema de RPG que você possa usar')
+    return system.id
   }
 
   /** Entra pelo código do convite. Se já for membro, só devolve a mesa. */

@@ -93,6 +93,18 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - No tema escuro, os avisos de mensagens novas e de pessoas online nos botões da mesa ficaram legíveis.
 - A prévia dos temas em Configurações mostra as cores de verdade.
 
+**Sistemas de RPG**
+- **Nova aba Sistemas** no menu, com as regras que cada mesa usa:
+  - o **RPG Maker** é o sistema oficial e traz o livro de regras completo: atributos, status, tabela de testes, Dano Extra e Tamanho;
+  - **crie o seu sistema**: dê um nome, escreva o livro de regras e escolha como os testes são rolados (d20 contra a tabela, d20 + valor, d100 abaixo do valor ou 2d6 por faixas);
+  - cadastre **rolagens rápidas** (como "Sanidade 1d100"): elas viram botões no chat de toda mesa que usa o sistema;
+  - marque **Compartilhar com a comunidade** para que todos possam ver e usar o seu sistema;
+  - toque em **Fazer uma cópia** para adaptar qualquer sistema, inclusive o oficial.
+- **Ao criar a mesa, você escolhe o sistema.** O Mestre pode trocá-lo depois no painel **Mesa**.
+- Os testes da ficha na mesa seguem a regra do sistema escolhido.
+- Por enquanto, as fichas continuam sendo as do RPG Maker, mesmo em outros sistemas.
+- O tutorial ganhou uma página sobre os Sistemas.
+
 ---
 
 ## Em breve

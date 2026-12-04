@@ -90,6 +90,8 @@ const ICONS = {
   play: ['m7 4 13 8-13 8z'],
   pause: ['M7 4h3v16H7z', 'M14 4h3v16h-3z'],
   book: ['M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5a2.5 2.5 0 0 0 0 5H20', 'M8 7h8', 'M8 11h6'],
+  /** Estante de livros (Sistemas de RPG). */
+  library: ['M4 4h4v16H4z', 'M10 4h4v16h-4z', 'm16.5 4.5 3.9-1 3.6 15.5-3.9 1z', 'M4 9h4', 'M10 15h4'],
 } as const satisfies Record<string, readonly string[]>
 
 export type IconName = keyof typeof ICONS

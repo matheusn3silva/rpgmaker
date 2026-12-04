@@ -8,6 +8,7 @@ import type { IconName } from '@/components/ui/AppIcon.vue'
 export const TUTORIAL_TOPIC_IDS = [
   'characters',
   'tables',
+  'systems',
   'account',
   'board',
   'pieces',
@@ -65,12 +66,32 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'app',
     summary: 'A Mesa é onde a sessão acontece: tabuleiro, peças, chat e dados.',
     steps: [
-      'Em **Mesas**, toque em **Criar mesa**, dê um nome e escolha a regra de RPG. Quem cria a mesa é o **Mestre**.',
+      'Em **Mesas**, toque em **Criar mesa**, dê um nome e escolha o **Sistema de RPG**. Quem cria a mesa é o **Mestre**.',
       'Abra a mesa e, no painel **Jogadores**, toque em **Copiar link** (só o Mestre vê o convite).',
       'Mande o link para o grupo. Quem abrir o link entra como **Jogador**.',
       'Também dá para entrar digitando o código em **Mesas → Entrar com código**.',
     ],
     tips: ['Se o jogador ainda não tem conta, ele cria a conta e depois abre o link de novo.'],
+  },
+  {
+    id: 'systems',
+    label: 'Sistemas',
+    title: 'Sistemas de RPG: usar um ou criar o seu',
+    icon: 'library',
+    group: 'app',
+    summary: 'O sistema traz as regras da mesa: como os testes são rolados, as rolagens rápidas e o livro de regras.',
+    steps: [
+      'Abra **Sistemas** no menu. O **RPG Maker** é o oficial, com todas as regras e tabelas.',
+      'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
+      'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
+      'Marque **Compartilhar com a comunidade** para que outras pessoas possam ver e usar o seu sistema.',
+      'Gostou de um sistema? Toque em **Fazer uma cópia** para adaptar do seu jeito.',
+    ],
+    tips: [
+      'O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre no painel **Mesa**.',
+      'Por enquanto as fichas são as do RPG Maker: os testes usam os atributos e as perícias da ficha com a regra do sistema.',
+      'Um sistema em uso numa mesa não pode ser excluído: troque o sistema da mesa antes.',
+    ],
   },
   {
     id: 'account',
@@ -143,12 +164,12 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Ficha**. Se tiver mais de um personagem na mesa, escolha qual.',
       '**Vida e Centelha:** use **−** e **+** ou digite o valor. Todos veem a barra mudar.',
-      '**Testes:** toque num atributo ou numa perícia. O app rola **1d20** e compara com o valor: quanto maior o valor, mais fácil o sucesso.',
+      '**Testes:** toque num atributo ou numa perícia. O app rola os dados pela regra do **sistema da mesa** (no RPG Maker, **1d20** contra o valor: quanto maior o valor, mais fácil).',
       'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
-      'Se o Mestre der **Vantagem** (rola 2d20 e fica o maior) ou **Desvantagem** (fica o menor), escolha antes de tocar.',
+      'Se o Mestre der **Vantagem** (rola um dado a mais e fica com o melhor) ou **Desvantagem** (fica com o pior), escolha antes de tocar.',
     ],
     tips: [
-      'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. Valor 10: Normal 11+, Bom 16+, Extremo 19+.',
+      'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. No RPG Maker, valor 10: Normal 11+, Bom 16+, Extremo 19+.',
       'Por padrão aparecem só as perícias com pontos. Toque em **Mostrar todas** para ver o resto.',
       'Dano Extra e Corpo saem de FOR + TAM e aparecem junto com os status.',
     ],
@@ -179,6 +200,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Escreva e aperte **Enter** (ou toque em enviar).',
       'Para rolar, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
       'No seletor ao lado dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
+      'Os botões abaixo dos dados são as **rolagens rápidas** do sistema da mesa (quando o sistema tiver).',
     ],
     tips: [
       '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
@@ -220,13 +242,14 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Configurar a mesa',
     icon: 'settings',
     group: 'mesa',
-    summary: 'Nome, regra de RPG e saída da mesa.',
+    summary: 'Nome, sistema de RPG e saída da mesa.',
     steps: [
       'Abra o painel **Mesa** (a engrenagem).',
-      'O Mestre muda o **nome** e a **regra de RPG** e toca em **Salvar**.',
+      'O Mestre muda o **nome** e o **Sistema de RPG** e toca em **Salvar**.',
+      'Toque em **Ver as regras do sistema** para abrir o livro de regras.',
       'O jogador encontra aqui o botão **Sair da mesa**.',
     ],
-    tips: ['Outras regras (como D&D e Ordem Paranormal) vão aparecer na lista quando ficarem prontas.'],
+    tips: ['Trocar o sistema muda a regra dos testes e as rolagens rápidas para todos na mesa.'],
     master: 'Só o Mestre pode **excluir a mesa**. Os personagens não são apagados.',
   },
 ]

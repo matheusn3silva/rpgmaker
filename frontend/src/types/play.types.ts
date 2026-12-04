@@ -1,5 +1,5 @@
 import type { Archetype } from '@/domain/labels'
-import type { TestMode, TestOutcome, TestThresholds } from '@/domain/test-rules'
+import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
 import type { CharacterAttributes, ProficiencyCategory } from './character.types'
 
 /** Um termo da rolagem já rolado (dados ou número somado). */
@@ -7,16 +7,20 @@ export type RolledTerm =
   | { kind: 'dice'; sign: 1 | -1; count: number; sides: number; keep?: { mode: 'kh' | 'kl'; count: number }; rolls: number[]; kept: boolean[]; subtotal: number }
   | { kind: 'flat'; sign: 1 | -1; value: number; subtotal: number }
 
-/** Teste de perícia/atributo: d20 contra a tabela do valor (decidido no servidor). */
+/** Teste de perícia/atributo pela regra do sistema da mesa (decidido no servidor). */
 export interface RollTest {
   kind: 'PERICIA' | 'ATRIBUTO'
   name: string
   value: number
   mode: TestMode
-  /** O d20 que valeu (na vantagem/desvantagem, o que ficou). */
+  /** Regra do sistema no momento da rolagem (mensagens antigas não têm: eram da tabela d20). */
+  rule?: TestRule
+  /** Os dados que valeram (na vantagem/desvantagem, o que ficou; no 2d6, a soma). */
   natural: number
-  outcome: TestOutcome
-  thresholds: TestThresholds
+  /** `null`: a regra não decide sozinha (d20 + valor: o Mestre compara com a dificuldade). */
+  outcome: TestOutcome | null
+  /** Limites de cada nível (`null` nas regras sem níveis). */
+  thresholds: TestThresholds | null
 }
 
 /** Resultado calculado no servidor. */

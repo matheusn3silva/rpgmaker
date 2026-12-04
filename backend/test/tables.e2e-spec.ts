@@ -43,7 +43,11 @@ describe('POST /tables', () => {
     const res = await http().post('/tables').set('Cookie', cookie).send({ name: '  A Queda  ' })
 
     expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ name: 'A Queda', ruleset: 'RPGMAKER', myRole: 'MESTRE' })
+    expect(res.body).toMatchObject({
+      name: 'A Queda',
+      myRole: 'MESTRE',
+      system: { key: 'RPGMAKER', name: 'RPG Maker', testRule: 'D20_TABELA', quickRolls: [] },
+    })
     expect(res.body.inviteCode).toMatch(/^[A-Z0-9]{8}$/)
     expect(res.body.members).toHaveLength(1)
     expect(res.body.members[0]).toMatchObject({ role: 'MESTRE', isMe: true })
@@ -148,13 +152,43 @@ describe('ações só do Mestre', () => {
     expect(res.body).toMatchObject({ name: 'Novo nome' })
   })
 
-  it('regra de RPG: só as disponíveis', async () => {
+  it('sistema de RPG: só o oficial, um público ou um do Mestre', async () => {
     const master = await loginAs(app, prisma, 'mestre@test.com')
+    const other = await loginAs(app, prisma, 'outro@test.com')
     const table = await createTable(master)
-    const res = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ ruleset: 'DND5E' })
+    const otherPrivate = (await http().post('/systems').set('Cookie', other).send({ name: 'Secreto' }).expect(201)).body
+    const otherPublic = (await http().post('/systems').set('Cookie', other).send({ name: 'Aberto', isPublic: true }).expect(201)).body
+    const mine = (await http().post('/systems').set('Cookie', master).send({ name: 'Meu', testRule: 'D100_ABAIXO' }).expect(201)).body
+
+    const res = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: otherPrivate.id })
     expect(res.status).toBe(400)
-    expect(res.body.message).toBe('Escolha uma regra de RPG disponível')
-    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ ruleset: 'RPGMAKER' }).expect(200)
+    expect(res.body.message).toBe('Escolha um sistema de RPG que você possa usar')
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: 999999 }).expect(400)
+
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: otherPublic.id }).expect(200)
+    const changed = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: mine.id }).expect(200)
+    expect(changed.body.system).toMatchObject({ id: mine.id, name: 'Meu', testRule: 'D100_ABAIXO', key: null })
+
+    // Criar já com um sistema
+    const created = await createTable(master, { name: 'Outra', systemId: mine.id })
+    expect((created as unknown as { system: { id: number } }).system.id).toBe(mine.id)
+    await http().post('/tables').set('Cookie', master).send({ name: 'X', systemId: otherPrivate.id }).expect(400)
+  })
+
+  it('manter o sistema atual é permitido mesmo que ele tenha virado privado', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    const other = await loginAs(app, prisma, 'outro@test.com')
+    const shared = (await http().post('/systems').set('Cookie', other).send({ name: 'Aberto', isPublic: true }).expect(201)).body
+    const table = await createTable(master, { name: 'Mesa', systemId: shared.id })
+    await http().patch(`/systems/${shared.id}`).set('Cookie', other).send({ isPublic: false }).expect(200)
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ name: 'Renomeada', systemId: shared.id }).expect(200)
+  })
+
+  it('a lista de mesas mostra o nome do sistema', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    await createTable(master)
+    const res = await http().get('/tables').set('Cookie', master).expect(200)
+    expect(res.body[0].system).toEqual({ id: expect.any(Number), name: 'RPG Maker' })
   })
 
   it('trocar o convite invalida o código antigo, mas quem já entrou continua', async () => {
@@ -227,11 +261,11 @@ async function boardWithTokens() {
 }
 
 describe('tabuleiro', () => {
-  it('mesa nova vem sem peças nem desenhos, com a regra autoral', async () => {
+  it('mesa nova vem sem peças nem desenhos, com o sistema oficial', async () => {
     const master = await loginAs(app, prisma, 'mestre@test.com')
-    const table = (await createTable(master)) as unknown as { board: unknown; ruleset: string }
+    const table = (await createTable(master)) as unknown as { board: unknown; system: { key: string } }
     expect(table.board).toEqual({ tokens: [], drawings: [] })
-    expect(table.ruleset).toBe('RPGMAKER')
+    expect(table.system.key).toBe('RPGMAKER')
   })
 
   it('coloca a peça na casa pedida ou na livre mais próxima', async () => {

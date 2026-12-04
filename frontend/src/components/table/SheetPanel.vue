@@ -33,10 +33,10 @@
         </div>
       </dl>
 
-      <!-- Testes: 1d20 contra a tabela do valor; o Mestre pode dar vantagem ou desvantagem -->
+      <!-- Testes pela regra do sistema da mesa; o Mestre pode dar vantagem ou desvantagem -->
       <div class="mt-4 rounded-lg bg-raised p-2">
         <p class="mb-1.5 text-xs text-fg-muted">
-          Toque num atributo ou perícia para fazer um <strong class="text-fg">teste (1d20)</strong>. O resultado vai para o chat.
+          Toque num atributo ou perícia para fazer um <strong class="text-fg">teste ({{ rule.dice }})</strong>. O resultado vai para o chat.
         </p>
         <div class="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Tipo de teste">
           <button
@@ -47,7 +47,7 @@
             :aria-checked="mode === m"
             class="rounded-md px-1 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
             :class="mode === m ? 'bg-accent-bg text-on-accent' : 'bg-surface text-fg-muted hover:text-fg'"
-            :title="TEST_MODE_LABELS[m].hint"
+            :title="rule.modes[m]"
             @click="mode = m"
           >
             {{ TEST_MODE_LABELS[m].label }}
@@ -63,7 +63,7 @@
             type="button"
             class="w-full rounded-md border border-line px-1 py-1.5 hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
             :disabled="rolling"
-            :title="`Teste de ${a.label}: ${describeThresholds(successThresholds(sheet.attributes[a.key]))}`"
+            :title="`Teste de ${a.label}: ${describeTest(testRule, sheet.attributes[a.key])}`"
             :aria-label="`Teste de ${a.label} (${sheet.attributes[a.key]})`"
             @click="test('roll-attribute', a.key)"
           >
@@ -84,7 +84,7 @@
               type="button"
               class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
               :disabled="rolling"
-              :title="`Teste de ${p.name}: ${describeThresholds(successThresholds(p.value))}`"
+              :title="`Teste de ${p.name}: ${describeTest(testRule, p.value)}`"
               @click="test('roll-proficiency', p.id)"
             >
               <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ p.name }}</span>
@@ -110,7 +110,7 @@ import SheetPicker from './SheetPicker.vue'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
-import { describeThresholds, successThresholds, TEST_MODE_LABELS, TEST_MODES, type TestMode } from '@/domain/test-rules'
+import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestMode } from '@/domain/test-rules'
 import type { CharacterAttributes, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
@@ -121,6 +121,8 @@ const props = defineProps<{
   sheet: TableSheet | null
   loading: boolean
   rolling: boolean
+  /** Regra de teste do sistema da mesa. */
+  testRule: string
 }>()
 const emit = defineEmits<{
   close: []
@@ -149,6 +151,9 @@ const allProficiencies = ref<Proficiency[]>([])
 watch(showAll, async (all) => {
   if (all && !allProficiencies.value.length) allProficiencies.value = (await proficienciesApi.getAll()).data
 })
+
+/** Regra de teste do sistema da mesa (dado, modos e o que é preciso tirar). */
+const rule = computed(() => testRuleInfo(props.testRule))
 
 const statusList = computed(() => {
   const s = props.sheet?.status

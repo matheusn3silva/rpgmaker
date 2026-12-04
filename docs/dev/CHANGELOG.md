@@ -18,6 +18,53 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Sistemas de RPG (fase 6a)  (branch `feat/fase-6a-sistemas`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` (model `RpgSystem`; `GameTable.systemId` substitui `ruleset`) + migration `20261206000000_sistemas_rpg`.
+  - **Backend, sistemas (módulo novo):** `modules/systems/` (controller, service, mapper, DTO), `systems/domain/test-rules.ts` (movido de `tables/domain`) e `systems/domain/system-policy.ts`, com specs.
+  - **Backend, mesas:** `tables/tables.service.ts`, `table-play.service.ts`, `dto/table-input.dto.ts` e `tables.module.ts` (exporta `TableEvents`); `tables/domain/rulesets.ts` saiu.
+  - **Backend, testes:** e2e novo `test/systems.e2e-spec.ts`; e2e de mesas e de rolagens atualizados.
+  - **Frontend, telas novas:** `views/systems/{SystemList,SystemDetail,SystemEdit}View.vue`, `components/system/OfficialRulebook.vue`, `api/systems.api.ts`, `types/system.types.ts`, `domain/systems.ts` (+ teste).
+  - **Frontend, alterados:**
+    - regras e dados: `domain/test-rules.ts`, `domain/derived-stats.ts` (linhas das tabelas para o livro), `types/{table,play}.types.ts`;
+    - mesa: `components/table/{TableFormModal,TableSettingsPanel,SheetPanel,RollResultView,ChatPanel}.vue`, `views/tables/{TableView,TableListView}.vue`;
+    - app: `router`, `AppLayout` (menu "Sistemas"), `AppIcon` (`library`), `FormHistory` (prop `placeholder`);
+    - tutorial: `domain/tutorial.ts` + cena "systems";
+    - `domain/rulesets.ts` saiu.
+- **O quê:**
+  - **`RpgSystem`:** `key` (só o oficial: `RPGMAKER`), `name`, `description`, `rules` (Markdown), `testRule`, `quickRolls` (JSON `[{name, formula}]`), `isPublic` e `ownerId` (dono, apagado em cascata).
+    - A migration cria o oficial e liga a ele todas as mesas existentes (que usavam `RPGMAKER`).
+    - `GameTable.systemId` usa `onDelete: Restrict`.
+  - **API:**
+    - `GET /systems`: oficial, depois os seus, depois os públicos.
+    - `GET /systems/:id`: 404 se não puder ver; quem joga numa mesa vê o sistema dela, mesmo privado.
+    - `POST /systems`, `PATCH /systems/:id` e `DELETE /systems/:id`. Só o dono edita e exclui; o oficial devolve 403. Excluir um sistema em uso devolve 409.
+    - `POST /systems/:id/copy` cria uma cópia privada.
+    - Limites: 20 sistemas por pessoa e 12 rolagens rápidas (fórmulas validadas e normalizadas pelo motor de dados).
+    - Editar um sistema emite `table:changed` para as mesas que o usam.
+  - **Mesas:**
+    - `POST/PATCH /tables` aceitam `systemId`. Sem ele, a mesa usa o oficial.
+    - Só se escolhe um sistema oficial, público ou próprio. Manter o atual sempre é permitido, mesmo que tenha virado privado.
+    - As respostas trazem `system` (`{id, key, name, testRule, quickRolls}` no detalhe; `{id, name}` na lista) em vez de `ruleset`.
+  - **Testes por regra:**
+    - `D20_TABELA` (a do RPG Maker, sem mudança);
+    - `D20_MAIS_VALOR`: `1d20+v`; só o 20 e o 1 naturais decidem, senão `outcome: null`;
+    - `D100_ABAIXO`: ≤ v / ≤ v÷2 / ≤ v÷5; 1 Crítico, 100 Desastre; a vantagem fica com o menor;
+    - `DADOS_2D6`: `2d6+v`; 10+ `SUCESSO`, 7–9 `PARCIAL`, 6− `FRACASSO`; a vantagem é `3d6kh2`.
+    - `roll.test` ganhou `rule`; `natural` passa a ser a soma dos dados que ficaram; `thresholds` pode ser `null`.
+  - **Frontend:**
+    - aba Sistemas (lista em grupos, página com o livro, formulário com prévia do Markdown);
+    - escolha do sistema ao criar a mesa e no painel Mesa, com link "Ver as regras do sistema";
+    - a ficha da mesa mostra o dado e os limites da regra do sistema;
+    - o chat mostra as rolagens rápidas do sistema.
+- **Por quê:** o autor pediu uma aba onde se cria um sistema ou se usa um existente, escolhido ao criar a mesa.
+  - As fichas continuam sendo as do RPG Maker. Atributos, perícias e status por sistema ficam para o "criador de modelo de fichas" (ROADMAP).
+  - Por isso, um sistema novo hoje define a regra de teste, as rolagens rápidas e o livro de regras.
+- **Impacto:**
+  - **1 migration:** cria `RpgSystem` com o oficial, troca `GameTable.ruleset` por `systemId` e liga as mesas existentes ao oficial.
+  - **Contrato:** `ruleset` saiu de `/tables` (agora `systemId` / `system`). `roll.test.outcome` e `roll.test.thresholds` podem ser `null`.
+  - **Testes:** backend 165 unitários e 114 e2e; frontend 191.
+
 ### style: paleta mais suave para sessões longas  (branch `style/paleta-suave`)
 - **Onde:** `frontend/src/assets/main.css`, `domain/drawing.ts`, `components/ui/BaseButton.vue`, `views/tables/TableView.vue`, `views/settings/AccountSettingsView.vue`, `components/tutorial/TutorialAnimation.vue`, `docs/dev/FRONTEND.md`.
 - **O quê:**

@@ -99,7 +99,14 @@ describe('rolagens', () => {
     expect(res.body).toMatchObject({ text: 'Investigação', characterName: 'Iris', roll: { formula: '1d20' } })
     // Valor 7 → Normal 14+, Bom 18+, Extremo 20
     const test = res.body.roll.test
-    expect(test).toMatchObject({ kind: 'PERICIA', name: 'Investigação', value: 7, mode: 'NORMAL', thresholds: { normal: 14, good: 18, extreme: 20 } })
+    expect(test).toMatchObject({
+      kind: 'PERICIA',
+      name: 'Investigação',
+      value: 7,
+      mode: 'NORMAL',
+      rule: 'D20_TABELA',
+      thresholds: { normal: 14, good: 18, extreme: 20 },
+    })
     expect(test.natural).toBe(res.body.roll.total)
     expect(['CRITICO', 'EXTREMO', 'BOM', 'NORMAL', 'FRACASSO', 'DESASTRE']).toContain(test.outcome)
   })
@@ -109,6 +116,35 @@ describe('rolagens', () => {
     const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, attribute: 'strength', mode: 'VANTAGEM' }).expect(201)
     expect(res.body).toMatchObject({ text: 'Força', roll: { formula: '2d20kh1', test: { kind: 'ATRIBUTO', value: 10, mode: 'VANTAGEM' } } })
     expect(res.body.roll.test.natural).toBe(Math.max(...res.body.roll.terms[0].rolls))
+  })
+
+  it('o teste segue a regra do sistema da mesa', async () => {
+    const { master, player, tableId, tokenId, profId } = await setup()
+    const useRule = async (testRule: string) => {
+      const system = (await http().post('/systems').set('Cookie', master).send({ name: testRule, testRule }).expect(201)).body
+      await http().patch(`/tables/${tableId}`).set('Cookie', master).send({ systemId: system.id }).expect(200)
+    }
+    const rollProf = (mode = 'NORMAL') =>
+      http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, mode }).expect(201)
+
+    // d20 + valor: soma o 7; só 20/1 naturais decidem
+    await useRule('D20_MAIS_VALOR')
+    let res = await rollProf()
+    expect(res.body.roll).toMatchObject({ formula: '1d20+7', test: { rule: 'D20_MAIS_VALOR', thresholds: null } })
+    expect(res.body.roll.total).toBe(res.body.roll.test.natural + 7)
+    if (res.body.roll.test.natural > 1 && res.body.roll.test.natural < 20) expect(res.body.roll.test.outcome).toBeNull()
+
+    // d100: vantagem fica com o menor; limites até 7 / 3 / 1
+    await useRule('D100_ABAIXO')
+    res = await rollProf('VANTAGEM')
+    expect(res.body.roll).toMatchObject({ formula: '2d100kl1', test: { rule: 'D100_ABAIXO', thresholds: { normal: 7, good: 3, extreme: 1 } } })
+    expect(res.body.roll.test.natural).toBe(Math.min(...res.body.roll.terms[0].rolls))
+
+    // 2d6 + valor por faixas: com 7 nunca fracassa
+    await useRule('DADOS_2D6')
+    res = await rollProf()
+    expect(res.body.roll).toMatchObject({ formula: '2d6+7', test: { rule: 'DADOS_2D6' } })
+    expect(['SUCESSO', 'PARCIAL']).toContain(res.body.roll.test.outcome)
   })
 
   it('teste exige modo e atributo válidos e uma peça sua (ou o Mestre)', async () => {

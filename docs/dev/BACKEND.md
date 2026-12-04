@@ -25,12 +25,14 @@ backend/src/
     │   ├── dto/            # entrada validada
     │   └── character.mapper.ts  # DTO → dados do banco (puro)
     ├── classes/            # arquétipos + habilidades de classe (só leitura)
-    ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, regra de RPG, peças, criaturas, desenhos
-    │   ├── domain/         # invite-code, table-policy (o que cada papel pode), board-rules (grade infinita, Vida), drawing-rules, rulesets
+    ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, sistema de RPG, peças, criaturas, desenhos
+    │   ├── domain/         # invite-code, table-policy (o que cada papel pode), board-rules (grade infinita, Vida), drawing-rules, dice
     │   ├── table-access.service.ts # membro / Mestre / peça controlável (usado pelos dois services)
     │   ├── table-play.*    # chat, rolagens, ficha, inventário e rolagens prontas (controller + service)
     │   ├── board.mapper.ts # peça/desenho no formato da API (máximos de Vida/Centelha resolvidos)
     │   └── realtime/       # TablesGateway (Socket.IO /tables) + TableEvents (avisos do service)
+    ├── systems/            # Sistemas de RPG: o oficial (RPGMAKER) + os dos usuários (privados/públicos), cópia
+    │   └── domain/         # test-rules (regras de teste), system-policy (quem vê/edita/usa, rolagens rápidas)
     ├── proficiencies/      # perícias (só leitura)
     ├── mail/               # MailService (Resend) + MailTemplates
     └── storage/            # StorageService (Supabase hoje; local na Fase 5)
@@ -66,9 +68,9 @@ backend/src/
 | Papéis da Mesa: só o Mestre gerencia (editar, excluir, convite, remover); o Mestre não pode sair | `tables/domain/table-policy.ts` | `table-policy.spec.ts` + `test/tables.e2e-spec.ts` |
 | Tabuleiro infinito (±10.000 casas), uma peça por casa; peça nova na casa livre mais perto; o Mestre controla todas e o Jogador só as suas; criaturas só do Mestre; Vida/Centelha entre 0 e o máximo (`null` = cheia) | `tables/domain/board-rules.ts`, `table-policy.ts`, `board.mapper.ts` | `board-rules.spec.ts`, `board.mapper.spec.ts` + `test/tables.e2e-spec.ts` |
 | Desenhos: 4 formas, cor `#rrggbb`, até 2.000 pontos e 1.000 por mesa; apaga o autor ou o Mestre | `tables/domain/drawing-rules.ts` | `drawing-rules.spec.ts` + e2e |
-| Regra de RPG da mesa: só as disponíveis em `RULESETS` | `tables/domain/rulesets.ts` | e2e |
+| Sistema de RPG: o oficial (sem dono, ninguém edita) e os dos usuários. Privado só para o dono; público para todos; quem joga numa mesa vê o sistema dela. Na mesa, só o oficial, um público ou um seu (manter o atual sempre pode). Não exclui em uso (409). Até 20 por pessoa e 12 rolagens rápidas | `systems/domain/system-policy.ts`, `systems.service.ts`, `tables.service.ts` | `system-policy.spec.ts` + `test/systems.e2e-spec.ts`, `test/tables.e2e-spec.ts` |
 | Dados: fórmulas `NdX`, `d%`, `kh`/`kl`, `+`/`-`; limites (100 dados, d2–d1000); sorteio com `crypto.randomInt` | `tables/domain/dice.ts` | `dice.spec.ts` + `test/table-play.e2e-spec.ts` |
-| Teste de perícia/atributo: 1d20 (vantagem 2d20kh1, desvantagem 2d20kl1) contra a tabela do valor: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Crítico, 1 = Desastre; o valor é lido do banco | `tables/domain/test-rules.ts` | `test-rules.spec.ts` (tabela inteira do PDF) + e2e |
+| Teste de perícia/atributo pela regra do sistema da mesa (o valor é lido do banco). `D20_TABELA` (RPG Maker): 1d20 contra a tabela, Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Crítico, 1 = Desastre. `D20_MAIS_VALOR`: 1d20+v, só 20/1 decidem. `D100_ABAIXO`: ≤ v, ≤ v/2, ≤ v/5; 1 Crítico, 100 Desastre. `DADOS_2D6`: 2d6+v, 10+ / 7–9 / 6−. Vantagem/desvantagem = um dado a mais, fica o melhor/pior | `systems/domain/test-rules.ts` | `test-rules.spec.ts` (tabela inteira do PDF) + `test/table-play.e2e-spec.ts` |
 
 Vida, Centelha, Alma e Movimento **não são aceitos no payload**: são recalculados em toda criação/edição. O frontend mostra uma prévia com as mesmas fórmulas (`frontend/src/utils/spark.ts` e `frontend/src/domain/derived-stats.ts`), que precisam ficar iguais às do backend.
 

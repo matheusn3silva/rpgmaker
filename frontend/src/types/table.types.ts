@@ -1,4 +1,6 @@
 import type { Archetype } from '@/domain/labels'
+import type { TestRule } from '@/domain/test-rules'
+import type { QuickRoll } from './system.types'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
@@ -15,7 +17,7 @@ export interface TableCharacter {
 export interface TableSummary {
   id: number
   name: string
-  ruleset: string
+  system: { id: number; name: string }
   role: TableRole
   memberCount: number
 }
@@ -68,16 +70,27 @@ export interface Board {
 export interface TableDetail {
   id: number
   name: string
-  ruleset: string
+  /** Sistema de RPG: regra de teste e rolagens rápidas valem para todos na mesa. */
+  system: TableSystem
   inviteCode: string | null
   myRole: TableRole
   members: TableMember[]
   board: Board
 }
 
+/** Sistema de RPG da mesa (o essencial para jogar). */
+export interface TableSystem {
+  id: number
+  /** Só o oficial tem chave ("RPGMAKER"). */
+  key: string | null
+  name: string
+  testRule: TestRule
+  quickRolls: QuickRoll[]
+}
+
 export interface TableInput {
   name: string
-  ruleset?: string
+  systemId?: number
 }
 
 /** Colocar peça: um personagem seu, ou (Mestre) uma criatura. */

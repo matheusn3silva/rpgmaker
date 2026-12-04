@@ -3,7 +3,7 @@ import { Type } from 'class-transformer'
 import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { DICE_LIMITS } from '../domain/dice'
-import { TEST_MODES, type TestMode } from '../domain/test-rules'
+import { TEST_MODES, type TestMode } from '../../systems/domain/test-rules'
 import { ATTRIBUTE_KEYS, type AttributeKey } from '../../characters/domain/attributes'
 
 export const MESSAGE_MAX = 500

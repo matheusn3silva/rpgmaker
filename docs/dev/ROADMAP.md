@@ -16,7 +16,7 @@
 | D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
 | D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
 | D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
-| D3 | Mecânica de rolagem das perícias | Teste = 1d20 contra a tabela do valor (Normal/Bom/Extremo; 20 Crítico, 1 Desastre), com vantagem/desvantagem. PDF "Sistemas Importantes" (`tables/domain/test-rules.ts`) | ✅ decidido (2026-12-04) |
+| D3 | Mecânica de rolagem das perícias | Teste = 1d20 contra a tabela do valor (Normal/Bom/Extremo; 20 Crítico, 1 Desastre), com vantagem/desvantagem. PDF "Sistemas Importantes" (`systems/domain/test-rules.ts`) | ✅ decidido (2026-12-04) |
 | D4 | Significado da **Alma** | **Alma = POD × 12** | ✅ decidido (2026-12-04) |
 | D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
 
@@ -114,7 +114,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Várias peças por pessoa; **criaturas/NPCs** do Mestre (nome + Vida), duplicar e numerar
 - [x] Vida/Centelha atuais por peça, editáveis (dono ou Mestre); a Vida das criaturas só aparece para o Mestre
 - [x] Desenhos: traço livre, linha, retângulo e círculo; borracha; o Mestre limpa tudo
-- [x] **Regra de RPG** por mesa (hoje só a autoral; D&D e Ordem Paranormal como "em breve"); a descrição da mesa saiu
+- [x] **Regra de RPG** por mesa; a descrição da mesa saiu (a regra virou o **Sistema de RPG** na 6a)
 
 **4d — chat, rolagens e ficha na mesa** (branch `feat/fase-4d-chat-ficha`)
 - [x] Chat com histórico salvo (paginado); mensagens em nome de um personagem
@@ -134,14 +134,23 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
 - [ ] Sistema de morte (contagem de rodadas com Vida ≤ 0) — próximo passo
 
-**4g — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
+**4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04): o Mestre coloca uma imagem (mapa) por baixo da grade, com posição e escala ajustáveis.
+
+**4h — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)
 - Setup inicial: o primeiro acesso cria o Admin
 - Acesso dos jogadores **só por link** (túnel, ex.: Cloudflare Tunnel; D2), backups do Postgres, storage local de imagens (substituindo o Supabase). Hospedagem do banco: D2b
 
-### Fase 6 — Futuro
-- **Sistemas de RPG** (pedido do autor em 2026-12-04): uma aba onde se cria um sistema próprio ou se usa um existente; o sistema é escolhido ao criar a mesa. As regras do RPG Maker já ficam isoladas por sistema (`tables/domain/test-rules.ts`, `characters/domain/derived-stats.ts`) para virar o primeiro sistema da lista
-- **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), que outros jogadores podem usar
+### Fase 6 — Sistemas de RPG e futuro
+
+**6a — aba Sistemas de RPG** (branch `feat/fase-6a-sistemas`; pedido do autor em 2026-12-04)
+- [x] Aba **Sistemas**: o oficial (RPG Maker, com o livro de regras montado do código), os seus e os da comunidade (públicos)
+- [x] Criar, editar, excluir (se nenhuma mesa usar) e **fazer uma cópia** de qualquer sistema visível
+- [x] Cada sistema tem descrição, **livro de regras** (Markdown), **regra de teste** (tabela d20, d20 + valor, d100 abaixo do valor, 2d6 por faixas) e **rolagens rápidas** (botões no chat da mesa)
+- [x] O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre; os testes da mesa seguem a regra do sistema
+- [ ] Fichas por sistema (atributos, perícias e status próprios): hoje toda ficha é do RPG Maker → item seguinte
+
+- **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)

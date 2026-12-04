@@ -20,8 +20,9 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 
 **Direção (confirmada em 2026-12-04):** hoje o app atende **uma mesa específica**. Os próximos passos são:
 - Criar a **Mesa**: um **tabuleiro virtual** com tokens de personagens e monstros, para sessões dinâmicas. Tem papéis (Mestre com permissão total; cada jogador com seu personagem) e chat.
-- Ao tocar num atributo ou perícia, o app faz um **teste** (1d20 contra a tabela do sistema) e o resultado cai no chat (4d + 4f, `tables/domain/test-rules.ts`).
-- Criar uma aba de **Sistemas de RPG** (criar o seu ou usar um existente), escolhido ao criar a mesa. As regras do RPG Maker ficam isoladas para virar o primeiro sistema.
+- Ao tocar num atributo ou perícia, o app faz um **teste** (1d20 contra a tabela do sistema) e o resultado cai no chat (4d + 4f, `systems/domain/test-rules.ts`).
+- Aba de **Sistemas de RPG** (Fase 6a, feita): o oficial RPG Maker + os criados pelos usuários (privados ou públicos), escolhido ao criar a mesa. Cada sistema tem livro de regras, regra de teste e rolagens rápidas. Próximo: fichas por sistema.
+- **Imagem de fundo no tabuleiro** (pedido do autor; ROADMAP 4g).
 - Fazer um redesign com tema claro e escuro.
 - Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
 - Hospedagem: os jogadores acessam **só por link**, sem VPN. Onde o banco fica ainda será decidido.
@@ -54,7 +55,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 | Movimento | `status.movement` | **Calculado**: FOR e DES < TAM → 7; FOR e DES > TAM → 9; senão 8 |
 | Iniciativa | `status.initiative` | Digitada (o PDF só diz que DES é usada para a iniciativa) |
 | Dano Extra e Corpo | (não salvo; `derived-stats.ts`) | Tabela de FOR + TAM: 17–24 = nenhum/0; 25–32 = +1d4/1… +1d6 e +1 a cada 16 acima de 104 |
-| Teste | `tables/domain/test-rules.ts` | 1d20 contra o valor: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Sucesso Crítico, 1 = Desastre. Vantagem/Desvantagem = 2d20, fica o maior/menor |
+| Teste | `systems/domain/test-rules.ts` (`D20_TABELA`) | 1d20 contra o valor: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Sucesso Crítico, 1 = Desastre. Vantagem/Desvantagem = 2d20, fica o maior/menor |
 | Moedas **Luminar** | `Character.coins` | Moeda do mundo |
 | Perícias / Proficiências | `Proficiency` + `CharacterProficiency.value` | 31 fixas no seed, em 6 categorias: COMBATE, SOBRENATURAL, INVESTIGACAO, SOCIAL, PRATICA, ESPECIAL. Máximo recomendado de 18 |
 | Habilidades de classe | `Skill` (ligada a `RPGClass`) | Fixas no seed, 2 por arquétipo (1 PASSIVA + 1 ATIVA_REACAO) |
@@ -74,16 +75,16 @@ rpgmaker/
 │   │   ├── main.ts / app.module.ts / app.setup.ts (setup compartilhado com os testes e2e)
 │   │   ├── config/     AppConfigService (env tipado; use-o em vez de process.env)
 │   │   ├── common/     JwtAuthGuard GLOBAL + @Public() + @CurrentUser(), HttpExceptionFilter, ValidationPipe, ParseIdPipe
-│   │   └── modules/    auth, users, characters (domain/ = regras de jogo puras), tables (Mesas: membros, convite, papéis, peças, criaturas, desenhos, regra de RPG; realtime/ = gateway Socket.IO), classes, proficiencies, mail, storage
+│   │   └── modules/    auth, users, characters (domain/ = regras de jogo puras), tables (Mesas: membros, convite, papéis, peças, criaturas, desenhos; realtime/ = gateway Socket.IO), systems (Sistemas de RPG: oficial + dos usuários; domain/ = regras de teste e política), classes, proficiencies, mail, storage
 │   ├── test/           e2e (Jest + Supertest, app completo + Postgres real)
 │   └── server.js       atalho de compatibilidade → dist/main.js (exige `npm run build`)
 ├── frontend/           Vue 3 + TS + Vite 7 + Pinia + Vue Router 5 + Tailwind v4 + axios + marked
 │   └── src/
 │       ├── api/        um objeto por recurso (authApi, charactersApi...) sobre axios.instance
 │       ├── stores/     Pinia setup-stores: auth, character, theme
-│       ├── views/      auth/*, characters/{List,Details,Edit}View, tables/{List,Join}View + TableView, settings/, TutorialView
-│       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), table/ (tabuleiro e painéis da Mesa), tutorial/ (cenas animadas), ui/ (Base* do design system, AppIcon, Toast)
-│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (câmera do tabuleiro infinito, peças, Vida/Centelha), drawing.ts (desenhos), rulesets.ts (regras de RPG), dice.ts (chat e rolagens), test-rules.ts (testes d20 do sistema), derived-stats.ts (Vida, Alma, Movimento, Dano Extra), tutorial.ts (textos do tutorial)
+│       ├── views/      auth/*, characters/{List,Details,Edit}View, tables/{List,Join}View + TableView, systems/{List,Detail,Edit}View, settings/, TutorialView
+│       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), table/ (tabuleiro e painéis da Mesa), system/ (livro do RPG Maker), tutorial/ (cenas animadas), ui/ (Base* do design system, AppIcon, Toast)
+│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (câmera do tabuleiro infinito, peças, Vida/Centelha), drawing.ts (desenhos), systems.ts (Sistemas de RPG: grupos, escolha na mesa, formulário), dice.ts (chat e rolagens), test-rules.ts (regras de teste dos sistemas), derived-stats.ts (Vida, Alma, Movimento, Dano Extra), tutorial.ts (textos do tutorial)
 │       ├── composables/ useToast (estado global em módulo), usePhotoUpload, useCharacterForm, useTableRealtime (Socket.IO da mesa)
 │       ├── layouts/    AppLayout (navbar), AuthLayout
 │       └── types/      auth.types, character.types
@@ -97,13 +98,14 @@ rpgmaker/
 - **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
 - **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
 - **Mesa:** quem não é membro recebe 404 (não revela que a mesa existe). Só o Mestre vê o código, edita, exclui, troca o convite e remove jogadores (`tables/domain/table-policy.ts`). O código tem 8 caracteres sem 0/O/1/I/L e é aceito com hífen ou em minúsculas. Excluir um personagem deixa o membro sem personagem (`SetNull`). **Tabuleiro:** infinito (casas podem ser negativas). Grade e desenhos num `<canvas>`; peças em DOM com um único `transform` (`TableCanvas.vue`). Peça = personagem (do dono; um por mesa) ou criatura do Mestre (`characterId` nulo). Vida/Centelha atuais ficam na peça (`null` = cheia). Os comandos vão pela API REST, que valida e salva; o WebSocket (namespace `/tables`, autenticado pelo cookie) só avisa (`token:added|updated|removed`, `drawing:*`, `chat:message`, `sheet:changed`, `table:changed`, `table:closed`, `presence`). Ver `docs/dev/BACKEND.md`.
+- **Sistemas de RPG:** toda mesa aponta para um `RpgSystem` (`systemId`). O oficial tem `key = RPGMAKER`, não tem dono, ninguém edita e o livro dele é montado do código (`OfficialRulebook.vue`). Os outros são dos usuários: privados ou públicos, com cópia. A regra de teste da mesa vem do sistema (`systems/domain/test-rules.ts`, espelhada em `frontend/src/domain/test-rules.ts`). As fichas ainda são todas do RPG Maker.
 - **Status calculados:** Vida, Centelha, Alma e Movimento são calculados no servidor em toda criação/edição (`characters/domain/derived-stats.ts`). O payload não aceita esses campos. O frontend mostra uma prévia (`utils/spark.ts`, `domain/derived-stats.ts`), que precisa ficar igual à regra do backend.
 
 ### Endpoints
 `/auth/*` (register, login, logout, me, google, google/callback, verify-email, resend-verification, forgot-password, reset-password) ·
 `/characters` (CRUD paginado, `limit` padrão 6) · `/characters/:id/skills[/:skillId]` · `/characters/:id/photo` ·
 `/classes`, `/classes/:id` (com skills) · `/proficiencies` · `/user/me`, `/user/name`, `/user/password` ·
-`/tables` (listar/criar) · `/tables/join` · `/tables/:id` (ver/editar/excluir) · `/tables/:id/{leave,invite-code}` · `/tables/:id/members/:userId` · `/tables/:id/tokens[/:tokenId]` (colocar, mover/Vida, tirar) · `/tables/:id/drawings[/:drawingId]` · `/tables/:id/{messages,rolls}` · `/tables/:id/tokens/:tokenId/{sheet,inventory,macros[/:macroId]}` · WebSocket `/tables` (Socket.IO).
+`/tables` (listar/criar) · `/tables/join` · `/tables/:id` (ver/editar/excluir) · `/tables/:id/{leave,invite-code}` · `/tables/:id/members/:userId` · `/tables/:id/tokens[/:tokenId]` (colocar, mover/Vida, tirar) · `/tables/:id/drawings[/:drawingId]` · `/tables/:id/{messages,rolls}` · `/tables/:id/tokens/:tokenId/{sheet,inventory,macros[/:macroId]}` · `/systems` (listar/criar) · `/systems/:id` (ver/editar/excluir) · `/systems/:id/copy` · WebSocket `/tables` (Socket.IO).
 
 ## 4. Comandos
 

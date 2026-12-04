@@ -10,5 +10,6 @@ import { TablesService } from './tables.service'
 @Module({
   controllers: [TablesController, TablePlayController],
   providers: [TableAccess, TablesService, TablePlayService, TableEvents, TablesGateway],
+  exports: [TableEvents],
 })
 export class TablesModule {}

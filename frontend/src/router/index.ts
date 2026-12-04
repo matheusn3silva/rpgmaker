@@ -81,6 +81,30 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/systems',
+      name: 'systems',
+      component: () => import('@/views/systems/SystemListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/systems/new',
+      name: 'system-new',
+      component: () => import('@/views/systems/SystemEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/systems/:id',
+      name: 'system-details',
+      component: () => import('@/views/systems/SystemDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/systems/:id/edit',
+      name: 'system-edit',
+      component: () => import('@/views/systems/SystemEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/tutorial',
       name: 'tutorial',
       component: () => import('@/views/TutorialView.vue'),

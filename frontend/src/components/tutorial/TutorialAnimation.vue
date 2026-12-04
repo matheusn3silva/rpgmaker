@@ -66,6 +66,29 @@
       </g>
     </g>
 
+    <!-- ── Sistemas: o oficial, um sistema novo com a sua regra de teste, e compartilhar ── -->
+    <g v-else-if="topic === 'systems'" class="scene" style="--d: 7s">
+      <g v-for="(card, i) in SYSTEM_CARDS" :key="card.name" :class="card.anim">
+        <rect :x="20 + i * 150" y="18" width="130" height="80" rx="8" stroke-width="1.5" class="fill-surface" :class="i === 0 ? 'stroke-accent' : 'stroke-line-strong'" />
+        <rect :x="32 + i * 150" y="30" width="10" height="26" rx="2" :class="card.spine" />
+        <rect :x="45 + i * 150" y="34" width="8" height="22" rx="2" class="fill-line-strong" />
+        <text :x="60 + i * 150" y="42" font-weight="700" class="fill-fg">{{ card.name }}</text>
+        <text :x="60 + i * 150" y="56" font-size="9.5" class="fill-fg-muted">{{ card.badge }}</text>
+        <g :class="i === 1 ? 'sy-chip' : ''">
+          <rect :x="32 + i * 150" y="68" width="84" height="18" rx="9" class="fill-accent-soft" />
+          <text :x="74 + i * 150" y="80.5" text-anchor="middle" font-size="9.5" font-weight="700" class="fill-accent">{{ card.rule }}</text>
+        </g>
+      </g>
+      <rect x="20" y="114" width="280" height="48" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="34" y="135" font-weight="700" class="fill-fg">Compartilhar com a comunidade</text>
+      <text x="34" y="150" font-size="9.5" class="fill-fg-muted">Todos poderão ver e usar</text>
+      <rect x="250" y="129" width="36" height="18" rx="9" class="sy-track" />
+      <circle cx="259" cy="138" r="6.5" class="sy-knob fill-surface" />
+      <g transform="translate(262 142)">
+        <g class="cursor sy-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Tabuleiro: arrastar para andar, pinça/rodinha para zoom ── -->
     <g v-else-if="topic === 'board'" class="scene" style="--d: 8s">
       <g class="bd-world">
@@ -296,7 +319,7 @@
       <rect x="64" y="51" width="192" height="22" rx="5" class="fill-surface stroke-line-strong" />
       <text x="72" y="66" class="fill-fg">A Queda de Vael</text>
       <rect x="70" y="53" width="180" height="18" class="ts-type from-right fill-surface" />
-      <text x="64" y="90" font-size="10" class="fill-fg-muted">Regra de RPG</text>
+      <text x="64" y="90" font-size="10" class="fill-fg-muted">Sistema de RPG</text>
       <rect x="64" y="95" width="192" height="22" rx="5" class="fill-surface stroke-line-strong" />
       <text x="72" y="110" class="fill-fg">RPG Maker</text>
       <path d="M242 103l4 4 4-4" fill="none" stroke-width="1.6" class="stroke-fg-muted" />
@@ -308,7 +331,7 @@
         <rect x="64" y="119" width="192" height="44" rx="5" class="fill-surface stroke-line-strong" />
         <rect x="66" y="121" width="188" height="19" rx="4" class="fill-accent-soft" />
         <text x="72" y="134" font-size="10" font-weight="700" class="fill-fg">RPG Maker ✓</text>
-        <text x="72" y="155" font-size="10" class="fill-fg-faint">D&amp;D 5e (em breve)</text>
+        <text x="72" y="155" font-size="10" class="fill-fg-muted">Horror na Cidade</text>
       </g>
       <g class="ts-check">
         <circle cx="258" cy="136" r="9" class="fill-success" />
@@ -356,6 +379,11 @@ const gridId = `tut-grid-${useId().replace(/[^\w-]/g, '')}`
 
 /** Seta do mouse com a ponta em (0, 0). */
 const CURSOR = 'M0 0v14l3.6-3.4 2.6 6 2.3-1-2.6-5.8H11z'
+
+const SYSTEM_CARDS = [
+  { name: 'RPG Maker', badge: 'Oficial', rule: 'd20 · tabela', spine: 'fill-accent-bg', anim: '' },
+  { name: 'Horror', badge: 'Meu sistema', rule: 'd100', spine: 'fill-soul', anim: 'sy-new' },
+]
 
 const CHARACTER_BARS = [
   { width: 90, fill: 'fill-vitality' },
@@ -659,6 +687,25 @@ const PLAYERS = [
 @keyframes ping { 0% { transform: scale(0.6); opacity: 0.6; } 100% { transform: scale(2); opacity: 0; } }
 .pl-new { animation-name: pl-new; }
 @keyframes pl-new { 0%, 36% { transform: translateX(-20px); opacity: 0; } 46%, 100% { transform: translateX(0); opacity: 1; } }
+
+/* Sistemas */
+.sy-new { animation-name: sy-new; }
+@keyframes sy-new { 0%, 12% { opacity: 0; transform: translateY(12px); } 24%, 100% { opacity: 1; transform: translateY(0); } }
+.sy-chip { animation-name: sy-chip; }
+@keyframes sy-chip { 0%, 32% { transform: scale(0); } 38% { transform: scale(1.15); } 42%, 100% { transform: scale(1); } }
+.sy-track { fill: var(--c-success); animation-name: sy-track; }
+@keyframes sy-track { 0%, 62% { fill: var(--c-line-strong); } 66%, 100% { fill: var(--c-success); } }
+.sy-knob { transform: translateX(18px); animation-name: sy-knob; }
+@keyframes sy-knob { 0%, 62% { transform: translateX(0); } 66%, 100% { transform: translateX(18px); } }
+.sy-cursor { animation-name: sy-cursor; }
+@keyframes sy-cursor {
+  0%, 40% { transform: translate(-120px, -30px); opacity: 0; }
+  46% { transform: translate(-120px, -30px); opacity: 1; }
+  58% { transform: translate(0, 0); }
+  62% { transform: translate(0, 0) scale(0.85); }
+  65%, 84% { transform: translate(0, 0); opacity: 1; }
+  92%, 100% { transform: translate(0, 0); opacity: 0; }
+}
 
 /* Configurar a mesa */
 .ts-type { transform: scaleX(0); animation-name: ts-type; }

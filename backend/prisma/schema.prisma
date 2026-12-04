@@ -54,6 +54,7 @@ model User {
   tableTokens      TableToken[]
   tableDrawings    TableDrawing[]
   tableMessages    TableMessage[]
+  rpgSystems       RpgSystem[]
 }
 
 model RPGClass {
@@ -206,18 +207,51 @@ model CharacterProficiency {
 // código/link de convite. No tabuleiro (infinito), cada um coloca quantos
 // personagens quiser; o Mestre também coloca criaturas (NPCs) e todos desenham.
 
+// ── Sistemas de RPG ───────────────────────────────────────
+// Cada mesa usa um sistema. O oficial ("RPG Maker", key RPGMAKER) vem na migration
+// e não tem dono; os outros são criados pelos usuários (privados ou públicos).
+
+model RpgSystem {
+  id          Int     @id @default(autoincrement())
+  /// Sistema oficial do app (ex.: "RPGMAKER"); null = criado por um usuário.
+  key         String? @unique @db.VarChar(30)
+  name        String  @db.VarChar(60)
+  description String  @default("") @db.VarChar(300)
+  /// Livro de regras em Markdown (o oficial é mostrado a partir do código).
+  rules       String  @default("")
+  /// Como os testes de atributo/perícia são rolados (systems/domain/test-rules.ts).
+  testRule    String  @default("D20_TABELA") @db.VarChar(30)
+  /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
+  quickRolls  Json    @default("[]")
+  /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
+  isPublic    Boolean @default(false)
+
+  ownerId Int?
+  owner   User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tables GameTable[]
+
+  @@index([ownerId])
+  @@index([isPublic])
+}
+
 enum TableRole {
   MESTRE
   JOGADOR
 }
 
 model GameTable {
-  id         Int    @id @default(autoincrement())
-  name       String @db.VarChar(80)
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(80)
   /// Código do link de convite (ex.: K7PX2QMA). Pode ser trocado pelo Mestre.
-  inviteCode String @unique @db.VarChar(16)
-  /// Regra de RPG usada na mesa (ver tables/domain/rulesets.ts). Hoje só a autoral.
-  ruleset    String @default("RPGMAKER") @db.VarChar(30)
+  inviteCode String    @unique @db.VarChar(16)
+  /// Sistema de RPG da mesa (o oficial "RPG Maker" ou um criado por alguém).
+  /// Não dá para excluir um sistema em uso (Restrict).
+  systemId   Int
+  system     RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -226,6 +260,8 @@ model GameTable {
   tokens   TableToken[]
   drawings TableDrawing[]
   messages TableMessage[]
+
+  @@index([systemId])
 }
 
 /// Peça no tabuleiro: um personagem (de um jogador ou do Mestre) ou uma criatura

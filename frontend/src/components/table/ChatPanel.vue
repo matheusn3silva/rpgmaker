@@ -67,6 +67,20 @@
           </button>
         </div>
 
+        <!-- Rolagens rápidas do sistema da mesa (ex.: "Sanidade 1d100") -->
+        <div v-if="quickRolls.length" class="mb-2 flex flex-wrap gap-1.5" aria-label="Rolagens do sistema" role="group">
+          <button
+            v-for="(q, i) in quickRolls"
+            :key="i"
+            type="button"
+            class="h-8 max-w-full truncate rounded-md border border-accent/40 bg-accent-soft px-2 text-sm font-semibold text-fg hover:border-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+            :title="`${q.name}: ${q.formula}`"
+            @click="emitRoll({ formula: q.formula, label: q.name })"
+          >
+            {{ q.name }}
+          </button>
+        </div>
+
         <form class="flex gap-2" @submit.prevent="submit">
           <label class="sr-only" :for="inputId">Mensagem ou rolagem</label>
           <input
@@ -97,6 +111,7 @@ import RollResultView from './RollResultView.vue'
 import { messageTime, parseChatInput, ROLL_DICE } from '@/domain/dice'
 import type { ChatMessage } from '@/types/play.types'
 import type { BoardToken } from '@/types/table.types'
+import type { QuickRoll } from '@/types/system.types'
 
 const props = defineProps<{
   messages: ChatMessage[]
@@ -106,6 +121,8 @@ const props = defineProps<{
   hasOlder: boolean
   loadingOlder: boolean
   sending: boolean
+  /** Rolagens rápidas do sistema de RPG da mesa. */
+  quickRolls: QuickRoll[]
 }>()
 const emit = defineEmits<{
   close: []

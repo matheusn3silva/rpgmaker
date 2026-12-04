@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { parseFormula, rollTerms } from './domain/dice'
-import { successThresholds, testFormula, testOutcome, type TestMode } from './domain/test-rules'
+import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
@@ -82,15 +82,18 @@ export class TablePlayService {
       }
     }
 
+    let rule: TestRule | null = null
     if (test) {
-      formula = testFormula(test.mode)
+      const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
+      rule = table.system.testRule as TestRule
+      formula = testFormula(rule, test.mode, test.value)
       label = test.name
     }
 
     const parsed = parseFormula(formula)
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const result = rollTerms(parsed.formula, parsed.terms)
-    const roll = test ? { ...result, test: testResult(test, result) } : result
+    const roll = test && rule ? { ...result, test: testResult(rule, test, result) } : result
     return this.publish(tableId, {
       tableId,
       authorId: userId,
@@ -186,14 +189,24 @@ export class TablePlayService {
   }
 }
 
-/** Dado que valeu no teste (na vantagem/desvantagem, o que ficou) e o nível de sucesso. */
+/**
+ * Nível de sucesso pela regra do sistema da mesa. `natural` = soma dos dados que ficaram
+ * (no d20/d100, o dado que valeu na vantagem/desvantagem; no 2d6, a soma dos dois).
+ */
 function testResult(
+  rule: TestRule,
   test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode },
   result: ReturnType<typeof rollTerms>,
 ) {
   const dice = result.terms[0]
-  const natural = dice && 'rolls' in dice ? (dice.rolls.find((_, i) => dice.kept[i]) ?? dice.rolls[0] ?? 0) : result.total
-  return { ...test, natural, outcome: testOutcome(natural, test.value), thresholds: successThresholds(test.value) }
+  const natural = dice && 'rolls' in dice ? dice.subtotal : result.total
+  return {
+    ...test,
+    rule,
+    natural,
+    outcome: evaluateTest(rule, test.value, natural, result.total),
+    thresholds: testThresholds(rule, test.value),
+  }
 }
 
 function pickSkill(s: { id: number; name: string; type: string; description: string; sparkCost: number; upgradeDescription: string | null; emberCost: number }) {
