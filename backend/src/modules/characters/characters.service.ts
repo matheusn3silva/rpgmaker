@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
-import { CharacterMapper, toCharacterSummary } from './character.mapper'
+import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 
 const DETAIL_INCLUDE = {
@@ -25,7 +25,7 @@ export class CharactersService {
       this.prisma.character.count({ where }),
       this.prisma.character.findMany({
         where,
-        include: { class: { select: { name: true, archetype: true } } },
+        include: SUMMARY_INCLUDE,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },

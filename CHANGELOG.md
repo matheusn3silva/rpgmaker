@@ -28,7 +28,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - o conteúdo fica sobre um fundo de **tabuleiro** quadriculado;
   - cores suaves e neutras, com **textos mais escuros e fáceis de ler**;
   - letra nova no texto, mais legível no celular; títulos com cara de livro antigo;
-  - retratos em medalhão e letra capitular no começo da história.- A lista mostra **6 personagens por página** e ocupa a tela toda. Os cards ficaram maiores, com o retrato, o foco do arquétipo e um trecho da história.
+  - retratos em medalhão e letra capitular no começo da história.- A lista mostra **6 personagens por página** e ocupa a tela toda. Os cards ficaram maiores e mostram o retrato, o Grau em destaque, a Vida, a Centelha e a Brasa (no computador, também a Iniciativa e o Movimento) e um trecho da história.
 - **Exportar e importar personagem:** na ficha, o botão **Exportar** baixa o personagem num arquivo. Na lista, o botão **Importar** lê esse arquivo e abre o formulário já preenchido para você conferir e salvar. Serve para fazer cópia de segurança ou levar o personagem para outra conta. A foto não vai junto no arquivo.
 - **Melhor no celular:**
   - a tela não dá mais zoom ao tocar num campo;

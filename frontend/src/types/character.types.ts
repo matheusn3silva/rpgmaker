@@ -92,6 +92,8 @@ export interface CharacterSummary {
     photoUrl?: string | null
     createdAt: string
     history: string | null
+    /** Recursos (Vida, Centelha, Brasa…) para o card da lista. */
+    status?: CharacterStatus | null
 }
 
 // Versão detalhada para exibição na página de detalhes

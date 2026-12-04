@@ -1,5 +1,7 @@
 <template>
   <AppLayout wide>
+    <!-- No computador a tela inteira é usada: a grade estica até o fim da janela -->
+    <div class="flex flex-col xl:min-h-[calc(100dvh-4rem)]">
     <header class="mb-6 flex items-center justify-between gap-4">
       <div class="min-w-0">
         <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Meus personagens</h1>
@@ -37,8 +39,11 @@
     </StateMessage>
 
     <template v-else>
-      <!-- 6 por página: 1 coluna no celular, 2 no tablet, 3 no computador -->
-      <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+      <!-- 6 por página: 1 coluna no celular, 2 no tablet, 3 no computador (2 linhas que dividem a altura) -->
+      <div
+        class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:flex-1 xl:grid-cols-3"
+        :class="store.characters.length > 3 && 'xl:grid-rows-2'"
+      >
         <CharacterCard v-for="character in store.characters" :key="character.id" :character="character" @delete="deleteTargetId = $event" />
       </div>
 
@@ -61,6 +66,7 @@
         </BaseButton>
       </nav>
     </template>
+    </div>
 
     <BaseModal
       v-if="deleteTarget"

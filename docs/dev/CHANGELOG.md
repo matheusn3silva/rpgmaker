@@ -18,6 +18,24 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### fix: cards da lista sem espaço vazio (recursos na listagem)  (branch `fix/cards-lista-espaco`)
+- **Onde:**
+  - `backend/src/modules/characters/{character.mapper,characters.service}.ts` (+ specs e e2e)
+  - `frontend/src/types/character.types.ts`
+  - `components/character/CharacterCard.vue`, `views/characters/CharacterListView.vue`
+- **O quê:**
+  - **API:** `GET /characters` passa a trazer `status` (vida, centelha, brasa, alma, iniciativa, movimento) em cada item, via `SUMMARY_INCLUDE`. É um campo **novo**: nada existente mudou.
+  - **Card:**
+    - selo de Grau à direita do cabeçalho;
+    - faixa de recursos de largura total (Vida/Centelha/Brasa; Iniciativa e Movimento a partir de `sm`);
+    - trecho da história com até 4 linhas, ocupando o espaço restante.
+  - **Grade:** no `xl` ela estica até a altura da janela (`min-h` de 100dvh menos o padding, `flex-1` + `grid-rows-2` quando há mais de 3 cards). No celular, a altura continua natural.
+- **Por quê:** o autor marcou o espaço vazio dentro dos cards e abaixo da grade.
+- **Impacto:**
+  - Backend: 48 testes unitários (+2) e 51 e2e.
+  - Frontend: 85 testes.
+  - Conferido em 1616px e 360px.
+
 ### feat: exportar/importar personagem (.json) + lista em tela cheia  (branch `feat/exportar-importar-personagem`)
 - **Onde:**
   - `frontend/src/domain/character-transfer.ts` (novo), `composables/useCharacterImport.ts` (novo), `utils/download.ts` (novo)

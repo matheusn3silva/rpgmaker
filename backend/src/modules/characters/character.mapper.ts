@@ -60,10 +60,14 @@ export class CharacterMapper {
   }
 }
 
-/** Formato de cada item da listagem (igual ao da API antiga). */
-export function toCharacterSummary(
-  c: Prisma.CharacterGetPayload<{ include: { class: { select: { name: true; archetype: true } } } }>,
-) {
+/** O que a listagem carrega: a classe e os recursos (Vida, Centelha, Brasa…) para o card. */
+export const SUMMARY_INCLUDE = {
+  class: { select: { name: true, archetype: true } },
+  status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
+} satisfies Prisma.CharacterInclude
+
+/** Formato de cada item da listagem (o da API antiga + `status`). */
+export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: typeof SUMMARY_INCLUDE }>) {
   return {
     id: c.id,
     name: c.name,
@@ -75,5 +79,6 @@ export function toCharacterSummary(
     photoUrl: c.photoUrl,
     createdAt: c.createdAt,
     history: c.history,
+    status: c.status ?? null,
   }
 }

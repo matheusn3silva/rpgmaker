@@ -1,4 +1,4 @@
-import { CharacterMapper } from './character.mapper'
+import { CharacterMapper, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 
 const minimal: CharacterInputDto = { name: 'Aragorn', race: 'Humano', classId: 1 }
@@ -47,5 +47,29 @@ describe('CharacterMapper', () => {
 
   it('aceita lista de perícias ausente', () => {
     expect(CharacterMapper.uniqueProficiencies(undefined)).toEqual([])
+  })
+})
+
+describe('toCharacterSummary', () => {
+  const base = {
+    id: 1,
+    name: 'Iris',
+    race: 'Elfa',
+    level: 2,
+    classId: 3,
+    photoUrl: null,
+    createdAt: new Date('2026-01-01'),
+    history: null,
+    class: { name: 'Shard', archetype: 'SHARD' as const },
+  }
+
+  it('inclui os recursos para o card da lista', () => {
+    const status = { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 }
+    const summary = toCharacterSummary({ ...base, status } as never)
+    expect(summary).toMatchObject({ class_name: 'Shard', archetype: 'SHARD', status })
+  })
+
+  it('status null quando o personagem ainda não tem status', () => {
+    expect(toCharacterSummary({ ...base, status: null } as never).status).toBeNull()
   })
 })

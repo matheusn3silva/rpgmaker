@@ -122,6 +122,8 @@ describe('GET /characters', () => {
     expect(res.status).toBe(200)
     expect(res.body.data).toHaveLength(1)
     expect(res.body.data[0]).toMatchObject({ name: 'Meu personagem', class_name: 'Ashen', archetype: 'ASHEN' })
+    // Recursos para o card da lista (a Centelha já vem calculada)
+    expect(res.body.data[0].status).toMatchObject({ vitality: expect.any(Number), spark: expect.any(Number) })
   })
 
   it('pagina corretamente', async () => {

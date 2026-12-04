@@ -3,6 +3,7 @@
     class="frame group relative flex h-full flex-col gap-4 rounded-md p-4 transition-colors sm:p-5
            hover:border-line-strong focus-within:border-line-strong"
   >
+    <!-- Cabeçalho: retrato + identidade, com o Grau à direita -->
     <div class="flex items-center gap-4">
       <CharacterAvatar :src="character.photoUrl" :name="character.name" :archetype="character.archetype" size="card" />
 
@@ -16,19 +17,37 @@
         <p class="mt-0.5 truncate text-fg-muted">
           {{ character.race }} · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
         </p>
-        <div class="mt-2 flex flex-wrap gap-1.5">
-          <BaseBadge tone="accent">{{ gradeLabel(character.level) }}</BaseBadge>
-          <BaseBadge>{{ archetype.focus }}</BaseBadge>
-        </div>
+        <p class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
+      </div>
+
+      <!-- Grau em destaque, como um selo -->
+      <div class="flex shrink-0 flex-col items-center rounded-md border border-line bg-raised px-3 py-1.5" :title="gradeLabel(character.level)">
+        <span class="font-display text-[0.65rem] font-semibold uppercase tracking-wider text-fg-faint">Grau</span>
+        <span class="font-display text-2xl font-bold leading-none text-accent">{{ character.level }}</span>
       </div>
     </div>
 
-    <!-- Trecho da história: dá personalidade ao card -->
-    <p class="line-clamp-2 min-h-[2.8em] text-sm leading-snug" :class="excerpt ? 'text-fg-muted' : 'italic text-fg-faint'">
+    <!-- Recursos principais (faixa de largura total) -->
+    <dl v-if="character.status" class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+      <div
+        v-for="stat in stats"
+        :key="stat.label"
+        class="rounded-md border border-line bg-raised px-2 py-1.5 text-center"
+        :class="stat.wide ? '' : 'hidden sm:block'"
+      >
+        <dt class="flex items-center justify-center gap-1 text-xs font-semibold text-fg-faint">
+          <AppIcon v-if="stat.icon" :name="stat.icon" :size="12" class="shrink-0" :class="stat.color" /><span class="truncate">{{ stat.label }}</span>
+        </dt>
+        <dd class="font-display text-lg font-bold leading-tight" :class="stat.color ?? 'text-fg'">{{ stat.value }}</dd>
+      </div>
+    </dl>
+
+    <!-- Trecho da história: ocupa o espaço que sobrar no card -->
+    <p class="line-clamp-4 flex-1 text-sm leading-relaxed" :class="excerpt ? 'text-fg-muted' : 'italic text-fg-faint'">
       {{ excerpt || 'Sem história escrita ainda.' }}
     </p>
 
-    <div class="relative z-10 mt-auto flex justify-end gap-1 border-t border-line pt-3">
+    <div class="relative z-10 flex justify-end gap-1 border-t border-line pt-3">
       <BaseButton variant="ghost" size="sm" :to="`/characters/${character.id}/edit`">
         <AppIcon name="edit" :size="14" /> Editar
       </BaseButton>
@@ -41,8 +60,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
-import BaseBadge from '@/components/ui/BaseBadge.vue'
+import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import CharacterAvatar from './CharacterAvatar.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
@@ -54,5 +72,19 @@ const props = defineProps<{ character: CharacterSummary }>()
 defineEmits<{ delete: [id: number] }>()
 
 const archetype = computed(() => ARCHETYPES[props.character.archetype] ?? ARCHETYPES.ASHEN)
-const excerpt = computed(() => markdownExcerpt(props.character.history, 180))
+const excerpt = computed(() => markdownExcerpt(props.character.history, 280))
+
+/** Vida, Centelha e Brasa sempre; Iniciativa e Movimento só a partir do tablet. */
+const stats = computed(() => {
+  const s = props.character.status
+  if (!s) return []
+  const list: { label: string; value: number; icon?: IconName; color?: string; wide: boolean }[] = [
+    { label: 'Vida', value: s.vitality, icon: 'heart', color: 'text-vitality', wide: true },
+    { label: 'Centelha', value: s.spark, icon: 'sparkles', color: 'text-spark', wide: true },
+    { label: 'Brasa', value: s.embers, icon: 'flame', color: 'text-ember', wide: true },
+    { label: 'Iniciativa', value: s.initiative, wide: false },
+    { label: 'Movimento', value: s.movement, wide: false },
+  ]
+  return list
+})
 </script>
