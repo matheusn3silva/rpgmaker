@@ -1,0 +1,46 @@
+# Novidades do RPG Maker
+
+Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
+
+---
+
+## Em breve
+Estamos reorganizando o app por dentro para preparar grandes novidades:
+- **Mesa de jogo:** um espaço da campanha com o Mestre e os jogadores, chat e rolagem de dados direto da ficha.
+- **Visual novo**, com tema claro e escuro caprichados.
+- **Centelha calculada sozinha** a partir dos atributos do seu arquétipo.
+
+---
+
+## 1.9.1 — 28/08/2026
+- Agora dá para colocar uma **foto** no personagem.
+- Você pode criar **habilidades próprias** para o seu personagem, com custo de Centelha e aprimoramento com Brasa.
+- Atalho para criar um novo personagem direto da lista.
+
+## 1.9.0 — 16/07/2026
+- **Ficha completa:** os arquétipos Ashen, Shard e Lumen, as perícias por categoria, altura e peso, e as habilidades de classe com aprimoramento.
+
+## 1.8.0 — 03/05/2026
+- Melhorias internas de documentação.
+
+## 1.7.0 — 27/04/2026
+- **Entrar com Google.**
+- E-mails de confirmação e de recuperação de senha mais confiáveis.
+
+## 1.6.0 — 22/04/2026
+- Melhorias internas de qualidade (testes automáticos).
+
+## 1.5.0 — 19/04/2026
+- A **história do personagem** agora aceita formatação (títulos, negrito, listas…).
+
+## 1.4.0 — 19/04/2026
+- Ao escolher a classe, você pode ver os **detalhes e as habilidades** dela.
+
+## 1.3.0 e 1.2.0 — 12–13/04/2026
+- **Tema claro e escuro**, à sua escolha em Configurações.
+
+## 1.1.0 — 11/04/2026
+- Confirmação de e-mail e recuperação de senha.
+
+## 1.0.0 — 04/04/2026
+- Primeira versão: crie sua conta e gerencie seus personagens.

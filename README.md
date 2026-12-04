@@ -1,13 +1,31 @@
 # ⚔️ RPG Maker
 
-Aplicação fullstack para criação e gerenciamento de personagens de RPG. Permite criar fichas completas com atributos, status, habilidades por classe e história em Markdown.
+Aplicação fullstack para criação e gerenciamento de **fichas de personagem de um sistema de RPG de mesa autoral**. Cada jogador cria sua conta e monta fichas completas com atributos, status, perícias, habilidades por classe, foto e história em Markdown.
+
+> O nome "RPG Maker" se refere ao app de fichas, não a uma ferramenta de criação de jogos digitais.
+
+## 🎲 Sobre o sistema
+
+Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de três **arquétipos**:
+
+| Arquétipo | Foco | Centelha |
+|---|---|---|
+| **Ashen** | Força | (FOR + POD) / 2 |
+| **Shard** | Velocidade | (DES + POD) / 2 |
+| **Lumen** | Magia | (INT + POD) / 2 |
+
+- **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença e Poder.
+- **Recursos:** **Centelha** é gasta para usar habilidades, **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento.
+- **Progressão:** o **Grau** é o nível do personagem e começa em 0. A moeda do mundo é o **Luminar**.
+- **Perícias:** 31, agrupadas em Combate, Sobrenatural, Investigação, Social, Prática e Especial.
 
 ## ✨ Funcionalidades
 
 - Autenticação com email/senha e Google OAuth
 - Verificação de email e recuperação de senha
-- CRUD completo de personagens
-- Ficha com dados gerais, atributos, status e história
+- CRUD completo de personagens, com foto
+- Ficha com dados gerais, atributos, status, perícias e história
+- Habilidades fixas de cada classe + habilidades próprias do personagem
 - História formatada em Markdown
 - Modal de detalhes da classe com habilidades
 - Tema dark/light persistido
@@ -23,6 +41,7 @@ Aplicação fullstack para criação e gerenciamento de personagens de RPG. Perm
 | Backend | Node.js, Express, Prisma, PostgreSQL |
 | Auth | JWT (cookie HttpOnly), Passport, Google OAuth |
 | Email | Resend |
+| Arquivos | Supabase Storage (fotos dos personagens) |
 | Testes | Jest + Supertest (backend), Vitest + Vue Test Utils (frontend) |
 | Infra | Docker, Docker Compose, Nginx |
 
@@ -44,21 +63,24 @@ A forma mais simples. Sobe backend, frontend e banco com um comando.
 
 ```bash
 # Clone o repositório
-git clone https://github.com/seu-usuario/rpgmaker.git
+git clone https://github.com/matheusn3silva/rpgmaker.git
 cd rpgmaker
 
-# Copie e configure as variáveis de ambiente
-cp backend/.env.example backend/.env
-# Edite backend/.env com suas credenciais
+# Copie e configure as variáveis de ambiente (um único .env na raiz)
+cp .env.example .env
+# Edite .env com suas credenciais (veja a tabela abaixo)
 
 # Suba os containers
 docker compose up --build
 ```
 
+Ao subir, o backend aplica as migrations e roda o seed automaticamente (arquétipos, habilidades de classe e perícias).
+
 Acesse:
 - Frontend: http://localhost:5173
 - Backend: http://localhost:3000
 - API Docs: http://localhost:3000/docs
+- Adminer (visualizar o banco): http://localhost:8080
 
 ---
 
@@ -68,11 +90,12 @@ Acesse:
 
 ```bash
 cd backend
-cp .env.example .env
+cp ../.env.example .env
 # Configure o .env com sua DATABASE_URL e demais variáveis
 
 npm install
-npx prisma migrate dev
+npx prisma migrate dev   # cria as tabelas
+npx prisma db seed       # popula arquétipos, habilidades e perícias
 node server.js
 ```
 
@@ -80,8 +103,7 @@ node server.js
 
 ```bash
 cd frontend
-cp .env.example .env
-# Configure VITE_API_URL=http://localhost:3000
+echo "VITE_API_URL=http://localhost:3000" > .env
 
 npm install
 npm run dev
@@ -91,11 +113,15 @@ npm run dev
 
 ## ⚙️ Variáveis de ambiente
 
-### Backend (`backend/.env`)
+No Docker, todas ficam no `.env` da raiz. Rodando localmente, as do backend ficam em `backend/.env`.
+
+### Backend
 
 | Variável | Descrição | Obrigatório |
 |---|---|---|
 | `DATABASE_URL` | URL de conexão PostgreSQL | ✅ |
+| `DIRECT_URL` | URL direta do PostgreSQL usada pelas migrations (no Supabase é a conexão sem pooler; localmente pode ser igual à `DATABASE_URL`) | ✅ |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Credenciais do container do banco (só Docker) | ✅ Docker |
 | `JWT_SECRET` | Segredo para assinar os tokens JWT | ✅ |
 | `FRONTEND_URL` | URL do frontend (para CORS e emails) | ✅ |
 | `RESEND_API_KEY` | Chave da API do Resend para emails | ✅ |
@@ -103,7 +129,12 @@ npm run dev
 | `GOOGLE_CLIENT_ID` | Client ID do Google OAuth | ⚠️ opcional |
 | `GOOGLE_CLIENT_SECRET` | Secret do Google OAuth | ⚠️ opcional |
 | `GOOGLE_CALLBACK_URL` | URL de callback do Google OAuth | ⚠️ opcional |
+| `SUPABASE_URL` | URL do projeto Supabase (upload de fotos) | ⚠️ para fotos |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave service role do Supabase | ⚠️ para fotos |
+| `NODE_ENV` | `production` ativa cookies seguros no domínio de produção | ❌ |
 | `PORT` | Porta do servidor (padrão: 3000) | ❌ |
+
+> Sem `RESEND_API_KEY`, os emails não são enviados: o conteúdo (incluindo os links de verificação) aparece no log do backend, o que é útil em desenvolvimento.
 
 ### Frontend (`frontend/.env`)
 
@@ -121,9 +152,11 @@ rpgmaker/
 │   ├── prisma/
 │   │   ├── schema.prisma      # Models do banco de dados
 │   │   └── migrations/        # Histórico de migrations
+│   │   └── seed.js            # Dados fixos do sistema (arquétipos, habilidades, perícias)
 │   └── src/
 │       ├── auth/              # Estratégia Google OAuth
-│       ├── middlewares/       # Auth middleware (JWT)
+│       ├── lib/               # Clientes Prisma e Supabase
+│       ├── middlewares/       # Auth (JWT) e upload de imagem
 │       ├── routes/            # Rotas da API
 │       ├── services/          # Serviço de email (Resend)
 │       └── tests/             # Testes de integração (Jest)
@@ -132,7 +165,7 @@ rpgmaker/
 │   └── src/
 │       ├── api/               # Instância Axios e serviços de API
 │       ├── components/        # Componentes reutilizáveis
-│       ├── composables/       # Lógica reutilizável (useToast)
+│       ├── composables/       # Lógica reutilizável (useToast, usePhotoUpload)
 │       ├── layouts/           # AppLayout e AuthLayout
 │       ├── router/            # Rotas e navigation guards
 │       ├── stores/            # Estado global (Pinia)
@@ -140,7 +173,9 @@ rpgmaker/
 │       ├── types/             # Interfaces TypeScript
 │       └── views/             # Páginas da aplicação
 │
-└── docker-compose.yml         # Orquestração dos containers
+├── docs/dev/                  # Documentação técnica (roadmap, changelog dev)
+├── CHANGELOG.md               # Novidades para os usuários
+└── docker-compose.yaml        # Orquestração dos containers
 ```
 
 ---
@@ -158,21 +193,30 @@ rpgmaker/
 | `POST` | `/auth/forgot-password` | Solicita redefinição de senha |
 | `POST` | `/auth/reset-password` | Redefine a senha |
 | `GET` | `/auth/verify-email` | Verifica o email |
+| `POST` | `/auth/resend-verification` | Reenvia o email de verificação |
 
 ### Personagens
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/characters` | Lista personagens do usuário (paginado) |
-| `POST` | `/characters` | Cria um personagem |
-| `GET` | `/characters/:id` | Busca um personagem |
+| `GET` | `/characters?page=&limit=` | Lista personagens do usuário (paginado) |
+| `POST` | `/characters` | Cria um personagem (com atributos, status e perícias) |
+| `GET` | `/characters/:id` | Busca a ficha completa |
 | `PUT` | `/characters/:id` | Atualiza um personagem |
 | `DELETE` | `/characters/:id` | Remove um personagem |
+| `POST` | `/characters/:id/photo` | Envia a foto (multipart, campo `photo`, até 5MB) |
+| `POST` | `/characters/:id/skills` | Cria uma habilidade própria |
+| `PUT` / `DELETE` | `/characters/:id/skills/:skillId` | Edita ou remove uma habilidade própria |
 
-### Classes
+### Classes, perícias e usuário
 | Método | Rota | Descrição |
 |---|---|---|
 | `GET` | `/classes` | Lista todas as classes |
 | `GET` | `/classes/:id` | Busca classe com habilidades |
+| `GET` | `/proficiencies` | Lista as perícias por categoria |
+| `PUT` | `/user/name` | Altera o nome do usuário |
+| `PUT` | `/user/password` | Altera a senha |
+
+Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão.
 
 ---
 
@@ -189,6 +233,22 @@ cd frontend
 npm run test:run          # roda todos os testes
 npm run test:coverage     # com relatório de cobertura
 ```
+
+Os testes do backend usam um banco real: crie `backend/.env.test` com uma `DATABASE_URL` de um banco **separado** para testes.
+
+---
+
+## 📚 Documentação
+
+- [CHANGELOG.md](CHANGELOG.md): novidades de cada versão, para os usuários.
+- [docs/dev/CHANGELOG.md](docs/dev/CHANGELOG.md): mudanças técnicas, com onde e por quê.
+- [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md): plano de refatoração e próximas funcionalidades.
+
+## 🤝 Contribuindo
+
+1. Crie uma branch a partir da `main`: `feat/…`, `fix/…`, `refactor/…` ou `docs/…`.
+2. Use commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
+3. Atualize os changelogs e abra um Pull Request para a `main`.
 
 ---
 
