@@ -2,6 +2,7 @@ import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/api/axios.instance'
 import type { BoardDrawing, BoardToken } from '@/types/table.types'
+import type { ChatMessage } from '@/types/play.types'
 
 /** Cada aviso traz quem fez a mudança (para ignorar o "eco" das suas). */
 interface ByUser {
@@ -15,6 +16,10 @@ export interface TableRealtimeHandlers {
   onDrawingAdded: (payload: { drawing: BoardDrawing } & ByUser) => void
   onDrawingRemoved: (payload: { id: number } & ByUser) => void
   onDrawingsCleared: () => void
+  /** Mensagem ou rolagem nova no chat (inclusive as suas). */
+  onChatMessage: (message: ChatMessage) => void
+  /** Inventário ou rolagens prontas de um personagem mudaram. */
+  onSheetChanged: (payload: { characterId: number } & ByUser) => void
   /** Nome, regra ou membros mudaram: recarregue a mesa. Também é chamado ao reconectar. */
   onChanged: () => void
   /** A mesa foi excluída ou você foi removido. */
@@ -56,6 +61,8 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
   socket.on('drawing:added', handlers.onDrawingAdded)
   socket.on('drawing:removed', handlers.onDrawingRemoved)
   socket.on('drawing:cleared', () => handlers.onDrawingsCleared())
+  socket.on('chat:message', (payload: { message: ChatMessage }) => handlers.onChatMessage(payload.message))
+  socket.on('sheet:changed', handlers.onSheetChanged)
   socket.on('table:changed', () => handlers.onChanged())
   socket.on('table:closed', (payload: { reason: 'deleted' | 'removed' }) => handlers.onClosed(payload.reason))
 

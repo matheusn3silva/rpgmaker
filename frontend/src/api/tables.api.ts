@@ -9,6 +9,7 @@ import type {
   TableSummary,
   TokenUpdateInput,
 } from '@/types/table.types'
+import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 
 export const tablesApi = {
   list() {
@@ -71,5 +72,36 @@ export const tablesApi = {
 
   clearDrawings(id: number) {
     return api.delete(`/tables/${id}/drawings`)
+  },
+}
+
+/** Chat, rolagens e ficha dentro da mesa. */
+export const tablePlayApi = {
+  messages(id: number, before?: number) {
+    return api.get<ChatMessage[]>(`/tables/${id}/messages`, { params: before ? { before } : undefined })
+  },
+
+  send(id: number, text: string, tokenId?: number) {
+    return api.post<ChatMessage>(`/tables/${id}/messages`, { text, ...(tokenId ? { tokenId } : {}) })
+  },
+
+  roll(id: number, input: RollInput) {
+    return api.post<ChatMessage>(`/tables/${id}/rolls`, input)
+  },
+
+  sheet(id: number, tokenId: number) {
+    return api.get<TableSheet>(`/tables/${id}/tokens/${tokenId}/sheet`)
+  },
+
+  saveInventory(id: number, tokenId: number, inventory: string) {
+    return api.put<{ inventory: string }>(`/tables/${id}/tokens/${tokenId}/inventory`, { inventory })
+  },
+
+  addMacro(id: number, tokenId: number, input: { name: string; formula: string }) {
+    return api.post<SheetMacro>(`/tables/${id}/tokens/${tokenId}/macros`, input)
+  },
+
+  removeMacro(id: number, tokenId: number, macroId: number) {
+    return api.delete(`/tables/${id}/tokens/${tokenId}/macros/${macroId}`)
   },
 }

@@ -59,21 +59,31 @@
           </div>
 
           <!-- Canto superior direito: painéis -->
-          <nav class="pointer-events-auto absolute top-3 right-3 flex gap-1 rounded-xl border border-line bg-surface/95 p-1 shadow-lg" aria-label="Painéis da mesa">
+          <nav
+            class="pointer-events-auto absolute top-3 right-3 flex flex-col gap-1 rounded-xl border border-line bg-surface/95 p-1 shadow-lg sm:flex-row"
+            aria-label="Painéis da mesa"
+          >
             <button
               v-for="p in PANELS"
               :key="p.value"
               type="button"
               class="relative flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-              :class="panel === p.value ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:bg-raised hover:text-fg'"
-              :aria-pressed="panel === p.value"
+              :class="isOpen(p.value) ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:bg-raised hover:text-fg'"
+              :aria-pressed="isOpen(p.value)"
               :title="p.label"
               @click="togglePanel(p.value)"
             >
               <AppIcon :name="p.icon" :size="18" />
               <span class="hidden text-sm font-semibold lg:inline">{{ p.label }}</span>
               <span
-                v-if="p.value === 'players' && online.length > 1"
+                v-if="p.value === 'chat' && unread > 0"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white"
+                :aria-label="`${unread} mensagens novas`"
+              >
+                {{ unread > 9 ? '9+' : unread }}
+              </span>
+              <span
+                v-else-if="p.value === 'players' && online.length > 1"
                 class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-[10px] font-bold text-white"
                 :aria-label="`${online.length} pessoas na mesa agora`"
               >
@@ -85,6 +95,7 @@
           <!-- Painéis (um por vez) -->
           <PiecesPanel
             v-if="panel === 'pieces'"
+            :class="shiftClass"
             :tokens="table.board.tokens"
             :my-characters="myCharacters"
             :is-master="isMaster"
@@ -95,8 +106,47 @@
             @place-character="(characterId) => placeToken({ characterId }, `c${characterId}`)"
             @place-creature="(input) => placeToken(input, 'creature')"
           />
+          <SheetPanel
+            v-else-if="panel === 'sheet'"
+            v-model:token-id="sheetTokenId"
+            :class="shiftClass"
+            :options="sheetOptions"
+            :token="sheetToken"
+            :sheet="sheet"
+            :loading="sheetLoading"
+            :rolling="rolling"
+            @close="panel = null"
+            @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
+            @roll-proficiency="rollProficiency"
+          />
+          <SkillsPanel
+            v-else-if="panel === 'skills'"
+            v-model:token-id="sheetTokenId"
+            :class="shiftClass"
+            :options="sheetOptions"
+            :token="sheetToken"
+            :sheet="sheet"
+            :loading="sheetLoading"
+            :busy="rolling"
+            @close="panel = null"
+            @use-skill="useSkill"
+            @roll-macro="(macroId) => sheetToken && roll({ tokenId: sheetToken.id, macroId })"
+            @add-macro="addMacro"
+            @remove-macro="removeMacro"
+          />
+          <InventoryPanel
+            v-else-if="panel === 'inventory'"
+            v-model:token-id="sheetTokenId"
+            :class="shiftClass"
+            :options="sheetOptions"
+            :sheet="sheet"
+            :loading="sheetLoading"
+            @close="panel = null"
+            @save="saveInventory"
+          />
           <PlayersPanel
             v-else-if="panel === 'players'"
+            :class="shiftClass"
             :members="table.members"
             :tokens="table.board.tokens"
             :online="online"
@@ -109,6 +159,7 @@
           />
           <TableSettingsPanel
             v-else-if="panel === 'table'"
+            :class="shiftClass"
             :table="table"
             :is-master="isMaster"
             :saving="busy"
@@ -117,6 +168,31 @@
             @delete="dialog = 'delete'"
             @leave="dialog = 'leave'"
           />
+
+          <!-- Chat: no computador grande, fica aberto junto com outro painel -->
+          <ChatPanel
+            v-if="chatOpen"
+            :messages="messages"
+            :my-id="myId"
+            :rollers="rollers"
+            :has-older="hasOlder"
+            :loading-older="loadingOlder"
+            :sending="rolling"
+            @close="chatOpen = false"
+            @load-older="loadOlder"
+            @send="sendChat"
+            @roll="roll"
+          />
+
+          <!-- Rolagens que chegam com o chat fechado -->
+          <ol v-if="!chatOpen && popups.length" class="absolute right-3 bottom-24 flex w-72 flex-col gap-2" aria-live="polite">
+            <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
+              <p class="mb-1 truncate text-xs text-fg-muted">
+                <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
+              </p>
+              <RollResultView v-if="m.roll" :roll="m.roll" />
+            </li>
+          </ol>
 
           <!-- Embaixo: peça selecionada + ferramentas -->
           <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
@@ -205,6 +281,11 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import BoardToolbar from '@/components/table/BoardToolbar.vue'
+import ChatPanel from '@/components/table/ChatPanel.vue'
+import InventoryPanel from '@/components/table/InventoryPanel.vue'
+import RollResultView from '@/components/table/RollResultView.vue'
+import SheetPanel from '@/components/table/SheetPanel.vue'
+import SkillsPanel from '@/components/table/SkillsPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
 import PlayersPanel from '@/components/table/PlayersPanel.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
@@ -215,7 +296,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { charactersApi } from '@/api/characters.api'
-import { tablesApi } from '@/api/tables.api'
+import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
 import {
   canControlToken,
@@ -236,6 +317,7 @@ import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
 import type { CharacterSummary } from '@/types/character.types'
+import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
   BoardDrawing,
   BoardToken,
@@ -248,9 +330,13 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 
-type Panel = 'pieces' | 'players' | 'table'
-const PANELS: { value: Panel; label: string; icon: IconName }[] = [
+type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'table'
+const PANELS: { value: Panel | 'chat'; label: string; icon: IconName }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
+  { value: 'sheet', label: 'Ficha', icon: 'scroll' },
+  { value: 'skills', label: 'Habilidades', icon: 'sparkles' },
+  { value: 'inventory', label: 'Inventário', icon: 'backpack' },
+  { value: 'chat', label: 'Chat', icon: 'message' },
   { value: 'players', label: 'Jogadores', icon: 'users' },
   { value: 'table', label: 'Mesa', icon: 'settings' },
 ]
@@ -332,8 +418,29 @@ function focusToken(id: number) {
   if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
 }
 
-function togglePanel(value: Panel) {
+/** Telas grandes: o chat fica aberto junto com outro painel (lado a lado). */
+const wide = window.matchMedia('(min-width: 1024px)')
+const isWide = ref(wide.matches)
+const onWideChange = (e: MediaQueryListEvent) => (isWide.value = e.matches)
+wide.addEventListener('change', onWideChange)
+onBeforeUnmount(() => wide.removeEventListener('change', onWideChange))
+
+const chatOpen = ref(false)
+/** Com o chat aberto ao lado, os outros painéis andam para a esquerda. */
+const shiftClass = computed(() => (chatOpen.value ? 'lg:right-[24rem]' : ''))
+
+function isOpen(value: Panel | 'chat') {
+  return value === 'chat' ? chatOpen.value : panel.value === value
+}
+
+function togglePanel(value: Panel | 'chat') {
+  if (value === 'chat') {
+    chatOpen.value = !chatOpen.value
+    if (chatOpen.value && !isWide.value) panel.value = null
+    return
+  }
   panel.value = panel.value === value ? null : value
+  if (panel.value && !isWide.value) chatOpen.value = false
 }
 
 /** A câmera de cada mesa fica salva no aparelho (volta onde parou). */
@@ -468,6 +575,171 @@ function clearDrawings() {
   }, 'Não foi possível limpar os desenhos.')
 }
 
+// ── Chat e rolagens ─────────────────────────────────────────
+
+const messages = ref<ChatMessage[]>([])
+const hasOlder = ref(false)
+const loadingOlder = ref(false)
+const rolling = ref(false)
+const unread = ref(0)
+/** Rolagens recentes mostradas com o chat fechado (somem sozinhas). */
+const popups = ref<ChatMessage[]>([])
+
+/** Peças em nome das quais posso rolar (as minhas; o Mestre, todas). */
+const rollers = computed(() => (table.value?.board.tokens ?? []).filter(canControl))
+
+watch(chatOpen, (open) => {
+  if (open) {
+    unread.value = 0
+    popups.value = []
+  }
+})
+
+function addMessage(message: ChatMessage) {
+  if (messages.value.some((m) => m.id === message.id)) return
+  messages.value = [...messages.value, message]
+  if (chatOpen.value) return
+  if (message.authorId !== myId.value) unread.value++
+  if (message.roll) {
+    popups.value = [...popups.value, message].slice(-3)
+    setTimeout(() => (popups.value = popups.value.filter((m) => m.id !== message.id)), 6000)
+  }
+}
+
+async function loadMessages() {
+  const { data } = await tablePlayApi.messages(tableId.value)
+  messages.value = data
+  hasOlder.value = data.length >= 50
+}
+
+async function loadOlder() {
+  const first = messages.value[0]
+  if (!first) return
+  loadingOlder.value = true
+  try {
+    const { data } = await tablePlayApi.messages(tableId.value, first.id)
+    messages.value = [...data, ...messages.value]
+    hasOlder.value = data.length >= 50
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível carregar as mensagens.')
+  } finally {
+    loadingOlder.value = false
+  }
+}
+
+async function sendChat(text: string, tokenId?: number) {
+  try {
+    addMessage((await tablePlayApi.send(tableId.value, text, tokenId)).data)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mandar a mensagem.')
+  }
+}
+
+/** O servidor rola e publica; a resposta já entra no chat (o eco é ignorado pelo id). */
+async function roll(input: RollInput) {
+  rolling.value = true
+  try {
+    addMessage((await tablePlayApi.roll(tableId.value, input)).data)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível rolar.')
+  } finally {
+    rolling.value = false
+  }
+}
+
+// ── Ficha, habilidades e inventário ─────────────────────────
+
+/** Personagens cuja ficha posso abrir (os meus; o Mestre, todos). */
+const sheetOptions = computed(() => rollers.value.filter((t) => t.character !== null))
+const sheetTokenId = ref<number | null>(null)
+const sheetToken = computed(() => table.value?.board.tokens.find((t) => t.id === sheetTokenId.value) ?? null)
+const sheet = ref<TableSheet | null>(null)
+const sheetLoading = ref(false)
+const sheetPanelOpen = computed(() => panel.value === 'sheet' || panel.value === 'skills' || panel.value === 'inventory')
+
+/** Ao abrir um painel de ficha: a peça selecionada (se for minha) ou o meu primeiro personagem. */
+watch(sheetPanelOpen, (open) => {
+  if (!open) return
+  const picked = sheetOptions.value.find((t) => t.id === selectedToken.value)
+  if (picked) sheetTokenId.value = picked.id
+  else if (!sheetOptions.value.some((t) => t.id === sheetTokenId.value)) sheetTokenId.value = sheetOptions.value[0]?.id ?? null
+})
+
+watch([sheetTokenId, sheetPanelOpen], () => {
+  if (sheetPanelOpen.value) void loadSheet()
+})
+
+async function loadSheet() {
+  const id = sheetTokenId.value
+  if (!id) {
+    sheet.value = null
+    return
+  }
+  if (sheet.value?.tokenId !== id) sheet.value = null
+  sheetLoading.value = true
+  try {
+    const { data } = await tablePlayApi.sheet(tableId.value, id)
+    if (sheetTokenId.value === id) sheet.value = data
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível abrir a ficha.')
+  } finally {
+    sheetLoading.value = false
+  }
+}
+
+function rollProficiency(proficiencyId: number, sides: number) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, proficiencyId, sides })
+}
+
+/** Usar habilidade: gasta a Centelha na peça e avisa no chat. */
+async function useSkill(skill: SheetSkill) {
+  const token = sheetToken.value
+  if (!token) return
+  const spark = token.spark ?? 0
+  if (skill.sparkCost > spark) {
+    toast.error('Centelha insuficiente.')
+    return
+  }
+  if (skill.sparkCost > 0) await updateToken(token.id, { spark: spark - skill.sparkCost })
+  const cost = skill.sparkCost ? ` (−${skill.sparkCost} Centelha)` : ''
+  await sendChat(`usou a habilidade “${skill.name}”${cost}`, token.id)
+}
+
+async function addMacro(input: { name: string; formula: string }) {
+  const token = sheetToken.value
+  if (!token || !sheet.value) return
+  try {
+    const { data } = await tablePlayApi.addMacro(tableId.value, token.id, input)
+    sheet.value = { ...sheet.value, macros: [...sheet.value.macros, data] }
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar a rolagem.')
+  }
+}
+
+async function removeMacro(macroId: number) {
+  const token = sheetToken.value
+  if (!token || !sheet.value) return
+  const before = sheet.value
+  sheet.value = { ...before, macros: before.macros.filter((m) => m.id !== macroId) }
+  try {
+    await tablePlayApi.removeMacro(tableId.value, token.id, macroId)
+  } catch (err) {
+    sheet.value = before
+    toast.error(err instanceof Error ? err.message : 'Não foi possível apagar a rolagem.')
+  }
+}
+
+async function saveInventory(tokenId: number, inventory: string, done: (ok: boolean) => void) {
+  try {
+    await tablePlayApi.saveInventory(tableId.value, tokenId, inventory)
+    if (sheet.value?.tokenId === tokenId) sheet.value = { ...sheet.value, inventory }
+    done(true)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o inventário.')
+    done(false)
+  }
+}
+
 // ── Tempo real ──────────────────────────────────────────────
 
 const { connected, online } = useTableRealtime(tableId, {
@@ -488,7 +760,14 @@ const { connected, online } = useTableRealtime(tableId, {
   onDrawingsCleared() {
     setDrawings(() => [])
   },
-  onChanged: () => void refresh(),
+  onChatMessage: addMessage,
+  onSheetChanged({ characterId, byUserId }) {
+    if (byUserId !== myId.value && sheetPanelOpen.value && sheet.value?.characterId === characterId) void loadSheet()
+  },
+  onChanged() {
+    void refresh()
+    void loadMessages().catch(() => undefined)
+  },
   onClosed(reason) {
     if (leaving) return
     toast.info(reason === 'deleted' ? 'O Mestre encerrou esta mesa.' : 'Você foi removido desta mesa.')
@@ -516,6 +795,8 @@ async function load() {
     table.value = tableRes.data
     myCharacters.value = charactersRes.data.data
     selectedToken.value = null
+    chatOpen.value = isWide.value
+    void loadMessages().catch(() => toast.error('Não foi possível carregar o chat.'))
     restoreCamera()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Não foi possível abrir a mesa.'

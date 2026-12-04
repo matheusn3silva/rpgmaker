@@ -1,0 +1,151 @@
+import type { INestApplication } from '@nestjs/common'
+import request from 'supertest'
+import type { PrismaService } from '../src/prisma/prisma.service'
+import { clearDatabase, createTestApp, ensureClass, ensureProficiency, loginAs } from './helpers'
+
+let app: INestApplication
+let prisma: PrismaService
+const http = () => request(app.getHttpServer())
+
+beforeAll(async () => {
+  ;({ app, prisma } = await createTestApp())
+})
+
+beforeEach(() => clearDatabase(prisma))
+
+afterAll(() => app.close())
+
+/** Mestre + jogador; o jogador tem um personagem com Investigação 7 no tabuleiro. */
+async function setup() {
+  const master = await loginAs(app, prisma, 'mestre@test.com')
+  const player = await loginAs(app, prisma, 'jogador@test.com')
+  const outsider = await loginAs(app, prisma, 'fora@test.com')
+  const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa' }).expect(201)).body as {
+    id: number
+    inviteCode: string
+  }
+  await http().post('/tables/join').set('Cookie', player).send({ code: table.inviteCode }).expect(200)
+
+  const rpgClass = await ensureClass(prisma)
+  const prof = await ensureProficiency(prisma)
+  const character = (
+    await http()
+      .post('/characters')
+      .set('Cookie', player)
+      .send({ name: 'Iris', race: 'Humana', classId: rpgClass.id, proficiencies: [{ proficiencyId: prof.id, value: 7 }] })
+      .expect(201)
+  ).body as { id: number }
+  const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', player).send({ characterId: character.id, x: 0, y: 0 }).expect(201))
+    .body as { id: number }
+  const wolf = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 3, y: 0 }).expect(201))
+    .body as { id: number }
+  return { master, player, outsider, tableId: table.id, tokenId: token.id, wolfId: wolf.id, profId: prof.id, characterId: character.id }
+}
+
+describe('chat', () => {
+  it('membros mandam e leem mensagens, em ordem; quem não é membro recebe 404', async () => {
+    const { master, player, outsider, tableId } = await setup()
+    await http().post(`/tables/${tableId}/messages`).set('Cookie', master).send({ text: '  Bem-vindos!  ' }).expect(201)
+    const sent = await http().post(`/tables/${tableId}/messages`).set('Cookie', player).send({ text: 'Oi, Mestre' })
+    expect(sent.body).toMatchObject({ text: 'Oi, Mestre', roll: null, authorName: expect.any(String) })
+
+    const list = await http().get(`/tables/${tableId}/messages`).set('Cookie', player).expect(200)
+    expect(list.body.map((m: { text: string }) => m.text)).toEqual(['Bem-vindos!', 'Oi, Mestre'])
+
+    await http().get(`/tables/${tableId}/messages`).set('Cookie', outsider).expect(404)
+    await http().post(`/tables/${tableId}/messages`).set('Cookie', outsider).send({ text: 'x' }).expect(404)
+  })
+
+  it('fala em nome de uma peça sua (e não de peça alheia)', async () => {
+    const { player, tableId, tokenId, wolfId } = await setup()
+    const res = await http().post(`/tables/${tableId}/messages`).set('Cookie', player).send({ text: 'usou Lâmina', tokenId })
+    expect(res.body).toMatchObject({ characterName: 'Iris', text: 'usou Lâmina' })
+    await http().post(`/tables/${tableId}/messages`).set('Cookie', player).send({ text: 'uivo', tokenId: wolfId }).expect(403)
+  })
+
+  it('valida o texto e pagina com `before`', async () => {
+    const { master, tableId } = await setup()
+    await http().post(`/tables/${tableId}/messages`).set('Cookie', master).send({ text: '   ' }).expect(400)
+    await http().post(`/tables/${tableId}/messages`).set('Cookie', master).send({ text: 'x'.repeat(501) }).expect(400)
+
+    for (const text of ['1', '2', '3']) await http().post(`/tables/${tableId}/messages`).set('Cookie', master).send({ text })
+    const all = (await http().get(`/tables/${tableId}/messages`).set('Cookie', master)).body as { id: number; text: string }[]
+    const older = await http().get(`/tables/${tableId}/messages?before=${all[2]!.id}`).set('Cookie', master).expect(200)
+    expect(older.body.map((m: { text: string }) => m.text)).toEqual(['1', '2'])
+  })
+})
+
+describe('rolagens', () => {
+  it('rolagem livre: o servidor calcula e publica no chat', async () => {
+    const { player, tableId } = await setup()
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '2d6 + 3', label: 'Dano' })
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ text: 'Dano', characterName: null, roll: { formula: '2d6+3' } })
+    expect(res.body.roll.total).toBeGreaterThanOrEqual(5)
+    expect(res.body.roll.total).toBeLessThanOrEqual(15)
+  })
+
+  it('fórmula inválida → 400 com mensagem amigável', async () => {
+    const { player, tableId } = await setup()
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '2d6++3' })
+    expect(res.status).toBe(400)
+    expect(res.body.message).toBe('Faltou algo entre os sinais da rolagem')
+  })
+
+  it('perícia: 1dX + valor da ficha (o valor vem do servidor)', async () => {
+    const { player, tableId, tokenId, profId } = await setup()
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, sides: 12, formula: '1d1000' })
+    expect(res.status).toBe(201)
+    expect(res.body).toMatchObject({ text: 'Investigação', characterName: 'Iris', roll: { formula: '1d12+7' } })
+    expect(res.body.roll.total).toBeGreaterThanOrEqual(8)
+    expect(res.body.roll.total).toBeLessThanOrEqual(19)
+  })
+
+  it('perícia exige um dado comum e uma peça sua (ou o Mestre)', async () => {
+    const { master, player, tableId, tokenId, wolfId, profId } = await setup()
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, sides: 7 }).expect(400)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId: wolfId, formula: '1d20' }).expect(403)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId, proficiencyId: profId, sides: 20 }).expect(201)
+    const wolf = await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, formula: '1d6', label: 'Mordida' })
+    expect(wolf.body).toMatchObject({ characterName: 'Lobo', text: 'Mordida' })
+  })
+})
+
+describe('ficha na mesa', () => {
+  it('dono e Mestre veem a ficha; outro jogador não; criatura não tem ficha', async () => {
+    const { master, player, tableId, tokenId, wolfId } = await setup()
+    const res = await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', player).expect(200)
+    expect(res.body).toMatchObject({ name: 'Iris', inventory: '', macros: [], proficiencies: [{ name: 'Investigação', value: 7 }] })
+    expect(res.body.attributes).toMatchObject({ strength: 10 })
+    await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', master).expect(200)
+    await http().get(`/tables/${tableId}/tokens/${wolfId}/sheet`).set('Cookie', master).expect(404)
+
+    const other = await loginAs(app, prisma, 'outro@test.com')
+    const code = (await prisma.gameTable.findUniqueOrThrow({ where: { id: tableId } })).inviteCode
+    await http().post('/tables/join').set('Cookie', other).send({ code }).expect(200)
+    await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', other).expect(403)
+  })
+
+  it('inventário em texto: salva e volta; limite de tamanho', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    const url = `/tables/${tableId}/tokens/${tokenId}/inventory`
+    await http().put(url).set('Cookie', player).send({ inventory: 'Corda (10 m)\nLanterna' }).expect(200)
+    const saved = await prisma.character.findUniqueOrThrow({ where: { id: characterId } })
+    expect(saved.inventory).toBe('Corda (10 m)\nLanterna')
+    await http().put(url).set('Cookie', player).send({ inventory: 'x'.repeat(5001) }).expect(400)
+  })
+
+  it('rolagens prontas: cria (fórmula validada), rola e apaga', async () => {
+    const { player, tableId, tokenId } = await setup()
+    const base = `/tables/${tableId}/tokens/${tokenId}/macros`
+    await http().post(base).set('Cookie', player).send({ name: 'Espada', formula: 'banana' }).expect(400)
+    const macro = (await http().post(base).set('Cookie', player).send({ name: 'Espada', formula: '1D8 + 2' }).expect(201)).body
+    expect(macro).toMatchObject({ name: 'Espada', formula: '1d8+2' })
+
+    const rolled = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, macroId: macro.id })
+    expect(rolled.body).toMatchObject({ text: 'Espada', roll: { formula: '1d8+2' } })
+
+    await http().delete(`${base}/${macro.id}`).set('Cookie', player).expect(204)
+    await http().delete(`${base}/${macro.id}`).set('Cookie', player).expect(404)
+  })
+})

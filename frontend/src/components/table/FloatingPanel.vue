@@ -4,7 +4,7 @@
     Celular: "gaveta" que sobe de baixo (o tabuleiro continua visível em cima).
   -->
   <section
-    class="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex max-h-[72dvh] flex-col rounded-t-xl border border-line bg-surface shadow-2xl
+    class="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex max-h-[62dvh] flex-col rounded-t-xl border border-line bg-surface shadow-2xl
            sm:absolute sm:inset-x-auto sm:top-16 sm:right-3 sm:bottom-auto sm:max-h-[calc(100dvh-10rem)] sm:w-[22rem] sm:rounded-xl"
     :aria-labelledby="titleId"
     role="dialog"
@@ -23,7 +23,7 @@
         <AppIcon name="x" :size="18" />
       </button>
     </header>
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+    <div class="min-h-0 flex-1 overscroll-contain px-4 py-3" :class="bodyClass ?? 'overflow-y-auto'">
       <slot />
     </div>
   </section>
@@ -33,7 +33,8 @@
 import { useId } from 'vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 
-defineProps<{ title: string; icon?: IconName }>()
+/** `bodyClass`: troca a rolagem do corpo (o chat rola só a lista de mensagens). */
+defineProps<{ title: string; icon?: IconName; bodyClass?: string }>()
 defineEmits<{ close: [] }>()
 
 const titleId = useId()

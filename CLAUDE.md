@@ -20,7 +20,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 
 **Direção (confirmada em 2026-12-04):** hoje o app atende **uma mesa específica**. Os próximos passos são:
 - Criar a **Mesa**: um **tabuleiro virtual** com tokens de personagens e monstros, para sessões dinâmicas. Tem papéis (Mestre com permissão total; cada jogador com seu personagem) e chat.
-- Ao clicar numa perícia, o jogador escolhe o dado e a rolagem cai automaticamente no chat. A mecânica da rolagem ainda será definida.
+- Ao clicar numa perícia, o jogador escolhe o dado e a rolagem cai automaticamente no chat (feito na 4d). A regra é provisória (`1dX + valor`, em `tables/domain/roll-rules.ts`) até o autor definir a mecânica.
 - Fazer um redesign com tema claro e escuro.
 - Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
 - Hospedagem: os jogadores acessam **só por link**, sem VPN. Onde o banco fica ainda será decidido.
@@ -92,14 +92,14 @@ rpgmaker/
 - **Exportar/importar:** formato `rpgmaker.character` v1 em `domain/character-transfer.ts` (portátil: classe e perícias por nome, sem ids nem foto). A importação **não salva sozinha**: a lista lê o arquivo (`useCharacterImport`), guarda em memória e abre `/characters/new` preenchido para o jogador conferir. Ao mudar o formato, suba a versão e mantenha a leitura das anteriores.
 - **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
 - **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
-- **Mesa:** quem não é membro recebe 404 (não revela que a mesa existe). Só o Mestre vê o código, edita, exclui, troca o convite e remove jogadores (`tables/domain/table-policy.ts`). O código tem 8 caracteres sem 0/O/1/I/L e é aceito com hífen ou em minúsculas. Excluir um personagem deixa o membro sem personagem (`SetNull`). **Tabuleiro:** infinito (casas podem ser negativas). Grade e desenhos num `<canvas>`; peças em DOM com um único `transform` (`TableCanvas.vue`). Peça = personagem (do dono; um por mesa) ou criatura do Mestre (`characterId` nulo). Vida/Centelha atuais ficam na peça (`null` = cheia). Os comandos vão pela API REST, que valida e salva; o WebSocket (namespace `/tables`, autenticado pelo cookie) só avisa (`token:added|updated|removed`, `drawing:*`, `table:changed`, `table:closed`, `presence`). Ver `docs/dev/BACKEND.md`.
+- **Mesa:** quem não é membro recebe 404 (não revela que a mesa existe). Só o Mestre vê o código, edita, exclui, troca o convite e remove jogadores (`tables/domain/table-policy.ts`). O código tem 8 caracteres sem 0/O/1/I/L e é aceito com hífen ou em minúsculas. Excluir um personagem deixa o membro sem personagem (`SetNull`). **Tabuleiro:** infinito (casas podem ser negativas). Grade e desenhos num `<canvas>`; peças em DOM com um único `transform` (`TableCanvas.vue`). Peça = personagem (do dono; um por mesa) ou criatura do Mestre (`characterId` nulo). Vida/Centelha atuais ficam na peça (`null` = cheia). Os comandos vão pela API REST, que valida e salva; o WebSocket (namespace `/tables`, autenticado pelo cookie) só avisa (`token:added|updated|removed`, `drawing:*`, `chat:message`, `sheet:changed`, `table:changed`, `table:closed`, `presence`). Ver `docs/dev/BACKEND.md`.
 - **Centelha:** calculada no servidor em toda criação/edição (`SparkCalculator`). O payload não aceita `spark`. O frontend mostra uma prévia (`utils/spark.ts`), que precisa ficar igual à regra do backend.
 
 ### Endpoints
 `/auth/*` (register, login, logout, me, google, google/callback, verify-email, resend-verification, forgot-password, reset-password) ·
 `/characters` (CRUD paginado, `limit` padrão 6) · `/characters/:id/skills[/:skillId]` · `/characters/:id/photo` ·
 `/classes`, `/classes/:id` (com skills) · `/proficiencies` · `/user/me`, `/user/name`, `/user/password` ·
-`/tables` (listar/criar) · `/tables/join` · `/tables/:id` (ver/editar/excluir) · `/tables/:id/{leave,invite-code}` · `/tables/:id/members/:userId` · `/tables/:id/tokens[/:tokenId]` (colocar, mover/Vida, tirar) · `/tables/:id/drawings[/:drawingId]` · WebSocket `/tables` (Socket.IO).
+`/tables` (listar/criar) · `/tables/join` · `/tables/:id` (ver/editar/excluir) · `/tables/:id/{leave,invite-code}` · `/tables/:id/members/:userId` · `/tables/:id/tokens[/:tokenId]` (colocar, mover/Vida, tirar) · `/tables/:id/drawings[/:drawingId]` · `/tables/:id/{messages,rolls}` · `/tables/:id/tokens/:tokenId/{sheet,inventory,macros[/:macroId]}` · WebSocket `/tables` (Socket.IO).
 
 ## 4. Comandos
 
@@ -141,7 +141,7 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 - Sem rate limiting nem helmet (fica para a Fase 5, quando o host/proxy for conhecido).
 - `/auth/me` e `/user/me` são duplicados (mantidos por compatibilidade).
 - E-mails não são normalizados (maiúsculas/minúsculas), por isso `Ana@x.com` ≠ `ana@x.com`. Normalizar exige migrar as contas existentes.
-- A Mesa tem membros, convite, tabuleiro infinito, criaturas e desenhos (Fases 4a–4c). O chat e as rolagens do protótipo `feat/table-rpg-sessions` (Express) chegam na 4d; o bestiário e os conteúdos, na 4f. Excluir um personagem apaga a peça dele sem aviso em tempo real (os outros só veem ao recarregar). Duas pessoas soltando peças na mesma casa no mesmo instante podem passar pela checagem (não há índice único por casa); é raro e se resolve movendo a peça. Em produção, o host do backend precisa aceitar WebSocket. O convite por link passa pelo login, mas **não** sobrevive ao cadastro ou ao login com Google (o jogador precisa abrir o link de novo).
+- A Mesa tem membros, convite, tabuleiro infinito, criaturas e desenhos (Fases 4a–4c). Chat, rolagens (sempre calculadas no servidor, `tables/domain/dice.ts`), ficha, rolagens prontas e inventário na mesa chegaram na 4d; o bestiário e os conteúdos ficam para a 4f. Excluir um personagem apaga a peça dele sem aviso em tempo real (os outros só veem ao recarregar). Duas pessoas soltando peças na mesma casa no mesmo instante podem passar pela checagem (não há índice único por casa); é raro e se resolve movendo a peça. Em produção, o host do backend precisa aceitar WebSocket. O convite por link passa pelo login, mas **não** sobrevive ao cadastro ou ao login com Google (o jogador precisa abrir o link de novo).
 
 **Frontend**
 - Use só os tokens de tema (`bg-surface`, `text-fg`…; ver docs/dev/FRONTEND.md). Não há mais classes fixas `slate-*`/`amber-*` no app.

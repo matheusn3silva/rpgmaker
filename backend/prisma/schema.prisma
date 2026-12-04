@@ -53,6 +53,7 @@ model User {
   tableMemberships TableMember[]
   tableTokens      TableToken[]
   tableDrawings    TableDrawing[]
+  tableMessages    TableMessage[]
 }
 
 model RPGClass {
@@ -94,6 +95,8 @@ model Character {
   height      Float?  @default(0)
   weight      Float?  @default(0)
   photoUrl    String? @db.VarChar(500)
+  /// Inventário em texto livre (editado na Mesa).
+  inventory   String?
 
   level Int @default(0)
 
@@ -101,6 +104,7 @@ model Character {
   user   User @relation(fields: [userId], references: [id])
 
   tableTokens TableToken[]
+  macros      CharacterMacro[]
 
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id])
@@ -156,6 +160,20 @@ model CharacterSkill {
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 }
 
+/// Rolagem pronta do personagem (ex.: "Ataque com espada" = 1d20+3), usada na Mesa.
+model CharacterMacro {
+  id      Int    @id @default(autoincrement())
+  name    String @db.VarChar(60)
+  formula String @db.VarChar(100)
+
+  characterId Int
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([characterId])
+}
+
 model Proficiency {
   id       Int                 @id @default(autoincrement())
   name     String              @unique @db.VarChar(50)
@@ -204,6 +222,7 @@ model GameTable {
   members  TableMember[]
   tokens   TableToken[]
   drawings TableDrawing[]
+  messages TableMessage[]
 }
 
 /// Peça no tabuleiro: um personagem (de um jogador ou do Mestre) ou uma criatura
@@ -273,4 +292,24 @@ model TableMember {
 
   @@unique([tableId, userId])
   @@index([userId])
+}
+
+/// Mensagem do chat da mesa: texto ou rolagem (resultado calculado no servidor).
+model TableMessage {
+  id            Int     @id @default(autoincrement())
+  text          String  @db.VarChar(500)
+  /// Resultado da rolagem (fórmula, dados, total). `null` = mensagem de texto.
+  roll          Json?
+  /// Personagem em nome de quem a mensagem/rolagem foi feita (cópia do nome).
+  characterName String? @db.VarChar(50)
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([tableId, id])
 }

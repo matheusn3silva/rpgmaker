@@ -1,0 +1,98 @@
+import { ApiPropertyOptional } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
+import { Trim } from '../../../common/transformers/trim'
+import { DICE_LIMITS } from '../domain/dice'
+import { ROLL_DICE } from '../domain/roll-rules'
+
+export const MESSAGE_MAX = 500
+export const INVENTORY_MAX = 5000
+
+export class SendMessageDto {
+  @Trim()
+  @IsString({ message: 'Mensagem inválida' })
+  @IsNotEmpty({ message: 'Escreva uma mensagem' })
+  @MaxLength(MESSAGE_MAX, { message: `Mensagens de até ${MESSAGE_MAX} caracteres` })
+  text: string
+
+  /** Falar em nome de uma peça sua (ex.: "Iris usou Lâmina Sombria"). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Peça inválida' })
+  @Min(1, { message: 'Peça inválida' })
+  tokenId?: number
+}
+
+export class ListMessagesQuery {
+  @ApiPropertyOptional({ description: 'Mensagens com id menor que este (página anterior)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Página inválida' })
+  @Min(1, { message: 'Página inválida' })
+  before?: number
+}
+
+/**
+ * Rolagem. Uma destas formas:
+ *  - `formula` (+ `label`): rolagem livre, opcionalmente em nome de uma peça (`tokenId`);
+ *  - `tokenId` + `proficiencyId` + `sides`: perícia do personagem (o servidor busca o valor);
+ *  - `tokenId` + `macroId`: rolagem pronta do personagem.
+ */
+export class RollDto {
+  @ApiPropertyOptional({ example: '2d6+3' })
+  @ValidateIf((dto: RollDto) => dto.proficiencyId === undefined && dto.macroId === undefined)
+  @IsString({ message: 'Digite uma rolagem, como 1d20+3' })
+  @IsNotEmpty({ message: 'Digite uma rolagem, como 1d20+3' })
+  @MaxLength(DICE_LIMITS.maxLength, { message: 'Rolagem longa demais' })
+  formula?: string
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Trim()
+  @IsString({ message: 'Nome da rolagem inválido' })
+  @MaxLength(60, { message: 'Nome da rolagem com até 60 caracteres' })
+  label?: string
+
+  @ApiPropertyOptional()
+  @ValidateIf((dto: RollDto) => dto.tokenId !== undefined || dto.proficiencyId !== undefined || dto.macroId !== undefined)
+  @IsInt({ message: 'Escolha o personagem que rola' })
+  @Min(1, { message: 'Peça inválida' })
+  tokenId?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Perícia inválida' })
+  @Min(1, { message: 'Perícia inválida' })
+  proficiencyId?: number
+
+  @ApiPropertyOptional({ enum: ROLL_DICE })
+  @ValidateIf((dto: RollDto) => dto.proficiencyId !== undefined)
+  @IsIn(ROLL_DICE as unknown as number[], { message: `Escolha um dado: ${ROLL_DICE.map((d) => `d${d}`).join(', ')}` })
+  sides?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Rolagem pronta inválida' })
+  @Min(1, { message: 'Rolagem pronta inválida' })
+  macroId?: number
+}
+
+export class UpdateInventoryDto {
+  @IsString({ message: 'Inventário inválido' })
+  @MaxLength(INVENTORY_MAX, { message: `O inventário pode ter até ${INVENTORY_MAX} caracteres` })
+  inventory: string
+}
+
+export class CreateMacroDto {
+  @Trim()
+  @IsString({ message: 'Dê um nome à rolagem' })
+  @IsNotEmpty({ message: 'Dê um nome à rolagem' })
+  @MaxLength(60, { message: 'Nome com até 60 caracteres' })
+  name: string
+
+  @Trim()
+  @IsString({ message: 'Digite a rolagem, como 1d20+3' })
+  @IsNotEmpty({ message: 'Digite a rolagem, como 1d20+3' })
+  @MaxLength(DICE_LIMITS.maxLength, { message: 'Rolagem longa demais' })
+  formula: string
+}

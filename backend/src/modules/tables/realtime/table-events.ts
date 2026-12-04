@@ -21,6 +21,10 @@ export const TABLE_EVENTS = {
   drawingRemoved: 'drawing:removed',
   /** O Mestre limpou todos os desenhos. */
   drawingsCleared: 'drawing:cleared',
+  /** Mensagem nova no chat (texto ou rolagem): `{ message }`. */
+  chatMessage: 'chat:message',
+  /** Ficha de um personagem mudou (inventário, rolagens prontas): `{ characterId }`. */
+  sheetChanged: 'sheet:changed',
   /** A mesa foi excluída ou o usuário foi removido dela. */
   closed: 'table:closed',
   /** Quem está com a mesa aberta agora: `{ userIds }`. */
@@ -79,6 +83,14 @@ export class TableEvents {
 
   drawingsCleared(tableId: number, byUserId: number) {
     this.emit(tableId, TABLE_EVENTS.drawingsCleared, { byUserId })
+  }
+
+  chatMessage(tableId: number, message: object) {
+    this.emit(tableId, TABLE_EVENTS.chatMessage, { message })
+  }
+
+  sheetChanged(tableId: number, characterId: number, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.sheetChanged, { characterId, byUserId })
   }
 
   /** Mesa excluída: avisa todos e esvazia a sala. */

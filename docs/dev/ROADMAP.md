@@ -16,7 +16,7 @@
 | D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
 | D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
 | D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
-| D3 | Mecânica de rolagem das perícias | Clicar na perícia/habilidade → escolher os lados do dado → macro calcula e manda pro chat (decidido). Falta a fórmula de cada perícia | parcial |
+| D3 | Mecânica de rolagem das perícias | Clicar na perícia → escolher o dado → resultado no chat (feito na 4d). Modelo provisório: `1dX + valor` (`tables/domain/roll-rules.ts`). Falta o autor confirmar a fórmula | parcial |
 | D4 | Significado da **Alma** | definir com o autor | pendente |
 | D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
 
@@ -116,7 +116,12 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Desenhos: traço livre, linha, retângulo e círculo; borracha; o Mestre limpa tudo
 - [x] **Regra de RPG** por mesa (hoje só a autoral; D&D e Ordem Paranormal como "em breve"); a descrição da mesa saiu
 
-**4d — chat, rolagens e ficha na mesa:** chat com histórico salvo; rolagens validadas no servidor (`2d6+3`); perícias que rolam o dado (modelo provisório da D3); painéis de ficha (status, habilidades, perícias) e **inventário** em texto.
+**4d — chat, rolagens e ficha na mesa** (branch `feat/fase-4d-chat-ficha`)
+- [x] Chat com histórico salvo (paginado); mensagens em nome de um personagem
+- [x] Rolagens calculadas no servidor (`2d6+3`, `d%`, `2d20kh1`), com dados rápidos e `/r`
+- [x] Perícias que rolam o dado: `1dX + valor` (**modelo provisório da D3**, em `roll-rules.ts`)
+- [x] Rolagens prontas (macros) por personagem
+- [x] Painéis Ficha (Vida/Centelha editáveis, status, atributos, perícias), Habilidades (Usar gasta Centelha) e Inventário (texto, salva sozinho)
 
 **4e — tutorial:** uma aba de tutorial para cada menu, com animações de exemplo.
 

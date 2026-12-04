@@ -65,12 +65,16 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Tudo aparece **na hora** para todos. Uma **bolinha verde** no painel Jogadores mostra quem está com a mesa aberta.
 - O Mestre pode trocar o código do convite (o link antigo para de valer), remover jogadores, renomear e excluir a mesa. O jogador pode sair quando quiser, e as peças dele saem junto.
 - As mesas não têm mais descrição.
+- **Chat e dados:** converse com a mesa e role dados. Use os botões d4 a d100, ou escreva a rolagem (como `2d6+3`, ou `/r 1d20+5 Ataque` para dar um nome). `2d20kh1` rola com vantagem (fica o maior). Quem rola é o servidor, então ninguém trapaceia. O 20 natural aparece em verde, e o 1, em vermelho.
+- Com o chat fechado, as rolagens aparecem num aviso no canto da tela, e o botão do chat mostra quantas mensagens novas chegaram. No computador, o chat pode ficar aberto ao lado de outro painel.
+- **Ficha na mesa:** Vida e Centelha (editáveis), Brasa, Alma, Iniciativa, Movimento, atributos e perícias. **Toque numa perícia para rolar**: escolha o dado e o app soma o valor da perícia (`1d20 + valor`). Essa regra é provisória, até o sistema definir a sua.
+- **Habilidades:** veja a descrição e o aprimoramento. O botão **Usar** gasta a Centelha e avisa no chat. Crie **rolagens prontas** (como "Ataque com espada: 1d20+3") e role com um toque.
+- **Inventário:** escreva o que o personagem carrega. Salva sozinho e fica guardado no personagem.
+- O Mestre abre a ficha, as habilidades e o inventário de todos os personagens da mesa.
 
 ---
 
 ## Em breve
-- **Chat e rolagens:** clique numa perícia, escolha o dado e o resultado cai no chat da mesa.
-- **Ficha na mesa e inventário:** habilidades, perícias e inventário sem sair do tabuleiro.
 - **Bestiário:** criaturas salvas para usar de novo.
 - **Conteúdos** (textos e imagens revelados na hora certa) e **tutorial** de cada tela.
 

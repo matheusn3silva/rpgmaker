@@ -18,6 +18,41 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesas — fase 4d (chat, rolagens, ficha na mesa e inventário)  (branch `feat/fase-4d-chat-ficha`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migration `20261204230000_chat_ficha`
+  - `backend/src/modules/tables/`:
+    - `domain/dice.ts` (leitor de fórmulas + rolagem com `crypto.randomInt`) e `domain/roll-rules.ts` (perícia = `1dX + valor`, modelo provisório da D3), com specs;
+    - `table-access.service.ts` (checagens de membro/Mestre/peça, extraídas do `TablesService`);
+    - `table-play.service.ts` + `table-play.controller.ts` (chat, rolagens, ficha, inventário, rolagens prontas), `chat.mapper.ts`, `dto/play-input.dto.ts`;
+    - `realtime/table-events.ts` (`chat:message`, `sheet:changed`)
+  - `backend/test/table-play.e2e-spec.ts` (novo) e `tables.realtime.e2e-spec.ts` (`chat:message`)
+  - `frontend/src/`:
+    - `components/table/`: `ChatPanel`, `RollResultView`, `SheetPanel`, `SkillsPanel`, `InventoryPanel`, `SheetPicker`; `FloatingPanel` (`bodyClass`);
+    - `domain/dice.ts` (+ teste), `types/play.types.ts`, `api/tables.api.ts` (`tablePlayApi`), `composables/useTableRealtime.ts`;
+    - `views/tables/TableView.vue` (painéis Ficha, Habilidades, Inventário e Chat; avisos de rolagem)
+- **O quê:**
+  - **Banco:** `TableMessage { text, roll (JSON), characterName, authorId }`, `CharacterMacro { name, formula }` e `Character.inventory` (texto).
+  - **Dados:** fórmulas `NdX`, `dX`, `d%`, `+`/`-`, números e `kh`/`kl` (vantagem/desvantagem: `2d20kh1`). Limites: 10 partes, 50 dados por termo, 100 por rolagem, d2–d1000, números até 1000. Os erros vêm em PT-BR ("Faltou algo entre os sinais da rolagem"). O resultado guarda cada dado, os descartados e o total.
+  - **API (`/tables/:id/...`):**
+    - `GET messages?before=` (50 por página) e `POST messages` (texto; com `tokenId`, em nome da peça);
+    - `POST rolls`: livre (`formula` + `label`, opcionalmente em nome de uma peça), perícia (`tokenId` + `proficiencyId` + `sides`; **o valor vem do banco**, o cliente não manda o bônus) ou rolagem pronta (`tokenId` + `macroId`);
+    - `GET tokens/:tokenId/sheet` (dono ou Mestre; criatura → 404): atributos, status, perícias, habilidades da classe e do personagem, rolagens prontas e inventário;
+    - `PUT tokens/:tokenId/inventory` (até 5.000 caracteres), `POST/DELETE tokens/:tokenId/macros` (a fórmula é validada e salva normalizada; até 30 por personagem).
+  - **Frontend:**
+    - Chat: lista com rolagem automática para o fim, "ver anteriores", dados rápidos (d4–d100), "rolar em nome de", `/r 2d6+3 Nome` ou só a fórmula para rolar, destaque de 20/1 natural num d20, contador de não lidas;
+    - com o chat fechado, as rolagens aparecem num aviso no canto por 6 s;
+    - em telas ≥1024px o chat fica aberto **ao lado** de outro painel; em telas menores, um painel por vez;
+    - Ficha: Vida/Centelha editáveis, Brasa/Alma/Iniciativa/Movimento, atributos e perícias (toque = rolar, com a escolha do dado salva no aparelho; "mostrar todas");
+    - Habilidades: descrição e aprimoramento; **Usar** gasta a Centelha na peça e avisa no chat em nome do personagem; rolagens prontas (criar, rolar, apagar);
+    - Inventário: texto que salva sozinho (800 ms depois de parar de digitar, ao sair do campo e ao trocar de personagem);
+    - no celular, os botões dos painéis ficam numa coluna à direita.
+- **Por quê:** pedido do autor: rolagens automáticas e macros, ver as próprias habilidades e o status com a barra de Vida editável, inventário em texto salvo, e chat e painéis por cima do tabuleiro. A regra das perícias não estava definida: o modelo `1dX + valor` fica isolado em `roll-rules.ts` (backend) e `domain/dice.ts` (frontend, só para mostrar) para ajuste fácil.
+- **Impacto:**
+  - **1 migration** (só adições). `docker compose up -d --build -V backend frontend`.
+  - Testes: backend 92 unitários e 99 e2e; frontend 135.
+  - Observação: o vitest do frontend às vezes falha em todos os arquivos ("Cannot read properties of undefined (reading 'config')") logo depois do `npm run lint`; rodando de novo, passa. Não tem relação com o código.
+
 ### feat: Mesas — fase 4c (mesa em tela cheia: tabuleiro infinito, várias peças, criaturas, desenhos)  (branch `feat/fase-4c-mesa-imersiva`)
 - **Onde:**
   - `backend/prisma/schema.prisma` + migration `20261204220000_mesa_imersiva`

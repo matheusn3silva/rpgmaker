@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma, type TableMember } from '@prisma/client'
+import { ONLY_MASTER, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
@@ -10,17 +11,15 @@ import { TablePolicy } from './domain/table-policy'
 import type { CreateDrawingDto, CreateTableDto, PlaceTokenDto, UpdateTableDto, UpdateTokenDto } from './dto/table-input.dto'
 import { TableEvents } from './realtime/table-events'
 
-export const TABLE_NOT_FOUND = 'Mesa não encontrada'
+export { TABLE_NOT_FOUND } from './table-access.service'
 export const INVALID_INVITE = 'Convite inválido ou expirado'
-const ONLY_MASTER = 'Só o Mestre pode fazer isso'
-const TOKEN_NOT_FOUND = 'Peça não encontrada'
-const NOT_YOUR_TOKEN = 'Você só controla as suas peças'
 
 @Injectable()
 export class TablesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: TableEvents,
+    private readonly access: TableAccess,
   ) {}
 
   /** Mesas de que o usuário participa (mais recentes primeiro). */
@@ -250,26 +249,16 @@ export class TablesService {
 
   // ── auxiliares ────────────────────────────────────────────
 
-  /** Quem não é membro recebe 404 (não revela que a mesa existe). */
-  private async membership(userId: number, tableId: number): Promise<TableMember> {
-    const member = await this.prisma.tableMember.findUnique({ where: { tableId_userId: { tableId, userId } } })
-    if (!member) throw new NotFoundException(TABLE_NOT_FOUND)
-    return member
+  private membership(userId: number, tableId: number) {
+    return this.access.membership(userId, tableId)
   }
 
-  private async requireMaster(userId: number, tableId: number) {
-    const member = await this.membership(userId, tableId)
-    if (!TablePolicy.canManage(member.role)) throw new ForbiddenException(ONLY_MASTER)
-    return member
+  private requireMaster(userId: number, tableId: number) {
+    return this.access.requireMaster(userId, tableId)
   }
 
-  /** A peça existe nesta mesa e o usuário pode controlá-la? */
-  private async controllableToken(userId: number, tableId: number, tokenId: number) {
-    const me = await this.membership(userId, tableId)
-    const row = await this.prisma.tableToken.findFirst({ where: { id: tokenId, tableId }, include: TOKEN_INCLUDE })
-    if (!row) throw new NotFoundException(TOKEN_NOT_FOUND)
-    if (!TablePolicy.canControlToken(me.role, row.ownerId === userId)) throw new ForbiddenException(NOT_YOUR_TOKEN)
-    return row
+  private controllableToken(userId: number, tableId: number, tokenId: number) {
+    return this.access.controllableToken(userId, tableId, tokenId)
   }
 
   /** Quem sai leva as próprias peças (os desenhos ficam). */

@@ -89,6 +89,19 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await moved).token).toMatchObject({ id: tokenId, x: 4, y: 2 })
   })
 
+  it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    await next(masterSocket, 'connect')
+    await watch(masterSocket, tableId)
+
+    const message = next<{ message: { text: string; roll: { total: number } | null } }>(masterSocket, 'chat:message')
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '1d4', label: 'Sorte' }).expect(201)
+    const received = (await message).message
+    expect(received.text).toBe('Sorte')
+    expect(received.roll?.total).toBeGreaterThanOrEqual(1)
+  })
+
   it('jogador removido recebe table:closed; os outros recebem table:changed', async () => {
     const { master, player, tableId } = await setup()
     const playerSocket = connect(player)

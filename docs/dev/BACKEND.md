@@ -27,6 +27,8 @@ backend/src/
     ├── classes/            # arquétipos + habilidades de classe (só leitura)
     ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, regra de RPG, peças, criaturas, desenhos
     │   ├── domain/         # invite-code, table-policy (o que cada papel pode), board-rules (grade infinita, Vida), drawing-rules, rulesets
+    │   ├── table-access.service.ts # membro / Mestre / peça controlável (usado pelos dois services)
+    │   ├── table-play.*    # chat, rolagens, ficha, inventário e rolagens prontas (controller + service)
     │   ├── board.mapper.ts # peça/desenho no formato da API (máximos de Vida/Centelha resolvidos)
     │   └── realtime/       # TablesGateway (Socket.IO /tables) + TableEvents (avisos do service)
     ├── proficiencies/      # perícias (só leitura)
@@ -64,6 +66,8 @@ backend/src/
 | Tabuleiro infinito (±10.000 casas), uma peça por casa; peça nova na casa livre mais perto; o Mestre controla todas e o Jogador só as suas; criaturas só do Mestre; Vida/Centelha entre 0 e o máximo (`null` = cheia) | `tables/domain/board-rules.ts`, `table-policy.ts`, `board.mapper.ts` | `board-rules.spec.ts`, `board.mapper.spec.ts` + `test/tables.e2e-spec.ts` |
 | Desenhos: 4 formas, cor `#rrggbb`, até 2.000 pontos e 1.000 por mesa; apaga o autor ou o Mestre | `tables/domain/drawing-rules.ts` | `drawing-rules.spec.ts` + e2e |
 | Regra de RPG da mesa: só as disponíveis em `RULESETS` | `tables/domain/rulesets.ts` | e2e |
+| Dados: fórmulas `NdX`, `d%`, `kh`/`kl`, `+`/`-`; limites (100 dados, d2–d1000); sorteio com `crypto.randomInt` | `tables/domain/dice.ts` | `dice.spec.ts` + `test/table-play.e2e-spec.ts` |
+| Perícia rola `1dX + valor` (X ∈ d4…d100), com o valor lido do banco — **provisório (D3)** | `tables/domain/roll-rules.ts` | `roll-rules.spec.ts` + e2e |
 
 A Centelha **não é aceita no payload**: é recalculada em toda criação/edição. O frontend mostra uma prévia com a mesma fórmula (`frontend/src/utils/spark.ts`).
 
@@ -72,7 +76,7 @@ A Centelha **não é aceita no payload**: é recalculada em toda criação/ediç
 - **Comandos pela API REST, avisos pelo WebSocket.** Mover peça, escolher personagem etc. são rotas REST normais (DTO, guard, testes). Depois de salvar, o service chama o `TableEvents`, que emite para a sala da mesa. O gateway não tem regra de negócio.
 - **Conexão:** Socket.IO no namespace `/tables`. O handshake lê o cookie `token` (`common/auth/cookies.ts`) e valida o JWT; sem login, a conexão é encerrada. O CORS vem do `AppConfigService` (`CorsIoAdapter` em `app.setup.ts`).
 - **Salas:** o cliente emite `table:watch { tableId }` (ack `{ ok }`); só membros entram na sala `table:<id>`. Uma mesa por conexão.
-- **Eventos do servidor:** `token:added` / `token:updated { token, byUserId }` (peça inteira), `token:removed { ids, byUserId }`, `drawing:added { drawing }`, `drawing:removed { id }`, `drawing:cleared`, `table:changed` (o cliente recarrega `GET /tables/:id`), `table:closed { reason: deleted | removed }` e `presence { userIds }`.
+- **Eventos do servidor:** `token:added` / `token:updated { token, byUserId }` (peça inteira), `token:removed { ids, byUserId }`, `drawing:added { drawing }`, `drawing:removed { id }`, `drawing:cleared`, `chat:message { message }`, `sheet:changed { characterId, byUserId }` (inventário/rolagens prontas), `table:changed` (o cliente recarrega `GET /tables/:id`), `table:closed { reason: deleted | removed }` e `presence { userIds }`.
 - **Novo aviso:** adicione um método em `TableEvents` e chame-o no service **depois** da escrita no banco. Teste com `test/tables.realtime.e2e-spec.ts` (usa `socket.io-client` com o cookie do login).
 
 ## Como criar um módulo novo

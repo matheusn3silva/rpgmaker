@@ -1,0 +1,121 @@
+<template>
+  <FloatingPanel title="Habilidades" icon="sparkles" @close="$emit('close')">
+    <SheetPicker v-model="tokenId" :options="options" />
+
+    <StateMessage v-if="loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
+    <template v-else-if="sheet && token">
+      <p v-if="token.spark !== null" class="mb-3 text-sm text-fg-muted">
+        Centelha: <strong class="text-fg tabular-nums">{{ token.spark }} / {{ token.maxSpark }}</strong>. Usar uma habilidade gasta o custo dela e avisa no chat.
+      </p>
+
+      <!-- Habilidades (da classe e do personagem) -->
+      <ul v-if="sheet.skills.length" class="space-y-2">
+        <li v-for="s in sheet.skills" :key="`${s.origin}-${s.id}`" class="rounded-lg border border-line p-2.5">
+          <div class="flex items-start gap-2">
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold text-fg">{{ s.name }}</p>
+              <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                <BaseBadge :tone="skillType(s.type).tone">{{ skillType(s.type).label }}</BaseBadge>
+                <span v-if="s.sparkCost" class="font-semibold text-spark">{{ s.sparkCost }} Centelha</span>
+                <span v-if="s.origin === 'class'" class="text-fg-muted">da classe</span>
+              </p>
+            </div>
+            <BaseButton
+              v-if="s.type !== 'PASSIVA'"
+              size="sm"
+              :disabled="busy || (token.spark ?? 0) < s.sparkCost"
+              :title="(token.spark ?? 0) < s.sparkCost ? 'Centelha insuficiente' : 'Usar (gasta a Centelha e avisa no chat)'"
+              @click="$emit('use-skill', s)"
+            >
+              Usar
+            </BaseButton>
+          </div>
+          <button type="button" class="mt-1 text-xs font-semibold text-accent hover:underline" :aria-expanded="open.has(key(s))" @click="toggle(s)">
+            {{ open.has(key(s)) ? 'Esconder descrição' : 'Ver descrição' }}
+          </button>
+          <div v-if="open.has(key(s))" class="mt-1 space-y-1 text-sm whitespace-pre-line text-fg">
+            <p>{{ s.description }}</p>
+            <p v-if="s.upgradeDescription" class="text-fg-muted">
+              <strong class="text-ember">Aprimorar ({{ s.emberCost }} Brasa):</strong> {{ s.upgradeDescription }}
+            </p>
+          </div>
+        </li>
+      </ul>
+      <p v-else class="text-sm text-fg-muted">Este personagem ainda não tem habilidades.</p>
+
+      <!-- Rolagens prontas (macros) -->
+      <h3 class="mt-5 mb-1 text-sm font-semibold text-fg-muted">Rolagens prontas</h3>
+      <p class="mb-2 text-xs text-fg-muted">Salve uma conta uma vez (ex.: ataque <code>1d20+3</code>, dano <code>1d8+2</code>) e role com um toque.</p>
+      <ul v-if="sheet.macros.length" class="mb-2 space-y-1">
+        <li v-for="m in sheet.macros" :key="m.id" class="flex items-center gap-2 rounded-md border border-line px-2 py-1">
+          <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            :disabled="busy"
+            :title="`Rolar ${m.formula}`"
+            @click="$emit('roll-macro', m.id)"
+          >
+            <AppIcon name="dice" :size="16" class="shrink-0 text-accent" />
+            <span class="min-w-0 flex-1 truncate font-semibold text-fg">{{ m.name }}</span>
+            <code class="text-sm text-fg-muted">{{ m.formula }}</code>
+          </button>
+          <button type="button" class="rounded p-1 text-fg-muted hover:text-danger" :aria-label="`Apagar ${m.name}`" @click="$emit('remove-macro', m.id)">
+            <AppIcon name="trash" :size="15" />
+          </button>
+        </li>
+      </ul>
+      <form class="grid grid-cols-[1fr_6.5rem_auto] items-end gap-2" @submit.prevent="add">
+        <BaseInput v-model="macroName" label="Nome" :maxlength="60" placeholder="Ataque" />
+        <BaseInput v-model="macroFormula" label="Rolagem" :maxlength="100" placeholder="1d20+3" />
+        <BaseButton type="submit" size="icon" aria-label="Salvar rolagem pronta" :disabled="busy"><AppIcon name="plus" :size="18" /></BaseButton>
+      </form>
+    </template>
+  </FloatingPanel>
+</template>
+
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import StateMessage from '@/components/ui/StateMessage.vue'
+import FloatingPanel from './FloatingPanel.vue'
+import SheetPicker from './SheetPicker.vue'
+import { looksLikeFormula } from '@/domain/dice'
+import { skillType } from '@/domain/labels'
+import { useToast } from '@/composables/useToast'
+import type { SheetSkill, TableSheet } from '@/types/play.types'
+import type { BoardToken } from '@/types/table.types'
+
+defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
+const emit = defineEmits<{
+  close: []
+  'use-skill': [skill: SheetSkill]
+  'roll-macro': [macroId: number]
+  'add-macro': [input: { name: string; formula: string }]
+  'remove-macro': [macroId: number]
+}>()
+const tokenId = defineModel<number | null>('tokenId', { required: true })
+
+const toast = useToast()
+const open = reactive(new Set<string>())
+const macroName = ref<string | number>('')
+const macroFormula = ref<string | number>('')
+
+const key = (s: SheetSkill) => `${s.origin}-${s.id}`
+function toggle(s: SheetSkill) {
+  if (open.has(key(s))) open.delete(key(s))
+  else open.add(key(s))
+}
+
+function add() {
+  const name = String(macroName.value).trim()
+  const formula = String(macroFormula.value).trim()
+  if (!name || !formula) return toast.error('Dê um nome e escreva a rolagem.')
+  if (!looksLikeFormula(formula)) return toast.error('Rolagem inválida. Use algo como 1d20+3.')
+  emit('add-macro', { name, formula })
+  macroName.value = ''
+  macroFormula.value = ''
+}
+</script>
