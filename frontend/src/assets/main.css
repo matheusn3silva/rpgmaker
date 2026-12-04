@@ -1,24 +1,154 @@
 @import "tailwindcss";
+@import "@fontsource/cinzel/latin-600.css";
+@import "@fontsource/cinzel/latin-700.css";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-.dark {
-  --bg-page:     #0f172a;
-  --bg-surface:  #1e293b;
-  --bg-input:    #1e293b;
-  --border:      #334155;
-  --border-hover:#475569;
-  --text-primary:#f1f5f9;
-  --text-muted:  #94a3b8;
-  --text-faint:  #64748b;
+/*
+ * ── Design tokens ─────────────────────────────────────────────
+ * Cada cor existe nos dois temas (claro e escuro). Os componentes usam
+ * SÓ as classes semânticas abaixo (bg-surface, text-fg, border-line,
+ * text-accent…), nunca cores fixas como bg-slate-800. É isso que faz o
+ * tema claro funcionar em todas as telas.
+ *
+ * Identidade: slate + amber. Recursos do jogo têm cor própria
+ * (Vida, Centelha, Brasa, Alma) e cada arquétipo também.
+ */
+@theme inline {
+  --font-display: 'Cinzel', ui-serif, Georgia, serif;
+
+  --color-page: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+
+  --color-fg: var(--c-fg);
+  --color-fg-muted: var(--c-fg-muted);
+  --color-fg-faint: var(--c-fg-faint);
+
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-bg: var(--c-accent-bg);
+  --color-accent-bg-hover: var(--c-accent-bg-hover);
+  --color-on-accent: var(--c-on-accent);
+
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-danger-bg: var(--c-danger-bg);
+  --color-danger-bg-hover: var(--c-danger-bg-hover);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+
+  /* Recursos do personagem */
+  --color-vitality: var(--c-vitality);
+  --color-spark: var(--c-spark);
+  --color-ember: var(--c-ember);
+  --color-soul: var(--c-soul);
+
+  /* Arquétipos */
+  --color-ashen: var(--c-ashen);
+  --color-shard: var(--c-shard);
+  --color-lumen: var(--c-lumen);
 }
 
-:root:not(.dark) {
-  --bg-page:     #f8fafc;
-  --bg-surface:  #ffffff;
-  --bg-input:    #f1f5f9;
-  --border:      #e2e8f0;
-  --border-hover:#cbd5e1;
-  --text-primary:#0f172a;
-  --text-muted:  #475569;
-  --text-faint:  #94a3b8;
+:root {
+  --c-page: #f8fafc;
+  --c-surface: #ffffff;
+  --c-raised: #f1f5f9;
+  --c-line: #e2e8f0;
+  --c-line-strong: #cbd5e1;
+
+  --c-fg: #0f172a;
+  --c-fg-muted: #475569;
+  --c-fg-faint: #64748b;
+
+  --c-accent: #b45309;
+  --c-accent-soft: #fef3c7;
+  --c-accent-bg: #f59e0b;
+  --c-accent-bg-hover: #fbbf24;
+  --c-on-accent: #0f172a;
+
+  --c-danger: #dc2626;
+  --c-danger-soft: #fee2e2;
+  --c-danger-bg: #dc2626;
+  --c-danger-bg-hover: #b91c1c;
+  --c-success: #15803d;
+  --c-success-soft: #dcfce7;
+  --c-info: #1d4ed8;
+  --c-info-soft: #dbeafe;
+
+  --c-vitality: #dc2626;
+  --c-spark: #0284c7;
+  --c-ember: #ea580c;
+  --c-soul: #7c3aed;
+
+  --c-ashen: #c2410c;
+  --c-shard: #6d28d9;
+  --c-lumen: #0369a1;
+
+  color-scheme: light;
+}
+
+.dark {
+  --c-page: #0f172a;
+  --c-surface: #1e293b;
+  --c-raised: #273449;
+  --c-line: #334155;
+  --c-line-strong: #475569;
+
+  --c-fg: #f1f5f9;
+  --c-fg-muted: #94a3b8;
+  --c-fg-faint: #64748b;
+
+  --c-accent: #fbbf24;
+  --c-accent-soft: rgb(245 158 11 / 0.14);
+  --c-accent-bg: #f59e0b;
+  --c-accent-bg-hover: #fbbf24;
+  --c-on-accent: #0f172a;
+
+  --c-danger: #f87171;
+  --c-danger-soft: rgb(248 113 113 / 0.14);
+  --c-danger-bg: #b91c1c;
+  --c-danger-bg-hover: #dc2626;
+  --c-success: #4ade80;
+  --c-success-soft: rgb(74 222 128 / 0.14);
+  --c-info: #93c5fd;
+  --c-info-soft: rgb(96 165 250 / 0.16);
+
+  --c-vitality: #f87171;
+  --c-spark: #38bdf8;
+  --c-ember: #fb923c;
+  --c-soul: #a78bfa;
+
+  --c-ashen: #fb923c;
+  --c-shard: #a78bfa;
+  --c-lumen: #38bdf8;
+
+  color-scheme: dark;
+}
+
+/* Compatibilidade: nomes antigos ainda usados por telas da Fase 3b */
+:root,
+.dark {
+  --bg-page: var(--c-page);
+  --bg-surface: var(--c-surface);
+  --bg-input: var(--c-raised);
+  --border: var(--c-line);
+  --border-hover: var(--c-line-strong);
+  --text-primary: var(--c-fg);
+  --text-muted: var(--c-fg-muted);
+  --text-faint: var(--c-fg-faint);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-fg antialiased;
+  }
+
+  ::selection {
+    background-color: rgb(245 158 11 / 0.35);
+  }
 }

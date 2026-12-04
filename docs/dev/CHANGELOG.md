@@ -18,6 +18,33 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### refactor: Fase 3a — design system, temas e telas de conta  (branch `refactor/fase-3a-design-system`)
+- **Onde:**
+  - `frontend/src/assets/main.css` (tokens)
+  - `frontend/src/components/ui/*` (componentes base novos)
+  - `frontend/src/domain/labels.ts`
+  - `frontend/src/layouts/*`
+  - `views/auth/*`, `views/settings/AccountSettingsView.vue`
+  - `views/characters/CharacterListView.vue`, `components/character/CharacterCard.vue`
+  - `stores/character.store.ts`
+  - Guia novo: [FRONTEND.md](./FRONTEND.md)
+- **O quê:**
+  - **Design tokens** para os dois temas (CSS vars → `@theme inline` do Tailwind v4): `bg-surface`, `text-fg`, `border-line`, `text-accent`… mais cores para os recursos do jogo (Vida, Centelha, Brasa, Alma) e para cada arquétipo.
+  - **Componentes base:** `BaseButton`, `BaseInput`, `BaseTextarea`, `BaseSelect`, `BaseModal` (Esc, clique fora, `aria-modal`, bottom sheet no celular), `BaseTabs` (v-model e setas do teclado), `BaseCard`, `BaseBadge`, `BaseAlert`, `StateMessage`, `AppIcon`, `ThemeToggle`, `AppWordmark`.
+  - **`domain/labels.ts`:** categorias de perícia em ordem, `groupByCategory`, tipos de habilidade, arquétipos, atributos e `gradeLabel`. É a fonte única para os mapas que estavam repetidos em 3 arquivos (as telas da ficha migram na 3b).
+  - **Layouts:** barra superior fixa com links, alternância de tema e sair; tela de login com marca em Cinzel (fonte servida localmente).
+  - **Telas migradas:** login, cadastro, esqueci a senha, nova senha, confirmação de e-mail, configurações, lista de personagens e card (com foto ou inicial, cor do arquétipo, "Grau").
+  - Exclusão agora usa `BaseModal`. Depois de excluir, a lista recarrega a página atual sem piscar, então o total e a grade ficam corretos.
+  - Removido `api/axios.api.ts` (cópia morta). O tamanho de página 5 virou a constante `CHARACTERS_PER_PAGE` (5 + o card "criar" = grade par).
+- **Por quê:**
+  - O tema claro quebrava porque as telas misturavam classes fixas `bg-slate-*` com CSS vars. Com tokens semânticos, cada componente funciona nos dois temas por construção.
+  - Os componentes base eliminam as mesmas 3–4 linhas de classes repetidas em cada input e botão.
+- **Impacto:**
+  - Sem mudança de API.
+  - Nova dependência: `@fontsource/cinzel`. No Docker, rode `docker compose up -d --build -V frontend` para reinstalar as dependências.
+  - As vars antigas (`--bg-surface`…) continuam como apelidos até a 3b migrar a ficha.
+  - Testes: 40 no frontend (+18: componentes base, labels, store de personagens).
+
 ### infra: ambiente de teste local com Docker  (branch `infra/ambiente-dev`)
 - **Onde:**
   - `docker-compose.override.yml`, `.env.example`

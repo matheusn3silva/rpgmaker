@@ -48,10 +48,19 @@ Branch `refactor/fase-2-nestjs`. Arquitetura em [BACKEND.md](./BACKEND.md).
 - [ ] Migrar para NestJS 12 (só ESM) quando o ecossistema de testes estabilizar
 
 ### Fase 3 — Frontend refatorado + redesign
-- Design tokens (CSS vars) para os dois temas, claro e escuro, mantendo a identidade slate + amber
-- Biblioteca de componentes base (Button, Input, Modal, Tabs, Card…) para eliminar classes repetidas
-- Quebrar `CharacterEditView` em componentes de aba; centralizar labels e helpers de domínio
-- Testes unitários dos componentes e stores
+Guia: [FRONTEND.md](./FRONTEND.md). Validação no ambiente de teste local (Docker), nos dois temas.
+
+**3a — design system** (branch `refactor/fase-3a-design-system`)
+- [x] Design tokens (CSS vars) para os dois temas, claro e escuro, mantendo a identidade slate + amber
+- [x] Biblioteca de componentes base (Button, Input, Modal, Tabs, Card…) para eliminar classes repetidas
+- [x] Labels e helpers de domínio centralizados (`domain/labels.ts`)
+- [x] Telas de conta, configurações e lista migradas; alternância de tema na barra
+- [x] Testes unitários dos componentes base e da store de personagens
+
+**3b — ficha do personagem**
+- [ ] Tela de detalhes redesenhada (cabeçalho com foto, recursos, abas)
+- [ ] Quebrar `CharacterEditView` em componentes de aba + composable do formulário (com testes)
+- [ ] Modais de classe e de habilidade nos componentes base; remover as vars de compatibilidade
 
 ### Fase 4 — Mesa (tabuleiro virtual)
 A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os jogadores movem **tokens de personagens e monstros** em tempo real.

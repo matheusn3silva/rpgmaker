@@ -89,6 +89,7 @@ export interface CharacterSummary {
     classId: number
     class_name: string
     archetype: 'ASHEN' | 'SHARD' | 'LUMEN'
+    photoUrl?: string | null
     createdAt: string
     history: string | null
 }

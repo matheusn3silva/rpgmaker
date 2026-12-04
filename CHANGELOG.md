@@ -14,6 +14,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **A Centelha agora é calculada sozinha** a partir dos atributos do seu arquétipo: (Força, Destreza ou Inteligência + Poder) ÷ 2, arredondado para baixo. Você vê o valor ao vivo enquanto edita a ficha. Personagens antigos atualizam a Centelha na próxima vez que forem salvos.
 - Agora dá para **apagar** a personalidade e a ocupação de um personagem (antes, o valor antigo voltava).
 - Ao trocar a foto do personagem, a nova aparece na hora (antes, às vezes a antiga continuava aparecendo).
+- **Visual renovado** nas telas de entrar, cadastro, recuperação de senha, configurações e na lista de personagens. O **tema claro** agora funciona direito, e dá para trocar de tema pelo ícone ☀/☾ no topo de qualquer tela.
+- Os cards da lista mostram a **foto** (ou a inicial) do personagem e a cor do seu arquétipo.
+- Ao excluir um personagem, a lista se ajusta na hora, sem deixar buracos na página.
 - **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam com a cara do RPG Maker, com um botão claro e um link reserva caso o botão não funcione.
 
 **Segurança**

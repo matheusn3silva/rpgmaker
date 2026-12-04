@@ -78,7 +78,8 @@ rpgmaker/
 │       ├── api/        um objeto por recurso (authApi, charactersApi...) sobre axios.instance
 │       ├── stores/     Pinia setup-stores: auth, character, theme
 │       ├── views/      auth/*, characters/{List,Details,Edit}View, settings/
-│       ├── components/ character/ (cards, modais, NavTabs, tabs/*), ui/ (Toast, NumberField)
+│       ├── components/ character/ (cards, modais, NavTabs, tabs/*), ui/ (Base* do design system, AppIcon, Toast)
+│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau")
 │       ├── composables/ useToast (estado global em módulo), usePhotoUpload
 │       ├── layouts/    AppLayout (navbar), AuthLayout
 │       └── types/      auth.types, character.types
@@ -141,11 +142,10 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 
 **Frontend**
 - `CharacterEditView.vue` (~600 linhas) concentra todas as abas inline em vez de reaproveitar componentes.
-- O tema claro quebra em várias telas: os estilos misturam classes fixas `bg-slate-*`/`text-slate-*` (só dark) com as CSS vars.
-- Helpers duplicados: `categoryLabel`, `skillTypeLabel/Style` e o rótulo da fórmula de Centelha aparecem em 3+ arquivos. O tipo `ClassDetailModal.Skill` duplica `ClassSkill`.
-- `api/axios.api.ts` é uma cópia morta de `auth.api.ts`.
+- As telas da ficha (detalhes e edição, modais de classe e de habilidade) ainda usam classes fixas `bg-slate-*`, então o tema claro quebra nelas. Elas migram na Fase 3b para os tokens (ver docs/dev/FRONTEND.md).
+- As telas da ficha ainda têm cópias de `categoryLabel` e `skillTypeLabel/Style`. A fonte única já existe em `domain/labels.ts`. O tipo `ClassDetailModal.Skill` duplica `ClassSkill`.
 - `NavTabs` expõe `activeTab` via `defineExpose`/ref do template (frágil); `v-model` seria o caminho natural.
 - Typos de classe Tailwind: `smgrid-cols-2`, `rouded-lg`, `-items-start`.
-- O store pede `limit=5` e o backend tem padrão 6. `AttributeBar` escala por 100, mas o comentário diz que o máximo é 20.
-- "Nível" vs "Grau" inconsistentes na UI.
-- Poucos testes (4 arquivos no frontend, 2 suítes no backend). Testes que usam DOMPurify precisam de `// @vitest-environment jsdom`, porque o happy-dom não é compatível.
+- `AttributeBar` escala por 100, mas o comentário diz que o máximo é 20. A lista pede 5 por página de propósito (`CHARACTERS_PER_PAGE`): somando o card "criar", a grade fica par.
+- "Nível" ainda aparece na tela de detalhes (o termo certo é "Grau"; use `gradeLabel`).
+- Testes do frontend: componentes base, labels, stores e utils. As telas da ficha ainda não têm testes. Testes que usam DOMPurify precisam de `// @vitest-environment jsdom`, porque o happy-dom não é compatível.
