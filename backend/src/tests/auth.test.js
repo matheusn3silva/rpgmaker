@@ -130,3 +130,86 @@ describe('GET /auth/me', () => {
         expect(response.body.email).toBe('logado@test.com');
     })
 })
+describe('POST /auth/resend-verification', () => {
+    test('Responde (não fica pendurado) para usuário não verificado', async () => {
+        await createTestUser({ email: 'pendente@test.com', verified: false });
+
+        const response = await request(app)
+            .post('/auth/resend-verification')
+            .send({ email: 'pendente@test.com' });
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe('Se o email existir, enviaremos a confirmação.');
+
+        // Gera um token de verificação se o usuário ainda não tinha
+        const user = await prisma.user.findUnique({ where: { email: 'pendente@test.com' } });
+        expect(user.verificationToken).toBeTruthy();
+    })
+
+    test('Usa a mesma resposta genérica para email inexistente', async () => {
+        const response = await request(app)
+            .post('/auth/resend-verification')
+            .send({ email: 'ninguem@test.com' });
+
+        expect(response.status).toBe(200);
+        expect(response.body.message).toBe('Se o email existir, enviaremos a confirmação.');
+    })
+})
+
+describe('Redefinição de senha', () => {
+    test('forgot-password gera token válido por 30 minutos', async () => {
+        await createTestUser({ email: 'esqueci@test.com' });
+        const before = Date.now();
+
+        const response = await request(app)
+            .post('/auth/forgot-password')
+            .send({ email: 'esqueci@test.com' });
+
+        expect(response.status).toBe(200);
+
+        const user = await prisma.user.findUnique({ where: { email: 'esqueci@test.com' } });
+        const ttlMinutes = (user.resetPasswordExpires.getTime() - before) / 60000;
+
+        expect(user.resetPasswordToken).toBeTruthy();
+        expect(ttlMinutes).toBeGreaterThan(29);
+        expect(ttlMinutes).toBeLessThanOrEqual(30.1);
+    })
+
+    test('reset-password aceita token ainda dentro da validade', async () => {
+        // Expira em 10 minutos: antes da correção seria recusado,
+        // pois a busca exigia "expira daqui a mais de 1 hora".
+        await createTestUser({
+            email: 'reset@test.com',
+            resetPasswordToken: 'token-valido',
+            resetPasswordExpires: new Date(Date.now() + 10 * 60 * 1000),
+        });
+
+        const response = await request(app)
+            .post('/auth/reset-password')
+            .send({ token: 'token-valido', password: 'novaSenha123' });
+
+        expect(response.status).toBe(200);
+
+        const user = await prisma.user.findUnique({ where: { email: 'reset@test.com' } });
+        expect(user.resetPasswordToken).toBeNull();
+
+        const login = await request(app)
+            .post('/auth/login')
+            .send({ email: 'reset@test.com', password: 'novaSenha123' });
+        expect(login.status).toBe(200);
+    })
+
+    test('reset-password recusa token expirado', async () => {
+        await createTestUser({
+            email: 'expirado@test.com',
+            resetPasswordToken: 'token-expirado',
+            resetPasswordExpires: new Date(Date.now() - 60 * 1000),
+        });
+
+        const response = await request(app)
+            .post('/auth/reset-password')
+            .send({ token: 'token-expirado', password: 'novaSenha123' });
+
+        expect(response.status).toBe(400);
+    })
+})

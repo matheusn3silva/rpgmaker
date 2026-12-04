@@ -93,7 +93,7 @@ router.beforeEach(async (to) => {
   const isAuth = authStore.isAuthenticated
 
   if (!to.meta.requiresAuth && isAuth) {
-    const allowedWhenAuth = ['/verify-email', 'reset-password']
+    const allowedWhenAuth = ['/verify-email', '/reset-password']
     
     if (!allowedWhenAuth.includes(to.path)) {
       return { name: 'characters' }

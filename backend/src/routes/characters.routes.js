@@ -3,7 +3,7 @@ const router = express.Router()
 const prisma = require('../lib/prisma')
 const authMiddleware = require('../middlewares/auth.middleware')
 const upload = require('../middlewares/upload.middleware')
-const supabase = require('../lib/supabase')
+const { getSupabase } = require('../lib/supabase')
 
 function buildCharacterData(body) {
   const { name, age, personality, occupation, race, level, classId, history, coins, height, weight } = body
@@ -306,6 +306,11 @@ router.delete('/:id', authMiddleware, async (req, res) => {
 
 
 async function verifyOwnership(characterId, userId, res) {
+    if (isNaN(characterId)) {
+        res.status(400).json({ message: 'ID inválido' })
+        return false
+    }
+
     const character = await prisma.character.findFirst({
         where: { id: characterId, userId: userId }
     })
@@ -316,6 +321,27 @@ async function verifyOwnership(characterId, userId, res) {
     }
 
     return true
+}
+
+// Garante que a habilidade pertence ao personagem informado na URL.
+// Sem isso, um usuário dono de QUALQUER personagem poderia editar/remover
+// habilidades de outros usuários apenas trocando o skillId (IDOR).
+async function findCharacterSkill(skillId, characterId, res) {
+    if (isNaN(skillId)) {
+        res.status(400).json({ message: 'ID inválido' })
+        return null
+    }
+
+    const skill = await prisma.characterSkill.findFirst({
+        where: { id: skillId, characterId }
+    })
+
+    if (!skill) {
+        res.status(404).json({ message: 'Habilidade não encontrada' })
+        return null
+    }
+
+    return skill
 }
 
 /* ======================= CREATE CHARACTER ACTIVE SKILL ======================= */
@@ -359,6 +385,7 @@ router.put('/:characterId/skills/:skillId', authMiddleware, async (req, res) => 
     const userId = req.user.id
 
     if (!(await verifyOwnership(characterId, userId, res))) return
+    if (!(await findCharacterSkill(skillId, characterId, res))) return
 
     const {
         name, description, sparkCost, emberCost,
@@ -389,6 +416,7 @@ router.delete('/:characterId/skills/:skillId', authMiddleware, async (req, res) 
     const userId = req.user.id
 
     if (!(await verifyOwnership(characterId, userId, res))) return
+    if (!(await findCharacterSkill(skillId, characterId, res))) return
 
     try {
         await prisma.characterSkill.delete({
@@ -435,6 +463,8 @@ router.post('/:id/photo', authMiddleware, upload.single('photo'), async (req, re
   try {
     const fileExt = req.file.mimetype.split('/')[1]
     const filePath = `characters/${userId}/${characterId}/photo.${fileExt}`
+
+    const supabase = getSupabase()
 
     const { error: uploadError } = await supabase.storage
       .from('rpg-assets')

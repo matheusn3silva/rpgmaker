@@ -28,16 +28,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { marked } from 'marked'
+import { renderMarkdown } from '@/utils/markdown'
 import type { Character } from '@/types/character.types'
 
 const props = defineProps<{ character: Character }>()
 
-const renderedHistory = computed(() => {
-  if (!props.character.history) return ''
-  // marked.parse converte Markdown em HTML
-  return marked.parse(props.character.history) as string
-})
+// Markdown → HTML sanitizado (protege o v-html contra XSS)
+const renderedHistory = computed(() => renderMarkdown(props.character.history))
 </script>
 
 <style scoped>

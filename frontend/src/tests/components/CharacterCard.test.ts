@@ -38,7 +38,7 @@ describe('CharacterCard', () => {
         })
 
         expect(wrapper.text()).toContain('Elfo')
-        expect(wrapper.text()).toContain('Arquimago')
+        expect(wrapper.text()).toContain('Lumen')
     })
 
     test('Deve exibir nível', () => {

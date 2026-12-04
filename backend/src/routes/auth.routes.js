@@ -13,6 +13,9 @@ const SECRET = process.env.JWT_SECRET
 
 const isProduction = process.env.NODE_ENV === 'production'
 
+// Validade do link de redefinição de senha (mesmo valor informado no email)
+const RESET_TOKEN_TTL_MINUTES = 30
+
 
 /* ======================= MIDDLEWARE QUE VERIFICA SE O USUÁRIO ESTÁ LOGADO ======================= */
 router.get('/me', authMiddleware, async (req, res) => {
@@ -167,6 +170,10 @@ router.post('/resend-verification', async (req, res) => {
   } catch (mailErr) {
     console.error('Erro ao reenviar email:', mailErr)
   }
+
+  // Resposta genérica: não revela se o envio funcionou nem se o email existe.
+  // Antes não havia resposta neste caminho e a requisição ficava pendurada.
+  return res.json({ message: 'Se o email existir, enviaremos a confirmação.' })
 })
 
 
@@ -266,7 +273,7 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     const token = crypto.randomBytes(32).toString('hex')
-    const expires = new Date(Date.now() + 1000 * 60 * 60 * 6)
+    const expires = new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000)
 
     await prisma.user.update({
       where: { id: user.id },
@@ -284,7 +291,7 @@ router.post('/forgot-password', async (req, res) => {
       html: `
         <p>Você solicitou a redefinição de senha.</p>
         <p><a href="${link}">Clique aqui para redefinir</a></p>
-        <p>Este link expira em 30 minutos.</p>
+        <p>Este link expira em ${RESET_TOKEN_TTL_MINUTES} minutos.</p>
           `,
       text: `Redefina sua senha: ${link}`
     })
@@ -313,12 +320,12 @@ router.post('/reset-password', async (req, res) => {
   }
 
   try {
-    const ONE_HOUR = 60 * 60 * 1000
-
+    // O token é válido enquanto a data de expiração ainda não passou.
+    // (Antes exigia "expira daqui a mais de 1h", o que encurtava a validade real.)
     const user = await prisma.user.findFirst({
       where: {
         resetPasswordToken: token,
-        resetPasswordExpires: { gt: new Date(Date.now() + ONE_HOUR)  }
+        resetPasswordExpires: { gt: new Date() }
       }
     })
 

@@ -97,7 +97,8 @@
       class="fixed inset-0 bg-black/60 flex items-center justify-center px-4 z-50"
       @click.self="deleteTargetId = null"
     >
-      <div class="-slate-800 border border-slate-700 rounded-xl p-6 w-full max-w-sm">
+      <div class="rounded-xl p-6 w-full max-w-sm"
+        style="background-color: var(--bg-surface); border: 1px solid var(--border);">
         <h3 class="text-slate-100 font-semibold mb-2">Excluir personagem</h3>
         <p class="text-slate-400 text-sm mb-6">Tem certeza? Essa ação não pode ser desfeita.</p>
         <div class="flex gap-3">

@@ -14,10 +14,18 @@ async function loginAndGetToken(email = 'char@test.com') {
     return res.headers['set-cookie']
 }
 
-// Cria uma classe de teste para criação de personagens que precisam de uma classe válida.
+// Garante uma classe válida para criar personagens.
+// `archetype` é único e obrigatório desde os arquétipos v2, por isso upsert.
 async function createTestClass() {
-    return prisma.rPGClass.create({
-        data: { name: 'Guerreiro', description: 'Classe de combate físico' }
+    return prisma.rPGClass.upsert({
+        where: { archetype: 'ASHEN' },
+        update: {},
+        create: {
+            name: 'Ashen',
+            description: 'Classe de teste',
+            archetype: 'ASHEN',
+            sparkFormula: 'FOR+POD/2'
+        }
     })
 }
 
@@ -222,5 +230,88 @@ describe('DELETE /characters/:id', () => {
             where: { id: createRes.body.id }
         });
         expect(character).not.toBeNull();
+    })
+})
+
+describe('Habilidades do personagem (/characters/:id/skills)', () => {
+    // Cria um usuário com um personagem e uma habilidade; devolve o cookie e os ids.
+    async function setupOwnerWithSkill(email) {
+        const cookie = await loginAndGetToken(email);
+        const rpgClass = await createTestClass();
+
+        const createRes = await request(app)
+            .post('/characters')
+            .set('Cookie', cookie)
+            .send({ name: `Herói ${email}`, race: 'Humano', classId: rpgClass.id });
+
+        const characterId = createRes.body.id;
+
+        const skillRes = await request(app)
+            .post(`/characters/${characterId}/skills`)
+            .set('Cookie', cookie)
+            .send({ name: 'Golpe', description: 'Um golpe forte', sparkCost: 2 });
+
+        return { cookie, characterId, skillId: skillRes.body.id };
+    }
+
+    test('Dono consegue editar e remover a própria habilidade', async () => {
+        const { cookie, characterId, skillId } = await setupOwnerWithSkill('dono@test.com');
+
+        const updateRes = await request(app)
+            .put(`/characters/${characterId}/skills/${skillId}`)
+            .set('Cookie', cookie)
+            .send({ name: 'Golpe Fantasma', description: 'Atravessa armaduras' });
+
+        expect(updateRes.status).toBe(200);
+        expect(updateRes.body.name).toBe('Golpe Fantasma');
+
+        const deleteRes = await request(app)
+            .delete(`/characters/${characterId}/skills/${skillId}`)
+            .set('Cookie', cookie);
+
+        expect(deleteRes.status).toBe(200);
+        expect(await prisma.characterSkill.findUnique({ where: { id: skillId } })).toBeNull();
+    })
+
+    test('Não permite editar habilidade de outro usuário usando o próprio personagem (IDOR)', async () => {
+        const victim = await setupOwnerWithSkill('vitima@test.com');
+        const attacker = await setupOwnerWithSkill('atacante@test.com');
+
+        // O atacante usa o SEU personagem na URL, mas o skillId da vítima
+        const res = await request(app)
+            .put(`/characters/${attacker.characterId}/skills/${victim.skillId}`)
+            .set('Cookie', attacker.cookie)
+            .send({ name: 'Hackeado', description: 'Hackeado' });
+
+        expect(res.status).toBe(404);
+
+        const skill = await prisma.characterSkill.findUnique({ where: { id: victim.skillId } });
+        expect(skill.name).toBe('Golpe');
+    })
+
+    test('Não permite remover habilidade de outro usuário usando o próprio personagem (IDOR)', async () => {
+        const victim = await setupOwnerWithSkill('vitima@test.com');
+        const attacker = await setupOwnerWithSkill('atacante@test.com');
+
+        const res = await request(app)
+            .delete(`/characters/${attacker.characterId}/skills/${victim.skillId}`)
+            .set('Cookie', attacker.cookie);
+
+        expect(res.status).toBe(404);
+        expect(await prisma.characterSkill.findUnique({ where: { id: victim.skillId } })).not.toBeNull();
+    })
+
+    test('Retorna 400 para ids inválidos', async () => {
+        const { cookie, characterId } = await setupOwnerWithSkill('dono@test.com');
+
+        const badSkill = await request(app)
+            .delete(`/characters/${characterId}/skills/abc`)
+            .set('Cookie', cookie);
+        expect(badSkill.status).toBe(400);
+
+        const badCharacter = await request(app)
+            .delete('/characters/abc/skills/1')
+            .set('Cookie', cookie);
+        expect(badCharacter.status).toBe(400);
     })
 })

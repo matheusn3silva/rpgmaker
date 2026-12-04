@@ -71,7 +71,7 @@ rpgmaker/
 │       ├── routes/     **toda a lógica fica aqui** (rota → Prisma direto, sem controllers/services)
 │       ├── middlewares/ auth (JWT em cookie `token`), upload (multer, memória, 5MB, jpg/png/webp)
 │       ├── auth/       Google OAuth (passport)
-│       ├── lib/        singletons prisma e supabase
+│       ├── lib/        prisma (singleton) e supabase (`getSupabase()`, criado sob demanda)
 │       ├── services/   mail.js (Resend; sem chave, só faz log no console)
 │       └── tests/      Jest + Supertest (integração com banco real, .env.test)
 ├── frontend/           Vue 3 + TS + Vite 7 + Pinia + Vue Router 5 + Tailwind v4 + axios + marked
@@ -105,7 +105,8 @@ docker compose up --build            # backend :3000, docs :3000/docs, adminer :
 
 # Backend (não há script start/dev no package.json)
 cd backend && npx prisma migrate dev && npx prisma db seed && node server.js
-npm test                             # precisa de backend/.env.test (gitignored) com banco de teste
+npm test                             # precisa de backend/.env.test (gitignored): DATABASE_URL, DIRECT_URL e JWT_SECRET
+                                     # de um banco SÓ de teste. Na 1ª vez: npx prisma generate (o setup aplica as migrations)
 
 # Frontend
 cd frontend && npm run dev
@@ -121,13 +122,10 @@ Variáveis usadas no código mas **ausentes** do `.env.example`/README: `DIRECT_
 - Frontend: `<script setup lang="ts">`, alias `@/`. O interceptor do axios converte erros em `Error(message)` (usa a mensagem do backend ou uma mensagem amigável por status). Feedback ao usuário via `useToast()`.
 - Tema dark/light: classe `.dark` no `<html>` + CSS vars (`--bg-page`, `--bg-surface`, `--text-primary`…) em `assets/main.css`. Cor de destaque **amber** (`#f59e0b`). Mobile-first.
 
-## 6. Dívida técnica e bugs conhecidos (levantamento inicial, 2026-12-04)
+## 6. Dívida técnica e bugs conhecidos (levantado em 2026-12-04; os itens da Fase 1 já foram removidos)
 
 **Backend**
 - Sem camadas: rotas acessam o Prisma diretamente, não há validação de entrada (nenhum zod/joi) e os helpers `build*Data` repassam campos sem tipar (`name.trim()` quebra se o valor não for string).
-- **IDOR em skills:** `PUT/DELETE /characters/:cid/skills/:sid` verificam o dono do personagem, mas não se a skill pertence a esse personagem.
-- `POST /auth/resend-verification` nunca responde no caminho de sucesso, então a requisição fica pendurada.
-- `reset-password`: o token é gerado com validade de 6h, a busca exige `expires > agora + 1h` e o e-mail diz "30 minutos". As três coisas são inconsistentes.
 - `characters.routes.js` tem um `GET /` duplicado (o de proficiências, código morto). `/auth/me` e `/user/me` são duplicados.
 - Create/update de personagem + proficiências sem `$transaction`. O `PUT` engole o erro sem log.
 - `GET /classes/:id` responde 200 com `null` quando não encontra e 500 quando o id é inválido.
@@ -135,17 +133,14 @@ Variáveis usadas no código mas **ausentes** do `.env.example`/README: `DIRECT_
 - `dotenv` só é carregado dentro de `services/mail.js`, que é requerido *depois* de `google.strategy.js`. Rodando local sem Docker, o Google OAuth fica desabilitado.
 - O Swagger não tem nenhuma anotação `@swagger`, então a doc fica vazia; os schemas estão desatualizados (`experience`, `size`) e a versão também (1.7.0).
 - Dockerfile: `npm ci --only=production` + `npx nodemon` (que é devDependency) e roda o seed a cada start.
-- O helper de teste `clearDatabase` não apaga `characterSkill`.
 
 **Frontend**
-- `CharacterEditView.vue` (~600 linhas) concentra todas as abas inline em vez de reaproveitar componentes, e **faz o upload da foto duas vezes** (blocos duplicados).
-- **XSS:** `TabHistory` usa `v-html` com `marked` sem sanitização.
+- `CharacterEditView.vue` (~600 linhas) concentra todas as abas inline em vez de reaproveitar componentes.
 - O tema claro quebra em várias telas: os estilos misturam classes fixas `bg-slate-*`/`text-slate-*` (só dark) com as CSS vars.
 - Helpers duplicados: `categoryLabel`, `skillTypeLabel/Style` e o rótulo da fórmula de Centelha aparecem em 3+ arquivos. O tipo `ClassDetailModal.Skill` duplica `ClassSkill`.
 - `api/axios.api.ts` é uma cópia morta de `auth.api.ts`.
 - `NavTabs` expõe `activeTab` via `defineExpose`/ref do template (frágil); `v-model` seria o caminho natural.
-- Typos de classe Tailwind: `smgrid-cols-2`, `-slate-800` (o modal de exclusão fica sem fundo), `rouded-lg`, `-items-start`.
-- No guard do router, `'reset-password'` está sem `/` na lista de rotas liberadas para usuário logado.
+- Typos de classe Tailwind: `smgrid-cols-2`, `rouded-lg`, `-items-start`.
 - O store pede `limit=5` e o backend tem padrão 6. `AttributeBar` escala por 100, mas o comentário diz que o máximo é 20.
 - "Nível" vs "Grau" inconsistentes na UI.
-- Poucos testes (3 no frontend, 2 suítes no backend).
+- Poucos testes (4 arquivos no frontend, 2 suítes no backend). Testes que usam DOMPurify precisam de `// @vitest-environment jsdom`, porque o happy-dom não é compatível.

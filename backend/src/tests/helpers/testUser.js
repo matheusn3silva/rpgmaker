@@ -15,6 +15,7 @@ async function createTestUser(overrides = {}) {
 }
 
 async function clearDatabase() {
+    await prisma.characterSkill.deleteMany();
     await prisma.characterProficiency.deleteMany();
     await prisma.characterStatus.deleteMany();
     await prisma.characterAttributes.deleteMany();

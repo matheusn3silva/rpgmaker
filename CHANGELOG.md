@@ -4,6 +4,21 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## Próxima versão (em revisão)
+
+**Segurança**
+- Corrigida uma falha que permitia a um usuário alterar ou apagar habilidades de personagens de outros jogadores.
+- A história do personagem agora bloqueia códigos maliciosos escondidos no texto. A formatação (títulos, negrito, listas) continua funcionando.
+
+**Correções**
+- O botão "Reenviar confirmação" do login voltou a responder.
+- O link de redefinição de senha agora vale exatamente os 30 minutos informados no e-mail.
+- Quem já está logado consegue abrir o link de redefinição de senha.
+- A foto do personagem não é mais enviada duas vezes ao salvar.
+- A janela de confirmação de exclusão voltou a ter fundo.
+
+---
+
 ## Em breve
 Estamos reorganizando o app por dentro para preparar grandes novidades:
 - **Mesa de jogo:** um espaço da campanha com o Mestre e os jogadores, chat e rolagem de dados direto da ficha.

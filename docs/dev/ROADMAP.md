@@ -28,11 +28,12 @@
 - [ ] CI no GitHub Actions: lint + type-check + testes em todo PR
 
 ### Fase 1 — Correções críticas no código atual
-O app já está em uso, então os problemas de segurança não esperam a reescrita.
-- IDOR em `PUT/DELETE /characters/:cid/skills/:sid`
-- XSS em `TabHistory` (sanitizar o HTML gerado pelo `marked`)
-- `resend-verification` sem resposta; prazo inconsistente do reset de senha
-- Upload de foto duplicado na edição
+O app já está em uso, então os problemas de segurança não esperam a reescrita. Branch `fix/fase-1-seguranca`.
+- [x] IDOR em `PUT/DELETE /characters/:cid/skills/:sid`
+- [x] XSS em `TabHistory` (sanitizar o HTML gerado pelo `marked`)
+- [x] `resend-verification` sem resposta; prazo inconsistente do reset de senha
+- [x] Upload de foto duplicado na edição
+- [x] Suítes de teste que estavam quebradas (backend e frontend)
 
 ### Fase 2 — Backend em TypeScript orientado a objeto
 - Estrutura em módulos: `auth`, `users`, `characters`, `classes`, `proficiencies`, cada um com controller → service → repository (Prisma)

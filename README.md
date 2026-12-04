@@ -234,7 +234,7 @@ npm run test:run          # roda todos os testes
 npm run test:coverage     # com relatório de cobertura
 ```
 
-Os testes do backend usam um banco real: crie `backend/.env.test` com uma `DATABASE_URL` de um banco **separado** para testes.
+Os testes do backend usam um banco real: crie `backend/.env.test` com `DATABASE_URL`, `DIRECT_URL` e `JWT_SECRET` apontando para um banco **separado** para testes (ele é limpo a cada teste). Na primeira vez, rode `npx prisma generate`.
 
 ---
 

@@ -5,12 +5,14 @@
       <!-- Dinamic header -->
       <div class="flex items-center gap-4 mb-6">
         <RouterLink to="/characters"
-          class="px-2 py-1 font-extrabold text-slate-500 hover:text-slate-400 transition-colors text-sm">
-          <<<< </RouterLink>
+          class="px-2 py-1 font-extrabold text-slate-500 hover:text-slate-400 transition-colors text-sm"
+          aria-label="Voltar para personagens">
+          ←
+        </RouterLink>
 
-            <h1 class="text-2xl font-bold" style="color: var(--text-primary);">
-              {{ isEditing ? 'Editar personagem' : 'Novo Personagem' }}
-            </h1>
+        <h1 class="text-2xl font-bold" style="color: var(--text-primary);">
+          {{ isEditing ? 'Editar personagem' : 'Novo Personagem' }}
+        </h1>
       </div>
 
       <!-- Inicial loading edit character -->
@@ -584,20 +586,12 @@ async function handleSubmit() {
       await persistSkills(characterId)
       if (photoUpload.previewUrl.value) await photoUpload.upload(characterId)
 
-      if (photoUpload.previewUrl.value) {
-        await photoUpload.upload(characterId)
-      }
-
       router.push(`/characters/${characterId}`)
       toast.success('Personagem atualizado com sucesso!')
     } else {
       const { data } = await charactersApi.create(payload)
       await persistSkills(data.id)
       if (photoUpload.previewUrl.value) await photoUpload.upload(data.id)
-
-      if (photoUpload.previewUrl.value) {
-        await photoUpload.upload(data.id)
-      }
 
       router.push(`/characters/${data.id}`)
       toast.success('Personagem criado com sucesso!')
