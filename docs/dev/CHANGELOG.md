@@ -18,6 +18,19 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: novo visual dos e-mails  (branch `feat/emails-visual`)
+- **Onde:** `backend/src/modules/mail/mail-templates.ts` e `mail-templates.spec.ts`.
+- **O quê:**
+  - Nova função `renderEmail(layout)`, um layout único para os três e-mails transacionais (confirmação, reenvio e redefinição de senha).
+  - A identidade é a mesma da tela de login: marca "RPG MAKER" em amber com o lema "Forje sua lenda", fundo slate escuro, card com borda superior amber e botão amber.
+  - Todo e-mail tem: texto de prévia da caixa de entrada (preheader), botão principal, link copiável de fallback e rodapé explicando por que a pessoa recebeu a mensagem.
+  - Assuntos padronizados ("… - RPG Maker"). As versões em texto puro ficaram mais completas.
+- **Por quê:** os e-mails eram HTML cru (um parágrafo com um link), sem identidade visual, e podiam parecer suspeitos. O layout é feito com tabelas e estilos inline porque é o que Gmail, Outlook e Apple Mail renderizam de forma consistente (e-mail não aceita CSS externo nem variáveis).
+- **Impacto:**
+  - Sem mudança de API, env ou banco.
+  - Título, prévia, rótulo e URL do botão são escapados dentro de `renderEmail`. Os parágrafos já chegam escapados (o nome do usuário continua passando por `escapeHtml`).
+  - Testes: de 3 para 7 casos em `mail-templates.spec.ts` (39 unitários no total).
+
 ### Fase 2 — backend reescrito em NestJS + TypeScript  (branch `refactor/fase-2-nestjs`)
 
 #### refactor: Express (JS) → NestJS 11 (TS), mesmo contrato HTTP
