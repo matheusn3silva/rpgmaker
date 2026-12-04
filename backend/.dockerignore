@@ -1,6 +1,7 @@
 node_modules
+dist
+coverage
 .env
 .env.test
-prisma/migrations/*.sql  # as migrations rodam no CMD
-tests
-*.test.js
+test
+**/*.spec.ts

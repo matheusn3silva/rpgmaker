@@ -29,9 +29,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
+      target: prod   # imagem compilada; em desenvolvimento o override troca para "dev"
     container_name: rpgmaker-backend
     restart: unless-stopped
     env_file:

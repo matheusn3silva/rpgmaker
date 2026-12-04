@@ -1,5 +1,14 @@
-# docker-compose.override.yml
+# docker-compose.override.yml — aplicado automaticamente no `docker compose up` (desenvolvimento)
 services:
+  backend:
+    build:
+      target: dev                  # NestJS em modo watch (hot reload)
+    volumes:
+      - ./backend:/app
+      - /app/node_modules          # protege node_modules (e o Prisma Client gerado) do container
+    environment:
+      TSC_WATCHFILE: DynamicPriorityPolling   # detecta mudanças em volumes montados do Windows
+
   frontend:
     build:
       context: ./frontend
