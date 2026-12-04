@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import cookieParser from 'cookie-parser'
 import { createValidationPipe } from './common/pipes/validation.pipe'
+import { CorsIoAdapter } from './common/realtime/socket-io.adapter'
 import { AppConfigService } from './config/app-config.service'
 import { LOCAL_UPLOADS_ROUTE, StorageService } from './modules/storage/storage.service'
 
@@ -15,6 +16,7 @@ export function setupApp(app: INestApplication): INestApplication {
 
   app.use(cookieParser())
   app.enableCors({ origin: config.frontendUrl, credentials: true })
+  app.useWebSocketAdapter(new CorsIoAdapter(app, config.frontendUrl)) // tempo real da Mesa
   app.useGlobalPipes(createValidationPipe())
 
   // Sem Supabase, as fotos ficam no disco e são servidas pela própria API.

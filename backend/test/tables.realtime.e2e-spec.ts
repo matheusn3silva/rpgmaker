@@ -1,0 +1,108 @@
+import type { INestApplication } from '@nestjs/common'
+import type { AddressInfo } from 'node:net'
+import { io, type Socket } from 'socket.io-client'
+import request from 'supertest'
+import type { PrismaService } from '../src/prisma/prisma.service'
+import { clearDatabase, createTestApp, ensureClass, loginAs } from './helpers'
+
+let app: INestApplication
+let prisma: PrismaService
+let url: string
+const sockets: Socket[] = []
+const http = () => request(app.getHttpServer())
+
+beforeAll(async () => {
+  ;({ app, prisma } = await createTestApp())
+  await app.listen(0)
+  url = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}/tables`
+})
+
+beforeEach(() => clearDatabase(prisma))
+
+afterEach(() => {
+  for (const s of sockets.splice(0)) s.disconnect()
+})
+
+afterAll(() => app.close())
+
+/** Conecta ao namespace /tables com o cookie de login (como o navegador faz). */
+function connect(cookie?: string[]): Socket {
+  const socket = io(url, {
+    transports: ['websocket'],
+    forceNew: true,
+    extraHeaders: cookie ? { cookie: cookie.map((c) => c.split(';')[0]).join('; ') } : {},
+  })
+  sockets.push(socket)
+  return socket
+}
+
+function next<T = unknown>(socket: Socket, event: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`sem evento ${event}`)), 3000)
+    socket.once(event, (payload: T) => {
+      clearTimeout(timer)
+      resolve(payload)
+    })
+  })
+}
+
+async function watch(socket: Socket, tableId: number) {
+  return (await socket.timeout(3000).emitWithAck('table:watch', { tableId })) as { ok: boolean; message?: string }
+}
+
+async function setup() {
+  const master = await loginAs(app, prisma, 'mestre@test.com')
+  const player = await loginAs(app, prisma, 'jogador@test.com')
+  const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa' }).expect(201)).body
+  await http().post('/tables/join').set('Cookie', player).send({ code: table.inviteCode }).expect(200)
+  const rpgClass = await ensureClass(prisma)
+  const character = (await http().post('/characters').set('Cookie', player).send({ name: 'Iris', race: 'Humana', classId: rpgClass.id })).body
+  const withToken = await http().put(`/tables/${table.id}/character`).set('Cookie', player).send({ characterId: character.id }).expect(200)
+  return { master, player, tableId: table.id as number, tokenId: withToken.body.board.tokens[0].id as number }
+}
+
+describe('tempo real da Mesa (/tables)', () => {
+  it('sem login, a conexão é encerrada', async () => {
+    const socket = connect()
+    await next(socket, 'disconnect')
+    expect(socket.connected).toBe(false)
+  })
+
+  it('quem não é membro não entra na sala', async () => {
+    const { tableId } = await setup()
+    const outsider = await loginAs(app, prisma, 'fora@test.com')
+    const socket = connect(outsider)
+    await next(socket, 'connect')
+    expect(await watch(socket, tableId)).toEqual({ ok: false, message: 'Mesa não encontrada' })
+  })
+
+  it('membros recebem presença e o movimento das peças', async () => {
+    const { master, player, tableId, tokenId } = await setup()
+    const masterSocket = connect(master)
+    await next(masterSocket, 'connect')
+    const presence = next<{ userIds: number[] }>(masterSocket, 'presence')
+    expect(await watch(masterSocket, tableId)).toEqual({ ok: true })
+    expect((await presence).userIds).toHaveLength(1)
+
+    const moved = next<{ id: number; x: number; y: number }>(masterSocket, 'token:moved')
+    await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ x: 4, y: 2 }).expect(200)
+    expect(await moved).toMatchObject({ id: tokenId, x: 4, y: 2 })
+  })
+
+  it('jogador removido recebe table:closed; os outros recebem table:changed', async () => {
+    const { master, player, tableId } = await setup()
+    const playerSocket = connect(player)
+    const masterSocket = connect(master)
+    await Promise.all([next(playerSocket, 'connect'), next(masterSocket, 'connect')])
+    await watch(playerSocket, tableId)
+    await watch(masterSocket, tableId)
+
+    const closed = next<{ reason: string }>(playerSocket, 'table:closed')
+    const changed = next(masterSocket, 'table:changed')
+    const playerUser = await prisma.user.findUniqueOrThrow({ where: { email: 'jogador@test.com' } })
+    await http().delete(`/tables/${tableId}/members/${playerUser.id}`).set('Cookie', master).expect(200)
+
+    expect(await closed).toMatchObject({ reason: 'removed' })
+    await changed
+  })
+})

@@ -50,17 +50,21 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - A foto do personagem não é mais enviada duas vezes ao salvar.
 - A janela de confirmação de exclusão voltou a ter fundo.
 
-**Mesas (primeira parte)**
+**Mesas**
 - Novo item **Mesas** no menu. Crie uma mesa para a sua campanha: quem cria é o **Mestre**.
 - **Convide os jogadores por link:** na mesa, o botão **Copiar link** copia o convite para você colar no grupo. Quem abrir o link entra na mesa (se não estiver logado, entra na conta antes). Também dá para digitar o código em **Entrar com código**.
 - Cada jogador **escolhe qual personagem leva** para a mesa, e todos veem quem está jogando com quem.
 - O Mestre pode trocar o código do convite (o link antigo para de valer), remover jogadores, renomear e excluir a mesa. O jogador pode sair quando quiser.
-- O **tabuleiro** já aparece na mesa, mas ainda está sendo preparado.
+- **Tabuleiro ao vivo:** cada personagem vira uma peça numa grade de combate. Quando alguém move uma peça, todos veem na hora, sem recarregar a página.
+  - Para mover: **arraste** a peça, ou **toque nela e depois na casa** de destino (mais fácil no celular). No computador, as setas do teclado também movem.
+  - Cada jogador move só a própria peça; o **Mestre move todas**.
+  - Os botões **−** e **+** aproximam e afastam a grade (o app lembra o zoom).
+  - O Mestre escolhe o tamanho da grade em **Editar** (de 5 a 60 casas).
+- Uma **bolinha verde** no retrato mostra quem está com a mesa aberta agora, e o tabuleiro avisa quando está "Ao vivo".
 
 ---
 
 ## Em breve
-- **Tabuleiro da mesa:** grade de combate com tokens que todos veem se mexer na hora.
 - **Chat e rolagens:** clique numa perícia, escolha o dado e o resultado cai no chat da mesa.
 - **Desenhos do Mestre, NPCs e conteúdos** (textos e imagens revelados na hora certa).
 

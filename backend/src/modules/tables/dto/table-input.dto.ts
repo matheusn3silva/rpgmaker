@@ -1,6 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger'
-import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
+import { IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
+import { GRID_LIMITS } from '../domain/board-rules'
 
 export class CreateTableDto {
   @Trim()
@@ -17,8 +18,22 @@ export class CreateTableDto {
   description?: string
 }
 
-/** Edição: mesmos campos (o PATCH envia o que mudou; descrição vazia apaga). */
-export class UpdateTableDto extends CreateTableDto {}
+/** Edição: mesmos campos + tamanho da grade (opcional). Descrição vazia apaga. */
+export class UpdateTableDto extends CreateTableDto {
+  @ApiPropertyOptional({ minimum: GRID_LIMITS.min, maximum: GRID_LIMITS.max })
+  @IsOptional()
+  @IsInt({ message: 'Número de colunas inválido' })
+  @Min(GRID_LIMITS.min, { message: `A grade precisa de pelo menos ${GRID_LIMITS.min} colunas` })
+  @Max(GRID_LIMITS.max, { message: `A grade pode ter no máximo ${GRID_LIMITS.max} colunas` })
+  gridCols?: number
+
+  @ApiPropertyOptional({ minimum: GRID_LIMITS.min, maximum: GRID_LIMITS.max })
+  @IsOptional()
+  @IsInt({ message: 'Número de linhas inválido' })
+  @Min(GRID_LIMITS.min, { message: `A grade precisa de pelo menos ${GRID_LIMITS.min} linhas` })
+  @Max(GRID_LIMITS.max, { message: `A grade pode ter no máximo ${GRID_LIMITS.max} linhas` })
+  gridRows?: number
+}
 
 export class JoinTableDto {
   @IsString({ message: 'Informe o código do convite' })
@@ -33,4 +48,15 @@ export class SelectCharacterDto {
   @IsInt({ message: 'Personagem inválido' })
   @Min(1, { message: 'Personagem inválido' })
   characterId: number | null
+}
+
+/** Nova posição de uma peça, em casas da grade (0 = canto superior esquerdo). */
+export class MoveTokenDto {
+  @IsInt({ message: 'Posição inválida' })
+  @Min(0, { message: 'Essa casa está fora do tabuleiro' })
+  x: number
+
+  @IsInt({ message: 'Posição inválida' })
+  @Min(0, { message: 'Essa casa está fora do tabuleiro' })
+  y: number
 }

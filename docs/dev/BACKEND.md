@@ -25,8 +25,9 @@ backend/src/
     │   ├── dto/            # entrada validada
     │   └── character.mapper.ts  # DTO → dados do banco (puro)
     ├── classes/            # arquétipos + habilidades de classe (só leitura)
-    ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, personagem escolhido
-    │   └── domain/         # invite-code (gera/normaliza), table-policy (o que cada papel pode)
+    ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, personagem escolhido, tabuleiro
+    │   ├── domain/         # invite-code, table-policy (o que cada papel pode), board-rules (grade e peças)
+    │   └── realtime/       # TablesGateway (Socket.IO /tables) + TableEvents (avisos do service)
     ├── proficiencies/      # perícias (só leitura)
     ├── mail/               # MailService (Resend) + MailTemplates
     └── storage/            # StorageService (Supabase hoje; local na Fase 5)
@@ -59,8 +60,17 @@ backend/src/
 | Defaults: atributos 10; Vida 20, Brasa 1, Alma 0, Iniciativa 0, Movimento 1 | `characters/domain/attributes.ts` | `character.mapper.spec.ts` |
 | Convite da Mesa: 8 caracteres sem 0/O/1/I/L; aceita minúsculas, hífen e espaços | `tables/domain/invite-code.ts` | `invite-code.spec.ts` |
 | Papéis da Mesa: só o Mestre gerencia (editar, excluir, convite, remover); o Mestre não pode sair | `tables/domain/table-policy.ts` | `table-policy.spec.ts` + `test/tables.e2e-spec.ts` |
+| Tabuleiro: peça dentro da grade, uma por casa; o Mestre move todas e o Jogador só a sua; grade de 5 a 60; ao diminuir, as peças de fora voltam para dentro | `tables/domain/board-rules.ts`, `table-policy.ts` | `board-rules.spec.ts` + `test/tables.e2e-spec.ts` |
 
 A Centelha **não é aceita no payload**: é recalculada em toda criação/edição. O frontend mostra uma prévia com a mesma fórmula (`frontend/src/utils/spark.ts`).
+
+## Tempo real (Mesa)
+
+- **Comandos pela API REST, avisos pelo WebSocket.** Mover peça, escolher personagem etc. são rotas REST normais (DTO, guard, testes). Depois de salvar, o service chama o `TableEvents`, que emite para a sala da mesa. O gateway não tem regra de negócio.
+- **Conexão:** Socket.IO no namespace `/tables`. O handshake lê o cookie `token` (`common/auth/cookies.ts`) e valida o JWT; sem login, a conexão é encerrada. O CORS vem do `AppConfigService` (`CorsIoAdapter` em `app.setup.ts`).
+- **Salas:** o cliente emite `table:watch { tableId }` (ack `{ ok }`); só membros entram na sala `table:<id>`. Uma mesa por conexão.
+- **Eventos do servidor:** `token:moved { id, x, y, byUserId }`, `table:changed` (o cliente recarrega `GET /tables/:id`), `table:closed { reason: deleted | removed }` e `presence { userIds }`.
+- **Novo aviso:** adicione um método em `TableEvents` e chame-o no service **depois** da escrita no banco. Teste com `test/tables.realtime.e2e-spec.ts` (usa `socket.io-client` com o cookie do login).
 
 ## Como criar um módulo novo
 

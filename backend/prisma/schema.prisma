@@ -99,6 +99,7 @@ model Character {
   user    User  @relation(fields: [userId], references: [id])
 
   tableMemberships TableMember[]
+  tableTokens      TableToken[]
 
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id])
@@ -194,10 +195,33 @@ model GameTable {
   /// Código do link de convite (ex.: K7PX2QMA). Pode ser trocado pelo Mestre.
   inviteCode  String  @unique @db.VarChar(16)
 
+  /// Tamanho da grade de combate, em casas (o Mestre ajusta).
+  gridCols Int @default(20)
+  gridRows Int @default(14)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   members TableMember[]
+  tokens  TableToken[]
+}
+
+/// Peça no tabuleiro. Na Fase 4b, um token por personagem levado à mesa
+/// (posição em casas da grade). NPCs/monstros chegam na Fase 4d.
+model TableToken {
+  id Int @id @default(autoincrement())
+  x  Int
+  y  Int
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  characterId Int
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([tableId, characterId])
 }
 
 model TableMember {

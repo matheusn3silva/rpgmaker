@@ -38,9 +38,33 @@ export interface TableDetail {
   inviteCode: string | null
   myRole: TableRole
   members: TableMember[]
+  board: Board
 }
 
 export interface TableInput {
   name: string
   description?: string
+}
+
+/** Peça no tabuleiro (posição em casas; 0,0 = canto superior esquerdo). */
+export interface BoardToken {
+  id: number
+  x: number
+  y: number
+  /** Dono do personagem (usuário). */
+  ownerId: number
+  /** O usuário logado pode mover esta peça? (Mestre: todas; Jogador: a sua) */
+  canMove: boolean
+  character: TableCharacter
+}
+
+export interface Board {
+  cols: number
+  rows: number
+  tokens: BoardToken[]
+}
+
+export interface TableUpdateInput extends TableInput {
+  gridCols?: number
+  gridRows?: number
 }

@@ -101,7 +101,12 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Cada membro escolhe um dos seus personagens para a mesa
 - [x] Tela da mesa com área do tabuleiro (provisória), painel de membros e convite; funciona no celular
 
-**4b — tabuleiro em tempo real:** gateway WebSocket do NestJS (autenticado pelo cookie), grade de combate, tokens dos personagens com posição salva, o Mestre move tudo e o jogador move só o próprio token.
+**4b — tabuleiro em tempo real** (branch `feat/fase-4b-tabuleiro`)
+- [x] Gateway Socket.IO do NestJS (namespace `/tables`), autenticado pelo cookie do login; só membros entram na sala da mesa
+- [x] Grade de combate (tamanho ajustável pelo Mestre, 5–60 casas) com peças dos personagens e posição salva
+- [x] O Mestre move todas as peças; o jogador, só a própria; casa ocupada e fora da grade são recusadas no servidor
+- [x] Arrastar, tocar-e-tocar (celular) e setas do teclado; zoom; presença (quem está com a mesa aberta)
+- Decisão: comandos pela API REST (validação e testes de sempre); o WebSocket só **avisa** as mudanças. Em produção, o host do backend precisa aceitar WebSocket (entra na D2).
 
 **4c — chat e rolagens:** chat da mesa com histórico salvo; rolagens validadas no servidor (`2d6+3`); macros de perícia/habilidade (depende da D3).
 

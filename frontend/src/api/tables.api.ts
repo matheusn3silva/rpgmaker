@@ -1,5 +1,5 @@
 import api from './axios.instance'
-import type { TableDetail, TableInput, TableSummary } from '@/types/table.types'
+import type { TableDetail, TableInput, TableSummary, TableUpdateInput } from '@/types/table.types'
 
 export const tablesApi = {
   list() {
@@ -14,7 +14,7 @@ export const tablesApi = {
     return api.post<TableDetail>('/tables', input)
   },
 
-  update(id: number, input: TableInput) {
+  update(id: number, input: TableUpdateInput) {
     return api.patch<TableDetail>(`/tables/${id}`, input)
   },
 
@@ -40,5 +40,9 @@ export const tablesApi = {
 
   regenerateInvite(id: number) {
     return api.post<TableDetail>(`/tables/${id}/invite-code`)
+  },
+
+  moveToken(id: number, tokenId: number, x: number, y: number) {
+    return api.patch<{ id: number; x: number; y: number }>(`/tables/${id}/tokens/${tokenId}`, { x, y })
   },
 }

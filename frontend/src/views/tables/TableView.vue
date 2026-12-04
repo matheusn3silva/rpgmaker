@@ -33,26 +33,43 @@
       </header>
 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <!-- Tabuleiro (a grade de combate com tokens chega na Fase 4b) -->
-        <section
-          class="battle-grid order-2 flex min-h-72 flex-col items-center justify-center gap-6 rounded-md border border-line p-6 text-center lg:order-1 lg:min-h-[calc(100dvh-13rem)]"
-          aria-label="Tabuleiro"
-        >
-          <ul v-if="tokens.length" class="flex flex-wrap justify-center gap-4" aria-label="Personagens na mesa">
-            <li v-for="m in tokens" :key="m.userId" class="flex w-32 flex-col items-center gap-1.5">
-              <CharacterAvatar :src="m.character!.photoUrl" :name="m.character!.name" :archetype="m.character!.class.archetype" />
-              <span class="w-full truncate rounded bg-surface px-1.5 text-sm font-semibold text-fg">{{ m.character!.name }}</span>
-            </li>
-          </ul>
-          <div class="max-w-md rounded-md border border-line bg-surface/90 px-4 py-3">
-            <p class="font-display font-semibold text-fg">O tabuleiro está sendo preparado</p>
-            <p class="mt-1 text-sm text-fg-muted">
-              Em breve: grade de combate com tokens, desenhos do Mestre, chat e rolagens de dados direto da ficha.
-            </p>
+        <!-- Tabuleiro: grade de combate em tempo real -->
+        <section class="min-w-0" aria-labelledby="board-title">
+          <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 id="board-title" class="font-display text-lg font-bold text-fg">Tabuleiro</h2>
+            <span class="text-sm text-fg-faint">{{ table.board.cols }} × {{ table.board.rows }}</span>
+            <span class="flex items-center gap-1.5 text-sm" :class="connected ? 'text-success' : 'text-fg-faint'" role="status">
+              <span class="size-2 rounded-full" :class="connected ? 'bg-success' : 'animate-pulse bg-fg-faint'" aria-hidden="true" />
+              {{ connected ? 'Ao vivo' : 'Conectando…' }}
+            </span>
+            <div class="ml-auto flex items-center gap-1">
+              <BaseButton variant="secondary" size="icon" aria-label="Afastar" title="Afastar" :disabled="cellSize <= MIN_CELL_SIZE" @click="zoom(-1)">
+                <AppIcon name="minus" :size="16" />
+              </BaseButton>
+              <BaseButton variant="secondary" size="icon" aria-label="Aproximar" title="Aproximar" :disabled="cellSize >= MAX_CELL_SIZE" @click="zoom(1)">
+                <AppIcon name="plus" :size="16" />
+              </BaseButton>
+            </div>
           </div>
+
+          <BattleGrid
+            v-model:selected="selectedToken"
+            :cols="table.board.cols"
+            :rows="table.board.rows"
+            :tokens="table.board.tokens"
+            :cell-size="cellSize"
+            scroller-class="max-h-[65dvh] lg:max-h-[calc(100dvh-14rem)]"
+            @move="moveToken"
+            @blocked="toast.error('Essa casa já está ocupada')"
+          />
+          <p class="mt-2 text-sm text-fg-muted">
+            <template v-if="table.board.tokens.length === 0">Escolha um personagem no painel para colocar a sua peça no tabuleiro.</template>
+            <template v-else-if="isMaster">Você é o Mestre: pode mover todas as peças. Arraste, ou toque na peça e depois na casa.</template>
+            <template v-else>Arraste a sua peça, ou toque nela e depois na casa de destino. No teclado, use as setas.</template>
+          </p>
         </section>
 
-        <aside class="order-1 space-y-4 lg:order-2">
+        <aside class="space-y-4">
           <!-- Seu personagem nesta mesa -->
           <BaseCard>
             <SectionTitle>Seu personagem</SectionTitle>
@@ -98,15 +115,24 @@
             <SectionTitle>Membros ({{ table.members.length }})</SectionTitle>
             <ul class="divide-y divide-line">
               <li v-for="m in table.members" :key="m.userId" class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                <CharacterAvatar
-                  v-if="m.character"
-                  :src="m.character.photoUrl"
-                  :name="m.character.name"
-                  :archetype="m.character.class.archetype"
-                  size="sm"
-                />
-                <span v-else class="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-raised text-fg-faint">
-                  <AppIcon :name="m.role === 'MESTRE' ? 'crown' : 'user'" :size="18" />
+                <span class="relative shrink-0">
+                  <CharacterAvatar
+                    v-if="m.character"
+                    :src="m.character.photoUrl"
+                    :name="m.character.name"
+                    :archetype="m.character.class.archetype"
+                    size="sm"
+                  />
+                  <span v-else class="flex size-11 items-center justify-center rounded-full border border-line bg-raised text-fg-faint">
+                    <AppIcon :name="m.role === 'MESTRE' ? 'crown' : 'user'" :size="18" />
+                  </span>
+                  <!-- Bolinha verde: está com a mesa aberta agora -->
+                  <span
+                    v-if="online.includes(m.userId)"
+                    class="absolute right-0 bottom-0 size-3 rounded-full border-2 border-surface bg-success"
+                    title="Na mesa agora"
+                  />
+                  <span v-if="online.includes(m.userId)" class="sr-only">(na mesa agora)</span>
                 </span>
                 <div class="min-w-0 flex-1">
                   <p class="truncate font-semibold text-fg">
@@ -175,6 +201,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
+import BattleGrid from '@/components/table/BattleGrid.vue'
 import TableFormModal from '@/components/table/TableFormModal.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
@@ -187,13 +214,18 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { charactersApi } from '@/api/characters.api'
 import { tablesApi } from '@/api/tables.api'
 import { formatInviteCode, inviteLink, TABLE_ROLES } from '@/domain/table'
+import { DEFAULT_CELL_SIZE, MAX_CELL_SIZE, MIN_CELL_SIZE, nextCellSize, withTokenAt } from '@/domain/board'
+import { useTableRealtime } from '@/composables/useTableRealtime'
+import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
 import type { CharacterSummary } from '@/types/character.types'
-import type { TableDetail, TableInput, TableMember } from '@/types/table.types'
+import type { BoardToken, TableDetail, TableMember, TableUpdateInput } from '@/types/table.types'
+import type { Cell } from '@/domain/board'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const authStore = useAuthStore()
 
 const table = ref<TableDetail | null>(null)
 const myCharacters = ref<CharacterSummary[]>([])
@@ -206,8 +238,65 @@ const removeTarget = ref<TableMember | null>(null)
 const tableId = computed(() => Number(route.params.id))
 const isMaster = computed(() => table.value?.myRole === 'MESTRE')
 const me = computed(() => table.value?.members.find((m) => m.isMe) ?? null)
-/** Membros com personagem: viram os "tokens" mostrados no tabuleiro. */
-const tokens = computed(() => table.value?.members.filter((m) => m.character) ?? [])
+
+// ── Tabuleiro ───────────────────────────────────────────────
+const CELL_SIZE_KEY = 'rpgmaker.board.cellSize'
+const cellSize = ref(Number(localStorage.getItem(CELL_SIZE_KEY)) || DEFAULT_CELL_SIZE)
+const selectedToken = ref<number | null>(null)
+/** Peças com movimento meu ainda sem resposta: ignora o "eco" do próprio movimento. */
+const pendingMoves = new Map<number, number>()
+/** Eu mesmo estou saindo/excluindo: não mostrar o aviso de "mesa fechada". */
+let leaving = false
+
+function zoom(direction: 1 | -1) {
+  cellSize.value = nextCellSize(cellSize.value, direction)
+  localStorage.setItem(CELL_SIZE_KEY, String(cellSize.value))
+}
+
+function setTokens(update: (tokens: BoardToken[]) => BoardToken[]) {
+  if (table.value) table.value.board.tokens = update(table.value.board.tokens)
+}
+
+/** Move na hora (otimista) e confirma na API; se falhar, a peça volta. */
+async function moveToken(id: number, cell: Cell) {
+  const before = table.value?.board.tokens.find((t) => t.id === id)
+  if (!before) return
+  const origin = { x: before.x, y: before.y }
+  setTokens((tokens) => withTokenAt(tokens, id, cell))
+  pendingMoves.set(id, (pendingMoves.get(id) ?? 0) + 1)
+  try {
+    await tablesApi.moveToken(tableId.value, id, cell.x, cell.y)
+  } catch (err) {
+    setTokens((tokens) => withTokenAt(tokens, id, origin))
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mover a peça.')
+  } finally {
+    const left = (pendingMoves.get(id) ?? 1) - 1
+    if (left > 0) pendingMoves.set(id, left)
+    else pendingMoves.delete(id)
+  }
+}
+
+const { connected, online } = useTableRealtime(tableId, {
+  onTokenMoved(move) {
+    if (move.byUserId === authStore.user?.id && pendingMoves.has(move.id)) return
+    setTokens((tokens) => withTokenAt(tokens, move.id, move))
+  },
+  onChanged: () => void refresh(),
+  onClosed(reason) {
+    if (leaving) return
+    toast.info(reason === 'deleted' ? 'O Mestre encerrou esta mesa.' : 'Você foi removido desta mesa.')
+    router.push('/tables')
+  },
+})
+
+/** Recarrega a mesa sem a tela de "carregando" (avisos do tempo real). */
+async function refresh() {
+  try {
+    table.value = (await tablesApi.get(tableId.value)).data
+  } catch {
+    // Se a mesa sumiu, o aviso `table:closed` cuida da navegação
+  }
+}
 
 /** 0 = nenhum personagem (o backend recebe `null`). */
 const characterOptions = computed(() => [
@@ -253,7 +342,7 @@ function selectCharacter(value: number) {
   }, 'Não foi possível trocar o personagem.')
 }
 
-function updateTable(input: TableInput) {
+function updateTable(input: TableUpdateInput) {
   return run(async () => {
     table.value = (await tablesApi.update(tableId.value, input)).data
     dialog.value = null
@@ -261,9 +350,20 @@ function updateTable(input: TableInput) {
   }, 'Não foi possível salvar a mesa.')
 }
 
+/** Saída iniciada por mim: o aviso de "mesa fechada" que chega junto é ignorado. */
+async function leavingWith(request: () => Promise<unknown>) {
+  leaving = true
+  try {
+    await request()
+  } catch (err) {
+    leaving = false
+    throw err
+  }
+}
+
 function deleteTable() {
   return run(async () => {
-    await tablesApi.remove(tableId.value)
+    await leavingWith(() => tablesApi.remove(tableId.value))
     toast.success('Mesa excluída.')
     router.push('/tables')
   }, 'Não foi possível excluir a mesa.')
@@ -271,7 +371,7 @@ function deleteTable() {
 
 function leaveTable() {
   return run(async () => {
-    await tablesApi.leave(tableId.value)
+    await leavingWith(() => tablesApi.leave(tableId.value))
     toast.success('Você saiu da mesa.')
     router.push('/tables')
   }, 'Não foi possível sair da mesa.')

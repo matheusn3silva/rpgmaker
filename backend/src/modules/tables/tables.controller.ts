@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
-import { CreateTableDto, JoinTableDto, SelectCharacterDto, UpdateTableDto } from './dto/table-input.dto'
+import { CreateTableDto, JoinTableDto, MoveTokenDto, SelectCharacterDto, UpdateTableDto } from './dto/table-input.dto'
 import { TablesService } from './tables.service'
 
 @ApiTags('Mesas')
@@ -57,6 +57,17 @@ export class TablesController {
     @Body() dto: SelectCharacterDto,
   ) {
     return this.tables.selectCharacter(user.id, id, dto.characterId)
+  }
+
+  /** Move uma peça no tabuleiro (Mestre: qualquer uma; Jogador: a do seu personagem). */
+  @Patch(':id/tokens/:tokenId')
+  moveToken(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('tokenId', ParseIdPipe) tokenId: number,
+    @Body() dto: MoveTokenDto,
+  ) {
+    return this.tables.moveToken(user.id, id, tokenId, dto)
   }
 
   /** (Jogador) Sai da mesa. */

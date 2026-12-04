@@ -16,7 +16,7 @@ Guia de contexto para trabalhar neste repositório. Itens marcados **(a confirma
 
 ## 1. O que é o projeto
 
-Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um **sistema de RPG de mesa autoral (homebrew)**. Não é uma ferramenta para fazer jogos digitais (apesar do nome "RPG Maker"). Cada usuário tem sua conta e seus personagens. Desde a Fase 4a existem **Mesas**: o criador é o Mestre, os jogadores entram por link de convite e cada um leva um dos seus personagens (o tabuleiro em tempo real vem nas Fases 4b+).
+Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um **sistema de RPG de mesa autoral (homebrew)**. Não é uma ferramenta para fazer jogos digitais (apesar do nome "RPG Maker"). Cada usuário tem sua conta e seus personagens. Desde a Fase 4a existem **Mesas**: o criador é o Mestre, os jogadores entram por link de convite e cada um leva um dos seus personagens No tabuleiro (Fase 4b) cada personagem é uma peça, e os movimentos aparecem para todos em tempo real.
 
 **Direção (confirmada em 2026-12-04):** hoje o app atende **uma mesa específica**. Os próximos passos são:
 - Criar a **Mesa**: um **tabuleiro virtual** com tokens de personagens e monstros, para sessões dinâmicas. Tem papéis (Mestre com permissão total; cada jogador com seu personagem) e chat.
@@ -70,7 +70,7 @@ rpgmaker/
 │   │   ├── main.ts / app.module.ts / app.setup.ts (setup compartilhado com os testes e2e)
 │   │   ├── config/     AppConfigService (env tipado; use-o em vez de process.env)
 │   │   ├── common/     JwtAuthGuard GLOBAL + @Public() + @CurrentUser(), HttpExceptionFilter, ValidationPipe, ParseIdPipe
-│   │   └── modules/    auth, users, characters (domain/ = regras de jogo puras), tables (Mesas: membros, convite, papéis), classes, proficiencies, mail, storage
+│   │   └── modules/    auth, users, characters (domain/ = regras de jogo puras), tables (Mesas: membros, convite, papéis, tabuleiro; realtime/ = gateway Socket.IO), classes, proficiencies, mail, storage
 │   ├── test/           e2e (Jest + Supertest, app completo + Postgres real)
 │   └── server.js       atalho de compatibilidade → dist/main.js (exige `npm run build`)
 ├── frontend/           Vue 3 + TS + Vite 7 + Pinia + Vue Router 5 + Tailwind v4 + axios + marked
@@ -79,8 +79,8 @@ rpgmaker/
 │       ├── stores/     Pinia setup-stores: auth, character, theme
 │       ├── views/      auth/*, characters/{List,Details,Edit}View, tables/{List,Join}View + TableView, settings/
 │       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), ui/ (Base* do design system, AppIcon, Toast)
-│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa)
-│       ├── composables/ useToast (estado global em módulo), usePhotoUpload, useCharacterForm
+│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário), table.ts (papéis e convite da Mesa), board.ts (regras do tabuleiro: casas, zoom)
+│       ├── composables/ useToast (estado global em módulo), usePhotoUpload, useCharacterForm, useTableRealtime (Socket.IO da mesa)
 │       ├── layouts/    AppLayout (navbar), AuthLayout
 │       └── types/      auth.types, character.types
 └── docker-compose.yaml db (postgres 16) + adminer + backend + frontend (o override usa Dockerfile.dev na 5173)
@@ -92,14 +92,14 @@ rpgmaker/
 - **Exportar/importar:** formato `rpgmaker.character` v1 em `domain/character-transfer.ts` (portátil: classe e perícias por nome, sem ids nem foto). A importação **não salva sozinha**: a lista lê o arquivo (`useCharacterImport`), guarda em memória e abre `/characters/new` preenchido para o jogador conferir. Ao mudar o formato, suba a versão e mantenha a leitura das anteriores.
 - **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
 - **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
-- **Mesa:** quem não é membro recebe 404 (não revela que a mesa existe). Só o Mestre vê o código, edita, exclui, troca o convite e remove jogadores (`tables/domain/table-policy.ts`). O código tem 8 caracteres sem 0/O/1/I/L e é aceito com hífen ou em minúsculas. Excluir um personagem deixa o membro sem personagem (`SetNull`).
+- **Mesa:** quem não é membro recebe 404 (não revela que a mesa existe). Só o Mestre vê o código, edita, exclui, troca o convite e remove jogadores (`tables/domain/table-policy.ts`). O código tem 8 caracteres sem 0/O/1/I/L e é aceito com hífen ou em minúsculas. Excluir um personagem deixa o membro sem personagem (`SetNull`). **Tabuleiro:** os comandos (mover peça…) vão pela API REST, que valida e salva; o WebSocket (namespace `/tables`, autenticado pelo cookie) só avisa (`token:moved`, `table:changed`, `table:closed`, `presence`). Ver `docs/dev/BACKEND.md`.
 - **Centelha:** calculada no servidor em toda criação/edição (`SparkCalculator`). O payload não aceita `spark`. O frontend mostra uma prévia (`utils/spark.ts`), que precisa ficar igual à regra do backend.
 
 ### Endpoints
 `/auth/*` (register, login, logout, me, google, google/callback, verify-email, resend-verification, forgot-password, reset-password) ·
 `/characters` (CRUD paginado, `limit` padrão 6) · `/characters/:id/skills[/:skillId]` · `/characters/:id/photo` ·
 `/classes`, `/classes/:id` (com skills) · `/proficiencies` · `/user/me`, `/user/name`, `/user/password` ·
-`/tables` (listar/criar) · `/tables/join` · `/tables/:id` (ver/editar/excluir) · `/tables/:id/{character,leave,invite-code}` · `/tables/:id/members/:userId`.
+`/tables` (listar/criar) · `/tables/join` · `/tables/:id` (ver/editar/excluir) · `/tables/:id/{character,leave,invite-code}` · `/tables/:id/members/:userId` · `/tables/:id/tokens/:tokenId` (mover peça) · WebSocket `/tables` (Socket.IO).
 
 ## 4. Comandos
 
@@ -141,7 +141,7 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 - Sem rate limiting nem helmet (fica para a Fase 5, quando o host/proxy for conhecido).
 - `/auth/me` e `/user/me` são duplicados (mantidos por compatibilidade).
 - E-mails não são normalizados (maiúsculas/minúsculas), por isso `Ana@x.com` ≠ `ana@x.com`. Normalizar exige migrar as contas existentes.
-- A Mesa tem só a base (Fase 4a: membros e convite). O tabuleiro, o chat e as rolagens do protótipo `feat/table-rpg-sessions` (Express) ainda serão reimplementados nas Fases 4b–4e. O convite por link passa pelo login, mas **não** sobrevive ao cadastro ou ao login com Google (o jogador precisa abrir o link de novo).
+- A Mesa tem membros, convite e tabuleiro (Fases 4a–4b). O chat, as rolagens, os desenhos e os NPCs do protótipo `feat/table-rpg-sessions` (Express) ainda serão reimplementados nas Fases 4c–4e. Duas pessoas soltando peças na mesma casa no mesmo instante podem passar pela checagem (não há índice único por casa); é raro e se resolve movendo a peça. Em produção, o host do backend precisa aceitar WebSocket. O convite por link passa pelo login, mas **não** sobrevive ao cadastro ou ao login com Google (o jogador precisa abrir o link de novo).
 
 **Frontend**
 - Use só os tokens de tema (`bg-surface`, `text-fg`…; ver docs/dev/FRONTEND.md). Não há mais classes fixas `slate-*`/`amber-*` no app.

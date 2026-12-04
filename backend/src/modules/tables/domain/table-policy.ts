@@ -11,4 +11,6 @@ export const TablePolicy = {
   canLeave: (role: TableRole) => role !== 'MESTRE',
   /** Só o Mestre vê o código de convite. */
   canSeeInvite: (role: TableRole) => role === 'MESTRE',
+  /** O Mestre move qualquer peça; o Jogador, só a do próprio personagem. */
+  canMoveToken: (role: TableRole, ownsCharacter: boolean) => role === 'MESTRE' || ownsCharacter,
 }

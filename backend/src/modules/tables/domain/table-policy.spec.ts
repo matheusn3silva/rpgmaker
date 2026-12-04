@@ -12,4 +12,10 @@ describe('TablePolicy', () => {
     expect(TablePolicy.canLeave('JOGADOR')).toBe(true)
     expect(TablePolicy.canLeave('MESTRE')).toBe(false)
   })
+
+  it('o Mestre move qualquer peça; o Jogador só a do próprio personagem', () => {
+    expect(TablePolicy.canMoveToken('MESTRE', false)).toBe(true)
+    expect(TablePolicy.canMoveToken('JOGADOR', true)).toBe(true)
+    expect(TablePolicy.canMoveToken('JOGADOR', false)).toBe(false)
+  })
 })

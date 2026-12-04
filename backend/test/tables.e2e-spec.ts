@@ -223,3 +223,111 @@ describe('POST /tables/:id/leave', () => {
     await http().get(`/tables/${table.id}`).set('Cookie', player).expect(404)
   })
 })
+
+// ── Tabuleiro (Fase 4b) ─────────────────────────────────────
+
+/** Mesa com Mestre e jogador, cada um levando um personagem (peças no tabuleiro). */
+async function boardWithTokens() {
+  const { master, player, table } = await tableWithPlayer()
+  const masterChar = await createCharacter(master, 'Vilão')
+  const playerChar = await createCharacter(player, 'Iris')
+  await http().put(`/tables/${table.id}/character`).set('Cookie', master).send({ characterId: masterChar }).expect(200)
+  const res = await http().put(`/tables/${table.id}/character`).set('Cookie', player).send({ characterId: playerChar }).expect(200)
+  const tokens = res.body.board.tokens as { id: number; x: number; y: number; character: { id: number } }[]
+  const masterToken = tokens.find((t) => t.character.id === masterChar)!
+  const playerToken = tokens.find((t) => t.character.id === playerChar)!
+  return { master, player, table, masterToken, playerToken, playerChar }
+}
+
+describe('tabuleiro', () => {
+  it('mesa nova vem com grade 20×14 e sem peças', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    const table = await createTable(master)
+    expect((table as unknown as { board: unknown }).board).toEqual({ cols: 20, rows: 14, tokens: [] })
+  })
+
+  it('escolher personagem coloca a peça na primeira casa livre', async () => {
+    const { masterToken, playerToken } = await boardWithTokens()
+    expect(masterToken).toMatchObject({ x: 0, y: 0 })
+    expect(playerToken).toMatchObject({ x: 1, y: 0 })
+  })
+
+  it('cada um vê quais peças pode mover', async () => {
+    const { master, player, table } = await boardWithTokens()
+    const asPlayer = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(asPlayer.body.board.tokens.map((t: { canMove: boolean }) => t.canMove)).toEqual([false, true])
+    const asMaster = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(asMaster.body.board.tokens.map((t: { canMove: boolean }) => t.canMove)).toEqual([true, true])
+  })
+
+  it('jogador move a própria peça, mas não a dos outros', async () => {
+    const { player, table, masterToken, playerToken } = await boardWithTokens()
+    const res = await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: 5, y: 3 })
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ id: playerToken.id, x: 5, y: 3 })
+
+    const denied = await http().patch(`/tables/${table.id}/tokens/${masterToken.id}`).set('Cookie', player).send({ x: 6, y: 3 })
+    expect(denied.status).toBe(403)
+  })
+
+  it('o Mestre move qualquer peça', async () => {
+    const { master, table, playerToken } = await boardWithTokens()
+    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', master).send({ x: 2, y: 2 }).expect(200)
+  })
+
+  it('recusa casa ocupada (409), fora da grade (400) e peça de outra mesa (404)', async () => {
+    const { player, master, table, playerToken } = await boardWithTokens()
+    const occupied = await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: 0, y: 0 })
+    expect(occupied.status).toBe(409)
+    expect(occupied.body.message).toBe('Essa casa já está ocupada')
+
+    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: 20, y: 0 }).expect(400)
+    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: -1, y: 0 }).expect(400)
+
+    const other = await createTable(master, { name: 'Outra' })
+    await http().patch(`/tables/${other.id}/tokens/${playerToken.id}`).set('Cookie', master).send({ x: 3, y: 3 }).expect(404)
+  })
+
+  it('soltar a peça no mesmo lugar não é conflito', async () => {
+    const { player, table, playerToken } = await boardWithTokens()
+    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: 1, y: 0 }).expect(200)
+  })
+
+  it('trocar de personagem troca a peça; tirar o personagem tira a peça', async () => {
+    const { player, table, playerChar } = await boardWithTokens()
+    const other = await createCharacter(player, 'Kael')
+
+    const swapped = await http().put(`/tables/${table.id}/character`).set('Cookie', player).send({ characterId: other }).expect(200)
+    const ids = swapped.body.board.tokens.map((t: { character: { id: number } }) => t.character.id)
+    expect(ids).toContain(other)
+    expect(ids).not.toContain(playerChar)
+
+    const cleared = await http().put(`/tables/${table.id}/character`).set('Cookie', player).send({ characterId: null }).expect(200)
+    expect(cleared.body.board.tokens).toHaveLength(1)
+  })
+
+  it('sair ou ser removido tira a peça do tabuleiro', async () => {
+    const { player, table } = await boardWithTokens()
+    await http().post(`/tables/${table.id}/leave`).set('Cookie', player).expect(204)
+    expect(await prisma.tableToken.count({ where: { tableId: table.id } })).toBe(1)
+  })
+
+  it('o Mestre muda a grade; peças de fora voltam para dentro', async () => {
+    const { master, table, playerToken } = await boardWithTokens()
+    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', master).send({ x: 19, y: 13 }).expect(200)
+
+    const res = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ name: 'Mesa', gridCols: 8, gridRows: 6 })
+    expect(res.status).toBe(200)
+    expect(res.body.board).toMatchObject({ cols: 8, rows: 6 })
+    const moved = res.body.board.tokens.find((t: { id: number }) => t.id === playerToken.id)
+    expect(moved).toMatchObject({ x: 1, y: 0 })
+  })
+
+  it('valida o tamanho da grade', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    const table = await createTable(master)
+    const res = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ name: 'Mesa', gridCols: 4 })
+    expect(res.status).toBe(400)
+    expect(res.body.message).toBe('A grade precisa de pelo menos 5 colunas')
+  })
+})

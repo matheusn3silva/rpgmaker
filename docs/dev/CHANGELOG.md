@@ -18,6 +18,52 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesas — fase 4b (tabuleiro em tempo real)  (branch `feat/fase-4b-tabuleiro`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migrations `20261204184316_tabuleiro` e `20261204193000_pecas_existentes`
+  - `backend/src/modules/tables/`:
+    - `domain/board-rules.ts` (+ spec), `domain/table-policy.ts` (`canMoveToken`);
+    - `realtime/{tables.gateway,table-events}.ts`;
+    - service, controller, DTOs (`MoveTokenDto`, grade no `UpdateTableDto`), module
+  - `backend/src/common/auth/cookies.ts` (+ spec), `common/realtime/socket-io.adapter.ts`, `app.setup.ts`
+  - `backend/test/tables.e2e-spec.ts` (tabuleiro), `test/tables.realtime.e2e-spec.ts` (novo, Socket.IO de verdade)
+  - Dependências: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io` (backend); `socket.io-client` (frontend; backend só em dev, para os e2e)
+  - `frontend/src/`:
+    - `components/table/BattleGrid.vue`, `composables/useTableRealtime.ts`;
+    - `domain/board.ts` (+ `tests/domain/board.test.ts`);
+    - `views/tables/TableView.vue`, `components/table/TableFormModal.vue`;
+    - `api/{tables.api,axios.instance}.ts` (`API_URL` exportado), `types/table.types.ts`, `AppIcon` (`minus`)
+- **O quê:**
+  - **Banco:**
+    - `GameTable.gridCols/gridRows` (padrão 20×14);
+    - `TableToken { x, y, tableId, characterId }`, com `@@unique([tableId, characterId])` e cascata ao apagar a mesa ou o personagem;
+    - a segunda migration cria as peças dos personagens que já estavam em mesas (escolhidos na 4a), em casas seguidas.
+  - **Regras (servidor):**
+    - escolher personagem coloca a peça na primeira casa livre;
+    - trocar de personagem troca a peça; sair ou ser removido tira a peça;
+    - `PATCH /tables/:id/tokens/:tokenId`: o Mestre move qualquer peça e o jogador só a própria (403); fora da grade → 400; casa ocupada → 409; peça de outra mesa → 404;
+    - diminuir a grade devolve para dentro as peças que ficaram de fora (`relocateOutside`).
+  - **Tempo real:**
+    - namespace `/tables`, autenticado pelo cookie `token` no handshake (`readCookie` + `JwtService`);
+    - `table:watch` (ack `{ ok }`; só membros) põe a conexão na sala `table:<id>`;
+    - o servidor emite `token:moved`, `table:changed` (o cliente recarrega a mesa), `table:closed` (mesa excluída / jogador removido; a conexão sai da sala) e `presence` (`userIds`);
+    - o CORS do Socket.IO vem do `AppConfigService` via `CorsIoAdapter`.
+  - **Frontend:**
+    - `BattleGrid`: arrastar com pointer events (mouse e toque; `touch-none` só nas peças, o fundo continua rolando), tocar na peça e depois na casa, setas do teclado e Esc;
+    - destaque da casa de destino (vermelho se ocupada);
+    - movimento otimista com rollback e eco ignorado (`pendingMoves`);
+    - zoom salvo no `localStorage`; indicador "Ao vivo" e bolinha de presença nos membros;
+    - campos de colunas e linhas no "Editar mesa".
+- **Por quê:** Fase 4b do ROADMAP. **Decisão:** os comandos continuam na API REST (mesmos DTOs, guards e testes); o WebSocket só **avisa**. Assim a autorização fica num lugar só, e um cliente que perde a conexão se recupera recarregando a mesa.
+- **Impacto:**
+  - **2 migrations** (colunas com padrão, tabela nova e uma inserção de dados). No Docker: `docker compose up -d --build -V backend frontend` (dependências novas).
+  - **Produção:** o host do backend precisa aceitar WebSocket (o Socket.IO cai para *long-polling* se não aceitar). Entra na D2.
+  - Testes:
+    - backend: 67 unitários (+14) e 84 e2e (+15, 4 deles com Socket.IO real);
+    - frontend: 105 (+9).
+  - Conferido no navegador com duas contas ao mesmo tempo (1440px escuro + 390px claro): a jogadora arrasta e o Mestre vê; o Mestre move por toque e por seta e a jogadora vê; a jogadora não move a peça do Mestre.
+  - Dois bugs achados nesse teste e corrigidos: a URL de mover a peça e o `padding` em porcentagem da peça (relativo à largura da grade).
+
 ### feat: Mesas — fase 4a (membros, convite e personagem)  (branch `feat/fase-4a-mesas`)
 - **Onde:**
   - `backend/prisma/schema.prisma` + migration `20261204180239_mesas`
