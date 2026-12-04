@@ -15,6 +15,7 @@
       :max="max"
       :step="step"
       :minlength="minlength"
+      :maxlength="maxlength"
       :autocomplete="autocomplete"
       :aria-invalid="!!error || undefined"
       :aria-describedby="describedBy"
@@ -42,6 +43,7 @@ const props = withDefaults(
     max?: number
     step?: number | string
     minlength?: number
+    maxlength?: number
     autocomplete?: string
     hint?: string
     error?: string

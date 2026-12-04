@@ -1,0 +1,155 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { useCharacterForm } from '@/composables/useCharacterForm'
+
+vi.mock('@/api/characters.api', () => ({
+  charactersApi: {
+    getById: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    createSkill: vi.fn(),
+    updateSkill: vi.fn(),
+    deleteSkill: vi.fn(),
+  },
+}))
+vi.mock('@/api/classes.api', () => ({ classesApi: { getAll: vi.fn() } }))
+vi.mock('@/api/proficiencies.api', () => ({ proficienciesApi: { getAll: vi.fn() } }))
+
+import { charactersApi } from '@/api/characters.api'
+import { classesApi } from '@/api/classes.api'
+import { proficienciesApi } from '@/api/proficiencies.api'
+
+const LUMEN = { id: 3, name: 'Lumen', archetype: 'LUMEN', description: '', sparkFormula: '' }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(classesApi.getAll).mockResolvedValue({ data: [LUMEN] } as never)
+  vi.mocked(proficienciesApi.getAll).mockResolvedValue({
+    data: [
+      { id: 1, name: 'Ocultismo', category: 'SOBRENATURAL' },
+      { id: 2, name: 'Medicina', category: 'PRATICA' },
+    ],
+  } as never)
+  vi.mocked(charactersApi.create).mockResolvedValue({ data: { id: 42 } } as never)
+})
+
+describe('useCharacterForm — novo personagem', () => {
+  test('carrega classes e perícias, com todas as perícias em 0', async () => {
+    const state = useCharacterForm(null)
+    await state.load()
+
+    expect(state.classes.value).toHaveLength(1)
+    expect(state.proficiencyValues.value).toEqual({ 1: 0, 2: 0 })
+    expect(charactersApi.getById).not.toHaveBeenCalled()
+  })
+
+  test('não envia nada com campos obrigatórios vazios e passa a mostrar os erros', async () => {
+    const state = useCharacterForm(null)
+    await state.load()
+
+    expect(state.errors.value).toEqual({})
+    const id = await state.save()
+
+    expect(id).toBeNull()
+    expect(state.errors.value.name).toBeDefined()
+    expect(charactersApi.create).not.toHaveBeenCalled()
+  })
+
+  test('prévia da Centelha segue o arquétipo escolhido', async () => {
+    const state = useCharacterForm(null)
+    await state.load()
+    expect(state.sparkPreview.value).toBeNull()
+
+    Object.assign(state.form.value, { classId: 3, intelligence: 17, power: 12 })
+    expect(state.sparkPreview.value).toBe(14)
+  })
+
+  test('cria o personagem, depois as habilidades e por fim a foto', async () => {
+    const calls: string[] = []
+    vi.mocked(charactersApi.create).mockImplementation(async () => (calls.push('create'), { data: { id: 42 } }) as never)
+    vi.mocked(charactersApi.createSkill).mockImplementation(async () => (calls.push('skill'), {}) as never)
+    const uploadPhoto = vi.fn(async () => calls.push('photo'))
+
+    const state = useCharacterForm(null)
+    await state.load()
+    Object.assign(state.form.value, { name: 'Iris', race: 'Meio-sombra', classId: 3 })
+    state.saveSkill({ name: 'Sombra', description: 'Some', sparkCost: 1, emberCost: 0, upgradeDescription: '' })
+
+    const id = await state.save(uploadPhoto)
+
+    expect(id).toBe(42)
+    expect(calls).toEqual(['create', 'skill', 'photo'])
+    expect(uploadPhoto).toHaveBeenCalledWith(42)
+    expect(vi.mocked(charactersApi.create).mock.calls[0]![0]).toMatchObject({
+      name: 'Iris',
+      proficiencies: [
+        { proficiencyId: 1, value: 0 },
+        { proficiencyId: 2, value: 0 },
+      ],
+    })
+  })
+})
+
+describe('useCharacterForm — edição', () => {
+  beforeEach(() => {
+    vi.mocked(charactersApi.getById).mockResolvedValue({
+      data: {
+        id: 7,
+        name: 'Ômega',
+        race: 'Humana',
+        classId: 3,
+        level: 1,
+        photoUrl: 'http://x/photo.png',
+        proficiencies: [{ id: 1, proficiencyId: 1, value: 16, proficiency: {} }],
+        skills: [{ id: 5, name: 'Sussurro', description: 'Eco', sparkCost: 3, emberCost: 0, upgradeDescription: null }],
+      },
+    } as never)
+  })
+
+  test('preenche o formulário, as perícias, as habilidades e a foto atual', async () => {
+    const state = useCharacterForm(7)
+    await state.load()
+
+    expect(state.form.value.name).toBe('Ômega')
+    expect(state.proficiencyValues.value).toEqual({ 1: 16, 2: 0 })
+    expect(state.skills.value.map((s) => s.id)).toEqual([5])
+    expect(state.existingPhotoUrl.value).toBe('http://x/photo.png')
+  })
+
+  test('salva com PUT e aplica as mudanças de habilidades (editar, remover)', async () => {
+    const state = useCharacterForm(7)
+    await state.load()
+
+    const [existing] = state.skills.value
+    state.saveSkill({ ...existing!, name: 'Sussurro Astral' }, existing!.tempId)
+    state.saveSkill({ name: 'Nova', description: 'x', sparkCost: 0, emberCost: 0, upgradeDescription: '' })
+    state.removeSkill(state.skills.value[1]!) // remove a nova (sem id): não chama a API
+
+    const id = await state.save()
+
+    expect(id).toBe(7)
+    expect(charactersApi.create).not.toHaveBeenCalled()
+    expect(charactersApi.update).toHaveBeenCalledWith(7, expect.objectContaining({ name: 'Ômega' }))
+    expect(charactersApi.updateSkill).toHaveBeenCalledWith(7, 5, expect.objectContaining({ name: 'Sussurro Astral' }))
+    expect(charactersApi.createSkill).not.toHaveBeenCalled()
+    expect(charactersApi.deleteSkill).not.toHaveBeenCalled()
+  })
+
+  test('remover uma habilidade salva chama DELETE ao salvar', async () => {
+    const state = useCharacterForm(7)
+    await state.load()
+
+    state.removeSkill(state.skills.value[0]!)
+    await state.save()
+
+    expect(charactersApi.deleteSkill).toHaveBeenCalledWith(7, 5)
+  })
+
+  test('erro ao carregar vira mensagem (a tela mostra no lugar do formulário)', async () => {
+    vi.mocked(charactersApi.getById).mockRejectedValue(new Error('Personagem não encontrado'))
+    const state = useCharacterForm(99)
+    await state.load()
+
+    expect(state.loadError.value).toBe('Personagem não encontrado')
+    expect(state.loading.value).toBe(false)
+  })
+})

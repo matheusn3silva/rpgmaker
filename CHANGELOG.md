@@ -16,6 +16,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Ao trocar a foto do personagem, a nova aparece na hora (antes, às vezes a antiga continuava aparecendo).
 - **Visual renovado** nas telas de entrar, cadastro, recuperação de senha, configurações e na lista de personagens. O **tema claro** agora funciona direito, e dá para trocar de tema pelo ícone ☀/☾ no topo de qualquer tela.
 - Os cards da lista mostram a **foto** (ou a inicial) do personagem e a cor do seu arquétipo.
+- **Ficha nova:** foto, Grau e todos os recursos (Vida, Centelha, Brasa, Alma, Iniciativa e Movimento) já no topo. Cada recurso tem sua cor, e a Centelha mostra a fórmula. A aba de perícias mostra só as perícias com pontos.
+- **Edição mais fácil:**
+  - o botão **Salvar** fica sempre visível;
+  - os campos obrigatórios que faltam ficam marcados antes de enviar;
+  - a aba de perícias mostra o **total de pontos** e avisa quando uma passa do recomendado (18);
+  - dá para **pré-visualizar a história** antes de salvar.
+- As listas na história do personagem voltaram a mostrar os marcadores (•).
 - Ao excluir um personagem, a lista se ajusta na hora, sem deixar buracos na página.
 - **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam com a cara do RPG Maker, com um botão claro e um link reserva caso o botão não funcione.
 

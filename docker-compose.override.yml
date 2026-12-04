@@ -14,6 +14,12 @@ services:
       SMTP_PORT: 1025
       SEED_DEMO: "true"            # cria teste@rpgmaker.local / teste123 com 3 personagens
       PUBLIC_API_URL: http://localhost:3000
+      # Isolamento: o ambiente de teste NUNCA usa serviços de produção, mesmo que o .env
+      # tenha as chaves. Sem isso, e-mails sairiam de verdade e as fotos de teste iriam
+      # para o bucket real (characters/1/1/photo.* sobrescreveria a foto de um jogador).
+      RESEND_API_KEY: ""
+      SUPABASE_URL: ""
+      SUPABASE_SERVICE_ROLE_KEY: ""
     depends_on:
       mailpit:
         condition: service_started

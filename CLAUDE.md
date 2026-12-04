@@ -78,9 +78,9 @@ rpgmaker/
 │       ├── api/        um objeto por recurso (authApi, charactersApi...) sobre axios.instance
 │       ├── stores/     Pinia setup-stores: auth, character, theme
 │       ├── views/      auth/*, characters/{List,Details,Edit}View, settings/
-│       ├── components/ character/ (cards, modais, NavTabs, tabs/*), ui/ (Base* do design system, AppIcon, Toast)
-│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau")
-│       ├── composables/ useToast (estado global em módulo), usePhotoUpload
+│       ├── components/ character/ (cards, modais, SkillCard, form/* da edição, tabs/* da ficha), ui/ (Base* do design system, AppIcon, Toast)
+│       ├── domain/     labels.ts (nomes de categorias, tipos de habilidade, arquétipos, atributos, "Grau"), character-form.ts (regras puras do formulário)
+│       ├── composables/ useToast (estado global em módulo), usePhotoUpload, useCharacterForm
 │       ├── layouts/    AppLayout (navbar), AuthLayout
 │       └── types/      auth.types, character.types
 └── docker-compose.yaml db (postgres 16) + adminer + backend + frontend (o override usa Dockerfile.dev na 5173)
@@ -88,8 +88,8 @@ rpgmaker/
 
 ### Fluxos principais
 - **Auth:** registro → e-mail de verificação (Resend) → login define um cookie HttpOnly `token` (JWT, 1h, sem refresh). O axios usa `withCredentials`. O guard do router chama `fetchMe()` se ainda não tem usuário.
-- **Personagem:** `CharacterEditView` serve para criar e editar (`/characters/new` e `/characters/:id/edit`). O formulário é um objeto *flat* único. Ao salvar, a view faz `create`/`update`, depois `persistSkills` (uma chamada por skill: criar/editar/remover) e por fim o upload da foto.
-- **Detalhes:** `CharacterDetailsView` usa as abas de `components/character/tabs/*`. A aba "Status" fica oculta na visualização porque o status aparece dentro de Atributos.
+- **Personagem:** `CharacterEditView` serve para criar e editar (`/characters/new` e `/characters/:id/edit`). As regras (validação, payload, plano de habilidades) ficam em `domain/character-form.ts`; o estado e as chamadas, em `useCharacterForm`. Ao salvar: validação local → `create`/`update` → habilidades (uma chamada por skill: criar/editar/remover) → upload da foto. `?tab=` abre uma aba específica.
+- **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
 - **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
 - **Centelha:** calculada no servidor em toda criação/edição (`SparkCalculator`). O payload não aceita `spark`. O frontend mostra uma prévia (`utils/spark.ts`), que precisa ficar igual à regra do backend.
 
@@ -141,11 +141,6 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 - A Mesa só existe no protótipo da branch `feat/table-rpg-sessions` (Express), que precisa ser reimplementada na Fase 4.
 
 **Frontend**
-- `CharacterEditView.vue` (~600 linhas) concentra todas as abas inline em vez de reaproveitar componentes.
-- As telas da ficha (detalhes e edição, modais de classe e de habilidade) ainda usam classes fixas `bg-slate-*`, então o tema claro quebra nelas. Elas migram na Fase 3b para os tokens (ver docs/dev/FRONTEND.md).
-- As telas da ficha ainda têm cópias de `categoryLabel` e `skillTypeLabel/Style`. A fonte única já existe em `domain/labels.ts`. O tipo `ClassDetailModal.Skill` duplica `ClassSkill`.
-- `NavTabs` expõe `activeTab` via `defineExpose`/ref do template (frágil); `v-model` seria o caminho natural.
-- Typos de classe Tailwind: `smgrid-cols-2`, `rouded-lg`, `-items-start`.
-- `AttributeBar` escala por 100, mas o comentário diz que o máximo é 20. A lista pede 5 por página de propósito (`CHARACTERS_PER_PAGE`): somando o card "criar", a grade fica par.
-- "Nível" ainda aparece na tela de detalhes (o termo certo é "Grau"; use `gradeLabel`).
-- Testes do frontend: componentes base, labels, stores e utils. As telas da ficha ainda não têm testes. Testes que usam DOMPurify precisam de `// @vitest-environment jsdom`, porque o happy-dom não é compatível.
+- Use só os tokens de tema (`bg-surface`, `text-fg`…; ver docs/dev/FRONTEND.md). Não há mais classes fixas `slate-*`/`amber-*` no app.
+- A lista pede 5 por página de propósito (`CHARACTERS_PER_PAGE`): somando o card "criar", a grade fica par.
+- Testes do frontend: componentes base, labels, stores, utils, formulário da ficha (`character-form`, `useCharacterForm`) e componentes da ficha. As views em si não têm testes de montagem. Testes que usam DOMPurify precisam de `// @vitest-environment jsdom`, porque o happy-dom não é compatível.

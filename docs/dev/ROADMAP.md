@@ -57,10 +57,12 @@ Guia: [FRONTEND.md](./FRONTEND.md). Validação no ambiente de teste local (Dock
 - [x] Telas de conta, configurações e lista migradas; alternância de tema na barra
 - [x] Testes unitários dos componentes base e da store de personagens
 
-**3b — ficha do personagem**
-- [ ] Tela de detalhes redesenhada (cabeçalho com foto, recursos, abas)
-- [ ] Quebrar `CharacterEditView` em componentes de aba + composable do formulário (com testes)
-- [ ] Modais de classe e de habilidade nos componentes base; remover as vars de compatibilidade
+**3b — ficha do personagem** (branch `refactor/fase-3b-ficha`)
+- [x] Tela de detalhes redesenhada (cabeçalho com foto, recursos, abas)
+- [x] Quebrar `CharacterEditView` em componentes de aba + composable do formulário (com testes)
+- [x] Modais de classe e de habilidade nos componentes base; remover as vars de compatibilidade
+
+Fica para a Fase 4: a **ficha da Mesa** (clicar na perícia → escolher o dado → rolagem no chat) vai reaproveitar `SkillCard`, `ResourceStat`, `TabProficiencies` e os tokens daqui.
 
 ### Fase 4 — Mesa (tabuleiro virtual)
 A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os jogadores movem **tokens de personagens e monstros** em tempo real.

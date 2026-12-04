@@ -1,19 +1,24 @@
 <template>
-  <div>
-    <div class="flex justify-between mb-1">
-      <span class="text-xs text-slate-400">{{ label }}</span>
-      <span class="text-xs text-amber-400 font-medium">{{ value }}</span>
+  <div class="rounded-lg border border-line bg-raised px-3 py-2.5">
+    <div class="mb-1.5 flex items-baseline justify-between gap-2">
+      <span class="text-sm text-fg-muted">
+        {{ label }} <span class="text-xs text-fg-faint">{{ abbr }}</span>
+      </span>
+      <span class="text-lg font-bold text-fg">{{ value }}</span>
     </div>
-    <!-- Barra de progresso: max considerado 20 para atributos padrão -->
-    <div class="h-1.5 bg-slate-700 rounded-full overflow-hidden">
-      <div
-        class="h-full bg-amber-600 rounded-full transition-all duration-500"
-        :style="{ width: `${Math.min((value / 100) * 100, 100)}%` }"
-      />
+    <div class="h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+      <div class="h-full rounded-full bg-accent-bg transition-all duration-500" :style="{ width: `${percent}%` }" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{ label: string; value: number }>()
+import { computed } from 'vue'
+
+/** Escala visual da barra (não é limite de jogo: valores maiores enchem a barra). */
+const ATTRIBUTE_BAR_MAX = 20
+
+const props = defineProps<{ label: string; abbr?: string; value: number }>()
+
+const percent = computed(() => Math.min(Math.max((props.value / ATTRIBUTE_BAR_MAX) * 100, 0), 100))
 </script>

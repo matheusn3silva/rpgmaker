@@ -1,6 +1,6 @@
 <template>
   <div
-    class="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 z-[60] flex flex-col items-end gap-2 pointer-events-none"
+    class="fixed top-16 inset-x-4 sm:inset-x-auto sm:right-4 z-[60] flex flex-col items-end gap-2 pointer-events-none"
     aria-live="polite"
   >
     <TransitionGroup name="toast">
@@ -34,7 +34,7 @@ const COLORS = { success: 'text-success', error: 'text-danger', info: 'text-info
 }
 .toast-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(-8px);
 }
 .toast-leave-to {
   opacity: 0;

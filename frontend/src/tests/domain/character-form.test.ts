@@ -1,0 +1,125 @@
+import { describe, expect, test } from 'vitest'
+import {
+  emptyForm,
+  formFromCharacter,
+  planSkillChanges,
+  proficiencyValuesFrom,
+  toCharacterPayload,
+  validateForm,
+} from '@/domain/character-form'
+import type { Character, SkillDraft } from '@/types/character.types'
+
+const character = {
+  id: 3,
+  name: 'Ômega Lis',
+  race: 'Humana',
+  classId: 3,
+  level: 0,
+  age: 58,
+  personality: null,
+  occupation: 'Bibliotecária',
+  coins: 300,
+  height: 1.7,
+  weight: null,
+  history: null,
+  attributes: {
+    id: 9,
+    characterId: 3,
+    strength: 8,
+    dexterity: 10,
+    constitution: 10,
+    intelligence: 17,
+    education: 16,
+    presence: 11,
+    power: 12,
+  },
+  status: { vitality: 18, spark: 14, embers: 1, soul: 0, initiative: 0, movement: 1 },
+  proficiencies: [
+    { id: 1, value: 16, proficiencyId: 9, proficiency: { id: 9, name: 'Ocultismo', category: 'SOBRENATURAL' } },
+  ],
+} as unknown as Character
+
+describe('formFromCharacter', () => {
+  test('copia os dados e troca nulos pelos padrões do formulário', () => {
+    const form = formFromCharacter(character)
+
+    expect(form.name).toBe('Ômega Lis')
+    expect(form.personality).toBe('')
+    expect(form.weight).toBe(0)
+    expect(form.history).toBe('')
+    expect(form.intelligence).toBe(17)
+    expect(form.vitality).toBe(18)
+  })
+
+  test('não leva campos internos do banco nem a Centelha', () => {
+    const form = formFromCharacter(character) as unknown as Record<string, unknown>
+
+    expect(form).not.toHaveProperty('id')
+    expect(form).not.toHaveProperty('characterId')
+    expect(form).not.toHaveProperty('spark')
+  })
+
+  test('sem atributos/status, mantém os padrões', () => {
+    const form = formFromCharacter({ ...character, attributes: null, status: null })
+    expect(form.strength).toBe(10)
+    expect(form.vitality).toBe(20)
+  })
+})
+
+describe('validateForm', () => {
+  test('exige nome, raça e classe', () => {
+    expect(validateForm(emptyForm())).toEqual({
+      name: 'Informe o nome.',
+      race: 'Informe a raça.',
+      classId: 'Escolha uma classe.',
+    })
+  })
+
+  test('nome só com espaços conta como vazio; respeita os limites do backend', () => {
+    const errors = validateForm({ ...emptyForm(), name: '   ', race: 'x'.repeat(31), classId: 1 })
+    expect(errors.name).toBe('Informe o nome.')
+    expect(errors.race).toBe('Máximo de 30 caracteres.')
+  })
+
+  test('formulário válido não tem erros', () => {
+    expect(validateForm({ ...emptyForm(), name: 'Iris', race: 'Meio-sombra', classId: 2 })).toEqual({})
+  })
+})
+
+describe('toCharacterPayload', () => {
+  test('texto vazio vai como ausente (o backend grava null) e perícias viram lista', () => {
+    const payload = toCharacterPayload(
+      { ...emptyForm(), name: 'Iris', race: 'X', classId: 2, personality: '  ', history: '' },
+      { 9: 16, 4: 0 },
+    )
+
+    expect(payload.personality).toBeUndefined()
+    expect(payload.history).toBeUndefined()
+    expect(payload.proficiencies).toEqual([
+      { proficiencyId: 4, value: 0 },
+      { proficiencyId: 9, value: 16 },
+    ])
+  })
+
+  test('valores de perícia inválidos viram inteiros não negativos', () => {
+    const payload = toCharacterPayload(emptyForm(), { 1: -3, 2: 7.8, 3: Number.NaN })
+    expect(payload.proficiencies.map((p) => p.value)).toEqual([0, 7, 0])
+  })
+})
+
+test('proficiencyValuesFrom monta o mapa id → valor', () => {
+  expect(proficiencyValuesFrom(character)).toEqual({ 9: 16 })
+})
+
+test('planSkillChanges separa novas, existentes e removidas', () => {
+  const drafts = [
+    { tempId: 'a', name: 'Nova' },
+    { tempId: 'b', id: 5, name: 'Existente' },
+  ] as SkillDraft[]
+
+  const plan = planSkillChanges(drafts, [7])
+
+  expect(plan.create.map((s) => s.name)).toEqual(['Nova'])
+  expect(plan.update.map((s) => s.id)).toEqual([5])
+  expect(plan.remove).toEqual([7])
+})

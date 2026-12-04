@@ -18,6 +18,45 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### refactor: Fase 3b — ficha do personagem (detalhes e edição)  (branch `refactor/fase-3b-ficha`)
+- **Onde:**
+  - `frontend/src/domain/character-form.ts` (novo), `composables/useCharacterForm.ts` (novo)
+  - `components/character/form/*` (novos): FormGeneral, FormAttributes, FormProficiencies, FormSkills, FormHistory, PhotoPicker
+  - `components/character/{SkillCard,CharacterAvatar,ResourceStat}.vue` (novos)
+  - `components/character/tabs/*`, `SkillModal.vue`, `ClassDetailModal.vue`
+  - `views/characters/CharacterDetailsView.vue`, `CharacterEditView.vue`
+  - `assets/main.css`, `App.vue`, `AppToast.vue`
+  - `docker-compose.override.yml`
+- **O quê:**
+  - **`CharacterEditView` caiu de ~600 para ~180 linhas.**
+    - As regras (valores padrão, carregar de um personagem, validação com os mesmos limites do backend, payload, plano de habilidades) estão em `domain/character-form.ts`, como funções puras.
+    - O estado e as chamadas à API estão em `useCharacterForm`.
+    - Cada aba virou um componente com `defineModel`.
+  - **Validação antes de enviar:** com nome, raça ou classe faltando, nada é enviado. Os campos ficam marcados, a aba "Dados gerais" ganha um marcador e a mensagem aparece na barra de ações. Antes, o formulário era enviado e o backend recusava.
+  - **Edição:**
+    - barra de ações fixa (salvar à mão em qualquer aba);
+    - "Atributos" e "Status" numa aba só, com os atributos da Centelha destacados;
+    - total de pontos de perícia e destaque acima do recomendado (18);
+    - prévia do Markdown da história, com o mesmo renderizador sanitizado da ficha;
+    - `?tab=skills` / `?tab=history` abre direto na aba, usado pelos atalhos da ficha.
+  - **Detalhes:**
+    - cabeçalho com foto ou inicial, a cor do arquétipo e o foco;
+    - os 6 recursos com cor própria, e a Centelha mostrando a fórmula;
+    - a aba de perícias mostra só as perícias com pontos;
+    - atributos em barras (escala visual 20) com os da Centelha destacados.
+  - `SkillCard` é usado na ficha, na edição e no modal da classe. Os modais passaram para o `BaseModal`.
+  - **Removidos:** `NavTabs` (ref exposto, frágil; agora é `BaseTabs` com v-model), `NumberField`, as cópias de `categoryLabel` e `skillTypeLabel/Style`, e as vars CSS de compatibilidade (`--bg-surface`…). Não sobrou nenhuma classe `slate-*`/`amber-*` fixa no app.
+  - **Correções:**
+    - listas da história sem marcadores (o reset do Tailwind removia);
+    - `RouterView` com `key` na rota: ir de "editar" para "novo" reaproveitava o estado do formulário;
+    - toasts foram para o topo, porque cobriam o botão de salvar.
+  - **Isolamento do ambiente de teste:** o override zera `RESEND_API_KEY` e `SUPABASE_*`. Com as chaves de produção no `.env`, o teste enviaria e-mails reais e gravaria fotos no bucket real; os caminhos `characters/<usuário>/<personagem>` do banco local colidem com os de produção.
+- **Por quê:** a tela de edição concentrava tudo e não tinha testes. A ficha ainda usava as cores fixas que quebravam o tema claro.
+- **Impacto:**
+  - Sem mudança de API.
+  - Testes: 64 no frontend (+24: `character-form`, `useCharacterForm`, `SkillModal`, `SkillCard`, `FormHistory`, `TabProficiencies`).
+  - Fluxo completo validado no navegador contra o backend do ambiente de teste: criar com foto, habilidade e perícias, depois conferir a ficha.
+
 ### refactor: Fase 3a — design system, temas e telas de conta  (branch `refactor/fase-3a-design-system`)
 - **Onde:**
   - `frontend/src/assets/main.css` (tokens)

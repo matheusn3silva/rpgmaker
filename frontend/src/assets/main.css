@@ -130,19 +130,6 @@
   color-scheme: dark;
 }
 
-/* Compatibilidade: nomes antigos ainda usados por telas da Fase 3b */
-:root,
-.dark {
-  --bg-page: var(--c-page);
-  --bg-surface: var(--c-surface);
-  --bg-input: var(--c-raised);
-  --border: var(--c-line);
-  --border-hover: var(--c-line-strong);
-  --text-primary: var(--c-fg);
-  --text-muted: var(--c-fg-muted);
-  --text-faint: var(--c-fg-faint);
-}
-
 @layer base {
   body {
     @apply bg-page text-fg antialiased;
@@ -150,5 +137,79 @@
 
   ::selection {
     background-color: rgb(245 158 11 / 0.35);
+  }
+}
+
+/* Markdown renderizado (história do personagem e prévia no formulário) */
+@layer components {
+  .prose-rpg > :first-child {
+    margin-top: 0;
+  }
+  .prose-rpg h1 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--c-fg);
+    margin: 1.2rem 0 0.5rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .prose-rpg h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--c-fg);
+    margin: 1rem 0 0.4rem;
+  }
+  .prose-rpg h3 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--c-fg-muted);
+    margin: 0.8rem 0 0.3rem;
+  }
+  .prose-rpg p {
+    color: var(--c-fg-muted);
+    line-height: 1.7;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+  .prose-rpg strong {
+    color: var(--c-fg);
+    font-weight: 600;
+  }
+  .prose-rpg em {
+    color: var(--c-fg-muted);
+    font-style: italic;
+  }
+  .prose-rpg ul,
+  .prose-rpg ol {
+    color: var(--c-fg-muted);
+    padding-left: 1.25rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+  .prose-rpg ul {
+    list-style: disc;
+  }
+  .prose-rpg ol {
+    list-style: decimal;
+  }
+  .prose-rpg a {
+    color: var(--c-accent);
+    text-decoration: underline;
+  }
+  .prose-rpg li {
+    margin-bottom: 0.25rem;
+    line-height: 1.6;
+  }
+  .prose-rpg blockquote {
+    border-left: 3px solid var(--c-accent-bg);
+    padding-left: 1rem;
+    margin: 0.75rem 0;
+    color: var(--c-fg-faint);
+    font-style: italic;
+  }
+  .prose-rpg hr {
+    border: none;
+    border-top: 1px solid var(--c-line);
+    margin: 1rem 0;
   }
 }

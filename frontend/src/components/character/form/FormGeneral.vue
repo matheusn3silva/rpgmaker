@@ -1,0 +1,90 @@
+<template>
+  <div class="flex flex-col gap-6 sm:flex-row">
+    <PhotoPicker
+      :src="photoSrc"
+      :name="form.name"
+      :archetype="selectedClass?.archetype"
+      :error="photoError"
+      class="sm:w-40 shrink-0"
+      @select="$emit('selectPhoto', $event)"
+    />
+
+    <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
+      <BaseInput
+        v-model="form.name"
+        label="Nome"
+        placeholder="Nome do personagem"
+        :maxlength="LIMITS.name"
+        :error="errors.name"
+        required
+        class="sm:col-span-2"
+      />
+      <BaseInput
+        v-model="form.race"
+        label="Raça"
+        placeholder="Ex.: Humano, Meio-sombra"
+        :maxlength="LIMITS.race"
+        :error="errors.race"
+        required
+      />
+      <BaseSelect
+        v-model="form.classId"
+        label="Classe"
+        placeholder="Selecione uma classe"
+        :placeholder-value="0"
+        :options="classOptions"
+        :error="errors.classId"
+        required
+      >
+        <template v-if="selectedClass" #aside>
+          <button type="button" class="text-xs text-accent hover:underline" @click="$emit('showClass')">
+            Ver habilidades
+          </button>
+        </template>
+      </BaseSelect>
+
+      <BaseInput v-model="form.level" label="Grau" type="number" :min="0" hint="Todo personagem começa no Grau 0." />
+      <BaseInput v-model="form.age" label="Idade" type="number" :min="0" />
+      <BaseInput
+        v-model="form.occupation"
+        label="Ocupação"
+        placeholder="Ex.: Ex-bombeiro, Bibliotecária"
+        :maxlength="LIMITS.occupation"
+        :error="errors.occupation"
+      />
+      <BaseInput
+        v-model="form.personality"
+        label="Personalidade"
+        placeholder="Ex.: Teimoso, protetor"
+        :maxlength="LIMITS.personality"
+        :error="errors.personality"
+      />
+      <BaseInput v-model="form.height" label="Altura (m)" type="number" :min="0" step="0.01" placeholder="1.75" />
+      <BaseInput v-model="form.weight" label="Peso (kg)" type="number" :min="0" step="0.1" placeholder="70.5" />
+      <BaseInput v-model="form.coins" label="Moedas (Luminar)" type="number" :min="0" class="sm:col-span-2" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
+import { LIMITS, type CharacterForm, type FormErrors } from '@/domain/character-form'
+import type { RPGClass } from '@/types/character.types'
+import PhotoPicker from './PhotoPicker.vue'
+
+const form = defineModel<CharacterForm>('form', { required: true })
+
+const props = defineProps<{
+  errors: FormErrors
+  classes: RPGClass[]
+  selectedClass: RPGClass | null
+  photoSrc: string | null
+  photoError?: string
+}>()
+
+defineEmits<{ showClass: []; selectPhoto: [event: Event] }>()
+
+const classOptions = computed(() => props.classes.map((c) => ({ value: c.id, label: c.name })))
+</script>
