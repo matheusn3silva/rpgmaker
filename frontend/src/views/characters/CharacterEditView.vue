@@ -164,13 +164,20 @@
             <div class="grid grid-cols-1 smgrid-cols-2 gap-4">
               <NumberField label="Pontos de Vida" v-model="form.vitality" />
 
+              <!-- Centelha: calculada automaticamente a partir dos atributos (não editável) -->
               <div>
                 <div class="flex items-center justify-between mb-1">
                   <label class="text-sm text-slate-400">Pontos de Centelha</label>
                   <span class="text-xs text-amber-400/70">{{ sparkFormulaLabel }}</span>
                 </div>
-                <input v-model.number="form.spark" type="number" min="0" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2.5
-                        text-slate-100 text-sm focus:outline-none focus:border-amber-500 transition-colors" />
+                <div class="w-full bg-slate-700/40 border border-slate-600 border-dashed rounded-lg px-4 py-2.5
+                        text-slate-100 text-sm" data-testid="spark-preview">
+                  <template v-if="sparkPreview !== null">
+                    {{ sparkPreview }}
+                    <span class="text-xs text-slate-500 ml-1">(calculado automaticamente)</span>
+                  </template>
+                  <span v-else class="text-xs text-slate-500">Escolha uma classe para calcular</span>
+                </div>
               </div>
 
               <NumberField label="Pontos de Brasa" v-model="form.embers" />
@@ -315,6 +322,7 @@ import type { Proficiency, ProficiencyCategory } from '@/types/character.types'
 import NavTabs from '@/components/character/NavTabs.vue'
 import { usePhotoUpload } from '@/composables/usePhotoUpload'
 import SkillModal from '@/components/character/SkillModal.vue'
+import { calculateSpark, SPARK_FORMULA_LABEL } from '@/utils/spark'
 
 const toast = useToast()
 const photoUpload = usePhotoUpload()
@@ -365,9 +373,8 @@ const form = ref({
   education: 10,
   presence: 10,
   power: 10,
-  // Status
+  // Status (a Centelha não fica no formulário: é calculada)
   vitality: 20,
-  spark: 1,
   embers: 1,
   soul: 0,
   initiative: 0,
@@ -460,17 +467,14 @@ const hasGeneralErrors = computed(() =>
   !form.value.name || !form.value.race || !form.value.classId
 )
 
-const sparkFormulaLabel = computed(() => {
-  if (!selectedClass.value) return ''
+const sparkFormulaLabel = computed(() =>
+  selectedClass.value ? SPARK_FORMULA_LABEL[selectedClass.value.archetype] : ''
+)
 
-  const formulas: Record<string, string> = {
-    ASHEN: 'FOR + POD ÷ 2',
-    SHARD: 'DES + POD ÷ 2',
-    LUMEN: 'INT + POD ÷ 2'
-  }
-
-  return formulas[selectedClass.value.archetype] ?? ''
-})
+// Prévia ao vivo; o valor oficial é calculado e salvo pelo servidor
+const sparkPreview = computed(() =>
+  selectedClass.value ? calculateSpark(selectedClass.value.archetype, form.value) : null
+)
 
 // ── Initialize ─────────────────────────────────────────
 onMounted(async () => {
@@ -519,7 +523,6 @@ onMounted(async () => {
       // Status
       if (data.status) {
         form.value.vitality = data.status.vitality
-        form.value.spark = data.status.spark
         form.value.embers = data.status.embers
         form.value.soul = data.status.soul
         form.value.initiative = data.status.initiative
