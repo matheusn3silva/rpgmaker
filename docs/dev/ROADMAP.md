@@ -13,10 +13,12 @@
 
 | # | Decisão | Recomendação | Status |
 |---|---|---|---|
-| D1 | Linguagem do backend: Python ou TypeScript OO | **TypeScript + NestJS**, mantendo o Prisma | pendente |
-| D2 | Hospedagem: nuvem ou on-premise com VPN | Docker Compose "self-hostable" + túnel (Tailscale/Cloudflare) | pendente |
-| D3 | Mecânica de rolagem das perícias (somar bônus? rolar abaixo do valor?) | definir com o autor | pendente |
+| D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
+| D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
+| D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
+| D3 | Mecânica de rolagem das perícias | definir com o autor | pendente |
 | D4 | Significado da **Alma** | definir com o autor | pendente |
+| D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
 
 ## Fases
 
@@ -36,7 +38,7 @@ O app já está em uso, então os problemas de segurança não esperam a reescri
 - Estrutura em módulos: `auth`, `users`, `characters`, `classes`, `proficiencies`, cada um com controller → service → repository (Prisma)
 - Validação de entrada com DTOs; erros padronizados `{ message }`
 - Regras de jogo como classes de domínio puras (ex.: `SparkCalculator`), cobertas por testes unitários
-- **Centelha calculada automaticamente:** `(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2` (ASHEN → FOR, SHARD → DES, LUMEN → INT). Arredondamento a definir
+- **Centelha calculada automaticamente:** `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` (ASHEN → FOR, SHARD → DES, LUMEN → INT)
 - Swagger gerado a partir dos decorators
 - Migrar módulo a módulo, mantendo as mesmas rotas
 
@@ -46,16 +48,17 @@ O app já está em uso, então os problemas de segurança não esperam a reescri
 - Quebrar `CharacterEditView` em componentes de aba; centralizar labels e helpers de domínio
 - Testes unitários dos componentes e stores
 
-### Fase 4 — Mesa (campanha)
-- Entidades: `Table` (mesa), `TableMember` (papel `MESTRE` | `JOGADOR`), `Character` ligado à mesa, `ChatMessage`, `DiceRoll`
-- Papéis: **Admin** (da instância), **Mestre** (tudo na sua mesa), **Jogador** (só o próprio personagem)
-- Nova ficha da Mesa: ao clicar numa perícia, o jogador escolhe o dado e o resultado vai automaticamente para o chat
-- Rolagem feita **no servidor** (evita trapaça) e transmitida em tempo real (WebSocket/Socket.IO)
+### Fase 4 — Mesa (tabuleiro virtual)
+A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os jogadores movem **tokens de personagens e monstros** em tempo real.
+- Entidades: `Table` (mesa/campanha), `TableMember` (papel `MESTRE` | `JOGADOR`), `Character` ligado à mesa, `Monster` (criado pelo Mestre), `Board`/`Scene` (mapa de fundo + grade), `Token` (posição x/y, ligado a um personagem ou monstro, visibilidade), `ChatMessage`, `DiceRoll`
+- Papéis: **Admin** (da instância), **Mestre** (tudo na mesa: cenas, monstros, todos os tokens), **Jogador** (só o próprio personagem e o próprio token)
+- Ficha nova acessível dentro da Mesa: ao clicar numa perícia, o jogador escolhe o dado e o resultado vai automaticamente para o chat (mecânica: D3)
+- Rolagens e movimentos validados **no servidor** (evita trapaça) e transmitidos em tempo real (WebSocket/Socket.IO via gateway do NestJS)
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)
 - Setup inicial: o primeiro acesso cria o Admin
-- Acesso por VPN/túnel, backups do Postgres, storage local de imagens (substituindo o Supabase)
+- Acesso dos jogadores **só por link** (túnel, ex.: Cloudflare Tunnel; D2), backups do Postgres, storage local de imagens (substituindo o Supabase). Hospedagem do banco: D2b
 
 ### Fase 6 — Futuro
 - Fichas customizáveis pela tela (templates de ficha com campos definidos pelo usuário)

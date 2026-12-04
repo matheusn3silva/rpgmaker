@@ -29,7 +29,10 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ### Decisões registradas
 - **Fluxo de git:** branches por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`) → PR para a `main`.
-- **Centelha:** passará a ser calculada automaticamente por `(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2`. Os demais status continuam manuais.
+- **Centelha:** passará a ser calculada automaticamente por `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)`. Os demais status continuam manuais.
+- **Backend:** reescrita em **TypeScript + NestJS**, mantendo Prisma/PostgreSQL. Motivos: mesma linguagem do frontend (tipos compartilhados), reaproveita o schema e as migrations, permite migração incremental e já oferece guards (permissões) e gateways WebSocket (tempo real da Mesa).
+- **Mesa = tabuleiro virtual** com tokens de personagens e monstros, chat e rolagens em tempo real.
+- **Acesso dos jogadores só por link** (sem VPN no cliente). A hospedagem do banco e a mecânica de rolagem ainda serão definidas.
 
 ---
 

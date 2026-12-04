@@ -18,10 +18,11 @@ Guia de contexto para trabalhar neste repositório. Itens marcados **(a confirma
 Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um **sistema de RPG de mesa autoral (homebrew)**. Não é uma ferramenta para fazer jogos digitais (apesar do nome "RPG Maker"). Cada usuário tem sua conta e seus personagens. Não existe ainda conceito de mesa, campanha ou mestre.
 
 **Direção (confirmada em 2026-12-04):** hoje o app atende **uma mesa específica**. Os próximos passos são:
-- Criar uma **Mesa** com papéis (Mestre com permissão total; cada jogador com seu personagem) e chat.
-- Ao clicar numa perícia, o jogador escolhe o dado e a rolagem cai automaticamente no chat.
+- Criar a **Mesa**: um **tabuleiro virtual** com tokens de personagens e monstros, para sessões dinâmicas. Tem papéis (Mestre com permissão total; cada jogador com seu personagem) e chat.
+- Ao clicar numa perícia, o jogador escolhe o dado e a rolagem cai automaticamente no chat. A mecânica da rolagem ainda será definida.
 - Fazer um redesign com tema claro e escuro.
-- Reescrever o backend em linguagem OO (TypeScript recomendado; Python foi cogitado).
+- Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
+- Hospedagem: os jogadores acessam **só por link**, sem VPN. Onde o banco fica ainda será decidido.
 - No futuro: **fichas customizáveis pela tela** e **mundos separados**.
 
 - Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). O frontend fica na Vercel (`frontend/vercel.json`). Banco e storage ficam no Supabase (Postgres com `directUrl` + bucket `rpg-assets`). O backend roda em produção, mas não em Docker, porque o autor não quer pagar VM. Há uma avaliação de on-premise com VPN (ver ROADMAP, decisão D2).
@@ -45,7 +46,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 | Grau (de Força) | `Character.level` | Nível; começa em **0**. A UI mistura "Grau" e "Nível", o termo correto é **Grau** |
 | Atributos | `CharacterAttributes` | FOR `strength`, DES `dexterity`, CON `constitution`, INT `intelligence`, EDU `education`, PRE `presence`, POD `power`. Padrão 10 |
 | Pontos de Vida / Vitalidade | `status.vitality` | Padrão 20 |
-| **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades. Hoje é digitada manualmente; **deve passar a ser calculada** como `(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2` (confirmado). Arredondamento **(a confirmar)** |
+| **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades. Hoje é digitada manualmente; **deve passar a ser calculada** como `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)`, arredondando para baixo (confirmado) |
 | **Brasa** (PE) | `status.embers`, `emberCost` | Recurso gasto para **aprimorar** uma habilidade (`upgradeDescription`) |
 | Alma | `status.soul` | Padrão 0. Significado mecânico **pendente**: o autor vai verificar. Manter manual até lá |
 | Iniciativa, Movimento | `status.initiative`, `status.movement` | Valores manuais, sem fórmula (confirmado). O mesmo vale para Vida |
