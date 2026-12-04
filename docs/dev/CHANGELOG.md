@@ -18,6 +18,33 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: exportar/importar personagem (.json) + lista em tela cheia  (branch `feat/exportar-importar-personagem`)
+- **Onde:**
+  - `frontend/src/domain/character-transfer.ts` (novo), `composables/useCharacterImport.ts` (novo), `utils/download.ts` (novo)
+  - `composables/useCharacterForm.ts`, `utils/markdown.ts` (`markdownExcerpt`)
+  - `views/characters/{CharacterListView,CharacterDetailsView,CharacterEditView}.vue`
+  - `components/character/{CharacterCard,CharacterAvatar}.vue`, `layouts/AppLayout.vue`
+- **O quê:**
+  - **Formato `rpgmaker.character` v1.**
+    - É portátil: não leva ids nem foto.
+    - A classe vai pelo arquétipo e pelo nome; as perícias com pontos, pelo nome; as habilidades do personagem completas.
+    - A `spark` vai só como informação, porque o servidor recalcula.
+  - **Exportar:** botão na ficha. O arquivo se chama `iris-vex.rpgmaker.json` (sem acentos).
+  - **Importar:** botão na lista.
+    - `readCharacterFile` limita o arquivo a 512 KB e chama `parseCharacterFile`, que valida e normaliza: campo inválido vira o padrão; formato errado, versão mais nova ou personagem sem nome são recusados.
+    - O arquivo fica pendente em memória e a tela abre em `/characters/new`. O `useCharacterForm.load()` consome o pendente uma única vez e preenche o formulário via `fromCharacterFile`, que acha a classe e as perícias no catálogo local.
+    - Nada é salvo sem o jogador clicar em Criar. A tela mostra o aviso "Importar personagem" e lista os itens não encontrados.
+  - **Lista:**
+    - `AppLayout wide` passa a usar toda a largura do tabuleiro;
+    - grade de 1, 2 ou 3 colunas (xl);
+    - cards maiores, com avatar `card`, badge do foco e trecho da história (`markdownExcerpt`, que tira títulos e marcação);
+    - sidebar com `h-dvh`.
+- **Por quê:** pedido do autor (backup e troca de personagens entre contas; lista ocupando a tela). A importação passa pelo formulário para reaproveitar a validação e não criar nada às cegas.
+- **Impacto:**
+  - Sem mudança de API (usa as rotas de criação existentes).
+  - Testes: 85 no frontend (+18: `character-transfer`, importação no `useCharacterForm`, `markdownExcerpt`).
+  - Fluxo real validado: exportar → importar → salvar, com as perícias e a Centelha corretas.
+
 ### feat: Fase 3d — layout de mesa de jogo (menu lateral, tabuleiro, contraste)  (branch `feat/fase-3d-layout-lateral`)
 - **Onde:**
   - `frontend/src/layouts/AppLayout.vue` (reescrito), `layouts/AuthLayout.vue`

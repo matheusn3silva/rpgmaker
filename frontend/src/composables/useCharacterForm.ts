@@ -13,6 +13,8 @@ import {
   validateForm,
   type CharacterForm,
 } from '@/domain/character-form'
+import { fromCharacterFile } from '@/domain/character-transfer'
+import { takePendingImport } from './useCharacterImport'
 import { calculateSpark } from '@/utils/spark'
 import type { Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 
@@ -29,6 +31,9 @@ export function useCharacterForm(characterId: number | null) {
   const skills = ref<SkillDraft[]>([])
   const removedSkillIds = ref<number[]>([])
   const existingPhotoUrl = ref<string | null>(null)
+  /** Preenchido quando o formulário veio de um arquivo importado. */
+  const importWarnings = ref<string[]>([])
+  const imported = ref(false)
 
   const classes = ref<RPGClass[]>([])
   const proficiencies = ref<Proficiency[]>([])
@@ -67,6 +72,17 @@ export function useCharacterForm(characterId: number | null) {
         Object.assign(proficiencyValues.value, proficiencyValuesFrom(character))
         skills.value = (character.skills ?? []).map(skillDraftFrom)
         existingPhotoUrl.value = character.photoUrl ?? null
+      } else {
+        // "Importar personagem" na lista: preenche o formulário com o arquivo lido
+        const file = takePendingImport()
+        if (file) {
+          const data = fromCharacterFile(file, classes.value, proficiencies.value)
+          form.value = data.form
+          Object.assign(proficiencyValues.value, data.proficiencyValues)
+          skills.value = data.skills
+          importWarnings.value = data.warnings
+          imported.value = true
+        }
       }
     } catch (err) {
       loadError.value = (err as Error).message || 'Erro ao carregar os dados do personagem.'
@@ -122,6 +138,8 @@ export function useCharacterForm(characterId: number | null) {
     proficiencyValues,
     skills,
     existingPhotoUrl,
+    imported,
+    importWarnings,
     classes,
     proficiencies,
     loading,

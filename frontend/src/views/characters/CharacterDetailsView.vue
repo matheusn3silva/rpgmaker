@@ -24,10 +24,13 @@
                   <span class="text-fg-faint"> ({{ archetype.focus }})</span>
                 </p>
               </div>
-              <div class="flex shrink-0 items-center gap-2">
+              <div class="flex shrink-0 flex-wrap items-center justify-center gap-2">
                 <BaseBadge tone="accent" class="text-sm">{{ gradeLabel(character.level) }}</BaseBadge>
                 <BaseButton variant="secondary" size="sm" :to="`/characters/${character.id}/edit`">
                   <AppIcon name="edit" :size="14" /> Editar
+                </BaseButton>
+                <BaseButton variant="secondary" size="sm" title="Baixar o personagem num arquivo .json" @click="exportCharacter">
+                  <AppIcon name="download" :size="14" /> Exportar
                 </BaseButton>
               </div>
             </div>
@@ -86,6 +89,8 @@ import TabHistory from '@/components/character/tabs/TabHistory.vue'
 import TabProficiencies from '@/components/character/tabs/TabProficiencies.vue'
 import TabSkills from '@/components/character/tabs/TabSkills.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
+import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
+import { downloadJson } from '@/utils/download'
 import { SPARK_FORMULA_LABEL } from '@/utils/spark'
 import { useCharacterStore } from '@/stores/character.store'
 
@@ -109,4 +114,10 @@ onMounted(() => {
   const id = Number(route.params.id)
   if (!Number.isNaN(id)) store.fetchCharacterById(id)
 })
+
+/** Baixa o personagem num .json portátil (pode ser importado em outra conta). */
+function exportCharacter() {
+  if (!character.value) return
+  downloadJson(characterFileName(character.value.name), toCharacterFile(character.value))
+}
 </script>

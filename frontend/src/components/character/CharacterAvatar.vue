@@ -16,12 +16,12 @@
 import { ARCHETYPES, type Archetype } from '@/domain/labels'
 
 withDefaults(
-  defineProps<{ src?: string | null; name: string; archetype?: Archetype; size?: 'md' | 'lg' }>(),
+  defineProps<{ src?: string | null; name: string; archetype?: Archetype; size?: 'md' | 'card' | 'lg' }>(),
   { archetype: 'ASHEN', size: 'md' },
 )
 
-const SIZES = { md: 'size-16', lg: 'size-28 sm:size-32' } as const
-const LETTER = { md: 'text-2xl', lg: 'text-5xl' } as const
+const SIZES = { md: 'size-16', card: 'size-20 sm:size-24', lg: 'size-28 sm:size-32' } as const
+const LETTER = { md: 'text-2xl', card: 'text-4xl', lg: 'text-5xl' } as const
 const RINGS: Record<Archetype, string> = {
   ASHEN: 'ring-ashen/55',
   SHARD: 'ring-shard/55',

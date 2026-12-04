@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { useCharacterForm } from '@/composables/useCharacterForm'
+import { setPendingImport } from '@/composables/useCharacterImport'
+import { parseCharacterFile } from '@/domain/character-transfer'
 
 vi.mock('@/api/characters.api', () => ({
   charactersApi: {
@@ -151,5 +153,62 @@ describe('useCharacterForm — edição', () => {
 
     expect(state.loadError.value).toBe('Personagem não encontrado')
     expect(state.loading.value).toBe(false)
+  })
+})
+
+describe('useCharacterForm — importação de arquivo', () => {
+  const fileFor = (character: Record<string, unknown>) => {
+    const result = parseCharacterFile(JSON.stringify({ format: 'rpgmaker.character', version: 1, character }))
+    if (!result.ok) throw new Error(result.error)
+    return result.file
+  }
+
+  test('um "novo personagem" com importação pendente vem preenchido e com aviso', async () => {
+    setPendingImport(
+      fileFor({
+        name: 'Ômega Lis',
+        race: 'Humana',
+        archetype: 'LUMEN',
+        proficiencies: [{ name: 'Ocultismo', value: 12 }, { name: 'Alquimia', value: 3 }],
+        skills: [{ name: 'Chama Fria', description: 'Gelo.' }],
+      }),
+    )
+
+    const state = useCharacterForm(null)
+    await state.load()
+
+    expect(state.imported.value).toBe(true)
+    expect(state.form.value).toMatchObject({ name: 'Ômega Lis', race: 'Humana', classId: 3 })
+    expect(state.proficiencyValues.value).toEqual({ 1: 12, 2: 0 })
+    expect(state.skills.value.map((s) => s.name)).toEqual(['Chama Fria'])
+    expect(state.importWarnings.value).toEqual([expect.stringContaining('Alquimia')])
+  })
+
+  test('a importação é usada uma vez só e salva como um personagem novo', async () => {
+    setPendingImport(fileFor({ name: 'Ômega Lis', race: 'Humana', archetype: 'LUMEN', skills: [{ name: 'Chama Fria' }] }))
+    const first = useCharacterForm(null)
+    await first.load()
+    await first.save()
+
+    expect(charactersApi.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ômega Lis', classId: 3 }))
+    expect(charactersApi.createSkill).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Chama Fria' }))
+
+    const second = useCharacterForm(null)
+    await second.load()
+    expect(second.imported.value).toBe(false)
+    expect(second.form.value.name).toBe('')
+  })
+
+  test('editar um personagem existente ignora uma importação pendente', async () => {
+    vi.mocked(charactersApi.getById).mockResolvedValue({
+      data: { id: 5, name: 'Existente', race: 'Elfo', classId: 3, proficiencies: [], skills: [] },
+    } as never)
+    setPendingImport(fileFor({ name: 'Importado' }))
+
+    const state = useCharacterForm(5)
+    await state.load()
+
+    expect(state.imported.value).toBe(false)
+    expect(state.form.value.name).toBe('Existente')
   })
 })

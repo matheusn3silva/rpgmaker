@@ -89,6 +89,7 @@ rpgmaker/
 ### Fluxos principais
 - **Auth:** registro → e-mail de verificação (Resend) → login define um cookie HttpOnly `token` (JWT, 1h, sem refresh). O axios usa `withCredentials`. O guard do router chama `fetchMe()` se ainda não tem usuário.
 - **Personagem:** `CharacterEditView` serve para criar e editar (`/characters/new` e `/characters/:id/edit`). As regras (validação, payload, plano de habilidades) ficam em `domain/character-form.ts`; o estado e as chamadas, em `useCharacterForm`. Ao salvar: validação local → `create`/`update` → habilidades (uma chamada por skill: criar/editar/remover) → upload da foto. `?tab=` abre uma aba específica.
+- **Exportar/importar:** formato `rpgmaker.character` v1 em `domain/character-transfer.ts` (portátil: classe e perícias por nome, sem ids nem foto). A importação **não salva sozinha**: a lista lê o arquivo (`useCharacterImport`), guarda em memória e abre `/characters/new` preenchido para o jogador conferir. Ao mudar o formato, suba a versão e mantenha a leitura das anteriores.
 - **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
 - **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
 - **Centelha:** calculada no servidor em toda criação/edição (`SparkCalculator`). O payload não aceita `spark`. O frontend mostra uma prévia (`utils/spark.ts`), que precisa ficar igual à regra do backend.

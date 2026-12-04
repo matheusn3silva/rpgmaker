@@ -29,7 +29,7 @@
     <aside
       id="app-sidebar"
       class="wood fixed inset-y-0 left-0 z-50 flex w-64 flex-col shadow-2xl transition-transform duration-200
-             md:sticky md:top-0 md:z-auto md:h-screen md:shrink-0 md:translate-x-0 md:shadow-[inset_-1px_0_0_rgb(0_0_0/0.35)]"
+             md:sticky md:top-0 md:z-auto md:h-dvh md:shrink-0 md:translate-x-0 md:shadow-[inset_-1px_0_0_rgb(0_0_0/0.35)]"
       :class="menuOpen ? 'translate-x-0' : '-translate-x-full'"
       aria-label="Menu principal"
     >
@@ -79,7 +79,7 @@
 
     <!-- Conteúdo de cada tela, sobre o "tabuleiro" -->
     <main class="board min-h-screen min-w-0 flex-1">
-      <div class="mx-auto px-3 py-5 sm:px-6 sm:py-8" :class="wide ? 'max-w-5xl' : 'max-w-4xl'">
+      <div class="mx-auto px-3 py-5 sm:px-6 sm:py-8 lg:px-10" :class="wide ? 'max-w-none' : 'max-w-4xl'">
         <slot />
       </div>
     </main>
@@ -94,7 +94,7 @@ import { useThemeStore } from '@/stores/theme.store'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import AppWordmark from '@/components/ui/AppWordmark.vue'
 
-/** `wide`: telas de grade (lista de personagens) usam uma largura maior. */
+/** `wide`: telas de grade (lista de personagens) ocupam toda a largura do tabuleiro. */
 defineProps<{ wide?: boolean }>()
 
 /** Itens do menu. Sem `to` = ainda não disponível (aparece com "Em breve"). */

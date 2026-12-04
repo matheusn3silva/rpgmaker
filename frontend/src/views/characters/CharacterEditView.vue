@@ -9,8 +9,16 @@
       </RouterLink>
 
       <h1 class="mb-6 font-display text-2xl font-bold text-fg">
-        {{ isEditing ? 'Editar personagem' : 'Novo personagem' }}
+        {{ isEditing ? 'Editar personagem' : state.imported.value ? 'Importar personagem' : 'Novo personagem' }}
       </h1>
+
+      <!-- Veio de um arquivo: nada foi salvo ainda -->
+      <BaseAlert v-if="state.imported.value" class="mb-5">
+        <p>Dados lidos do arquivo. <strong>Confira e clique em Criar</strong> para salvar. A foto não vem no arquivo.</p>
+        <ul v-if="state.importWarnings.value.length" class="mt-1.5 list-disc pl-4">
+          <li v-for="warning in state.importWarnings.value" :key="warning">{{ warning }}</li>
+        </ul>
+      </BaseAlert>
 
       <StateMessage v-if="state.loading.value" tone="loading">Carregando...</StateMessage>
       <StateMessage v-else-if="state.loadError.value" tone="error">{{ state.loadError.value }}</StateMessage>
@@ -91,6 +99,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'

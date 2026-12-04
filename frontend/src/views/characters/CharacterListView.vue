@@ -7,9 +7,17 @@
           {{ store.pagination.total }} {{ store.pagination.total === 1 ? 'personagem' : 'personagens' }}
         </p>
       </div>
-      <BaseButton to="/characters/new">
-        <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Novo personagem</span><span class="sm:hidden">Novo</span>
-      </BaseButton>
+      <div class="flex shrink-0 gap-2">
+        <!-- Importar: lê um .json exportado e abre o formulário de novo personagem preenchido -->
+        <BaseButton variant="secondary" :loading="importing" title="Importar personagem de um arquivo .json" @click="fileInput?.click()">
+          <AppIcon v-if="!importing" name="upload" :size="16" /> <span class="hidden sm:inline">Importar</span>
+          <span class="sr-only sm:hidden">Importar personagem</span>
+        </BaseButton>
+        <input ref="fileInput" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" @change="onImportFile" />
+        <BaseButton to="/characters/new">
+          <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Novo personagem</span><span class="sm:hidden">Novo</span>
+        </BaseButton>
+      </div>
     </header>
 
     <StateMessage v-if="store.loading" tone="loading">Carregando personagens...</StateMessage>
@@ -30,7 +38,7 @@
 
     <template v-else>
       <!-- 6 por página: 1 coluna no celular, 2 no tablet, 3 no computador -->
-      <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         <CharacterCard v-for="character in store.characters" :key="character.id" :character="character" @delete="deleteTargetId = $event" />
       </div>
 
@@ -72,7 +80,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import CharacterCard from '@/components/character/CharacterCard.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -81,6 +90,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { useCharacterStore } from '@/stores/character.store'
 import { useToast } from '@/composables/useToast'
+import { readCharacterFile, setPendingImport } from '@/composables/useCharacterImport'
 
 const toast = useToast()
 const store = useCharacterStore()
@@ -90,6 +100,32 @@ const deleting = ref(false)
 
 const deleteTarget = computed(() => store.characters.find((c) => c.id === deleteTargetId.value) ?? null)
 const currentPage = computed(() => store.pagination?.page ?? 1)
+
+const router = useRouter()
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
+const importing = ref(false)
+
+async function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // permite escolher o mesmo arquivo de novo
+  if (!file) return
+
+  importing.value = true
+  try {
+    const result = await readCharacterFile(file)
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+    setPendingImport(result.file)
+    router.push('/characters/new')
+  } catch {
+    toast.error('Não foi possível ler o arquivo.')
+  } finally {
+    importing.value = false
+  }
+}
 
 onMounted(() => store.fetchCharacters(1))
 
