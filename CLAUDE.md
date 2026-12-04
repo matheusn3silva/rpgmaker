@@ -63,17 +63,15 @@ Outros campos do personagem: nome, idade, raça (texto livre), personalidade, oc
 
 ```
 rpgmaker/
-├── backend/            Node 22 + Express 5 + Prisma 6 + PostgreSQL — JavaScript CommonJS (sem TS)
-│   ├── server.js       entrypoint (app.listen)
+├── backend/            NestJS 11 + TypeScript 5.9 + Prisma 6 + PostgreSQL (detalhes: docs/dev/BACKEND.md)
 │   ├── prisma/         schema.prisma, migrations/, seed.js (arquétipos, skills, perícias)
-│   └── src/
-│       ├── app.js      monta middlewares, /docs (Swagger) e rotas
-│       ├── routes/     **toda a lógica fica aqui** (rota → Prisma direto, sem controllers/services)
-│       ├── middlewares/ auth (JWT em cookie `token`), upload (multer, memória, 5MB, jpg/png/webp)
-│       ├── auth/       Google OAuth (passport)
-│       ├── lib/        prisma (singleton) e supabase (`getSupabase()`, criado sob demanda)
-│       ├── services/   mail.js (Resend; sem chave, só faz log no console)
-│       └── tests/      Jest + Supertest (integração com banco real, .env.test)
+│   ├── src/
+│   │   ├── main.ts / app.module.ts / app.setup.ts (setup compartilhado com os testes e2e)
+│   │   ├── config/     AppConfigService (env tipado; use-o em vez de process.env)
+│   │   ├── common/     JwtAuthGuard GLOBAL + @Public() + @CurrentUser(), HttpExceptionFilter, ValidationPipe, ParseIdPipe
+│   │   └── modules/    auth, users, characters (domain/ = regras de jogo puras), classes, proficiencies, mail, storage
+│   ├── test/           e2e (Jest + Supertest, app completo + Postgres real)
+│   └── server.js       atalho de compatibilidade → dist/main.js (exige `npm run build`)
 ├── frontend/           Vue 3 + TS + Vite 7 + Pinia + Vue Router 5 + Tailwind v4 + axios + marked
 │   └── src/
 │       ├── api/        um objeto por recurso (authApi, charactersApi...) sobre axios.instance
@@ -90,7 +88,8 @@ rpgmaker/
 - **Auth:** registro → e-mail de verificação (Resend) → login define um cookie HttpOnly `token` (JWT, 1h, sem refresh). O axios usa `withCredentials`. O guard do router chama `fetchMe()` se ainda não tem usuário.
 - **Personagem:** `CharacterEditView` serve para criar e editar (`/characters/new` e `/characters/:id/edit`). O formulário é um objeto *flat* único. Ao salvar, a view faz `create`/`update`, depois `persistSkills` (uma chamada por skill: criar/editar/remover) e por fim o upload da foto.
 - **Detalhes:** `CharacterDetailsView` usa as abas de `components/character/tabs/*`. A aba "Status" fica oculta na visualização porque o status aparece dentro de Atributos.
-- **Ownership:** todas as rotas de personagem filtram por `userId` do JWT.
+- **Ownership:** todas as rotas de personagem filtram por `userId` do JWT. Recursos aninhados também conferem o pai (skill ↔ personagem).
+- **Centelha:** calculada no servidor em toda criação/edição (`SparkCalculator`). O payload não aceita `spark`. O frontend mostra uma prévia (`utils/spark.ts`), que precisa ficar igual à regra do backend.
 
 ### Endpoints
 `/auth/*` (register, login, logout, me, google, google/callback, verify-email, resend-verification, forgot-password, reset-password) ·
@@ -103,36 +102,35 @@ rpgmaker/
 # Tudo via Docker (raiz). Usa .env da raiz; o override sobe o frontend em modo dev na :5173
 docker compose up --build            # backend :3000, docs :3000/docs, adminer :8080
 
-# Backend (não há script start/dev no package.json)
-cd backend && npx prisma migrate dev && npx prisma db seed && node server.js
-npm test                             # precisa de backend/.env.test (gitignored): DATABASE_URL, DIRECT_URL e JWT_SECRET
+# Backend
+cd backend && npx prisma migrate dev && npx prisma db seed && npm run start:dev
+npm run typecheck | npm run build | npm run test:unit      # unitários não precisam de banco
+npm run test:e2e                     # precisa de backend/.env.test (gitignored): DATABASE_URL, DIRECT_URL e JWT_SECRET
                                      # de um banco SÓ de teste. Na 1ª vez: npx prisma generate (o setup aplica as migrations)
+
+# CI: .github/workflows/ci.yml roda tudo isso (com Postgres 16) + build das imagens Docker em todo PR
 
 # Frontend
 cd frontend && npm run dev
 npm run test:run | npm run type-check | npm run lint | npm run build
 ```
 
-Variáveis usadas no código mas **ausentes** do `.env.example`/README: `DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+**Ambiente local deste PC (Windows):** não há Docker nem Node global. Existe um Node 22 portátil em `C:\Users\Manasi\AppData\Local\Programs\node-v22.23.5-win-x64` (use `export PATH="/c/Users/Manasi/AppData/Local/Programs/node-v22.23.5-win-x64:$PATH"` no Bash). Para os testes e2e, use um Postgres embutido (pacote `embedded-postgres`) numa pasta temporária, na porta 54329. Não chame `python`: o atalho da Microsoft Store trava o terminal.
 
 ## 5. Convenções observadas
 
 - Commits no padrão Conventional Commits (`feat:`, `fix:`, `style:`, `refactor:`, `docs:`…). Daqui em diante, trabalho sempre via branch + PR (ver seção 0).
-- Rotas do backend: blocos separados por `/* ===== NOME ===== */`, respostas de erro sempre `{ message: string }` em PT-BR, `try/catch` por rota com `console.error`.
+- Backend: controller → service → domain/mapper. Erros são exceções do Nest com mensagem em PT-BR; o filtro global garante `{ message, code? }`. Todo input passa por um DTO com `class-validator`. Toda rota é autenticada, exceto as marcadas com `@Public()`. Convenções completas em `docs/dev/BACKEND.md`.
 - Frontend: `<script setup lang="ts">`, alias `@/`. O interceptor do axios converte erros em `Error(message)` (usa a mensagem do backend ou uma mensagem amigável por status). Feedback ao usuário via `useToast()`.
 - Tema dark/light: classe `.dark` no `<html>` + CSS vars (`--bg-page`, `--bg-surface`, `--text-primary`…) em `assets/main.css`. Cor de destaque **amber** (`#f59e0b`). Mobile-first.
 
 ## 6. Dívida técnica e bugs conhecidos (levantado em 2026-12-04; os itens da Fase 1 já foram removidos)
 
-**Backend**
-- Sem camadas: rotas acessam o Prisma diretamente, não há validação de entrada (nenhum zod/joi) e os helpers `build*Data` repassam campos sem tipar (`name.trim()` quebra se o valor não for string).
-- `characters.routes.js` tem um `GET /` duplicado (o de proficiências, código morto). `/auth/me` e `/user/me` são duplicados.
-- Create/update de personagem + proficiências sem `$transaction`. O `PUT` engole o erro sem log.
-- `GET /classes/:id` responde 200 com `null` quando não encontra e 500 quando o id é inválido.
-- O login revela se o e-mail existe. Não há rate limiting nem helmet. O domínio do cookie é hardcoded. O `failureRedirect` do Google é relativo ao backend.
-- `dotenv` só é carregado dentro de `services/mail.js`, que é requerido *depois* de `google.strategy.js`. Rodando local sem Docker, o Google OAuth fica desabilitado.
-- O Swagger não tem nenhuma anotação `@swagger`, então a doc fica vazia; os schemas estão desatualizados (`experience`, `size`) e a versão também (1.7.0).
-- Dockerfile: `npm ci --only=production` + `npx nodemon` (que é devDependency) e roda o seed a cada start.
+**Backend** (a maior parte foi resolvida na Fase 2)
+- Sem rate limiting nem helmet (fica para a Fase 5, quando o host/proxy for conhecido).
+- `/auth/me` e `/user/me` são duplicados (mantidos por compatibilidade).
+- E-mails não são normalizados (maiúsculas/minúsculas), por isso `Ana@x.com` ≠ `ana@x.com`. Normalizar exige migrar as contas existentes.
+- A Mesa só existe no protótipo da branch `feat/table-rpg-sessions` (Express), que precisa ser reimplementada na Fase 4.
 
 **Frontend**
 - `CharacterEditView.vue` (~600 linhas) concentra todas as abas inline em vez de reaproveitar componentes.

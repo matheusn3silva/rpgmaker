@@ -25,7 +25,7 @@
 ### Fase 0 — Fundação (esta branch)
 - [x] CLAUDE.md com o contexto do projeto
 - [x] README revisado, CHANGELOG de usuário, CHANGELOG dev e este roadmap
-- [ ] CI no GitHub Actions: lint + type-check + testes em todo PR
+- [x] CI no GitHub Actions (feito na Fase 2)
 
 ### Fase 1 — Correções críticas no código atual
 O app já está em uso, então os problemas de segurança não esperam a reescrita. Branch `fix/fase-1-seguranca`.
@@ -36,12 +36,16 @@ O app já está em uso, então os problemas de segurança não esperam a reescri
 - [x] Suítes de teste que estavam quebradas (backend e frontend)
 
 ### Fase 2 — Backend em TypeScript orientado a objeto
-- Estrutura em módulos: `auth`, `users`, `characters`, `classes`, `proficiencies`, cada um com controller → service → repository (Prisma)
-- Validação de entrada com DTOs; erros padronizados `{ message }`
-- Regras de jogo como classes de domínio puras (ex.: `SparkCalculator`), cobertas por testes unitários
-- **Centelha calculada automaticamente:** `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` (ASHEN → FOR, SHARD → DES, LUMEN → INT)
-- Swagger gerado a partir dos decorators
-- Migrar módulo a módulo, mantendo as mesmas rotas
+Branch `refactor/fase-2-nestjs`. Arquitetura em [BACKEND.md](./BACKEND.md).
+- [x] NestJS 11 + TS 5.9: módulos `auth`, `users`, `characters`, `classes`, `proficiencies`, `mail`, `storage` (controller → service → domain/mapper)
+- [x] Validação com DTOs e erros padronizados `{ message, code? }`
+- [x] Regras de jogo puras (`SparkCalculator`) com testes unitários
+- [x] **Centelha calculada automaticamente** no servidor (prévia ao vivo no frontend)
+- [x] Swagger gerado a partir dos controllers/DTOs
+- [x] Mesmas rotas e respostas (o frontend não precisou mudar)
+- [x] CI no GitHub Actions (item da Fase 0)
+- [ ] Rate limiting nas rotas de auth (depende de saber o proxy/host: fica para a Fase 5)
+- [ ] Migrar para NestJS 12 (só ESM) quando o ecossistema de testes estabilizar
 
 ### Fase 3 — Frontend refatorado + redesign
 - Design tokens (CSS vars) para os dois temas, claro e escuro, mantendo a identidade slate + amber
@@ -51,6 +55,8 @@ O app já está em uso, então os problemas de segurança não esperam a reescri
 
 ### Fase 4 — Mesa (tabuleiro virtual)
 A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os jogadores movem **tokens de personagens e monstros** em tempo real.
+
+> **Protótipo existente:** a branch `feat/table-rpg-sessions` (set/2026, não mesclada) tem uma v1 da Mesa em Express + Socket.IO. Ela tem `Session` com código de convite, `SessionMember` (MESTRE/JOGADOR), `sessionCharacter` com posição x/y e visibilidade, fundo com posição e escala, canvas com grade, chat com presença e rolagens no formato `2d6+3` / `3#d20` (até 20 dados, d2–d100). Também tem a ficha visível para o dono ou o Mestre. O histórico do chat fica só em memória e não existem monstros. Ela serve como **especificação de referência**; a Fase 4 reimplementa sobre o backend NestJS (gateway WebSocket + guards de papel).
 - Entidades: `Table` (mesa/campanha), `TableMember` (papel `MESTRE` | `JOGADOR`), `Character` ligado à mesa, `Monster` (criado pelo Mestre), `Board`/`Scene` (mapa de fundo + grade), `Token` (posição x/y, ligado a um personagem ou monstro, visibilidade), `ChatMessage`, `DiceRoll`
 - Papéis: **Admin** (da instância), **Mestre** (tudo na mesa: cenas, monstros, todos os tokens), **Jogador** (só o próprio personagem e o próprio token)
 - Ficha nova acessível dentro da Mesa: ao clicar numa perícia, o jogador escolhe o dado e o resultado vai automaticamente para o chat (mecânica: D3)

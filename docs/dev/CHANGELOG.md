@@ -18,6 +18,57 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### Fase 2 — backend reescrito em NestJS + TypeScript  (branch `refactor/fase-2-nestjs`)
+
+#### refactor: Express (JS) → NestJS 11 (TS), mesmo contrato HTTP
+- **Onde:** `backend/src/` inteiro (antigo `app.js`, `routes/`, `lib/`, `middlewares/`, `auth/`, `services/` removidos). Arquitetura descrita em [BACKEND.md](./BACKEND.md).
+- **O quê:** módulos `auth`, `users`, `characters`, `classes`, `proficiencies`, `mail`, `storage`, cada um com controller → service (→ domain/mapper). Configuração tipada (`AppConfigService`) com validação das variáveis obrigatórias ao subir.
+- **Por quê:** organização orientada a objetos com injeção de dependência, preparando a Mesa (Fase 4: guards de papel e gateways WebSocket).
+- **Versões:** NestJS **11** (não o 12) porque o 12 é só ESM, e Jest + ESM + Prisma 6 (CJS) ainda é instável. TypeScript **5.9** (igual ao frontend; o `ts-jest` não suporta TS 7). Prisma continua **6.19**, então não há migration nova nem mudança no banco.
+- **Impacto:** é preciso **compilar** (`npm run build`). `server.js` virou um atalho para `dist/main.js`. Veja "Deploy" abaixo.
+
+#### feat: Centelha calculada no servidor
+- **Onde:** `characters/domain/spark-calculator.ts`, `character.mapper.ts`; frontend `utils/spark.ts` e `CharacterEditView.vue`.
+- **O quê:** `spark = floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` em toda criação/edição. O valor enviado pelo cliente é ignorado (descartado pelo `whitelist`). Na tela de edição, o campo virou uma prévia somente leitura.
+- **Impacto:** personagens existentes mantêm o valor antigo até serem salvos de novo (não há migration de dados).
+
+#### security / fix: mudanças de comportamento intencionais
+| Antes | Agora | Por quê |
+|---|---|---|
+| Login: "Usuário não encontrado" (401) vs "Senha inválida" (401); a verificação de e-mail era checada **antes** da senha | Sempre `401 "E-mail ou senha inválidos."`; o 403 `EMAIL_NOT_VERIFIED` só aparece com a senha correta | Impedia descobrir quais e-mails têm conta |
+| Nome do usuário entrava cru no HTML do e-mail | Escapado (`escapeHtml`) | Injeção de HTML no e-mail |
+| Cadastro e redefinição aceitavam qualquer senha | Mínimo de 6 caracteres (como já era na troca de senha) e máximo de 72 (limite do bcrypt) | Consistência / bcrypt ignora acima de 72 bytes |
+| Create/update de personagem + perícias em operações separadas | Uma operação aninhada (create) / `$transaction` (update) | Ficha salva pela metade em caso de erro |
+| Perícia ou classe inexistente → 500 | 400 "Perícia inválida" / "Classe inválida" | Erro do cliente, não do servidor |
+| `GET /classes/:id` inexistente → 200 `null` | 404 "Classe não encontrada" | |
+| `PUT` não conseguia **apagar** personalidade/ocupação | Texto omitido/vazio vira `null` | Bug: o campo voltava ao valor antigo |
+| `PUT /skills/:id` zerava custos não enviados | Atualização parcial (só os campos enviados) | |
+| `GET /characters?limit=` sem teto | Máximo 50 | Evita consultas gigantes |
+| `verify-email` respondia texto puro | `{ message }` (JSON) | Padrão da API; o frontend só usa o status |
+| Domínio do cookie fixo no código | `COOKIE_DOMAIN` (opcional; sem ela mantém `.rpgmaker.net.br` em produção) | Necessário para on-premise / outros domínios |
+| Foto com mesma URL após troca (cache) | URL com `?v=<timestamp>` | O navegador mostrava a foto antiga |
+| Falha do Google redirecionava para `/login` **do backend** | `${FRONTEND_URL}/login` | Rota inexistente no backend |
+| Swagger vazio (sem anotações) | Gerado a partir dos controllers/DTOs (21 rotas) em `/docs` | |
+| Listagem sem foto | Inclui `photoUrl` (campo novo, aditivo) | Permite mostrar a foto no card no redesign |
+
+#### test
+- **Unitários (35, sem banco):** `SparkCalculator`, `CharacterMapper`, `AuthService` (regras do login/cadastro com mocks), `HttpExceptionFilter`, pipe de validação (prioridade de mensagens, aninhados, whitelist), `ParseIdPipe`, templates de e-mail (escape).
+- **Integração (51, Postgres real, app completo):** todos os testes antigos portados + classes, perícias, usuário (nome/senha), validações, IDOR, upload (sem arquivo, formato inválido, storage não configurado), Google não configurado.
+- **Smoke test** do servidor compilado: cadastro → verificação (link do log) → login → classes → criar personagem (Centelha 14 com INT 17/POD 12) → listagem → 401 sem cookie.
+- Frontend: +5 testes (`utils/spark.ts`), total 22.
+
+#### infra
+- `backend/Dockerfile`: multi-stage (`deps` → `dev` com hot reload / `build` → `prod` só com dependências de runtime). `docker-compose.yaml` usa `target: prod` e o override usa `target: dev` com volume.
+- `backend/.dockerignore` reescrito (a linha antiga tinha comentário inline, que o Docker não suporta).
+- **CI (GitHub Actions)** `.github/workflows/ci.yml`: backend (type-check, build, unitários, e2e com Postgres 16), frontend (type-check, testes, build) e build das imagens Docker, em todo PR.
+
+#### Deploy ⚠️
+O host de produção precisa **compilar** antes de iniciar:
+- **Build:** `npm ci && npx prisma generate && npm run build`
+- **Start:** `npm run start:prod` (migrations + seed + servidor) ou `npm start`
+
+Se o host roda `node server.js`, ele continua funcionando **desde que** o build tenha sido executado.
+
 ### Fase 1 — correções de segurança e bugs  (branch `fix/fase-1-seguranca`)
 
 #### security: IDOR nas habilidades do personagem

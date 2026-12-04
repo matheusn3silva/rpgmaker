@@ -10,6 +10,15 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Corrigida uma falha que permitia a um usuário alterar ou apagar habilidades de personagens de outros jogadores.
 - A história do personagem agora bloqueia códigos maliciosos escondidos no texto. A formatação (títulos, negrito, listas) continua funcionando.
 
+**Novidades**
+- **A Centelha agora é calculada sozinha** a partir dos atributos do seu arquétipo: (Força, Destreza ou Inteligência + Poder) ÷ 2, arredondado para baixo. Você vê o valor ao vivo enquanto edita a ficha. Personagens antigos atualizam a Centelha na próxima vez que forem salvos.
+- Agora dá para **apagar** a personalidade e a ocupação de um personagem (antes, o valor antigo voltava).
+- Ao trocar a foto do personagem, a nova aparece na hora (antes, às vezes a antiga continuava aparecendo).
+
+**Segurança**
+- O login não informa mais se um e-mail tem conta: a mensagem de erro é sempre "E-mail ou senha inválidos."
+- A senha precisa ter pelo menos 6 caracteres também no cadastro e na redefinição.
+
 **Correções**
 - O botão "Reenviar confirmação" do login voltou a responder.
 - O link de redefinição de senha agora vale exatamente os 30 minutos informados no e-mail.

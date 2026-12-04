@@ -38,11 +38,11 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 | Camada | Tecnologias |
 |---|---|
 | Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4 |
-| Backend | Node.js, Express, Prisma, PostgreSQL |
+| Backend | Node.js 22, NestJS 11, TypeScript, Prisma, PostgreSQL |
 | Auth | JWT (cookie HttpOnly), Passport, Google OAuth |
 | Email | Resend |
 | Arquivos | Supabase Storage (fotos dos personagens) |
-| Testes | Jest + Supertest (backend), Vitest + Vue Test Utils (frontend) |
+| Testes | Jest + Supertest (backend: unitários e integração), Vitest + Vue Test Utils (frontend) |
 | Infra | Docker, Docker Compose, Nginx |
 
 ---
@@ -96,7 +96,7 @@ cp ../.env.example .env
 npm install
 npx prisma migrate dev   # cria as tabelas
 npx prisma db seed       # popula arquétipos, habilidades e perícias
-node server.js
+npm run start:dev       # API com recarga automática (NestJS)
 ```
 
 **Frontend:**
@@ -132,6 +132,7 @@ No Docker, todas ficam no `.env` da raiz. Rodando localmente, as do backend fica
 | `SUPABASE_URL` | URL do projeto Supabase (upload de fotos) | ⚠️ para fotos |
 | `SUPABASE_SERVICE_ROLE_KEY` | Chave service role do Supabase | ⚠️ para fotos |
 | `NODE_ENV` | `production` ativa cookies seguros no domínio de produção | ❌ |
+| `COOKIE_DOMAIN` | Domínio do cookie de sessão (ex.: `.meudominio.com`). Sem ela, usa `.rpgmaker.net.br` em produção | ❌ |
 | `PORT` | Porta do servidor (padrão: 3000) | ❌ |
 
 > Sem `RESEND_API_KEY`, os emails não são enviados: o conteúdo (incluindo os links de verificação) aparece no log do backend, o que é útil em desenvolvimento.
@@ -151,15 +152,13 @@ rpgmaker/
 ├── backend/
 │   ├── prisma/
 │   │   ├── schema.prisma      # Models do banco de dados
-│   │   └── migrations/        # Histórico de migrations
+│   │   ├── migrations/        # Histórico de migrations
 │   │   └── seed.js            # Dados fixos do sistema (arquétipos, habilidades, perícias)
-│   └── src/
-│       ├── auth/              # Estratégia Google OAuth
-│       ├── lib/               # Clientes Prisma e Supabase
-│       ├── middlewares/       # Auth (JWT) e upload de imagem
-│       ├── routes/            # Rotas da API
-│       ├── services/          # Serviço de email (Resend)
-│       └── tests/             # Testes de integração (Jest)
+│   ├── src/                   # NestJS (TypeScript) — ver docs/dev/BACKEND.md
+│   │   ├── config/            # Variáveis de ambiente (tipadas e validadas)
+│   │   ├── common/            # Autenticação global, erros e validação
+│   │   └── modules/           # auth, users, characters, classes, proficiencies, mail, storage
+│   └── test/                  # Testes de integração (API completa + banco)
 │
 ├── frontend/
 │   └── src/
@@ -225,7 +224,9 @@ Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão.
 ```bash
 # Backend (Jest + Supertest)
 cd backend
-npm test                  # roda todos os testes
+npm run test:unit         # testes unitários (não precisam de banco)
+npm run test:e2e          # testes de integração (precisam do banco de teste)
+npm test                  # os dois
 npm run test:coverage     # com relatório de cobertura
 
 # Frontend (Vitest)
@@ -234,7 +235,7 @@ npm run test:run          # roda todos os testes
 npm run test:coverage     # com relatório de cobertura
 ```
 
-Os testes do backend usam um banco real: crie `backend/.env.test` com `DATABASE_URL`, `DIRECT_URL` e `JWT_SECRET` apontando para um banco **separado** para testes (ele é limpo a cada teste). Na primeira vez, rode `npx prisma generate`.
+Os testes de integração do backend usam um banco real: crie `backend/.env.test` com `DATABASE_URL`, `DIRECT_URL` e `JWT_SECRET` apontando para um banco **separado** para testes (ele é limpo a cada teste). Na primeira vez, rode `npx prisma generate`.
 
 ---
 
@@ -243,6 +244,9 @@ Os testes do backend usam um banco real: crie `backend/.env.test` com `DATABASE_
 - [CHANGELOG.md](CHANGELOG.md): novidades de cada versão, para os usuários.
 - [docs/dev/CHANGELOG.md](docs/dev/CHANGELOG.md): mudanças técnicas, com onde e por quê.
 - [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md): plano de refatoração e próximas funcionalidades.
+- [docs/dev/BACKEND.md](docs/dev/BACKEND.md): arquitetura do backend (NestJS) e como criar módulos.
+
+Todo Pull Request roda o CI (testes, type-check, build e imagens Docker) no GitHub Actions.
 
 ## 🤝 Contribuindo
 
