@@ -66,6 +66,55 @@
       </g>
     </g>
 
+    <!-- ── Sistemas: o oficial, um sistema novo com a sua regra de teste, e compartilhar ── -->
+    <g v-else-if="topic === 'systems'" class="scene" style="--d: 7s">
+      <g v-for="(card, i) in SYSTEM_CARDS" :key="card.name" :class="card.anim">
+        <rect :x="20 + i * 150" y="18" width="130" height="80" rx="8" stroke-width="1.5" class="fill-surface" :class="i === 0 ? 'stroke-accent' : 'stroke-line-strong'" />
+        <rect :x="32 + i * 150" y="30" width="10" height="26" rx="2" :class="card.spine" />
+        <rect :x="45 + i * 150" y="34" width="8" height="22" rx="2" class="fill-line-strong" />
+        <text :x="60 + i * 150" y="42" font-weight="700" class="fill-fg">{{ card.name }}</text>
+        <text :x="60 + i * 150" y="56" font-size="9.5" class="fill-fg-muted">{{ card.badge }}</text>
+        <g :class="i === 1 ? 'sy-chip' : ''">
+          <rect :x="32 + i * 150" y="68" width="84" height="18" rx="9" class="fill-accent-soft" />
+          <text :x="74 + i * 150" y="80.5" text-anchor="middle" font-size="9.5" font-weight="700" class="fill-accent">{{ card.rule }}</text>
+        </g>
+      </g>
+      <rect x="20" y="114" width="280" height="48" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="34" y="135" font-weight="700" class="fill-fg">Compartilhar com a comunidade</text>
+      <text x="34" y="150" font-size="9.5" class="fill-fg-muted">Todos poderão ver e usar</text>
+      <rect x="250" y="129" width="36" height="18" rx="9" class="sy-track" />
+      <circle cx="259" cy="138" r="6.5" class="sy-knob fill-surface" />
+      <g transform="translate(262 142)">
+        <g class="cursor sy-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
+    <!-- ── Bestiário: "Colocar" e a criatura aparece no tabuleiro ── -->
+    <g v-else-if="topic === 'bestiary'" class="scene" style="--d: 7s">
+      <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
+      <text x="26" y="36" font-weight="700" class="fill-fg">Do bestiário</text>
+      <g v-for="(c, i) in [{ n: 'Lobo', k: 'Monstro', hp: 14 }, { n: 'Aranha', k: 'Mini-chefe', hp: 30 }, { n: 'Rei Cinzento', k: 'Chefão', hp: 80 }]" :key="c.n">
+        <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
+        <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-danger" />
+        <text x="54" :y="60 + i * 38" font-size="10" font-weight="700" class="fill-fg">{{ c.n }}</text>
+        <text x="54" :y="72 + i * 38" font-size="9" class="fill-fg-muted">{{ c.k }} · {{ c.hp }}</text>
+        <rect x="112" :y="53 + i * 38" width="36" height="18" rx="5" :class="i === 0 ? 'bs-button' : 'fill-accent-bg'" />
+        <text x="130" :y="65.5 + i * 38" text-anchor="middle" font-size="9" font-weight="700" class="fill-on-accent">+</text>
+      </g>
+      <rect x="176" y="16" width="130" height="148" rx="8" :fill="`url(#${gridId})`" class="stroke-line-strong" />
+      <g class="bs-token1">
+        <circle cx="226" cy="76" r="15" stroke-width="4" class="fill-raised stroke-danger" />
+        <text x="226" y="80" text-anchor="middle" font-size="11" font-weight="700" class="fill-danger">L</text>
+      </g>
+      <g class="bs-token2">
+        <circle cx="262" cy="112" r="15" stroke-width="4" class="fill-raised stroke-danger" />
+        <text x="262" y="116" text-anchor="middle" font-size="11" font-weight="700" class="fill-danger">L2</text>
+      </g>
+      <g transform="translate(134 66)">
+        <g class="cursor bs-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Tabuleiro: arrastar para andar, pinça/rodinha para zoom ── -->
     <g v-else-if="topic === 'board'" class="scene" style="--d: 8s">
       <g class="bd-world">
@@ -141,6 +190,29 @@
         <rect x="-12" y="-8" width="24" height="16" rx="3" stroke-width="1.5" transform="rotate(-30)" class="fill-danger-soft stroke-fg" />
       </g>
       <g v-for="(name, i) in ['Desenhar', 'Borracha']" :key="name" class="cursor" :class="`dr-label${i}`">
+        <rect x="120" y="150" width="80" height="22" rx="11" class="fill-accent-bg" />
+        <text x="160" y="165" text-anchor="middle" font-weight="700" class="fill-on-accent">{{ name }}</text>
+      </g>
+    </g>
+
+    <!-- ── Mapa: a imagem é arrastada, cresce e a grade some ── -->
+    <g v-else-if="topic === 'map'" class="scene" style="--d: 8s">
+      <g class="mp-map">
+        <rect x="60" y="30" width="200" height="120" rx="4" stroke-width="1.5" class="fill-raised stroke-line-strong" />
+        <path d="M60 112c40-10 70 14 110 2s60-24 90-14" fill="none" stroke-width="6" class="stroke-info" opacity="0.55" />
+        <path d="M80 45h55v42H80z" stroke-width="2" class="fill-accent-soft stroke-accent" />
+        <path d="M150 50h40v30h-40z" stroke-width="2" class="fill-accent-soft stroke-accent" />
+        <path d="M135 66h15" stroke-width="3" class="stroke-accent" />
+        <circle cx="225" cy="60" r="12" class="fill-success-soft stroke-success" stroke-width="2" />
+        <circle cx="240" cy="78" r="9" class="fill-success-soft stroke-success" stroke-width="2" />
+      </g>
+      <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" class="mp-grid" />
+      <circle cx="108" cy="66" r="9" class="fill-shard" />
+      <circle cx="170" cy="65" r="9" class="fill-danger" />
+      <g transform="translate(160 90)">
+        <g class="cursor mp-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+      <g v-for="(name, i) in ['Mapa', 'Grade']" :key="name" class="cursor" :class="`mp-label${i}`">
         <rect x="120" y="150" width="80" height="22" rx="11" class="fill-accent-bg" />
         <text x="160" y="165" text-anchor="middle" font-weight="700" class="fill-on-accent">{{ name }}</text>
       </g>
@@ -288,6 +360,61 @@
       </g>
     </g>
 
+    <!-- ── Cenas e névoa: o Mestre revela uma área ── -->
+    <g v-else-if="topic === 'scenes'" class="scene" style="--d: 6s">
+      <rect x="40" y="14" width="240" height="152" rx="8" class="fill-success-soft stroke-line-strong" />
+      <rect x="70" y="40" width="70" height="46" rx="3" class="fill-accent-soft" />
+      <rect x="170" y="90" width="80" height="50" rx="3" class="fill-accent-soft" />
+      <path d="M40 120 C 90 110, 140 140, 280 118" fill="none" stroke-width="10" class="stroke-info/60" />
+      <circle cx="105" cy="63" r="10" class="fill-surface stroke-shard" stroke-width="3" />
+      <circle cx="210" cy="115" r="10" class="fill-surface stroke-danger" stroke-width="3" />
+      <!-- névoa: cobre tudo; depois abre um buraco onde o cursor arrastou -->
+      <mask :id="fogMaskId">
+        <rect x="40" y="14" width="240" height="152" fill="white" />
+        <rect x="60" y="30" width="100" height="70" fill="black" class="sc-hole" />
+      </mask>
+      <rect x="40" y="14" width="240" height="152" rx="8" fill="#16181d" :mask="`url(#${fogMaskId})`" class="sc-fog" />
+      <rect x="60" y="30" width="100" height="70" fill="none" stroke-width="2" stroke-dasharray="6 4" class="sc-drag stroke-accent" />
+      <g class="sc-badge">
+        <rect x="186" y="22" width="84" height="18" rx="9" class="fill-surface" />
+        <text x="228" y="35" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Nova cena!</text>
+      </g>
+      <g transform="translate(60 30)">
+        <g class="cursor sc-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
+    <!-- ── Campanha: o Mestre revela um conteúdo ── -->
+    <g v-else-if="topic === 'campaign'" class="scene" style="--d: 6s">
+      <rect x="50" y="10" width="220" height="160" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="62" y="29" font-weight="700" class="fill-fg">Campanha</text>
+      <rect x="58" y="38" width="204" height="96" rx="6" class="fill-raised" />
+      <rect x="66" y="46" width="64" height="48" rx="4" class="fill-accent-soft" />
+      <path d="M70 88l14-16 10 10 8-6 24 12z" class="fill-accent" />
+      <text x="138" y="58" font-weight="700" class="fill-fg">Carta do Duque</text>
+      <rect x="138" y="66" width="110" height="5" rx="2.5" class="fill-fg-faint" />
+      <rect x="138" y="76" width="90" height="5" rx="2.5" class="fill-fg-faint" />
+      <g class="cp-hidden">
+        <rect x="186" y="104" width="68" height="18" rx="9" class="fill-line" />
+        <text x="220" y="117" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg-muted">Escondido</text>
+      </g>
+      <g class="cp-shown">
+        <rect x="186" y="104" width="68" height="18" rx="9" class="fill-success-soft" />
+        <text x="220" y="117" text-anchor="middle" font-size="10" font-weight="700" class="fill-success">Todos</text>
+      </g>
+      <g class="cp-reveal">
+        <rect x="66" y="104" width="96" height="20" rx="10" class="fill-accent-bg" />
+        <text x="114" y="118" text-anchor="middle" font-size="10" font-weight="700" class="fill-on-accent">Revelar a todos</text>
+      </g>
+      <g class="cp-toast">
+        <rect x="70" y="142" width="180" height="22" rx="6" class="fill-fg" />
+        <text x="160" y="157" text-anchor="middle" font-size="10" font-weight="700" class="fill-surface">O Mestre revelou: Carta do Duque</text>
+      </g>
+      <g transform="translate(130 118)">
+        <g class="cursor cp-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Configurar a mesa ── -->
     <g v-else-if="topic === 'table-settings'" class="scene" style="--d: 6s">
       <rect x="50" y="10" width="220" height="160" rx="8" class="fill-surface stroke-line-strong" />
@@ -296,7 +423,7 @@
       <rect x="64" y="51" width="192" height="22" rx="5" class="fill-surface stroke-line-strong" />
       <text x="72" y="66" class="fill-fg">A Queda de Vael</text>
       <rect x="70" y="53" width="180" height="18" class="ts-type from-right fill-surface" />
-      <text x="64" y="90" font-size="10" class="fill-fg-muted">Regra de RPG</text>
+      <text x="64" y="90" font-size="10" class="fill-fg-muted">Sistema de RPG</text>
       <rect x="64" y="95" width="192" height="22" rx="5" class="fill-surface stroke-line-strong" />
       <text x="72" y="110" class="fill-fg">RPG Maker</text>
       <path d="M242 103l4 4 4-4" fill="none" stroke-width="1.6" class="stroke-fg-muted" />
@@ -308,7 +435,7 @@
         <rect x="64" y="119" width="192" height="44" rx="5" class="fill-surface stroke-line-strong" />
         <rect x="66" y="121" width="188" height="19" rx="4" class="fill-accent-soft" />
         <text x="72" y="134" font-size="10" font-weight="700" class="fill-fg">RPG Maker ✓</text>
-        <text x="72" y="155" font-size="10" class="fill-fg-faint">D&amp;D 5e (em breve)</text>
+        <text x="72" y="155" font-size="10" class="fill-fg-muted">Horror na Cidade</text>
       </g>
       <g class="ts-check">
         <circle cx="258" cy="136" r="9" class="fill-success" />
@@ -353,9 +480,15 @@ defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean }>()
 
 /** Ids únicos por instância (o padrão da grade é referenciado por `url(#id)`). */
 const gridId = `tut-grid-${useId().replace(/[^\w-]/g, '')}`
+const fogMaskId = `${gridId}-fog`
 
 /** Seta do mouse com a ponta em (0, 0). */
 const CURSOR = 'M0 0v14l3.6-3.4 2.6 6 2.3-1-2.6-5.8H11z'
+
+const SYSTEM_CARDS = [
+  { name: 'RPG Maker', badge: 'Oficial', rule: 'd20 · tabela', spine: 'fill-accent-bg', anim: '' },
+  { name: 'Horror', badge: 'Meu sistema', rule: 'd100', spine: 'fill-soul', anim: 'sy-new' },
+]
 
 const CHARACTER_BARS = [
   { width: 90, fill: 'fill-vitality' },
@@ -548,6 +681,24 @@ const PLAYERS = [
   80% { transform: translate(210px, 80px); opacity: 1; }
   86%, 100% { transform: translate(210px, 80px); opacity: 0; }
 }
+.mp-map { animation-name: mp-map; }
+@keyframes mp-map {
+  0%, 12% { transform: translate(-60px, 30px) scale(0.75); }
+  42% { transform: translate(0, 0) scale(0.75); }
+  55%, 100% { transform: translate(0, 0) scale(1); }
+}
+.mp-cursor { animation-name: mp-cursor; }
+@keyframes mp-cursor {
+  0%, 12% { transform: translate(-60px, 30px); opacity: 1; }
+  42% { transform: translate(0, 0); opacity: 1; }
+  48%, 100% { transform: translate(0, 0); opacity: 0; }
+}
+.mp-grid { animation-name: mp-grid; }
+@keyframes mp-grid { 0%, 66% { opacity: 1; } 72%, 100% { opacity: 0; } }
+.mp-label0 { animation-name: mp-label0; }
+.mp-label1 { animation-name: mp-label1; }
+@keyframes mp-label0 { 0%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes mp-label1 { 0%, 60% { opacity: 0; } 62%, 100% { opacity: 1; } }
 .dr-label0 { animation-name: dr-label0; }
 .dr-label1 { animation-name: dr-label1; }
 @keyframes dr-label0 { 0%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }
@@ -660,6 +811,37 @@ const PLAYERS = [
 .pl-new { animation-name: pl-new; }
 @keyframes pl-new { 0%, 36% { transform: translateX(-20px); opacity: 0; } 46%, 100% { transform: translateX(0); opacity: 1; } }
 
+/* Sistemas */
+.bs-button { fill: var(--c-accent-bg); animation-name: bs-button; }
+@keyframes bs-button { 0%, 28%, 36%, 58%, 66%, 100% { fill: var(--c-accent-bg); } 30%, 34%, 60%, 64% { fill: var(--c-accent); } }
+.bs-token1 { animation-name: bs-token1; }
+@keyframes bs-token1 { 0%, 32% { transform: scale(0); } 38% { transform: scale(1.15); } 42%, 100% { transform: scale(1); } }
+.bs-token2 { animation-name: bs-token2; }
+@keyframes bs-token2 { 0%, 62% { transform: scale(0); } 68% { transform: scale(1.15); } 72%, 100% { transform: scale(1); } }
+.bs-cursor { animation-name: bs-cursor; }
+@keyframes bs-cursor {
+  0% { transform: translate(60px, 70px); opacity: 0; }
+  10% { opacity: 1; }
+  26%, 100% { transform: translate(0, 0); opacity: 1; }
+}
+.sy-new { animation-name: sy-new; }
+@keyframes sy-new { 0%, 12% { opacity: 0; transform: translateY(12px); } 24%, 100% { opacity: 1; transform: translateY(0); } }
+.sy-chip { animation-name: sy-chip; }
+@keyframes sy-chip { 0%, 32% { transform: scale(0); } 38% { transform: scale(1.15); } 42%, 100% { transform: scale(1); } }
+.sy-track { fill: var(--c-success); animation-name: sy-track; }
+@keyframes sy-track { 0%, 62% { fill: var(--c-line-strong); } 66%, 100% { fill: var(--c-success); } }
+.sy-knob { transform: translateX(18px); animation-name: sy-knob; }
+@keyframes sy-knob { 0%, 62% { transform: translateX(0); } 66%, 100% { transform: translateX(18px); } }
+.sy-cursor { animation-name: sy-cursor; }
+@keyframes sy-cursor {
+  0%, 40% { transform: translate(-120px, -30px); opacity: 0; }
+  46% { transform: translate(-120px, -30px); opacity: 1; }
+  58% { transform: translate(0, 0); }
+  62% { transform: translate(0, 0) scale(0.85); }
+  65%, 84% { transform: translate(0, 0); opacity: 1; }
+  92%, 100% { transform: translate(0, 0); opacity: 0; }
+}
+
 /* Configurar a mesa */
 .ts-type { transform: scaleX(0); animation-name: ts-type; }
 @keyframes ts-type { 0%, 6% { transform: scaleX(1); } 30%, 100% { transform: scaleX(0); } }
@@ -669,6 +851,25 @@ const PLAYERS = [
   42%, 58% { opacity: 1; transform: scaleY(1); }
   62%, 100% { opacity: 0; transform: scaleY(1); }
 }
+.sc-fog { animation-name: sc-fog; }
+@keyframes sc-fog { 0%, 8% { opacity: 0; } 14%, 100% { opacity: 0.92; } }
+.sc-hole { animation-name: sc-hole; transform-origin: 60px 30px; transform-box: view-box; }
+@keyframes sc-hole { 0%, 60% { transform: scale(0); } 66%, 100% { transform: scale(1); } }
+.sc-drag { animation-name: sc-drag; transform-origin: 60px 30px; }
+@keyframes sc-drag { 0%, 20% { opacity: 0; transform: scale(0); } 30% { opacity: 1; transform: scale(0.1); } 60% { opacity: 1; transform: scale(1); } 66%, 100% { opacity: 0; transform: scale(1); } }
+.sc-cursor { animation-name: sc-cursor; }
+@keyframes sc-cursor { 0%, 20% { transform: translate(0, 0); opacity: 0; } 24% { opacity: 1; } 60% { transform: translate(100px, 70px); opacity: 1; } 70%, 100% { transform: translate(100px, 70px); opacity: 0; } }
+.sc-badge { animation-name: sc-badge; }
+@keyframes sc-badge { 0%, 74% { opacity: 0; transform: translateY(-6px); } 80%, 100% { opacity: 1; transform: translateY(0); } }
+.cp-reveal { animation-name: press-70; transform-origin: 114px 114px; }
+.cp-hidden { animation-name: cp-hidden; }
+@keyframes cp-hidden { 0%, 72% { opacity: 1; } 76%, 100% { opacity: 0; } }
+.cp-shown { animation-name: cp-shown; transform-origin: 220px 113px; }
+@keyframes cp-shown { 0%, 72% { opacity: 0; transform: scale(0.8); } 78%, 100% { opacity: 1; transform: scale(1); } }
+.cp-toast { animation-name: cp-toast; }
+@keyframes cp-toast { 0%, 78% { opacity: 0; transform: translateY(8px); } 84%, 100% { opacity: 1; transform: translateY(0); } }
+.cp-cursor { animation-name: cp-cursor; }
+@keyframes cp-cursor { 0%, 20% { transform: translate(60px, 40px); } 60%, 100% { transform: translate(0, 0); } }
 .ts-save { animation-name: press-70; }
 .ts-check { animation-name: ts-check; }
 @keyframes ts-check { 0%, 72% { transform: scale(0); } 78% { transform: scale(1.2); } 82%, 100% { transform: scale(1); } }
@@ -687,12 +888,12 @@ const PLAYERS = [
 }
 
 /* Conta: tema claro ⇄ escuro (cores fixas de propósito: mostram os dois temas) */
-.ac-window { fill: #ffffff; animation-name: ac-window; }
-.ac-card { fill: #f3f4f6; animation-name: ac-card; }
-.ac-ink { fill: #1b1f24; animation-name: ac-ink; }
-@keyframes ac-window { 0%, 40% { fill: #ffffff; } 46%, 84% { fill: #202327; } 90%, 100% { fill: #ffffff; } }
-@keyframes ac-card { 0%, 40% { fill: #f3f4f6; } 46%, 84% { fill: #292d32; } 90%, 100% { fill: #f3f4f6; } }
-@keyframes ac-ink { 0%, 40% { fill: #1b1f24; } 46%, 84% { fill: #eef0f2; } 90%, 100% { fill: #1b1f24; } }
+.ac-window { fill: #f5f5f2; animation-name: ac-window; }
+.ac-card { fill: #ebece9; animation-name: ac-card; }
+.ac-ink { fill: #363b40; animation-name: ac-ink; }
+@keyframes ac-window { 0%, 40% { fill: #f5f5f2; } 46%, 84% { fill: #26292d; } 90%, 100% { fill: #f5f5f2; } }
+@keyframes ac-card { 0%, 40% { fill: #ebece9; } 46%, 84% { fill: #2e3136; } 90%, 100% { fill: #ebece9; } }
+@keyframes ac-ink { 0%, 40% { fill: #363b40; } 46%, 84% { fill: #d8dbde; } 90%, 100% { fill: #363b40; } }
 .ac-moon { opacity: 0; animation-name: ac-moon; }
 .ac-sun { animation-name: ac-sun; }
 @keyframes ac-sun { 0%, 40% { opacity: 1; transform: translateX(0); } 46%, 84% { opacity: 0; transform: translateX(20px); } 90%, 100% { opacity: 1; transform: translateX(0); } }

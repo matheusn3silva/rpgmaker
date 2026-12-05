@@ -43,7 +43,11 @@ describe('POST /tables', () => {
     const res = await http().post('/tables').set('Cookie', cookie).send({ name: '  A Queda  ' })
 
     expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ name: 'A Queda', ruleset: 'RPGMAKER', myRole: 'MESTRE' })
+    expect(res.body).toMatchObject({
+      name: 'A Queda',
+      myRole: 'MESTRE',
+      system: { key: 'RPGMAKER', name: 'RPG Maker', testRule: 'D20_TABELA', quickRolls: [] },
+    })
     expect(res.body.inviteCode).toMatch(/^[A-Z0-9]{8}$/)
     expect(res.body.members).toHaveLength(1)
     expect(res.body.members[0]).toMatchObject({ role: 'MESTRE', isMe: true })
@@ -148,13 +152,43 @@ describe('ações só do Mestre', () => {
     expect(res.body).toMatchObject({ name: 'Novo nome' })
   })
 
-  it('regra de RPG: só as disponíveis', async () => {
+  it('sistema de RPG: só o oficial, um público ou um do Mestre', async () => {
     const master = await loginAs(app, prisma, 'mestre@test.com')
+    const other = await loginAs(app, prisma, 'outro@test.com')
     const table = await createTable(master)
-    const res = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ ruleset: 'DND5E' })
+    const otherPrivate = (await http().post('/systems').set('Cookie', other).send({ name: 'Secreto' }).expect(201)).body
+    const otherPublic = (await http().post('/systems').set('Cookie', other).send({ name: 'Aberto', isPublic: true }).expect(201)).body
+    const mine = (await http().post('/systems').set('Cookie', master).send({ name: 'Meu', testRule: 'D100_ABAIXO' }).expect(201)).body
+
+    const res = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: otherPrivate.id })
     expect(res.status).toBe(400)
-    expect(res.body.message).toBe('Escolha uma regra de RPG disponível')
-    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ ruleset: 'RPGMAKER' }).expect(200)
+    expect(res.body.message).toBe('Escolha um sistema de RPG que você possa usar')
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: 999999 }).expect(400)
+
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: otherPublic.id }).expect(200)
+    const changed = await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: mine.id }).expect(200)
+    expect(changed.body.system).toMatchObject({ id: mine.id, name: 'Meu', testRule: 'D100_ABAIXO', key: null })
+
+    // Criar já com um sistema
+    const created = await createTable(master, { name: 'Outra', systemId: mine.id })
+    expect((created as unknown as { system: { id: number } }).system.id).toBe(mine.id)
+    await http().post('/tables').set('Cookie', master).send({ name: 'X', systemId: otherPrivate.id }).expect(400)
+  })
+
+  it('manter o sistema atual é permitido mesmo que ele tenha virado privado', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    const other = await loginAs(app, prisma, 'outro@test.com')
+    const shared = (await http().post('/systems').set('Cookie', other).send({ name: 'Aberto', isPublic: true }).expect(201)).body
+    const table = await createTable(master, { name: 'Mesa', systemId: shared.id })
+    await http().patch(`/systems/${shared.id}`).set('Cookie', other).send({ isPublic: false }).expect(200)
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ name: 'Renomeada', systemId: shared.id }).expect(200)
+  })
+
+  it('a lista de mesas mostra o nome do sistema', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    await createTable(master)
+    const res = await http().get('/tables').set('Cookie', master).expect(200)
+    expect(res.body[0].system).toEqual({ id: expect.any(Number), name: 'RPG Maker' })
   })
 
   it('trocar o convite invalida o código antigo, mas quem já entrou continua', async () => {
@@ -227,11 +261,11 @@ async function boardWithTokens() {
 }
 
 describe('tabuleiro', () => {
-  it('mesa nova vem sem peças nem desenhos, com a regra autoral', async () => {
+  it('mesa nova vem sem peças nem desenhos, com o sistema oficial', async () => {
     const master = await loginAs(app, prisma, 'mestre@test.com')
-    const table = (await createTable(master)) as unknown as { board: unknown; ruleset: string }
-    expect(table.board).toEqual({ tokens: [], drawings: [] })
-    expect(table.ruleset).toBe('RPGMAKER')
+    const table = (await createTable(master)) as unknown as { board: unknown; system: { key: string } }
+    expect(table.board).toMatchObject({ sceneName: 'Cena 1', tokens: [], drawings: [], background: null, showGrid: true, fog: { enabled: false, rects: [] } })
+    expect(table.system.key).toBe('RPGMAKER')
   })
 
   it('coloca a peça na casa pedida ou na livre mais próxima', async () => {
@@ -247,6 +281,31 @@ describe('tabuleiro', () => {
     const again = await place(player, table.id, { characterId: playerChar })
     expect(again.status).toBe(409)
     expect(again.body.message).toBe('Esse personagem já está no tabuleiro')
+  })
+
+  it('só aceita fichas do sistema da mesa', async () => {
+    const { player, table } = await tableWithPlayer()
+    const system = (await http().post('/systems').set('Cookie', player).send({ name: 'Outro sistema' }).expect(201)).body as { id: number }
+    const rpgClass = await ensureClass(prisma)
+    const other = (
+      await http().post('/characters').set('Cookie', player).send({ name: 'Forasteira', race: 'Humana', classId: rpgClass.id, systemId: system.id }).expect(201)
+    ).body as { id: number }
+    const res = await place(player, table.id, { characterId: other.id })
+    expect(res.status).toBe(400)
+    expect(res.body.message).toContain('outro sistema de RPG')
+  })
+
+  it('mesa com o sistema privado do Mestre: o jogador faz ficha dele e coloca na mesa', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    const system = (await http().post('/systems').set('Cookie', master).send({ name: 'Caseiro do Mestre' }).expect(201)).body as { id: number }
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: system.id }).expect(200)
+    const rpgClass = await ensureClass(prisma)
+    const body = { name: 'Iris', race: 'Humana', classId: rpgClass.id, systemId: system.id }
+    const sheet = (await http().post('/characters').set('Cookie', player).send(body).expect(201)).body as { id: number }
+    await place(player, table.id, { characterId: sheet.id }).expect(201)
+    // Quem não joga nessa mesa não usa o sistema privado
+    const outsider = await loginAs(app, prisma, 'fora@test.com')
+    await http().post('/characters').set('Cookie', outsider).send(body).expect(400)
   })
 
   it('não coloca personagem de outra pessoa', async () => {
@@ -265,6 +324,16 @@ describe('tabuleiro', () => {
     await place(player, table.id, { name: 'Lobo' }).expect(403)
     const empty = await place(master, table.id, {})
     expect(empty.status).toBe(400)
+  })
+
+  it('a Vida da criatura não chega ao jogador (só ao Mestre)', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    await place(master, table.id, { name: 'Lobo', maxHp: 14, x: 0, y: 0 }).expect(201)
+
+    const asPlayer = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(asPlayer.body.board.tokens[0]).toMatchObject({ name: 'Lobo', hp: 0, maxHp: 0 })
+    const asMaster = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(asMaster.body.board.tokens[0]).toMatchObject({ name: 'Lobo', hp: 14, maxHp: 14 })
   })
 
   it('jogador move a própria peça (inclusive para coordenadas negativas), mas não a dos outros', async () => {
@@ -336,6 +405,91 @@ describe('tabuleiro', () => {
     const { player, table } = await boardWithTokens()
     await http().post(`/tables/${table.id}/leave`).set('Cookie', player).expect(204)
     expect(await prisma.tableToken.count({ where: { tableId: table.id } })).toBe(1)
+  })
+})
+
+describe('mapa de fundo', () => {
+  const png = () => Buffer.from('fake-png')
+
+  it('mesa nova: sem mapa e com grade', async () => {
+    const { master, table } = await tableWithPlayer()
+    const res = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(res.body.board).toMatchObject({ background: null, showGrid: true })
+  })
+
+  it('o Mestre envia o mapa; todos o veem e a imagem é servida em /uploads', async () => {
+    const { master, player, table } = await tableWithPlayer()
+
+    const res = await http()
+      .post(`/tables/${table.id}/background`)
+      .set('Cookie', master)
+      .attach('image', png(), { filename: 'mapa.png', contentType: 'image/png' })
+
+    expect(res.status).toBe(200)
+    expect(res.body.background).toMatchObject({ x: 0, y: 0, width: 20 })
+    expect(res.body.background.url).toMatch(new RegExp(`/uploads/tables/${table.id}/scenes/\\d+/background\\.png\\?v=\\d+$`))
+
+    const seen = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(seen.body.board.background.url).toBe(res.body.background.url)
+    await http().get(new URL(res.body.background.url).pathname).expect(200)
+  })
+
+  it('ajusta posição, tamanho e grade (arredonda) e trocar a imagem mantém o ajuste', async () => {
+    const { master, table } = await tableWithPlayer()
+    await http().post(`/tables/${table.id}/background`).set('Cookie', master).attach('image', png(), { filename: 'a.png', contentType: 'image/png' }).expect(200)
+
+    const res = await http()
+      .patch(`/tables/${table.id}/background`)
+      .set('Cookie', master)
+      .send({ x: -4.256, y: 3.5, width: 42.004, showGrid: false })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ background: { x: -4.26, y: 3.5, width: 42 }, showGrid: false })
+
+    const swapped = await http()
+      .post(`/tables/${table.id}/background`)
+      .set('Cookie', master)
+      .attach('image', png(), { filename: 'b.webp', contentType: 'image/webp' })
+    expect(swapped.body).toMatchObject({ background: { x: -4.26, y: 3.5, width: 42 }, showGrid: false })
+    expect(swapped.body.background.url).toContain('background.webp')
+  })
+
+  it('tirar o mapa volta a mostrar a grade', async () => {
+    const { master, table } = await tableWithPlayer()
+    await http().post(`/tables/${table.id}/background`).set('Cookie', master).attach('image', png(), { filename: 'a.png', contentType: 'image/png' }).expect(200)
+    await http().patch(`/tables/${table.id}/background`).set('Cookie', master).send({ showGrid: false }).expect(200)
+
+    await http().delete(`/tables/${table.id}/background`).set('Cookie', master).expect(204)
+
+    const res = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(res.body.board).toMatchObject({ background: null, showGrid: true })
+  })
+
+  it('valida arquivo, tamanho e posição', async () => {
+    const { master, table } = await tableWithPlayer()
+    const base = `/tables/${table.id}/background`
+
+    const none = await http().post(base).set('Cookie', master)
+    expect(none.status).toBe(400)
+    expect(none.body.message).toBe('Nenhuma imagem enviada')
+
+    const gif = await http().post(base).set('Cookie', master).attach('image', Buffer.from('GIF89a'), { filename: 'a.gif', contentType: 'image/gif' })
+    expect(gif.status).toBe(400)
+
+    expect((await http().patch(base).set('Cookie', master).send({ width: 0 })).status).toBe(400)
+    expect((await http().patch(base).set('Cookie', master).send({ width: 501 })).status).toBe(400)
+    expect((await http().patch(base).set('Cookie', master).send({ x: 'longe' })).status).toBe(400)
+    expect((await http().patch(base).set('Cookie', master).send({ showGrid: 'sim' })).status).toBe(400)
+  })
+
+  it('só o Mestre mexe no mapa (403); quem não é membro recebe 404', async () => {
+    const { player, table } = await tableWithPlayer()
+    const outsider = await loginAs(app, prisma, 'fora@test.com')
+    const base = `/tables/${table.id}/background`
+
+    await http().post(base).set('Cookie', player).attach('image', png(), { filename: 'a.png', contentType: 'image/png' }).expect(403)
+    await http().patch(base).set('Cookie', player).send({ x: 1 }).expect(403)
+    await http().delete(base).set('Cookie', player).expect(403)
+    await http().patch(base).set('Cookie', outsider).send({ x: 1 }).expect(404)
   })
 })
 

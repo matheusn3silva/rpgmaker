@@ -99,7 +99,14 @@ describe('rolagens', () => {
     expect(res.body).toMatchObject({ text: 'Investigação', characterName: 'Iris', roll: { formula: '1d20' } })
     // Valor 7 → Normal 14+, Bom 18+, Extremo 20
     const test = res.body.roll.test
-    expect(test).toMatchObject({ kind: 'PERICIA', name: 'Investigação', value: 7, mode: 'NORMAL', thresholds: { normal: 14, good: 18, extreme: 20 } })
+    expect(test).toMatchObject({
+      kind: 'PERICIA',
+      name: 'Investigação',
+      value: 7,
+      mode: 'NORMAL',
+      rule: 'D20_TABELA',
+      thresholds: { normal: 14, good: 18, extreme: 20 },
+    })
     expect(test.natural).toBe(res.body.roll.total)
     expect(['CRITICO', 'EXTREMO', 'BOM', 'NORMAL', 'FRACASSO', 'DESASTRE']).toContain(test.outcome)
   })
@@ -111,6 +118,35 @@ describe('rolagens', () => {
     expect(res.body.roll.test.natural).toBe(Math.max(...res.body.roll.terms[0].rolls))
   })
 
+  it('o teste segue a regra do sistema da mesa', async () => {
+    const { master, player, tableId, tokenId, profId } = await setup()
+    const useRule = async (testRule: string) => {
+      const system = (await http().post('/systems').set('Cookie', master).send({ name: testRule, testRule }).expect(201)).body
+      await http().patch(`/tables/${tableId}`).set('Cookie', master).send({ systemId: system.id }).expect(200)
+    }
+    const rollProf = (mode = 'NORMAL') =>
+      http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, mode }).expect(201)
+
+    // d20 + valor: soma o 7; só 20/1 naturais decidem
+    await useRule('D20_MAIS_VALOR')
+    let res = await rollProf()
+    expect(res.body.roll).toMatchObject({ formula: '1d20+7', test: { rule: 'D20_MAIS_VALOR', thresholds: null } })
+    expect(res.body.roll.total).toBe(res.body.roll.test.natural + 7)
+    if (res.body.roll.test.natural > 1 && res.body.roll.test.natural < 20) expect(res.body.roll.test.outcome).toBeNull()
+
+    // d100: vantagem fica com o menor; limites até 7 / 3 / 1
+    await useRule('D100_ABAIXO')
+    res = await rollProf('VANTAGEM')
+    expect(res.body.roll).toMatchObject({ formula: '2d100kl1', test: { rule: 'D100_ABAIXO', thresholds: { normal: 7, good: 3, extreme: 1 } } })
+    expect(res.body.roll.test.natural).toBe(Math.min(...res.body.roll.terms[0].rolls))
+
+    // 2d6 + valor por faixas: com 7 nunca fracassa
+    await useRule('DADOS_2D6')
+    res = await rollProf()
+    expect(res.body.roll).toMatchObject({ formula: '2d6+7', test: { rule: 'DADOS_2D6' } })
+    expect(['SUCESSO', 'PARCIAL']).toContain(res.body.roll.test.outcome)
+  })
+
   it('teste exige modo e atributo válidos e uma peça sua (ou o Mestre)', async () => {
     const { master, player, tableId, tokenId, wolfId, profId } = await setup()
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, proficiencyId: profId, mode: 'SORTE' }).expect(400)
@@ -120,6 +156,87 @@ describe('rolagens', () => {
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId, proficiencyId: profId, mode: 'DESVANTAGEM' }).expect(201)
     const wolf = await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, formula: '1d6', label: 'Mordida' })
     expect(wolf.body).toMatchObject({ characterName: 'Lobo', text: 'Mordida' })
+  })
+})
+
+describe('usar habilidade', () => {
+  it('gasta a Centelha, testa o atributo do arquétipo e rola o dano da descrição', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    const skill = (
+      await http()
+        .post(`/characters/${characterId}/skills`)
+        .set('Cookie', player)
+        .send({ name: 'Golpe Brutal', description: 'Golpe com tudo. Dano 1d8+2.', sparkCost: 3 })
+        .expect(201)
+    ).body as { id: number }
+
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character' }).expect(201)
+    // Ashen → Força (10); FOR 10 + POD 10 → Centelha 10, sobra 7
+    expect(res.body).toMatchObject({ text: 'Usou Golpe Brutal', characterName: 'Iris' })
+    expect(res.body.roll.test).toMatchObject({ kind: 'ATRIBUTO', name: 'Força', value: 10 })
+    expect(res.body.roll.skill).toEqual({ name: 'Golpe Brutal', sparkCost: 3, damageFormula: '1d8+2' })
+    const failed = ['FRACASSO', 'DESASTRE'].includes(res.body.roll.test.outcome)
+    if (failed) expect(res.body.roll.damage).toBeNull()
+    else expect(res.body.roll.damage).toMatchObject({ formula: '1d8+2' })
+    expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBe(7)
+  })
+
+  it('aprimorada: gasta Centelha e Brasa e rola o dano do aprimoramento', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    await prisma.characterStatus.update({ where: { characterId }, data: { embers: 3 } })
+    const skill = (
+      await http()
+        .post(`/characters/${characterId}/skills`)
+        .set('Cookie', player)
+        .send({ name: 'Chama', description: 'Dano 1d6', sparkCost: 2, upgradeDescription: 'Explode: 2d6+1', emberCost: 2 })
+        .expect(201)
+    ).body as { id: number }
+
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(201)
+    expect(res.body.text).toBe('Usou Chama (aprimorada)')
+    expect(res.body.roll.skill).toEqual({ name: 'Chama', sparkCost: 2, damageFormula: '2d6+1', upgraded: true, emberCost: 2 })
+    const token = await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })
+    expect(token).toMatchObject({ spark: 8, embers: 1 })
+
+    // Sobrou 1 de Brasa: aprimorar de novo é recusado e nada é gasto
+    const again = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(400)
+    expect(again.body.message).toBe('Brasa insuficiente')
+    expect(await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).toMatchObject({ spark: 8, embers: 1 })
+
+    // A Brasa da peça também é editável (como a Centelha)
+    const edited = await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ embers: 3 }).expect(200)
+    expect(edited.body).toMatchObject({ embers: 3, maxEmbers: 3 })
+  })
+
+  it('sem Centelha suficiente ou passiva: não usa (e não gasta)', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    const url = `/characters/${characterId}/skills`
+    const big = (await http().post(url).set('Cookie', player).send({ name: 'Cataclismo', description: 'Tudo explode', sparkCost: 11 }).expect(201)).body
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: big.id, skillOrigin: 'character' }).expect(400)
+    expect(res.body.message).toBe('Centelha insuficiente')
+    expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBeNull()
+
+    const rpgClass = await prisma.rPGClass.findFirstOrThrow()
+    const passive = await prisma.skill.upsert({
+      where: { classId_name: { classId: rpgClass.id, name: 'Pele Dura' } },
+      update: {},
+      create: { name: 'Pele Dura', type: 'PASSIVA', description: 'Reduz 2', classId: rpgClass.id },
+    })
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: passive.id, skillOrigin: 'class' }).expect(400)
+  })
+
+  it('habilidade de outro personagem ou de outra classe: 404; criatura não usa', async () => {
+    const { master, player, tableId, tokenId, wolfId } = await setup()
+    const other = await ensureClass(prisma, 'LUMEN')
+    const foreign = await prisma.skill.upsert({
+      where: { classId_name: { classId: other.id, name: 'Raio' } },
+      update: {},
+      create: { name: 'Raio', type: 'ATIVA_ACAO', description: 'Dano 1d6', classId: other.id },
+    })
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: foreign.id, skillOrigin: 'class' }).expect(404)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: 999999, skillOrigin: 'character' }).expect(404)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, skillId: foreign.id, skillOrigin: 'class' }).expect(404)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: foreign.id }).expect(400)
   })
 })
 
@@ -138,6 +255,27 @@ describe('ficha na mesa', () => {
     const code = (await prisma.gameTable.findUniqueOrThrow({ where: { id: tableId } })).inviteCode
     await http().post('/tables/join').set('Cookie', other).send({ code }).expect(200)
     await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', other).expect(403)
+  })
+
+  it('NPC na mesa: a peça diz que é NPC; a ficha de NPC só vai para o dono (Mestre)', async () => {
+    const { master, player, tableId } = await setup()
+    const rpgClass = await ensureClass(prisma)
+    const npc = (
+      await http()
+        .post('/characters')
+        .set('Cookie', master)
+        .send({ name: 'Tomé', race: 'Humano', classId: rpgClass.id, kind: 'NPC', npc: { secrets: ['Trai o grupo'] } })
+        .expect(201)
+    ).body as { id: number }
+    const token = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ characterId: npc.id, x: 5, y: 5 }).expect(201))
+      .body as { id: number; character: { kind: string } }
+    expect(token.character.kind).toBe('NPC')
+
+    const sheet = await http().get(`/tables/${tableId}/tokens/${token.id}/sheet`).set('Cookie', master).expect(200)
+    expect(sheet.body).toMatchObject({ kind: 'NPC', npc: { secrets: ['Trai o grupo'] } })
+    await http().get(`/tables/${tableId}/tokens/${token.id}/sheet`).set('Cookie', player).expect(403)
+    const board = await http().get(`/tables/${tableId}`).set('Cookie', player).expect(200)
+    expect(JSON.stringify(board.body)).not.toContain('Trai o grupo')
   })
 
   it('inventário em texto: salva e volta; limite de tamanho', async () => {

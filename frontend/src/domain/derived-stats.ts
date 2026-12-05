@@ -84,3 +84,19 @@ function num(value: unknown): number {
   const n = Number(value)
   return Number.isFinite(n) ? n : 0
 }
+
+/** Linhas da tabela de Dano Extra e Corpo, para o livro de regras ("25–32 → +1d4, Corpo 1"). */
+export function damageTableRows(): { range: string; damageBonus: string; build: string }[] {
+  let min = 2
+  const rows = DAMAGE_TABLE.map((r) => {
+    const row = { range: `${min}–${r.max}`, damageBonus: damageBonusLabel(r.damageBonus), build: String(r.build) }
+    min = r.max + 1
+    return row
+  })
+  return [...rows, { range: 'Acima de 104', damageBonus: '+1d6 a cada 16 pontos', build: '+1 a cada 16 pontos' }]
+}
+
+/** Linhas da tabela de Tamanho (altura e peso), para o livro de regras. */
+export function sizeTableRows(): { size: number; height: string; weight: string }[] {
+  return Object.entries(SIZE_TABLE).map(([size, r]) => ({ size: Number(size), ...r }))
+}

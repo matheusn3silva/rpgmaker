@@ -12,14 +12,12 @@
         :archetype="token.character.class.archetype"
         size="sm"
       />
-      <span v-else class="flex size-11 shrink-0 items-center justify-center rounded-full border-[3px] border-danger bg-raised text-danger">
-        <AppIcon name="skull" :size="20" />
-      </span>
+      <CreatureImage v-else :src="token.creature?.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
       <div class="min-w-0 flex-1">
         <p class="truncate font-semibold text-fg">{{ token.name }}</p>
         <p class="truncate text-sm text-fg-muted">
-          <template v-if="token.character">{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
-          <template v-else>Criatura do Mestre</template>
+          <template v-if="token.character">{{ token.character.kind === 'NPC' ? 'NPC · ' : '' }}{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
+          <template v-else>{{ token.creature ? 'Criatura do bestiário' : 'Criatura do Mestre' }}</template>
         </p>
       </div>
       <button
@@ -43,7 +41,31 @@
         :editable="canControl"
         @change="$emit('update', { spark: $event })"
       />
+      <ResourceBar
+        v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
+        label="Brasa"
+        kind="embers"
+        :value="token.embers"
+        :max="token.maxEmbers"
+        :editable="canControl"
+        @change="$emit('update', { embers: $event })"
+      />
     </div>
+
+    <!-- Ficha do bestiário: só o Mestre recebe -->
+    <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
+      <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha</summary>
+      <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
+        <CreatureSheetView
+          :creature="creature"
+          :token="token"
+          :busy="busy"
+          @attack="(a) => $emit('attack', a)"
+          @ability="(a) => $emit('ability', a)"
+          @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
+        />
+      </div>
+    </details>
 
     <div class="mt-3 flex flex-wrap gap-2">
       <BaseButton variant="secondary" size="sm" @click="$emit('center')"><AppIcon name="locate" :size="14" /> Centralizar</BaseButton>
@@ -61,10 +83,13 @@
 </template>
 
 <script setup lang="ts">
+import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
+import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
 
 defineProps<{
@@ -74,6 +99,18 @@ defineProps<{
   canControl: boolean
   /** Criaturas: só o Mestre vê a Vida. */
   showHp: boolean
+  /** Ficha da criatura no bestiário (só o Mestre tem). */
+  creature?: Creature | null
+  /** Uma rolagem a caminho (ataques e habilidades esperam). */
+  busy?: boolean
 }>()
-defineEmits<{ close: []; center: []; remove: []; duplicate: []; update: [input: TokenUpdateInput] }>()
+defineEmits<{
+  close: []
+  center: []
+  remove: []
+  duplicate: []
+  update: [input: TokenUpdateInput]
+  attack: [attack: CreatureAttack]
+  ability: [ability: CreatureAbility]
+}>()
 </script>
