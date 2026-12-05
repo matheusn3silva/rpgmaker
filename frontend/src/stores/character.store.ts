@@ -2,11 +2,16 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { charactersApi } from '@/api/characters.api'
 import type { Character, CharacterSummary, PaginatedCharacters } from '@/types/character.types'
+import type { KindFilter } from '@/domain/npc'
 
 export const useCharacterStore = defineStore('character', () => {
   const characters = ref<CharacterSummary[]>([])
   const pagination = ref<PaginatedCharacters['pagination'] | null>(null)
   const currentCharacter = ref<Character | null>(null)
+  /** Filtro da lista: Todos, Personagens ou NPCs (fica guardado ao voltar para a lista). */
+  const kind = ref<KindFilter>('ALL')
+  /** Filtro por sistema de RPG (0 = todos). */
+  const systemId = ref(0)
 
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -17,7 +22,7 @@ export const useCharacterStore = defineStore('character', () => {
     error.value = null
 
     try {
-      const { data } = await charactersApi.getAll(page)
+      const { data } = await charactersApi.getAll(page, undefined, kind.value === 'ALL' ? undefined : kind.value, systemId.value || undefined)
       characters.value = data.data
       pagination.value = data.pagination
     } catch (err) {
@@ -55,5 +60,5 @@ export const useCharacterStore = defineStore('character', () => {
     }
   }
 
-  return { characters, pagination, loading, error, currentCharacter, fetchCharacters, deleteCharacter, fetchCharacterById }
+  return { characters, pagination, kind, systemId, loading, error, currentCharacter, fetchCharacters, deleteCharacter, fetchCharacterById }
 })

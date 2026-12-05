@@ -22,7 +22,7 @@ describe('conteúdo do tutorial', () => {
   it('a ordem segue a lista lateral: primeiro o app, depois a mesa', () => {
     const groups = TUTORIAL_TOPICS.map((t) => t.group)
     expect(groups.lastIndexOf('app')).toBeLessThan(groups.indexOf('mesa'))
-    expect(topicsOf('app').map((t) => t.id)).toEqual(['characters', 'tables', 'account'])
+    expect(topicsOf('app').map((t) => t.id)).toEqual(['characters', 'tables', 'systems', 'bestiary', 'account'])
   })
 
   it('negrito e código bem fechados em todos os textos', () => {
@@ -55,7 +55,8 @@ describe('topicForPanel', () => {
     expect(topicForPanel('table')).toBe('table-settings')
   })
 
-  it('sem painel: desenho se a ferramenta for de desenho; senão, o tabuleiro', () => {
+  it('sem painel: o tema da ferramenta (desenho, mapa); senão, o tabuleiro', () => {
+    expect(topicForPanel(null, 'map')).toBe('map')
     expect(topicForPanel(null, 'draw')).toBe('drawing')
     expect(topicForPanel(null, 'erase')).toBe('drawing')
     expect(topicForPanel(null, 'move')).toBe('board')

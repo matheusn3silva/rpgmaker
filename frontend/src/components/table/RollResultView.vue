@@ -33,13 +33,26 @@
     </span>
   </div>
 
-  <!-- Teste de perícia/atributo: nível de sucesso pela tabela do sistema -->
-  <div v-if="test" class="mt-2 rounded-md border px-2.5 py-1.5" :class="TONE_BOX[outcome!.tone]">
-    <p class="font-display text-sm font-bold" :class="TONE_TEXT[outcome!.tone]" data-testid="test-outcome">{{ outcome!.label }}</p>
+  <!-- Teste de perícia/atributo: nível de sucesso pela regra do sistema da mesa -->
+  <div v-if="test" class="mt-2 rounded-md border px-2.5 py-1.5" :class="TONE_BOX[outcome.tone]">
+    <p class="font-display text-sm font-bold" :class="TONE_TEXT[outcome.tone]" data-testid="test-outcome">{{ outcome.label }}</p>
     <p class="text-xs text-fg-muted">
-      {{ test.name }} {{ test.value }} · {{ describeThresholds(test.thresholds) }}
+      {{ test.name }} {{ test.value }} · {{ describeTest(test.rule, test.value) }}
     </p>
   </div>
+  <!-- Habilidade: Centelha (e Brasa, se aprimorada) gastas e dano (rolado só quando o teste dá certo) -->
+  <div v-if="roll.skill" class="mt-2 space-y-1.5">
+    <p v-if="roll.skill.sparkCost || roll.skill.upgraded" class="flex flex-wrap gap-x-2 text-xs font-semibold">
+      <span v-if="roll.skill.sparkCost" class="text-spark">−{{ roll.skill.sparkCost }} Centelha</span>
+      <span v-if="roll.skill.upgraded" class="text-ember" data-testid="skill-upgraded">Aprimorada<template v-if="roll.skill.emberCost"> · −{{ roll.skill.emberCost }} Brasa</template></span>
+    </p>
+    <div v-if="roll.damage" class="rounded-md border border-line-strong bg-raised px-2.5 py-1.5" data-testid="skill-damage">
+      <p class="mb-1 text-xs font-semibold text-fg-muted">Dano</p>
+      <RollResultView :roll="roll.damage" />
+    </div>
+    <p v-else-if="roll.skill.damageFormula" class="text-xs text-fg-muted">Sem dano: a habilidade falhou ({{ roll.skill.damageFormula }} não foi rolado).</p>
+  </div>
+
   <p v-else-if="natural" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
     {{ natural === 'critical' ? '20 natural!' : '1 natural…' }}
   </p>
@@ -48,13 +61,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { describeRoll, naturalResult } from '@/domain/dice'
-import { describeThresholds, TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
+import { describeTest, TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
 import type { RollResult } from '@/types/play.types'
 
 const props = defineProps<{ roll: RollResult }>()
 const natural = computed(() => naturalResult(props.roll))
 const test = computed(() => props.roll.test ?? null)
-const outcome = computed(() => (test.value ? TEST_OUTCOMES[test.value.outcome] : null))
+/** Sem nível (d20 + valor): o Mestre compara o total com a dificuldade. */
+const UNDECIDED = { label: 'Compare com a dificuldade', tone: 'muted' } as const
+const outcome = computed(() => (test.value?.outcome ? TEST_OUTCOMES[test.value.outcome] : UNDECIDED))
 
 type Tone = (typeof TEST_OUTCOMES)[keyof typeof TEST_OUTCOMES]['tone']
 const TONE_TEXT: Record<Tone, string> = {

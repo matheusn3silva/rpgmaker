@@ -19,6 +19,8 @@ import { TableEvents, tableRoom } from './table-events'
 interface SocketData {
   userId: number
   tableId?: number
+  /** Mestre da mesa aberta (recebe a Vida das criaturas e NPCs). */
+  isMaster?: boolean
 }
 
 /**
@@ -68,7 +70,7 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
     const member = await this.prisma.tableMember.findUnique({
       where: { tableId_userId: { tableId, userId: data.userId } },
-      select: { id: true },
+      select: { role: true },
     })
     if (!member) return { ok: false, message: 'Mesa não encontrada' }
 
@@ -76,6 +78,7 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     if (data.tableId && data.tableId !== tableId) await this.unwatch(socket)
     await socket.join(tableRoom(tableId))
     data.tableId = tableId
+    data.isMaster = member.role === 'MESTRE'
     await this.events.presence(tableId)
     return { ok: true }
   }
@@ -87,6 +90,7 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     const tableId = data.tableId
     await socket.leave(tableRoom(tableId))
     data.tableId = undefined
+    data.isMaster = undefined
     await this.events.presence(tableId).catch((err) => this.logger.warn(String(err)))
     return { ok: true }
   }

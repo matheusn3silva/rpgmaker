@@ -1,0 +1,119 @@
+import {
+  isRollable,
+  normalizeSheetFields,
+  normalizeSheetValues,
+  numericValue,
+  readResource,
+  readSheetFields,
+  readSheetValues,
+  SHEET_LIMITS,
+  type SheetField,
+} from './sheet-template'
+
+const FIELDS: SheetField[] = [
+  { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+  { id: 'fur', label: 'Furtividade', type: 'PERICIA' },
+  { id: 'san', label: 'Sanidade', type: 'RECURSO' },
+  { id: 'def', label: 'Defesa', type: 'NUMERO' },
+  { id: 'ant', label: 'Antecedente', type: 'TEXTO' },
+]
+
+describe('normalizeSheetFields', () => {
+  it('mantém ids válidos e tira espaços dos nomes', () => {
+    const result = normalizeSheetFields([{ id: 'for', label: '  Força ', type: 'ATRIBUTO' }])
+    expect(result).toEqual({ ok: true, value: [{ id: 'for', label: 'Força', type: 'ATRIBUTO' }] })
+  })
+
+  it('gera ids novos para campos sem id, inválidos ou repetidos, sem colidir com os existentes', () => {
+    const result = normalizeSheetFields([
+      { id: 'c1', label: 'A', type: 'NUMERO' },
+      { label: 'B', type: 'NUMERO' },
+      { id: 'Inválido!', label: 'C', type: 'TEXTO' },
+      { id: 'c1', label: 'D', type: 'RECURSO' },
+    ])
+    expect(result.ok && result.value.map((f) => f.id)).toEqual(['c1', 'c2', 'c3', 'c4'])
+  })
+
+  it('recusa nome vazio, nome longo, tipo desconhecido e campos demais', () => {
+    expect(normalizeSheetFields([{ label: '  ', type: 'NUMERO' }]).ok).toBe(false)
+    expect(normalizeSheetFields([{ label: 'x'.repeat(SHEET_LIMITS.label + 1), type: 'NUMERO' }]).ok).toBe(false)
+    expect(normalizeSheetFields([{ label: 'X', type: 'DADO' }]).ok).toBe(false)
+    const many = Array.from({ length: SHEET_LIMITS.fields + 1 }, (_, i) => ({ label: `F${i}`, type: 'NUMERO' }))
+    expect(normalizeSheetFields(many).ok).toBe(false)
+  })
+})
+
+describe('readSheetFields', () => {
+  it('ignora o que está fora do formato', () => {
+    expect(readSheetFields(null)).toEqual([])
+    expect(readSheetFields([{ id: 'a', label: 'A', type: 'NUMERO' }, { id: 1 }, 'x', { id: 'b', label: 'B', type: 'X' }])).toEqual([
+      { id: 'a', label: 'A', type: 'NUMERO' },
+    ])
+  })
+})
+
+describe('readResource', () => {
+  it('limita o atual entre 0 e o máximo e usa o máximo quando falta o atual', () => {
+    expect(readResource({ max: 10 })).toEqual({ current: 10, max: 10 })
+    expect(readResource({ current: 15, max: 10 })).toEqual({ current: 10, max: 10 })
+    expect(readResource({ current: -3, max: 10 })).toEqual({ current: 0, max: 10 })
+    expect(readResource({ current: 2 })).toBeNull()
+    expect(readResource(5)).toBeNull()
+  })
+})
+
+describe('normalizeSheetValues', () => {
+  it('guarda cada tipo no seu formato e descarta campos que o sistema não tem', () => {
+    const result = normalizeSheetValues(FIELDS, {
+      for: 60,
+      fur: 45.9,
+      san: { current: 40, max: 50 },
+      def: 12,
+      ant: '  Ex-policial ',
+      outro: 99,
+    })
+    expect(result).toEqual({
+      ok: true,
+      value: { for: 60, fur: 45, san: { current: 40, max: 50 }, def: 12, ant: 'Ex-policial' },
+    })
+  })
+
+  it('deixa de fora valores vazios', () => {
+    expect(normalizeSheetValues(FIELDS, { for: null, ant: '', def: undefined })).toEqual({ ok: true, value: {} })
+  })
+
+  it('limita números à faixa', () => {
+    const result = normalizeSheetValues(FIELDS, { for: 100000, def: -100000 })
+    expect(result).toEqual({ ok: true, value: { for: SHEET_LIMITS.number, def: -SHEET_LIMITS.number } })
+  })
+
+  it('recusa tipo errado e texto longo demais, dizendo o campo', () => {
+    expect(normalizeSheetValues(FIELDS, { for: '10' })).toEqual({ ok: false, error: 'Força: digite um número' })
+    expect(normalizeSheetValues(FIELDS, { ant: 5 })).toEqual({ ok: false, error: 'Antecedente: digite um texto' })
+    expect(normalizeSheetValues(FIELDS, { san: 5 })).toEqual({ ok: false, error: 'Sanidade: informe o valor máximo' })
+    expect(normalizeSheetValues(FIELDS, { ant: 'x'.repeat(SHEET_LIMITS.text + 1) }).ok).toBe(false)
+  })
+})
+
+describe('readSheetValues', () => {
+  it('lê só os campos que o sistema tem hoje, no tipo atual', () => {
+    const stored = { for: 50, san: { current: 3, max: 10 }, ant: 'Texto', removido: 7, def: 'era texto' }
+    expect(readSheetValues(FIELDS, stored)).toEqual({ for: 50, san: { current: 3, max: 10 }, ant: 'Texto' })
+    expect(readSheetValues(FIELDS, null)).toEqual({})
+    expect(readSheetValues(FIELDS, [1, 2])).toEqual({})
+  })
+})
+
+describe('isRollable / numericValue', () => {
+  it('só atributos e perícias rolam teste', () => {
+    expect(['ATRIBUTO', 'PERICIA', 'RECURSO', 'NUMERO', 'TEXTO'].filter((t) => isRollable(t as SheetField['type']))).toEqual([
+      'ATRIBUTO',
+      'PERICIA',
+    ])
+  })
+
+  it('campo sem valor vale 0 no teste', () => {
+    expect(numericValue({ for: 12 }, 'for')).toBe(12)
+    expect(numericValue({}, 'for')).toBe(0)
+  })
+})
