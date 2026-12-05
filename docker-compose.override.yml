@@ -40,6 +40,5 @@ services:
   mailpit:
     image: axllent/mailpit
     container_name: rpgmaker-mailpit
-    restart: unless-stopped
     ports:
       - "8025:8025"                # interface web

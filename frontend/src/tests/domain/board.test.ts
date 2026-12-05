@@ -1,0 +1,159 @@
+import { describe, expect, it } from 'vitest'
+import {
+  arrowStep,
+  canControlToken,
+  hpVisible,
+  cellAt,
+  centerOn,
+  clampResource,
+  fitTokens,
+  hpTone,
+  isOccupied,
+  nextCreatureName,
+  panBy,
+  patchToken,
+  resourcePercent,
+  screenToWorld,
+  upsertById,
+  visibleCells,
+  withoutIds,
+  worldToScreen,
+  zoomAt,
+  zoomStep,
+  ZOOM,
+  type Camera,
+} from '@/domain/board'
+
+const camera: Camera = { x: -2, y: 3, scale: 50 }
+
+describe('câmera', () => {
+  it('converte tela ↔ tabuleiro (ida e volta)', () => {
+    expect(screenToWorld(camera, 100, 25)).toEqual({ x: 0, y: 3.5 })
+    expect(worldToScreen(camera, 0, 3.5)).toEqual({ x: 100, y: 25 })
+  })
+
+  it('casa de um ponto, inclusive negativo', () => {
+    expect(cellAt({ x: 2.9, y: 0.1 })).toEqual({ x: 2, y: 0 })
+    expect(cellAt({ x: -0.2, y: -1 })).toEqual({ x: -1, y: -1 })
+  })
+
+  it('arrastar a tela anda no sentido contrário do tabuleiro', () => {
+    expect(panBy(camera, 100, -50)).toEqual({ x: -4, y: 4, scale: 50 })
+  })
+
+  it('zoom mantém parado o ponto sob o cursor', () => {
+    const before = screenToWorld(camera, 120, 80)
+    const zoomed = zoomAt(camera, 2, 120, 80)
+    expect(zoomed.scale).toBe(100)
+    const after = screenToWorld(zoomed, 120, 80)
+    expect(after.x).toBeCloseTo(before.x)
+    expect(after.y).toBeCloseTo(before.y)
+  })
+
+  it('zoom respeita os limites', () => {
+    expect(zoomAt(camera, 100, 0, 0).scale).toBe(ZOOM.max)
+    expect(zoomAt(camera, 0.001, 0, 0).scale).toBe(ZOOM.min)
+    expect(zoomStep(camera, 1, 400, 300).scale).toBeCloseTo(50 * ZOOM.step)
+  })
+
+  it('centraliza uma casa no meio da tela', () => {
+    const centered = centerOn({ x: 4, y: 4 }, camera, 500, 300)
+    expect(worldToScreen(centered, 4.5, 4.5)).toEqual({ x: 250, y: 150 })
+  })
+
+  it('enquadra as peças sem passar do zoom padrão; sem peças, mostra a casa 0,0', () => {
+    const fit = fitTokens([{ x: 0, y: 0 }, { x: 40, y: 0 }], 800, 600)
+    expect(fit.scale).toBeLessThan(ZOOM.default)
+    expect(fitTokens([{ x: 1, y: 1 }], 800, 600).scale).toBe(ZOOM.default)
+    const empty = fitTokens([], 800, 600)
+    expect(worldToScreen(empty, 0.5, 0.5)).toEqual({ x: 400, y: 300 })
+  })
+
+  it('casas visíveis cobrem a tela inteira', () => {
+    expect(visibleCells({ x: -1.5, y: 2, scale: 10 }, 100, 50)).toEqual({ x0: -2, y0: 2, x1: 9, y1: 7 })
+  })
+})
+
+describe('peças', () => {
+  const tokens = [
+    { id: 1, x: 1, y: 1, hp: 5 },
+    { id: 2, x: 3, y: 1, hp: 8 },
+  ]
+
+  it('casa ocupada ignora a própria peça', () => {
+    expect(isOccupied({ x: 1, y: 1 }, tokens)).toBe(true)
+    expect(isOccupied({ x: 1, y: 1 }, tokens, 1)).toBe(false)
+  })
+
+  it('setas do teclado', () => {
+    expect(arrowStep('ArrowUp')).toEqual({ x: 0, y: -1 })
+    expect(arrowStep('Enter')).toBeNull()
+  })
+
+  it('Mestre controla todas; Jogador só as suas', () => {
+    expect(canControlToken('MESTRE', { ownerId: 9 }, 1)).toBe(true)
+    expect(canControlToken('JOGADOR', { ownerId: 1 }, 1)).toBe(true)
+    expect(canControlToken('JOGADOR', { ownerId: 9 }, 1)).toBe(false)
+  })
+
+  it('Vida: quem controla vê sempre; os outros só a de personagens de jogador', () => {
+    const pc = { maxHp: 10, character: { kind: 'PERSONAGEM' as const } } as Parameters<typeof hpVisible>[0]
+    const npc = { maxHp: 10, character: { kind: 'NPC' as const } } as Parameters<typeof hpVisible>[0]
+    const creature = { maxHp: 10, character: null }
+    expect(hpVisible(pc, false)).toBe(true)
+    expect(hpVisible(npc, false)).toBe(false)
+    expect(hpVisible(creature, false)).toBe(false)
+    expect(hpVisible(npc, true)).toBe(true)
+    expect(hpVisible(creature, true)).toBe(true)
+    expect(hpVisible({ ...pc, maxHp: 0 }, true)).toBe(false)
+  })
+
+  it('atualiza, adiciona e remove sem mexer na lista original', () => {
+    expect(patchToken(tokens, 2, { hp: 1 })[1]).toMatchObject({ id: 2, hp: 1, x: 3 })
+    expect(upsertById(tokens, { id: 3, x: 0, y: 0, hp: 1 })).toHaveLength(3)
+    expect(upsertById(tokens, { id: 1, x: 9, y: 9, hp: 1 })[0]).toMatchObject({ x: 9 })
+    expect(withoutIds(tokens, [1])).toEqual([tokens[1]])
+    expect(tokens).toHaveLength(2)
+  })
+})
+
+describe('Vida e Centelha', () => {
+  it('porcentagem da barra', () => {
+    expect(resourcePercent(5, 20)).toBe(25)
+    expect(resourcePercent(30, 20)).toBe(100)
+    expect(resourcePercent(3, 0)).toBe(0)
+  })
+
+  it('cor da barra pela Vida que sobra', () => {
+    expect(hpTone(20, 20)).toBe('ok')
+    expect(hpTone(10, 20)).toBe('hurt')
+    expect(hpTone(5, 20)).toBe('critical')
+  })
+
+  it('valor digitado fica entre 0 e o máximo', () => {
+    expect(clampResource(-4, 20)).toBe(0)
+    expect(clampResource(22, 20)).toBe(20)
+    expect(clampResource(Number.NaN, 20)).toBe(0)
+  })
+})
+
+describe('nextCreatureName', () => {
+  const creature = (name: string) => ({ name, character: null })
+
+  it('nome livre fica como está', () => {
+    expect(nextCreatureName('Lobo', [creature('Goblin')])).toBe('Lobo')
+  })
+
+  it('repetido ganha número', () => {
+    expect(nextCreatureName('Lobo', [creature('Lobo')])).toBe('Lobo 2')
+    expect(nextCreatureName('lobo', [creature('Lobo'), creature('Lobo 2')])).toBe('lobo 3')
+  })
+
+  it('duplicar "Lobo 2" gera o próximo número', () => {
+    expect(nextCreatureName('Lobo 2', [creature('Lobo'), creature('Lobo 2')])).toBe('Lobo 3')
+  })
+
+  it('personagens com o mesmo nome não contam', () => {
+    expect(nextCreatureName('Iris', [{ name: 'Iris', character: { id: 1 } }])).toBe('Iris')
+  })
+})

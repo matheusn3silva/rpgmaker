@@ -1,0 +1,147 @@
+/**
+ * Sistemas de RPG (puros, sem Vue): grupos da lista, escolha na mesa e o formulário.
+ * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
+ */
+import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
+import { sheetFieldsError } from './system-sheet'
+import type { QuickRoll, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
+
+/** Iguais ao servidor. */
+export const SYSTEM_LIMITS = {
+  name: 60,
+  description: 300,
+  rules: 20_000,
+  quickRolls: 12,
+  quickRollName: 40,
+  quickRollFormula: 100,
+  perUser: 20,
+} as const
+
+export type SystemGroup = 'official' | 'mine' | 'community'
+
+export const SYSTEM_GROUPS: { id: SystemGroup; label: string; empty: string }[] = [
+  { id: 'official', label: 'Oficial', empty: '' },
+  { id: 'mine', label: 'Meus sistemas', empty: 'Você ainda não criou um sistema. Crie um do zero ou faça uma cópia de um existente.' },
+  { id: 'community', label: 'Da comunidade', empty: 'Ninguém compartilhou um sistema ainda.' },
+]
+
+export function systemGroup(s: Pick<SystemSummary, 'official' | 'isMine'>): SystemGroup {
+  return s.official ? 'official' : s.isMine ? 'mine' : 'community'
+}
+
+export function groupSystems<T extends Pick<SystemSummary, 'official' | 'isMine'>>(list: T[]): Record<SystemGroup, T[]> {
+  const groups: Record<SystemGroup, T[]> = { official: [], mine: [], community: [] }
+  for (const s of list) groups[systemGroup(s)].push(s)
+  return groups
+}
+
+/** Selo do card: "Oficial", "Público", "Privado" ou "de Ana". */
+export function systemBadge(s: Pick<SystemSummary, 'official' | 'isMine' | 'isPublic' | 'ownerName'>): string {
+  if (s.official) return 'Oficial'
+  if (s.isMine) return s.isPublic ? 'Público' : 'Privado'
+  return s.ownerName ? `de ${s.ownerName}` : 'Da comunidade'
+}
+
+/**
+ * Opções do sistema da mesa: o oficial, os seus e os da comunidade.
+ * O sistema atual entra mesmo que não esteja na lista (ex.: virou privado), para não sumir do select.
+ */
+export function systemOptions(list: SystemSummary[], current?: { id: number; name: string } | null) {
+  const options = list.map((s) => ({
+    value: s.id,
+    label: s.official ? `${s.name} (oficial)` : s.isMine ? s.name : `${s.name} — ${systemBadge(s)}`,
+  }))
+  if (current && !options.some((o) => o.value === current.id)) options.unshift({ value: current.id, label: current.name })
+  return options
+}
+
+/** Id do oficial (padrão ao criar mesa). */
+export function officialSystemId(list: SystemSummary[]): number | null {
+  return list.find((s) => s.official)?.id ?? null
+}
+
+/**
+ * Fichas de um sistema (as sem sistema, de antes da separação, contam como do oficial).
+ * A mesa só mostra e aceita as fichas do sistema dela.
+ */
+export function charactersOfSystem<T extends { system?: { id: number; key: string | null } }>(
+  list: T[],
+  system: { id: number; key?: string | null },
+): T[] {
+  return list.filter((c) => (c.system ? c.system.id === system.id : !!system.key))
+}
+
+/** Opções do filtro de sistema da lista de personagens ("Todos os sistemas" = 0). */
+export function systemFilterOptions(list: SystemSummary[]) {
+  return [{ value: 0, label: 'Todos os sistemas' }, ...systemOptions(list)]
+}
+
+// ── Formulário ──────────────────────────────────────────────
+
+export function emptySystemForm(): SystemInput {
+  return { name: '', description: '', rules: '', testRule: DEFAULT_TEST_RULE, quickRolls: [], sheetFields: [], isPublic: false }
+}
+
+export function systemToForm(s: SystemDetail): SystemInput {
+  return {
+    name: s.name,
+    description: s.description,
+    rules: s.rules,
+    testRule: isTestRule(s.testRule) ? s.testRule : DEFAULT_TEST_RULE,
+    quickRolls: s.quickRolls.map((r) => ({ ...r })),
+    sheetFields: (s.sheetFields ?? []).map((f) => ({ ...f })),
+    isPublic: s.isPublic,
+  }
+}
+
+export type SystemFormErrors = Partial<Record<'name' | 'description' | 'rules' | 'quickRolls' | 'sheetFields', string>>
+
+/** Fórmula com cara de rolagem (o servidor confere de verdade). */
+const FORMULA = /^[+-]?(\d*d(\d+|%)((kh|kl)\d+)?|\d+)([+-](\d*d(\d+|%)((kh|kl)\d+)?|\d+))*$/i
+
+/** Validação local (mensagens iguais às do servidor quando possível). */
+export function validateSystemForm(form: SystemInput): SystemFormErrors {
+  const errors: SystemFormErrors = {}
+  const name = form.name.trim()
+  if (!name) errors.name = 'Dê um nome ao sistema'
+  else if (name.length > SYSTEM_LIMITS.name) errors.name = `O nome deve ter no máximo ${SYSTEM_LIMITS.name} caracteres`
+  if (form.description.trim().length > SYSTEM_LIMITS.description) {
+    errors.description = `A descrição deve ter no máximo ${SYSTEM_LIMITS.description} caracteres`
+  }
+  if (form.rules.length > SYSTEM_LIMITS.rules) errors.rules = `As regras devem ter no máximo ${SYSTEM_LIMITS.rules} caracteres`
+
+  if (form.quickRolls.length > SYSTEM_LIMITS.quickRolls) {
+    errors.quickRolls = `Use no máximo ${SYSTEM_LIMITS.quickRolls} rolagens rápidas`
+  } else {
+    for (const roll of form.quickRolls) {
+      const rollName = roll.name.trim()
+      if (!rollName) {
+        errors.quickRolls = 'Dê um nome para cada rolagem rápida'
+        break
+      }
+      if (!FORMULA.test(roll.formula.replace(/\s+/g, ''))) {
+        errors.quickRolls = `${rollName}: use uma rolagem como 1d20+3 ou 2d6`
+        break
+      }
+    }
+  }
+  const fieldsError = sheetFieldsError(form.sheetFields)
+  if (fieldsError) errors.sheetFields = fieldsError
+  return errors
+}
+
+/** Payload limpo (sem espaços nas pontas; rolagens vazias saem). */
+export function systemPayload(form: SystemInput): SystemInput {
+  const quickRolls: QuickRoll[] = form.quickRolls
+    .map((r) => ({ name: r.name.trim(), formula: r.formula.replace(/\s+/g, '') }))
+    .filter((r) => r.name || r.formula)
+  return {
+    name: form.name.trim(),
+    description: form.description.trim(),
+    rules: form.rules,
+    testRule: form.testRule,
+    quickRolls,
+    sheetFields: form.sheetFields.map((f) => ({ ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type })),
+    isPublic: form.isPublic,
+  }
+}
