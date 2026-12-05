@@ -24,6 +24,12 @@ describe('SystemPolicy', () => {
     expect(SystemPolicy.canView(othersPrivate, 1, true)).toBe(true)
   })
 
+  it('ficha: além dos que pode usar, o sistema (mesmo privado) de uma mesa onde joga', () => {
+    expect(SystemPolicy.canUseForSheet(mine, 1, false)).toBe(true)
+    expect(SystemPolicy.canUseForSheet(othersPrivate, 1, false)).toBe(false)
+    expect(SystemPolicy.canUseForSheet(othersPrivate, 1, true)).toBe(true)
+  })
+
   it('oficial = tem chave', () => {
     expect(SystemPolicy.isOfficial(official)).toBe(true)
     expect(SystemPolicy.isOfficial(mine)).toBe(false)

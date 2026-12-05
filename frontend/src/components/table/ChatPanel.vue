@@ -3,7 +3,8 @@
     title="Chat e dados"
     icon="message"
     body-class="flex flex-col overflow-hidden"
-    class="h-[62dvh] sm:h-[min(42rem,calc(100dvh-10rem))]"
+    dock="bottom-left"
+    class="h-[62dvh] sm:h-[min(36rem,calc(100dvh-5.5rem))]"
     @close="$emit('close')"
   >
     <template #actions>

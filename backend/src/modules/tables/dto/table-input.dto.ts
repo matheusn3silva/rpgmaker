@@ -71,17 +71,25 @@ const Coordinate = () =>
 
 /**
  * Coloca uma peça perto da casa (x, y): um personagem SEU (`characterId`) ou,
- * só o Mestre, uma criatura (`name` + `maxHp`).
+ * só o Mestre, uma criatura avulsa (`name` + `maxHp`) ou do bestiário
+ * (`creatureId`; `name` e `maxHp` opcionais trocam os da criatura).
  */
 export class PlaceTokenDto {
   @ApiPropertyOptional()
-  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined)
+  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined && dto.creatureId === undefined)
   @IsInt({ message: 'Escolha um personagem ou dê um nome à criatura' })
   @Min(1, { message: 'Personagem inválido' })
   characterId?: number
 
+  /** Criatura do SEU bestiário (só o Mestre). */
   @ApiPropertyOptional()
-  @ValidateIf((dto: PlaceTokenDto) => dto.characterId === undefined)
+  @IsOptional()
+  @IsInt({ message: 'Criatura inválida' })
+  @Min(1, { message: 'Criatura inválida' })
+  creatureId?: number
+
+  @ApiPropertyOptional()
+  @ValidateIf((dto: PlaceTokenDto) => dto.name !== undefined || (dto.characterId === undefined && dto.creatureId === undefined))
   @Trim()
   @IsString({ message: 'Dê um nome à criatura' })
   @IsNotEmpty({ message: 'Dê um nome à criatura' })
@@ -100,6 +108,13 @@ export class PlaceTokenDto {
 
   @Coordinate()
   y: number
+
+  /** Cena onde colocar (padrão: a ativa; outra, só o Mestre, que está preparando). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Cena inválida' })
+  @Min(1, { message: 'Cena inválida' })
+  sceneId?: number
 }
 
 /** Muda a posição e/ou a Vida/Centelha atuais da peça (só o que for enviado). */
@@ -127,6 +142,28 @@ export class UpdateTokenDto {
   @Min(0, { message: 'A Centelha não pode ser negativa' })
   @Max(9999, { message: 'Centelha alta demais' })
   spark?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Brasa inválida' })
+  @Min(0, { message: 'A Brasa não pode ser negativa' })
+  @Max(9999, { message: 'Brasa alta demais' })
+  embers?: number
+
+  /** Usos de Pulso (e de Pulso de Brasa) já gastos neste combate (criaturas do bestiário). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Pulsos inválidos' })
+  @Min(0, { message: 'Pulsos inválidos' })
+  @Max(10, { message: 'Pulsos inválidos' })
+  pulsesUsed?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Pulsos de Brasa inválidos' })
+  @Min(0, { message: 'Pulsos de Brasa inválidos' })
+  @Max(10, { message: 'Pulsos de Brasa inválidos' })
+  emberPulsesUsed?: number
 }
 
 /** Posição do mapa, em casas (pode ser fracionada). */
@@ -179,4 +216,11 @@ export class CreateDrawingDto {
   @ArrayMaxSize(DRAWING_LIMITS.maxPoints * 2, { message: 'Desenho muito longo: faça em partes' })
   @IsNumber({}, { each: true, message: 'Desenho inválido' })
   points: number[]
+
+  /** Cena (padrão: a ativa; outra, só o Mestre). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Cena inválida' })
+  @Min(1, { message: 'Cena inválida' })
+  sceneId?: number
 }

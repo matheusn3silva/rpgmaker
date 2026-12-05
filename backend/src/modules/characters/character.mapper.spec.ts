@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { CharacterMapper, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 
@@ -17,7 +18,19 @@ describe('CharacterMapper', () => {
       coins: 0,
       height: 0,
       weight: 0,
+      kind: 'PERSONAGEM',
+      npc: Prisma.DbNull,
     })
+  })
+
+  it('NPC: guarda a ficha de NPC normalizada; Personagem nunca guarda', () => {
+    const npc = { importance: 'SECUNDARIO' as const, secrets: [' Deve dinheiro ', 'outro'] }
+    expect(CharacterMapper.toCharacterData({ ...minimal, kind: 'NPC', npc }).npc).toMatchObject({
+      importance: 'SECUNDARIO',
+      secrets: ['Deve dinheiro'],
+      relation: 'DESCONHECIDA',
+    })
+    expect(CharacterMapper.toCharacterData({ ...minimal, npc }).npc).toBe(Prisma.DbNull)
   })
 
   it('usa 10 para atributos não informados', () => {

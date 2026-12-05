@@ -1,27 +1,30 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { Prisma, type TableMember } from '@prisma/client'
-import { ONLY_MASTER, TableAccess } from './table-access.service'
+import { ONLY_MASTER, type SceneTarget, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
-import { TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardToken, tokenMaximums } from './board.mapper'
-import { normalizePlacement } from './domain/background-rules'
+import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
-import { OFFICIAL_SYSTEM_KEY, readQuickRolls, SystemPolicy } from '../systems/domain/system-policy'
+import { readQuickRolls } from '../systems/domain/system-policy'
+import { usableSystemId } from '../systems/system-access'
 import { TablePolicy } from './domain/table-policy'
+import { tokenFromCreature } from '../creatures/domain/creature-rules'
+import { clampUses } from '../creatures/domain/creature-sheet'
 import type {
   CreateDrawingDto,
   CreateTableDto,
   PlaceTokenDto,
-  UpdateBackgroundDto,
   UpdateTableDto,
   UpdateTokenDto,
 } from './dto/table-input.dto'
 import { TableEvents } from './realtime/table-events'
-import { StorageService, type UploadedImage } from '../storage/storage.service'
+import { TableScenesService } from './table-scenes.service'
 
 export { TABLE_NOT_FOUND } from './table-access.service'
 export const INVALID_INVITE = 'Convite inválido ou expirado'
+
+export const OTHER_SYSTEM = 'Este personagem é de outro sistema de RPG. A mesa só aceita fichas do sistema dela.'
 
 @Injectable()
 export class TablesService {
@@ -29,7 +32,7 @@ export class TablesService {
     private readonly prisma: PrismaService,
     private readonly events: TableEvents,
     private readonly access: TableAccess,
-    private readonly storage: StorageService,
+    private readonly scenes: TableScenesService,
   ) {}
 
   /** Mesas de que o usuário participa (mais recentes primeiro). */
@@ -60,6 +63,7 @@ export class TablesService {
         },
       }),
     )
+    await this.access.activeSceneId(table.id) // cria a "Cena 1"
     return this.findOne(userId, table.id)
   }
 
@@ -70,11 +74,11 @@ export class TablesService {
       where: { id: tableId },
       include: {
         members: { orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }], include: { user: { select: { id: true, name: true } } } },
-        tokens: { orderBy: { id: 'asc' }, include: TOKEN_INCLUDE },
-        drawings: { orderBy: { id: 'asc' } },
         system: true,
       },
     })
+    const isMaster = me.role === 'MESTRE'
+    const activeSceneId = await this.access.activeSceneId(tableId)
     return {
       id: table.id,
       name: table.name,
@@ -94,11 +98,10 @@ export class TablesService {
         role: m.role,
         isMe: m.userId === userId,
       })),
-      board: {
-        tokens: table.tokens.map(toBoardToken),
-        drawings: table.drawings.map(toBoardDrawing),
-        ...toBoardScene(table),
-      },
+      /** Tabuleiro da cena que os jogadores veem agora. */
+      board: await this.scenes.board(activeSceneId, { userId, isMaster }),
+      /** Cenas da mesa (só o Mestre: os nomes podem estragar surpresas). */
+      scenes: isMaster ? await this.scenes.summaries(tableId) : [],
     }
   }
 
@@ -115,51 +118,6 @@ export class TablesService {
     return this.findOne(userId, tableId)
   }
 
-  // ── Mapa de fundo (Mestre) ───────────────────────────────
-
-  /** Envia (ou troca) o mapa. A posição e o tamanho continuam os mesmos: trocar por outra versão do mapa não desalinha. */
-  async uploadBackground(userId: number, tableId: number, file: UploadedImage) {
-    await this.requireMaster(userId, tableId)
-    const url = await this.storage.uploadTableBackground(tableId, file)
-    return this.saveScene(userId, tableId, { backgroundUrl: url })
-  }
-
-  /** Move/redimensiona o mapa e/ou mostra/esconde a grade. */
-  async updateBackground(userId: number, tableId: number, dto: UpdateBackgroundDto) {
-    await this.requireMaster(userId, tableId)
-    const current = await this.prisma.gameTable.findUniqueOrThrow({
-      where: { id: tableId },
-      select: { backgroundX: true, backgroundY: true, backgroundWidth: true },
-    })
-    const placement = normalizePlacement(
-      { x: current.backgroundX, y: current.backgroundY, width: current.backgroundWidth },
-      dto,
-    )
-    return this.saveScene(userId, tableId, {
-      backgroundX: placement.x,
-      backgroundY: placement.y,
-      backgroundWidth: placement.width,
-      showGrid: dto.showGrid,
-    })
-  }
-
-  /** Tira o mapa (a grade volta a aparecer, para a mesa não ficar sem referência). */
-  async removeBackground(userId: number, tableId: number) {
-    await this.requireMaster(userId, tableId)
-    await this.saveScene(userId, tableId, { backgroundUrl: null, showGrid: true })
-  }
-
-  private async saveScene(userId: number, tableId: number, data: Prisma.GameTableUpdateInput) {
-    const row = await this.prisma.gameTable.update({
-      where: { id: tableId },
-      data,
-      select: { backgroundUrl: true, backgroundX: true, backgroundY: true, backgroundWidth: true, showGrid: true },
-    })
-    const scene = toBoardScene(row)
-    this.events.sceneChanged(tableId, scene, userId)
-    return scene
-  }
-
   async remove(userId: number, tableId: number) {
     await this.requireMaster(userId, tableId)
     await this.prisma.gameTable.delete({ where: { id: tableId } })
@@ -167,15 +125,8 @@ export class TablesService {
   }
 
   /** Sistema que o usuário pode pôr numa mesa; sem id, o oficial. */
-  private async usableSystemId(userId: number, systemId?: number): Promise<number> {
-    if (systemId === undefined) {
-      const official = await this.prisma.rpgSystem.findUnique({ where: { key: OFFICIAL_SYSTEM_KEY }, select: { id: true } })
-      if (!official) throw new Error('Sistema oficial ausente: rode as migrations')
-      return official.id
-    }
-    const system = await this.prisma.rpgSystem.findUnique({ where: { id: systemId } })
-    if (!system || !SystemPolicy.canUse(system, userId)) throw new BadRequestException('Escolha um sistema de RPG que você possa usar')
-    return system.id
+  private usableSystemId(userId: number, systemId?: number): Promise<number> {
+    return usableSystemId(this.prisma, userId, systemId)
   }
 
   /** Entra pelo código do convite. Se já for membro, só devolve a mesa. */
@@ -232,26 +183,50 @@ export class TablesService {
    */
   async placeToken(userId: number, tableId: number, dto: PlaceTokenDto) {
     const me = await this.membership(userId, tableId)
+    const scene = await this.access.sceneFor(me, dto.sceneId)
     let data: Prisma.TableTokenUncheckedCreateInput
 
     if (dto.characterId !== undefined) {
-      const owned = await this.prisma.character.count({ where: { id: dto.characterId, userId } })
-      if (!owned) throw new NotFoundException('Personagem não encontrado')
-      const already = await this.prisma.tableToken.count({ where: { tableId, characterId: dto.characterId } })
-      if (already) throw new ConflictException('Esse personagem já está no tabuleiro')
-      data = { tableId, ownerId: userId, characterId: dto.characterId, x: 0, y: 0 }
+      const character = await this.prisma.character.findFirst({ where: { id: dto.characterId, userId }, select: { systemId: true } })
+      if (!character) throw new NotFoundException('Personagem não encontrado')
+      // Fichas são separadas por sistema: a mesa só aceita as do sistema dela
+      const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
+      if (character.systemId !== table.systemId) throw new BadRequestException(OTHER_SYSTEM)
+      const already = await this.prisma.tableToken.findFirst({ where: { tableId, characterId: dto.characterId }, select: { id: true, sceneId: true } })
+      if (already?.sceneId === scene.id) throw new ConflictException('Esse personagem já está no tabuleiro')
+      // Ficou numa cena antiga: vem para esta (um personagem fica em uma cena só)
+      if (already) return this.bringToken(userId, tableId, already.id, scene, dto)
+      data = { tableId, sceneId: scene.id, ownerId: userId, characterId: dto.characterId, x: 0, y: 0 }
     } else {
       if (!TablePolicy.canAddCreature(me.role)) throw new ForbiddenException('Só o Mestre coloca criaturas')
-      data = { tableId, ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? null, x: 0, y: 0 }
+      if (dto.creatureId !== undefined) {
+        // Só do próprio bestiário (o de outra pessoa nem "existe" para quem pede)
+        const creature = await this.prisma.creature.findFirst({ where: { id: dto.creatureId, ownerId: userId } })
+        if (!creature) throw new NotFoundException('Criatura não encontrada no seu bestiário')
+        data = { tableId, sceneId: scene.id, ownerId: userId, ...tokenFromCreature(creature, dto), x: 0, y: 0 }
+      } else {
+        data = { tableId, sceneId: scene.id, ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? null, x: 0, y: 0 }
+      }
     }
 
-    const taken = await this.prisma.tableToken.findMany({ where: { tableId }, select: { x: true, y: true } })
+    const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true } })
     const cell = nearestFreeCell({ x: dto.x, y: dto.y }, taken)
     const row = await this.withFriendlyTokenErrors(() =>
       this.prisma.tableToken.create({ data: { ...data, ...cell }, include: TOKEN_INCLUDE }),
     )
     const token = toBoardToken(row)
-    this.events.tokenAdded(tableId, token, userId)
+    this.events.tokenAdded(tableId, token, userId, scene.audience)
+    return token
+  }
+
+  /** Traz para `scene` a peça de um personagem que tinha ficado em outra cena. */
+  private async bringToken(userId: number, tableId: number, tokenId: number, scene: SceneTarget, to: { x: number; y: number }) {
+    const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true } })
+    const cell = nearestFreeCell(to, taken)
+    const row = await this.prisma.tableToken.update({ where: { id: tokenId }, data: { sceneId: scene.id, ...cell }, include: TOKEN_INCLUDE })
+    const token = toBoardToken(row)
+    this.events.tokensRemoved(tableId, [token.id], userId)
+    this.events.tokenAdded(tableId, token, userId, scene.audience)
     return token
   }
 
@@ -262,21 +237,30 @@ export class TablesService {
 
     const data: Prisma.TableTokenUpdateInput = {}
     if (dto.x !== undefined && dto.y !== undefined) {
-      const others = await this.prisma.tableToken.findMany({ where: { tableId }, select: { id: true, x: true, y: true } })
+      const others = await this.prisma.tableToken.findMany({ where: { sceneId: row.sceneId }, select: { id: true, x: true, y: true } })
       const to = { x: dto.x, y: dto.y }
       if (isOccupied(to, others, row.id)) throw new ConflictException('Essa casa já está ocupada')
       Object.assign(data, to)
     }
-    const { maxHp, maxSpark } = tokenMaximums(row)
+    const { maxHp, maxSpark, maxEmbers } = tokenMaximums(row)
     if (dto.hp !== undefined) data.hp = clampResource(dto.hp, maxHp)
     if (dto.spark !== undefined) {
       if (maxSpark === null) throw new BadRequestException('Criaturas não têm Centelha')
       data.spark = clampResource(dto.spark, maxSpark)
     }
+    if (dto.embers !== undefined) {
+      if (maxEmbers === null) throw new BadRequestException('Criaturas não têm Brasa')
+      data.embers = clampResource(dto.embers, maxEmbers)
+    }
+    if (dto.pulsesUsed !== undefined || dto.emberPulsesUsed !== undefined) {
+      if (!row.creature) throw new BadRequestException('Só criaturas do bestiário têm Pulso')
+      if (dto.pulsesUsed !== undefined) data.pulsesUsed = clampUses(dto.pulsesUsed, row.creature.pulses)
+      if (dto.emberPulsesUsed !== undefined) data.emberPulsesUsed = clampUses(dto.emberPulsesUsed, row.creature.emberPulses)
+    }
 
     const updated = await this.prisma.tableToken.update({ where: { id: row.id }, data, include: TOKEN_INCLUDE })
     const token = toBoardToken(updated)
-    this.events.tokenUpdated(tableId, token, userId)
+    this.events.tokenUpdated(tableId, token, userId, await this.access.audienceOf(tableId, row.sceneId))
     return token
   }
 
@@ -290,7 +274,8 @@ export class TablesService {
   // ── Desenhos ──────────────────────────────────────────────
 
   async addDrawing(userId: number, tableId: number, dto: CreateDrawingDto) {
-    await this.membership(userId, tableId)
+    const me = await this.membership(userId, tableId)
+    const scene = await this.access.sceneFor(me, dto.sceneId)
     const problem = drawingPointsError(dto)
     if (problem) throw new BadRequestException(problem)
     const count = await this.prisma.tableDrawing.count({ where: { tableId } })
@@ -300,6 +285,7 @@ export class TablesService {
     const row = await this.prisma.tableDrawing.create({
       data: {
         tableId,
+        sceneId: scene.id,
         authorId: userId,
         shape: dto.shape,
         color: dto.color.toLowerCase(),
@@ -308,14 +294,17 @@ export class TablesService {
       },
     })
     const drawing = toBoardDrawing(row)
-    this.events.drawingAdded(tableId, drawing, userId)
+    this.events.drawingAdded(tableId, drawing, userId, scene.audience)
     return drawing
   }
 
   async removeDrawing(userId: number, tableId: number, drawingId: number) {
     const me = await this.membership(userId, tableId)
     const drawing = await this.prisma.tableDrawing.findFirst({ where: { id: drawingId, tableId } })
-    if (!drawing) throw new NotFoundException('Desenho não encontrado')
+    // Desenho de uma cena em preparo: o jogador nem o vê
+    if (!drawing || (!TablePolicy.canManage(me.role) && (await this.access.audienceOf(tableId, drawing.sceneId)) === 'master')) {
+      throw new NotFoundException('Desenho não encontrado')
+    }
     if (!TablePolicy.canEraseDrawing(me.role, drawing.authorId === userId)) {
       throw new ForbiddenException('Você só pode apagar os seus desenhos')
     }
@@ -323,11 +312,13 @@ export class TablesService {
     this.events.drawingRemoved(tableId, drawing.id, userId)
   }
 
-  async clearDrawings(userId: number, tableId: number) {
+  /** (Mestre) Apaga os desenhos de uma cena (padrão: a ativa). */
+  async clearDrawings(userId: number, tableId: number, sceneId?: number) {
     const me = await this.membership(userId, tableId)
     if (!TablePolicy.canClearDrawings(me.role)) throw new ForbiddenException(ONLY_MASTER)
-    await this.prisma.tableDrawing.deleteMany({ where: { tableId } })
-    this.events.drawingsCleared(tableId, userId)
+    const scene = await this.access.sceneFor(me, sceneId)
+    await this.prisma.tableDrawing.deleteMany({ where: { sceneId: scene.id } })
+    this.events.drawingsCleared(tableId, scene.id, userId, scene.audience)
   }
 
   // ── auxiliares ────────────────────────────────────────────

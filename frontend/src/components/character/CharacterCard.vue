@@ -17,7 +17,15 @@
         <p class="mt-0.5 truncate text-fg-muted">
           {{ character.race }} · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
         </p>
-        <p class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
+        <p v-if="character.kind === 'NPC'" class="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-fg-faint">
+          <BaseBadge tone="info">NPC</BaseBadge>
+          <span class="truncate">{{ character.occupation || `Foco: ${archetype.focus}` }}</span>
+        </p>
+        <p v-else class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
+        <!-- Ficha de outro sistema que não o oficial -->
+        <p v-if="character.system && !character.system.key" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
+          <AppIcon name="library" :size="13" /> <span class="truncate">{{ character.system.name }}</span>
+        </p>
       </div>
 
       <!-- Grau em destaque, como um selo -->
@@ -62,6 +70,7 @@
 import { computed } from 'vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
 import CharacterAvatar from './CharacterAvatar.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
 import { markdownExcerpt } from '@/utils/markdown'

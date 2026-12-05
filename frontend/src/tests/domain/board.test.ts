@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   arrowStep,
   canControlToken,
+  hpVisible,
   cellAt,
   centerOn,
   clampResource,
@@ -93,6 +94,18 @@ describe('peças', () => {
     expect(canControlToken('MESTRE', { ownerId: 9 }, 1)).toBe(true)
     expect(canControlToken('JOGADOR', { ownerId: 1 }, 1)).toBe(true)
     expect(canControlToken('JOGADOR', { ownerId: 9 }, 1)).toBe(false)
+  })
+
+  it('Vida: quem controla vê sempre; os outros só a de personagens de jogador', () => {
+    const pc = { maxHp: 10, character: { kind: 'PERSONAGEM' as const } } as Parameters<typeof hpVisible>[0]
+    const npc = { maxHp: 10, character: { kind: 'NPC' as const } } as Parameters<typeof hpVisible>[0]
+    const creature = { maxHp: 10, character: null }
+    expect(hpVisible(pc, false)).toBe(true)
+    expect(hpVisible(npc, false)).toBe(false)
+    expect(hpVisible(creature, false)).toBe(false)
+    expect(hpVisible(npc, true)).toBe(true)
+    expect(hpVisible(creature, true)).toBe(true)
+    expect(hpVisible({ ...pc, maxHp: 0 }, true)).toBe(false)
   })
 
   it('atualiza, adiciona e remove sem mexer na lista original', () => {
