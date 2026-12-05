@@ -167,7 +167,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.',
       'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
     ],
-    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
   },
   {
     id: 'drawing',

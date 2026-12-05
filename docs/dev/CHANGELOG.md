@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: filtro por tipo de criatura no painel Peças  (branch `feat/pecas-filtro-monstros`)
+- **Onde:** `frontend/src/domain/bestiary.ts` (`CREATURE_KIND_FILTERS`, `filterByCreatureKind`, `countByCreatureKind`; + teste); `components/table/PiecesPanel.vue` (chips na seção "Do bestiário"); `views/bestiary/BestiaryView.vue` (passa a usar as mesmas funções em vez da lógica local); tutorial.
+- **O quê:** o Mestre filtra o bestiário na mesa por Monstro, Mini-chefe ou Chefão. O filtro se combina com a busca e só aparece quando há mais de um tipo.
+- **Por quê:** pedido do autor: "nas abas das peças do tabuleiro, também filtrar os tipos de monstros".
+- **Impacto:** só frontend; sem mudança de API.
+
 ### feat: fichas separadas por sistema de RPG  (branch `feat/fichas-por-sistema`)
 - **Onde:**
   - **Banco:** `Character.systemId` (FK `RpgSystem`, `onDelete: Restrict`) + índice `(userId, systemId)`. Migration `20261211000000_fichas_por_sistema` (preenche as fichas existentes com o oficial e depois põe `NOT NULL`). `seed-demo.js` usa o oficial.

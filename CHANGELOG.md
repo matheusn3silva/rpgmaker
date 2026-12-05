@@ -169,6 +169,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - a **Ficha** de um NPC mostra a ficha de NPC só para você (e o Mestre); toque num ataque para rolar o dano.
 - Exportar e importar levam o tipo e a ficha de NPC. Arquivos antigos continuam abrindo como Personagem.
 
+**Filtro de criaturas na mesa**
+- Em **Peças**, a parte "Do bestiário" ganhou o filtro **Todos / Monstro / Mini-chefe / Chefão**, com quantas criaturas há de cada tipo. Ele aparece quando o bestiário tem mais de um tipo.
+
 **Fichas separadas por sistema de RPG**
 - Cada ficha agora é de um **Sistema de RPG** (escolha em Dados gerais). As fichas que você já tinha ficaram no **RPG Maker**.
 - Na lista, filtre por **Sistema de RPG** (o filtro aparece quando há mais de um sistema). Fichas de sistemas caseiros mostram o nome do sistema no cartão.

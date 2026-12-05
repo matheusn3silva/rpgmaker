@@ -78,7 +78,16 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { creaturesApi } from '@/api/creatures.api'
 import FilterChips from '@/components/ui/FilterChips.vue'
-import { CREATURE_KINDS, CREATURE_LIMITS, KIND_INFO, notesPreview, searchCreatures } from '@/domain/bestiary'
+import {
+  countByCreatureKind,
+  CREATURE_KIND_FILTERS,
+  CREATURE_LIMITS,
+  filterByCreatureKind,
+  KIND_INFO,
+  notesPreview,
+  searchCreatures,
+  type CreatureKindFilter,
+} from '@/domain/bestiary'
 import type { Creature, CreatureKind } from '@/types/creature.types'
 
 const router = useRouter()
@@ -88,17 +97,14 @@ const loading = ref(true)
 const error = ref('')
 const query = ref<string | number>('')
 
-const kind = ref<CreatureKind | 'ALL'>('ALL')
-
-const KIND_FILTERS = [{ value: 'ALL' as const, label: 'Todos' }, ...CREATURE_KINDS.map((k) => ({ value: k, label: KIND_INFO[k].short }))]
+const kind = ref<CreatureKindFilter>('ALL')
+const KIND_FILTERS = CREATURE_KIND_FILTERS
 const KIND_TONE: Record<CreatureKind, BadgeTone> = { MONSTRO: 'neutral', MINI_CHEFE: 'info', CHEFE: 'danger' }
-const counts = computed(() =>
-  Object.fromEntries(KIND_FILTERS.map(({ value }) => [value, value === 'ALL' ? creatures.value.length : creatures.value.filter((c) => c.kind === value).length])),
-)
+const counts = computed(() => countByCreatureKind(creatures.value))
 
 const filtered = computed(() =>
   searchCreatures(
-    creatures.value.filter((c) => kind.value === 'ALL' || c.kind === kind.value),
+    filterByCreatureKind(creatures.value, kind.value),
     String(query.value),
   ),
 )

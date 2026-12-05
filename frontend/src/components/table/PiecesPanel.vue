@@ -42,6 +42,16 @@
         Vazio por enquanto. Marque <strong class="text-fg">Salvar no bestiário</strong> abaixo para guardar uma criatura.
       </p>
       <template v-else>
+        <!-- Tipos de ficha: só aparece quando há mais de um tipo no bestiário -->
+        <FilterChips
+          v-if="creatureKindsInUse > 1"
+          v-model="creatureKind"
+          class="mb-2"
+          size="sm"
+          label="Tipo de criatura"
+          :options="CREATURE_KIND_FILTERS"
+          :counts="creatureCounts"
+        />
         <input
           v-if="creatures.length > 5"
           v-model="query"
@@ -62,7 +72,9 @@
             </BaseButton>
           </li>
         </ul>
-        <p v-if="!found.length" class="text-sm text-fg-muted">Nenhuma criatura com “{{ query }}”.</p>
+        <p v-if="!found.length" class="text-sm text-fg-muted">
+          {{ query.trim() ? `Nenhuma criatura com “${query}”.` : 'Nenhuma criatura deste tipo.' }}
+        </p>
       </template>
     </section>
 
@@ -110,7 +122,16 @@ import { computed, ref } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
-import { clampHp, searchCreatures, KIND_INFO } from '@/domain/bestiary'
+import {
+  clampHp,
+  countByCreatureKind,
+  CREATURE_KIND_FILTERS,
+  CREATURE_KINDS,
+  filterByCreatureKind,
+  KIND_INFO,
+  searchCreatures,
+  type CreatureKindFilter,
+} from '@/domain/bestiary'
 import { hpVisible } from '@/domain/board'
 import { countByKind, filterByKind, KIND_FILTERS, type KindFilter } from '@/domain/npc'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -151,7 +172,10 @@ const query = ref('')
 const kind = ref<KindFilter>('ALL')
 const kindCounts = computed(() => countByKind(props.myCharacters))
 const shownCharacters = computed(() => filterByKind(props.myCharacters, kind.value))
-const found = computed(() => searchCreatures(props.creatures ?? [], query.value))
+const creatureKind = ref<CreatureKindFilter>('ALL')
+const creatureCounts = computed(() => countByCreatureKind(props.creatures ?? []))
+const creatureKindsInUse = computed(() => CREATURE_KINDS.filter((k) => creatureCounts.value[k] > 0).length)
+const found = computed(() => searchCreatures(filterByCreatureKind(props.creatures ?? [], creatureKind.value), query.value))
 const saveToBestiary = ref(false)
 
 const creatureName = ref<string | number>('')
