@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common'
 import request from 'supertest'
+import { hashEmailToken } from '../src/common/security/email-token'
 import type { PrismaService } from '../src/prisma/prisma.service'
 import { clearDatabase, createTestApp, createTestUser, TEST_PASSWORD } from './helpers'
 
@@ -68,6 +69,8 @@ describe('POST /auth/login', () => {
     const cookie = String(res.headers['set-cookie'])
     expect(cookie).toContain('token=')
     expect(cookie).toContain('HttpOnly')
+    // Sessão de 12h (cookie e JWT)
+    expect(cookie).toContain('Max-Age=43200')
   })
 
   it('retorna 403 com código para e-mail não verificado (senha correta)', async () => {
@@ -126,7 +129,7 @@ describe('GET /auth/me e POST /auth/logout', () => {
 
 describe('Verificação de e-mail', () => {
   it('verifica com token válido', async () => {
-    await createTestUser(prisma, { email: 'v@test.com', verified: false, verificationToken: 'tok' })
+    await createTestUser(prisma, { email: 'v@test.com', verified: false, verificationToken: hashEmailToken('tok') })
 
     const res = await http().get('/auth/verify-email?token=tok')
 
@@ -150,6 +153,12 @@ describe('Verificação de e-mail', () => {
     expect(res.body.message).toBe('Se o email existir, enviaremos a confirmação.')
     const user = await prisma.user.findUnique({ where: { email: 'pendente@test.com' } })
     expect(user?.verificationToken).toBeTruthy()
+  })
+
+  it('o banco guarda só o hash: o próprio valor salvo não funciona como link', async () => {
+    await createTestUser(prisma, { email: 'hash@test.com', verified: false, verificationToken: hashEmailToken('segredo') })
+    expect((await http().get(`/auth/verify-email?token=${hashEmailToken('segredo')}`)).status).toBe(400)
+    expect((await http().get('/auth/verify-email?token=segredo')).status).toBe(200)
   })
 
   it('resend-verification usa resposta genérica para e-mail inexistente', async () => {
@@ -183,7 +192,7 @@ describe('Redefinição de senha', () => {
   it('reset-password aceita token válido e troca a senha', async () => {
     await createTestUser(prisma, {
       email: 'reset@test.com',
-      resetPasswordToken: 'token-valido',
+      resetPasswordToken: hashEmailToken('token-valido'),
       resetPasswordExpires: new Date(Date.now() + 10 * 60 * 1000),
     })
 
@@ -200,7 +209,7 @@ describe('Redefinição de senha', () => {
   it('reset-password recusa token expirado', async () => {
     await createTestUser(prisma, {
       email: 'expirado@test.com',
-      resetPasswordToken: 'token-expirado',
+      resetPasswordToken: hashEmailToken('token-expirado'),
       resetPasswordExpires: new Date(Date.now() - 60 * 1000),
     })
 
@@ -215,5 +224,28 @@ describe('Login com Google', () => {
     const res = await http().get('/auth/google')
     expect(res.status).toBe(503)
     expect(res.body.message).toBe('Login com Google não configurado')
+  })
+})
+
+describe('E-mail sem diferença de maiúsculas', () => {
+  it('cadastro salva em minúsculas e recusa o mesmo e-mail em outra caixa', async () => {
+    await http().post('/auth/register').send({ name: 'Ana', email: ' Ana@Teste.COM ', password: 'senha123' }).expect(201)
+    expect(await prisma.user.findUnique({ where: { email: 'ana@teste.com' } })).not.toBeNull()
+
+    const dup = await http().post('/auth/register').send({ name: 'Ana 2', email: 'ANA@teste.com', password: 'senha123' })
+    expect(dup.status).toBe(400)
+    expect(dup.body.message).toBe('Este e-mail já está em uso.')
+  })
+
+  it('login aceita o e-mail em qualquer caixa', async () => {
+    await createTestUser(prisma, { email: 'bia@test.com' })
+    await http().post('/auth/login').send({ email: 'Bia@TEST.com', password: TEST_PASSWORD }).expect(200)
+  })
+
+  it('conta antiga que ficou com maiúsculas (conflito na migration) continua entrando', async () => {
+    await createTestUser(prisma, { email: 'Legado@Test.com' })
+    await http().post('/auth/login').send({ email: 'legado@test.com', password: TEST_PASSWORD }).expect(200)
+    const dup = await http().post('/auth/register').send({ name: 'Outro', email: 'legado@test.com', password: 'senha123' })
+    expect(dup.status).toBe(400)
   })
 })

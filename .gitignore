@@ -16,3 +16,10 @@ Thumbs.db
 
 # IDEs
 .vscode/settings.json
+
+# Fotos salvas em disco no ambiente de teste
+uploads/
+
+# Produção: segredos e dados da máquina
+.env.prod
+/data/

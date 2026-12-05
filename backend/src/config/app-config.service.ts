@@ -18,6 +18,19 @@ export class AppConfigService {
     return this.config.get<string>('NODE_ENV') === 'test'
   }
 
+  /**
+   * Quantos proxies ficam na frente da API (Caddy, Cloudflare Tunnel): com 1, o IP do
+   * jogador vem do X-Forwarded-For que o proxy escreveu. 0 = acesso direto (desenvolvimento).
+   */
+  get trustProxy(): number {
+    return Number(this.config.get<string>('TRUST_PROXY') ?? 0) || 0
+  }
+
+  /** Limite de pedidos por IP: desligado nos testes automáticos (THROTTLE_IN_TESTS=1 liga). */
+  get rateLimitEnabled(): boolean {
+    return !this.isTest || this.config.get<string>('THROTTLE_IN_TESTS') === '1'
+  }
+
   get port(): number {
     return Number(this.config.get<string>('PORT') ?? 3000)
   }
@@ -39,6 +52,23 @@ export class AppConfigService {
 
   get resendApiKey(): string | undefined {
     return this.config.get<string>('RESEND_API_KEY') || undefined
+  }
+
+  /** SMTP genérico (ex.: Mailpit no ambiente de desenvolvimento). Usado quando não há RESEND_API_KEY. */
+  get smtp(): { host: string; port: number } | null {
+    const host = this.config.get<string>('SMTP_HOST')
+    if (!host) return null
+    return { host, port: Number(this.config.get<string>('SMTP_PORT') ?? 1025) }
+  }
+
+  /** URL pública desta API, usada para montar links de arquivos salvos localmente. */
+  get publicApiUrl(): string {
+    return (this.config.get<string>('PUBLIC_API_URL') ?? `http://localhost:${this.port}`).replace(/\/$/, '')
+  }
+
+  /** Pasta das fotos quando o Supabase não está configurado. */
+  get uploadDir(): string {
+    return this.config.get<string>('UPLOAD_DIR') ?? 'uploads'
   }
 
   get emailFrom(): string {

@@ -1,19 +1,43 @@
 <template>
-  <div
-    class="min-h-screen flex items-center justify-center px-4 transition-colors duration-200"
-    style="background-color: var(--bg-page);"
-  >
-    <div class="w-full max-w-md">
-      <div class="text-center mb-8">
-        <h1
-          class="text-3xl font-bold tracking-widest uppercase"
-          style="color: #f59e0b;"
-        >
-          RPG Maker
-        </h1>
-        <p class="text-sm mt-1" style="color: var(--text-faint);">Forje sua lenda</p>
+  <div class="board relative min-h-screen flex items-center justify-center px-4 py-10 text-fg overflow-hidden">
+    <!-- Luz de vela suave atrás do cartão -->
+    <div
+      class="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 size-[32rem] rounded-full
+             bg-accent-bg/10 blur-3xl"
+      aria-hidden="true"
+    />
+
+    <div class="absolute right-3 top-3">
+      <ThemeToggle />
+    </div>
+
+    <div class="relative w-full max-w-md">
+      <header class="mb-6 text-center">
+        <AppWordmark size="lg" />
+        <p class="mt-2 font-display text-xs uppercase tracking-[0.3em] text-fg-faint">Forje sua lenda</p>
+        <OrnamentDivider class="mx-auto mt-4 max-w-56" />
+      </header>
+
+      <BaseCard class="sm:p-8">
+        <h1 v-if="title" class="font-display text-xl font-bold text-fg">{{ title }}</h1>
+        <p v-if="subtitle" class="mt-1 text-sm text-fg-muted">{{ subtitle }}</p>
+        <div :class="(title || subtitle) && 'mt-6'">
+          <slot />
+        </div>
+      </BaseCard>
+
+      <div v-if="$slots.footer" class="mt-6 text-center text-sm text-fg-muted">
+        <slot name="footer" />
       </div>
-      <slot />
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import AppWordmark from '@/components/ui/AppWordmark.vue'
+import BaseCard from '@/components/ui/BaseCard.vue'
+import OrnamentDivider from '@/components/ui/OrnamentDivider.vue'
+import ThemeToggle from '@/components/ui/ThemeToggle.vue'
+
+defineProps<{ title?: string; subtitle?: string }>()
+</script>

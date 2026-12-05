@@ -15,9 +15,9 @@
 |---|---|---|---|
 | D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
 | D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
-| D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
-| D3 | Mecânica de rolagem das perícias | definir com o autor | pendente |
-| D4 | Significado da **Alma** | definir com o autor | pendente |
+| D2b | Hospedagem | **Tudo numa máquina só** com `docker-compose.prod.yml` (frontend, API, Postgres, fotos em disco e backup diário). **Agora: o PC do autor com Cloudflare Tunnel**; depois, uma nuvem (mesma configuração; mudança com `export.sh`/`restore.sh`). Passo a passo em [DEPLOY.md](./DEPLOY.md) | ✅ decidido (2026-12-05) |
+| D3 | Mecânica de rolagem das perícias | Teste = 1d20 contra a tabela do valor (Normal/Bom/Extremo; 20 Crítico, 1 Desastre), com vantagem/desvantagem. PDF "Sistemas Importantes" (`systems/domain/test-rules.ts`) | ✅ decidido (2026-12-04) |
+| D4 | Significado da **Alma** | **Alma = POD × 12** | ✅ decidido (2026-12-04) |
 | D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
 
 ## Fases
@@ -44,14 +44,37 @@ Branch `refactor/fase-2-nestjs`. Arquitetura em [BACKEND.md](./BACKEND.md).
 - [x] Swagger gerado a partir dos controllers/DTOs
 - [x] Mesmas rotas e respostas (o frontend não precisou mudar)
 - [x] CI no GitHub Actions (item da Fase 0)
-- [ ] Rate limiting nas rotas de auth (depende de saber o proxy/host: fica para a Fase 5)
+- [x] Rate limiting nas rotas de auth (branch `fix/seguranca-sessao`)
 - [ ] Migrar para NestJS 12 (só ESM) quando o ecossistema de testes estabilizar
 
 ### Fase 3 — Frontend refatorado + redesign
-- Design tokens (CSS vars) para os dois temas, claro e escuro, mantendo a identidade slate + amber
-- Biblioteca de componentes base (Button, Input, Modal, Tabs, Card…) para eliminar classes repetidas
-- Quebrar `CharacterEditView` em componentes de aba; centralizar labels e helpers de domínio
-- Testes unitários dos componentes e stores
+Guia: [FRONTEND.md](./FRONTEND.md). Validação no ambiente de teste local (Docker), nos dois temas.
+
+**3a — design system** (branch `refactor/fase-3a-design-system`)
+- [x] Design tokens (CSS vars) para os dois temas, claro e escuro, mantendo a identidade slate + amber
+- [x] Biblioteca de componentes base (Button, Input, Modal, Tabs, Card…) para eliminar classes repetidas
+- [x] Labels e helpers de domínio centralizados (`domain/labels.ts`)
+- [x] Telas de conta, configurações e lista migradas; alternância de tema na barra
+- [x] Testes unitários dos componentes base e da store de personagens
+
+**3b — ficha do personagem** (branch `refactor/fase-3b-ficha`)
+- [x] Tela de detalhes redesenhada (cabeçalho com foto, recursos, abas)
+- [x] Quebrar `CharacterEditView` em componentes de aba + composable do formulário (com testes)
+- [x] Modais de classe e de habilidade nos componentes base; remover as vars de compatibilidade
+
+**3c — visual medieval e celular** (branch `feat/fase-3c-visual-medieval`)
+- [x] Paleta suave (pergaminho / couro + ouro envelhecido) e fontes medievais (Alegreya + Cinzel)
+- [x] Ornamentos: moldura dupla, títulos com losango, medalhão, capitular
+- [x] 6 personagens por página
+- [x] Revisão para celular (360px): zoom do iOS, barra de salvar, abas, recursos
+
+**3d — layout de mesa de jogo** (branch `feat/fase-3d-layout-lateral`). O autor rejeitou o marrom geral da 3c e o texto de pouco contraste.
+- [x] Menu lateral de madeira, com o conteúdo à direita; gaveta no celular; item "Mesas (em breve)"
+- [x] Conteúdo sobre um tabuleiro com grade; paleta neutra e dessaturada; texto de alto contraste
+- [x] Fonte de texto Source Sans 3 (legibilidade); e-mails na mesma paleta
+- [x] Exportar/importar personagem em `.json` (branch `feat/exportar-importar-personagem`)
+
+Fica para a Fase 4: a **ficha da Mesa** (clicar na perícia → escolher o dado → rolagem no chat) vai reaproveitar `SkillCard`, `ResourceStat`, `TabProficiencies` e os tokens daqui.
 
 ### Fase 4 — Mesa (tabuleiro virtual)
 A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os jogadores movem **tokens de personagens e monstros** em tempo real.
@@ -59,14 +82,88 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 > **Protótipo existente:** a branch `feat/table-rpg-sessions` (set/2026, não mesclada) tem uma v1 da Mesa em Express + Socket.IO. Ela tem `Session` com código de convite, `SessionMember` (MESTRE/JOGADOR), `sessionCharacter` com posição x/y e visibilidade, fundo com posição e escala, canvas com grade, chat com presença e rolagens no formato `2d6+3` / `3#d20` (até 20 dados, d2–d100). Também tem a ficha visível para o dono ou o Mestre. O histórico do chat fica só em memória e não existem monstros. Ela serve como **especificação de referência**; a Fase 4 reimplementa sobre o backend NestJS (gateway WebSocket + guards de papel).
 - Entidades: `Table` (mesa/campanha), `TableMember` (papel `MESTRE` | `JOGADOR`), `Character` ligado à mesa, `Monster` (criado pelo Mestre), `Board`/`Scene` (mapa de fundo + grade), `Token` (posição x/y, ligado a um personagem ou monstro, visibilidade), `ChatMessage`, `DiceRoll`
 - Papéis: **Admin** (da instância), **Mestre** (tudo na mesa: cenas, monstros, todos os tokens), **Jogador** (só o próprio personagem e o próprio token)
-- Ficha nova acessível dentro da Mesa: ao clicar numa perícia, o jogador escolhe o dado e o resultado vai automaticamente para o chat (mecânica: D3)
 - Rolagens e movimentos validados **no servidor** (evita trapaça) e transmitidos em tempo real (WebSocket/Socket.IO via gateway do NestJS)
 
-### Fase 5 — Infra
-- `docker compose` de produção (o backend sem nodemon; seed separado)
-- Setup inicial: o primeiro acesso cria o Admin
-- Acesso dos jogadores **só por link** (túnel, ex.: Cloudflare Tunnel; D2), backups do Postgres, storage local de imagens (substituindo o Supabase). Hospedagem do banco: D2b
+**Funcionalidades pedidas pelo autor (2026-12-04):**
+- **Rolagens automáticas e macros:** o jogador define uma vez a conta de uma habilidade ou perícia (macro). Na mesa, ele clica nela, escolhe a quantidade de lados do dado e o resultado já calculado vai para o chat. (Fecha parte da D3; falta a fórmula de cada perícia.)
+- **Grid de combate:** tokens num grid fácil de usar, para posição e tática.
+- **Desenhos no grid:** o Mestre desenha efeitos e objetos no terreno, e todos veem.
+- **Controle de tokens:** gerenciar fichas de vários personagens ao mesmo tempo (jogadores e NPCs), controlar Vida e Centelha, adicionar habilidades personalizadas e anotações.
+- **Conteúdos de jogo:** compartilhar textos e imagens com os jogadores, escolhendo quando e para quem revelar, com o registro da aventura organizado.
+- A Mesa abre na área de conteúdo, à direita do menu (item **Mesas** do menu lateral).
 
-### Fase 6 — Futuro
-- Fichas customizáveis pela tela (templates de ficha com campos definidos pelo usuário)
+**Etapas** (um PR cada, sempre deixando o app funcionando):
+
+**4a — base da Mesa** (branch `feat/fase-4a-mesas`)
+- [x] `GameTable` + `TableMember` (papel `MESTRE` | `JOGADOR`, personagem escolhido, opcional) com migration
+- [x] Criar, editar e excluir mesa (o criador é o Mestre); listar as mesas do usuário
+- [x] Convite por código/link (`/join/:code`, passa pelo login); o Mestre troca o código e remove jogadores; o jogador sai
+- [x] Cada membro escolhe um dos seus personagens para a mesa
+- [x] Tela da mesa com área do tabuleiro (provisória), painel de membros e convite; funciona no celular
+
+**4b — tabuleiro em tempo real** (branch `feat/fase-4b-tabuleiro`)
+- [x] Gateway Socket.IO do NestJS (namespace `/tables`), autenticado pelo cookie do login; só membros entram na sala da mesa
+- [x] Grade de combate (tamanho ajustável pelo Mestre, 5–60 casas) com peças dos personagens e posição salva
+- [x] O Mestre move todas as peças; o jogador, só a própria; casa ocupada e fora da grade são recusadas no servidor
+- [x] Arrastar, tocar-e-tocar (celular) e setas do teclado; zoom; presença (quem está com a mesa aberta)
+- Decisão: comandos pela API REST (validação e testes de sempre); o WebSocket só **avisa** as mudanças. Em produção, o host do backend precisa aceitar WebSocket (entra na D2).
+
+**4c — mesa em tela cheia** (branch `feat/fase-4c-mesa-imersiva`; pedido do autor em 2026-12-04)
+- [x] Tabuleiro **infinito** em canvas (grade + desenhos), peças no DOM com um único transform; andar arrastando o fundo, com Espaço ou com o botão do meio; zoom pela roda, pela pinça e por botões
+- [x] A tela inteira é a mesa: nome no canto superior esquerdo, menu do app retrátil, painéis sobre o tabuleiro (Peças, Jogadores, Mesa)
+- [x] Várias peças por pessoa; **criaturas/NPCs** do Mestre (nome + Vida), duplicar e numerar
+- [x] Vida/Centelha atuais por peça, editáveis (dono ou Mestre); a Vida das criaturas só aparece para o Mestre
+- [x] Desenhos: traço livre, linha, retângulo e círculo; borracha; o Mestre limpa tudo
+- [x] **Regra de RPG** por mesa; a descrição da mesa saiu (a regra virou o **Sistema de RPG** na 6a)
+
+**4d — chat, rolagens e ficha na mesa** (branch `feat/fase-4d-chat-ficha`)
+- [x] Chat com histórico salvo (paginado); mensagens em nome de um personagem
+- [x] Rolagens calculadas no servidor (`2d6+3`, `d%`, `2d20kh1`), com dados rápidos e `/r`
+- [x] Perícias que rolam o dado (o modelo provisório `1dX + valor` foi trocado pela regra do sistema na 4f)
+- [x] Rolagens prontas (macros) por personagem
+- [x] Painéis Ficha (Vida/Centelha editáveis, status, atributos, perícias), Habilidades (Usar gasta Centelha) e Inventário (texto, salva sozinho)
+
+**4e — tutorial** (branch `feat/fase-4e-tutorial`)
+- [x] Página `/tutorial` com um tema por menu do app e por painel da Mesa
+- [x] Animações próprias em SVG/CSS (respeitam "reduzir movimento"; podem ser pausadas)
+- [x] Botão **Ajuda** na Mesa, que abre no tema do painel em uso
+
+**4f — regras do sistema RPG Maker** (branch `feat/fase-4f-regras-sistema`; PDFs "Atributos" e "Sistemas Importantes")
+- [x] Atributo **Tamanho (TAM)**, com a dica de altura e peso e a distribuição sugerida (8, 10, 10, 10, 12, 12, 14, 16 = 92)
+- [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra e Corpo pela tabela de FOR + TAM
+- [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
+- [ ] Sistema de morte (contagem de rodadas com Vida ≤ 0) — próximo passo
+
+**4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
+- [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real
+- [x] Ferramenta "Mapa": arrastar move o mapa (encaixa nas casas), −/+ ou número de casas muda o tamanho, trocar mantém o ajuste, tirar com confirmação
+- [x] Grade opcional (o mapa pode ter a sua)
+- [x] Várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra (branch `feat/cenas-e-nevoa`): painel **Cenas** do Mestre (preparar escondido, mostrar a todos, levar as peças) e ferramenta **Névoa** (revelar/cobrir; só visual)
+
+**4h — conteúdos de jogo e bestiário**
+- [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
+- [x] NPCs (branch `feat/npcs`): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
+- [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
+- [x] Brasa na mesa (branch `feat/brasa-aprimoramento`): barra de Brasa na peça e na ficha, **Aprimorar** gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória)
+- [x] Conteúdos (branch `feat/conteudos`): painel **Campanha** com textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
+- [x] Registro da aventura (branch `feat/registro-da-aventura`): aba **Registro** no painel Campanha, escrito por todos; autor ou Mestre editam
+
+### Fase 5 — Infra
+- [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))
+- Setup inicial: o primeiro acesso cria o Admin
+- [x] Acesso dos jogadores **só por link** (D2): Cloudflare Tunnel no PC (sem portas abertas) ou Caddy numa nuvem (branch `infra/hospedagem-pc`)
+- [x] Rate limiting e helmet (branch `fix/seguranca-sessao`)
+
+### Fase 6 — Sistemas de RPG e futuro
+
+**6a — aba Sistemas de RPG** (branch `feat/fase-6a-sistemas`; pedido do autor em 2026-12-04)
+- [x] Aba **Sistemas**: o oficial (RPG Maker, com o livro de regras montado do código), os seus e os da comunidade (públicos)
+- [x] Criar, editar, excluir (se nenhuma mesa usar) e **fazer uma cópia** de qualquer sistema visível
+- [x] Cada sistema tem descrição, **livro de regras** (Markdown), **regra de teste** (tabela d20, d20 + valor, d100 abaixo do valor, 2d6 por faixas) e **rolagens rápidas** (botões no chat da mesa)
+- [x] O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre; os testes da mesa seguem a regra do sistema
+- [x] Fichas separadas por sistema (branch `feat/fichas-por-sistema`): cada ficha é de um sistema, filtro na lista, a mesa só aceita fichas do sistema dela
+- [x] Ficha com campos próprios por sistema (branch `feat/ficha-por-sistema`): o sistema define campos (Atributo, Perícia, Recurso, Número, Texto) que se somam à ficha base; aba **Ficha do sistema** na ficha e seção no painel Ficha da mesa (testes e recursos)
+- [ ] Depois: o sistema escolher quais partes da ficha base do RPG Maker aparecem
+
+- **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)
