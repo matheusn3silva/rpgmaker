@@ -18,6 +18,25 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### infra: menos memória no Docker  (branch `infra/menos-memoria`)
+- **Onde:** `docker-compose.yaml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `backend/Dockerfile`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - **teste:** os containers perderam o `restart: unless-stopped`; não sobem mais sozinhos quando o Docker abre;
+  - **produção:** teto de memória por container (`mem_limit`: banco e API 512 MB, túnel/Caddy/backup 128 MB, site 64 MB); `NODE_OPTIONS=--max-old-space-size=384`; `connection_limit=10` no Prisma e `max_connections=40` no Postgres;
+  - **imagem da API:** sobe com `sh -c "… && exec node dist/main.js"` em vez de `npm run start:prod` (mesmos passos, sem o npm aberto, e o node recebe o sinal de parada);
+  - **DEPLOY.md:** `.wslconfig` (6 GB, devolve o cache ao Windows) e pasta da produção dentro do usuário.
+- **Por quê:** o autor notou o Docker usando muita memória. A máquina virtual do WSL2 reservava 14,6 GB (metade da RAM) e segurava ~4 GB sem nenhum container; o ambiente de teste (Vite e Nest em modo watch com polling) subia sozinho; o Prisma abriria 33 conexões (2 × 16 CPUs + 1).
+- **Impacto:** quem usa o ambiente de teste precisa rodar `docker compose up -d` depois de abrir o Docker. Na produção, um container que passar do teto reinicia sozinho.
+
+### fix: importação do Supabase com as cenas e regra do idioma  (branch `infra/producao-no-pc`)
+- **Onde:** `deploy/import-supabase.sh`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - a cópia das fotos buscava `GameTable.backgroundUrl`, que saiu nas cenas (#44); agora busca `TableScene.backgroundUrl` e também `TableContent.imageUrl`;
+  - o DEPLOY.md explica como subir uma branch antes da `main` (`BRANCH=`) e como repetir a importação no dia da troca do DNS;
+  - o CLAUDE.md ganhou a regra de sempre falar com o autor em português.
+- **Por quê:** a consulta das fotos falharia inteira (coluna inexistente), e nenhuma foto seria copiada. O autor vai subir a produção no PC antes de mesclar os PRs.
+- **Impacto:** nenhum no app; só nos scripts de produção.
+
 ### feat: ficha com campos próprios por sistema  (branch `feat/ficha-por-sistema`)
 - **Onde:**
   - **Banco:** `RpgSystem.sheetFields` (JSON, `[]`) e `Character.systemSheet` (JSON, `{}`). Migration `20261217000000_ficha_por_sistema` (aditiva).
