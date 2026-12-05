@@ -113,6 +113,56 @@
       <button type="button" class="mt-1 text-sm font-semibold text-accent hover:underline" @click="showAll = !showAll">
         {{ showAll ? 'Mostrar só as perícias com pontos' : 'Mostrar todas as perícias' }}
       </button>
+
+      <!-- Ficha própria do sistema da mesa: atributos/perícias rolam o teste, recursos têm − e + -->
+      <section v-if="systemGroups.length" class="mt-5 border-t border-line pt-3" data-testid="system-sheet">
+        <h3 class="mb-2 text-sm font-semibold text-fg">Ficha do sistema</h3>
+        <div v-for="group in systemGroups" :key="group.info.type" class="mb-3">
+          <p class="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</p>
+
+          <ul v-if="group.rollable" class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
+            <li v-for="field in group.fields" :key="field.id">
+              <button
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
+                :disabled="rolling"
+                :title="`Teste de ${field.label}: ${describeTest(testRule, numberValue(systemValues, field.id))}`"
+                @click="rollField(field.id)"
+              >
+                <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+                <span class="text-sm font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</span>
+              </button>
+            </li>
+          </ul>
+
+          <div v-else-if="group.info.type === 'RECURSO'" class="space-y-3">
+            <ResourceBar
+              v-for="field in group.fields"
+              :key="field.id"
+              :label="field.label"
+              kind="custom"
+              :value="resourceValue(systemValues, field.id).current"
+              :max="resourceValue(systemValues, field.id).max"
+              editable
+              @change="$emit('sheet-resource', field.id, $event)"
+            />
+          </div>
+
+          <dl v-else-if="group.info.type === 'NUMERO'" class="grid grid-cols-3 gap-1.5 text-center">
+            <div v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-1 py-1.5">
+              <dt class="truncate text-[0.7rem] font-semibold tracking-wide text-fg-muted uppercase">{{ field.label }}</dt>
+              <dd class="text-lg font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</dd>
+            </div>
+          </dl>
+
+          <dl v-else class="space-y-1.5">
+            <div v-for="field in group.fields" :key="field.id">
+              <dt class="text-sm font-semibold text-fg">{{ field.label }}</dt>
+              <dd class="text-sm break-words whitespace-pre-line text-fg-muted">{{ textValue(systemValues, field.id) || '—' }}</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </template>
   </FloatingPanel>
 </template>
@@ -129,6 +179,7 @@ import { proficienciesApi } from '@/api/proficiencies.api'
 import { damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
 import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestMode } from '@/domain/test-rules'
+import { groupSheetFields, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
 import type { CharacterAttributes, NpcSheet, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
@@ -147,6 +198,10 @@ const emit = defineEmits<{
   update: [input: TokenUpdateInput]
   'roll-proficiency': [proficiencyId: number, mode: TestMode]
   'roll-attribute': [attribute: keyof CharacterAttributes, mode: TestMode]
+  /** Atributo ou perícia da ficha própria do sistema. */
+  'roll-field': [fieldId: string, mode: TestMode]
+  /** Novo valor atual de um recurso da ficha do sistema. */
+  'sheet-resource': [fieldId: string, current: number]
   /** Ataque do NPC (rola o dano). */
   attack: [attack: NpcSheet['attacks'][number]]
 }>()
@@ -165,6 +220,17 @@ function test(event: 'roll-proficiency' | 'roll-attribute', id: number | keyof C
   else emit('roll-attribute', id as keyof CharacterAttributes, mode.value)
   mode.value = 'NORMAL'
 }
+
+function rollField(fieldId: string) {
+  emit('roll-field', fieldId, mode.value)
+  mode.value = 'NORMAL'
+}
+
+/** Campos da ficha do sistema, agrupados (atributos e perícias rolam). */
+const systemGroups = computed(() =>
+  groupSheetFields(props.sheet?.systemSheet?.fields ?? []).map((g) => ({ ...g, rollable: isRollable(g.info.type) })),
+)
+const systemValues = computed(() => props.sheet?.systemSheet?.values ?? {})
 
 const showAll = ref(false)
 const allProficiencies = ref<Proficiency[]>([])

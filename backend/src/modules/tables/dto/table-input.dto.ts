@@ -108,6 +108,13 @@ export class PlaceTokenDto {
 
   @Coordinate()
   y: number
+
+  /** Cena onde colocar (padrão: a ativa; outra, só o Mestre, que está preparando). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Cena inválida' })
+  @Min(1, { message: 'Cena inválida' })
+  sceneId?: number
 }
 
 /** Muda a posição e/ou a Vida/Centelha atuais da peça (só o que for enviado). */
@@ -209,4 +216,11 @@ export class CreateDrawingDto {
   @ArrayMaxSize(DRAWING_LIMITS.maxPoints * 2, { message: 'Desenho muito longo: faça em partes' })
   @IsNumber({}, { each: true, message: 'Desenho inválido' })
   points: number[]
+
+  /** Cena (padrão: a ativa; outra, só o Mestre). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Cena inválida' })
+  @Min(1, { message: 'Cena inválida' })
+  sceneId?: number
 }

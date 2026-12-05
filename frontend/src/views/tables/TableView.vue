@@ -28,8 +28,11 @@
           :can-erase="canErase"
           :background="table.board.background"
           :show-grid="table.board.showGrid"
+          :fog="table.board.fog"
+          :fog-reveal="fogReveal"
           @move="(id, cell) => updateToken(id, cell)"
           @move-map="moveMap"
+          @fog="(rect) => updateFog({ rect })"
           @draw="addDrawing"
           @erase="eraseDrawing"
           @blocked="toast.error('Essa casa já está ocupada')"
@@ -67,7 +70,7 @@
             aria-label="Painéis da mesa"
           >
             <button
-              v-for="p in PANELS"
+              v-for="p in visiblePanels"
               :key="p.value"
               type="button"
               class="relative flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
@@ -86,6 +89,13 @@
                 {{ unread > 9 ? '9+' : unread }}
               </span>
               <span
+                v-else-if="p.value === 'campaign' && newContents > 0"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-bg px-1 text-[10px] font-bold text-on-accent"
+                :aria-label="`${newContents} conteúdos revelados`"
+              >
+                {{ newContents > 9 ? '9+' : newContents }}
+              </span>
+              <span
                 v-else-if="p.value === 'players' && online.length > 1"
                 class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success-soft text-[10px] font-bold text-success ring-1 ring-success/60"
                 :aria-label="`${online.length} pessoas na mesa agora`"
@@ -94,6 +104,21 @@
               </span>
             </button>
           </nav>
+
+          <!-- Mestre preparando outra cena: os jogadores continuam na ativa -->
+          <div
+            v-if="previewing"
+            class="pointer-events-auto absolute top-16 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
+            role="status"
+            data-testid="scene-preview"
+          >
+            <AppIcon name="map" :size="16" class="text-accent" />
+            <span class="min-w-0 flex-1">
+              Preparando <strong>{{ table.board.sceneName }}</strong>. Os jogadores estão em <strong>{{ activeScene?.name }}</strong>.
+            </span>
+            <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId, true)">Mostrar a todos</BaseButton>
+            <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar</BaseButton>
+          </div>
 
           <!-- Painéis (um por vez) -->
           <PiecesPanel
@@ -126,6 +151,8 @@
             @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
             @roll-proficiency="rollProficiency"
             @roll-attribute="rollAttribute"
+            @roll-field="rollSheetField"
+            @sheet-resource="updateSheetResource"
             @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
           />
           <SkillsPanel
@@ -172,6 +199,42 @@
             @save="updateTable"
             @delete="dialog = 'delete'"
             @leave="dialog = 'leave'"
+          />
+          <CampaignPanel
+            v-else-if="panel === 'campaign'"
+            v-model:tab="campaignTab"
+            :is-master="isMaster"
+            :my-id="myId"
+            :unseen="newContents"
+            :journal="journal"
+            :journal-loading="journalLoading"
+            :journal-has-older="journalHasOlder"
+            :contents="contents"
+            :members="table.members"
+            :loading="contentsLoading"
+            :busy="busy"
+            @close="panel = null"
+            @create="createContent"
+            @update="updateContent"
+            @remove="removeContent"
+            @upload-image="uploadContentImage"
+            @remove-image="removeContentImage"
+            @journal-create="addJournalEntry"
+            @journal-update="updateJournalEntry"
+            @journal-remove="removeJournalEntry"
+            @journal-older="loadOlderJournal"
+          />
+          <ScenesPanel
+            v-else-if="panel === 'scenes' && isMaster"
+            :scenes="table.scenes"
+            :viewing-id="table.board.sceneId"
+            :busy="busy"
+            @close="panel = null"
+            @view="viewScene"
+            @activate="activateScene"
+            @create="createScene"
+            @rename="renameScene"
+            @remove="removeScene"
           />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
@@ -231,12 +294,14 @@
               v-model:color="drawColor"
               v-model:width="drawWidth"
               v-model:dice="diceOpen"
+              v-model:fog-reveal="fogReveal"
               class="sm:self-center"
               :is-master="isMaster"
               :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
               :background="table.board.background"
               :show-grid="table.board.showGrid"
               :map-busy="busyKey === 'map'"
+              :fog-enabled="table.board.fog.enabled"
               :rolling="rolling"
               @roll-dice="rollTray"
               @zoom="zoom"
@@ -246,6 +311,8 @@
               @resize="resizeMap"
               @toggle-grid="adjustScene({ showGrid: !table.board.showGrid })"
               @remove-map="dialog = 'map'"
+              @toggle-fog="updateFog({ enabled: !table.board.fog.enabled })"
+              @reset-fog="dialog = 'fog'"
             />
           </div>
 
@@ -300,6 +367,13 @@
           </template>
         </BaseModal>
 
+        <BaseModal v-if="dialog === 'fog'" size="sm" title="Cobrir tudo" description="A névoa volta a cobrir a cena inteira. O que foi revelado fica escondido de novo." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="resetFog">Cobrir tudo</BaseButton>
+          </template>
+        </BaseModal>
+
         <BaseModal v-if="removeTarget" size="sm" title="Remover jogador" :description="`${removeTarget.name} sai da mesa, com as peças dele. Para voltar, vai precisar do convite.`" @close="removeTarget = null">
           <template #footer>
             <BaseButton variant="secondary" class="flex-1" @click="removeTarget = null">Cancelar</BaseButton>
@@ -316,6 +390,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import BoardToolbar from '@/components/table/BoardToolbar.vue'
+import CampaignPanel, { type CampaignTab } from '@/components/table/CampaignPanel.vue'
 import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
 import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
@@ -325,6 +400,7 @@ import SheetPanel from '@/components/table/SheetPanel.vue'
 import SkillsPanel from '@/components/table/SkillsPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
 import PlayersPanel from '@/components/table/PlayersPanel.vue'
+import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
 import TokenCard from '@/components/table/TokenCard.vue'
@@ -357,6 +433,10 @@ import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { readImageAspect } from '@/utils/image'
 import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
+import { pushFogRect } from '@/domain/fog'
+import { newlyRevealed } from '@/domain/contents'
+import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
+import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
@@ -367,6 +447,7 @@ import { ABILITY_INFO, formulaIn } from '@/domain/bestiary'
 import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
+  FogInput,
   BoardDrawing,
   BoardScene,
   BoardToken,
@@ -379,14 +460,16 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 
-type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'table' | 'help'
-const PANELS: { value: Panel | 'chat'; label: string; icon: IconName }[] = [
+type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'campaign' | 'scenes' | 'table' | 'help'
+const PANELS: { value: Panel | 'chat'; label: string; icon: IconName; masterOnly?: boolean }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
   { value: 'sheet', label: 'Ficha', icon: 'scroll' },
   { value: 'skills', label: 'Habilidades', icon: 'sparkles' },
   { value: 'inventory', label: 'Inventário', icon: 'backpack' },
   { value: 'chat', label: 'Chat', icon: 'message' },
   { value: 'players', label: 'Jogadores', icon: 'users' },
+  { value: 'campaign', label: 'Campanha', icon: 'book' },
+  { value: 'scenes', label: 'Cenas', icon: 'map', masterOnly: true },
   { value: 'table', label: 'Mesa', icon: 'settings' },
   { value: 'help', label: 'Ajuda', icon: 'help' },
 ]
@@ -404,12 +487,14 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const busyKey = ref<string | null>(null)
-const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | null>(null)
+const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | 'fog' | null>(null)
 const removeTarget = ref<TableMember | null>(null)
 const panel = ref<Panel | null>(null)
 
 const tableId = computed(() => Number(route.params.id))
 const isMaster = computed(() => table.value?.myRole === 'MESTRE')
+/** Cenas só aparecem para o Mestre. */
+const visiblePanels = computed(() => PANELS.filter((p) => !p.masterOnly || isMaster.value))
 const myId = computed(() => authStore.user?.id)
 
 // ── Tabuleiro: câmera, ferramentas e seleção ────────────────
@@ -547,7 +632,7 @@ async function placeToken(
   if ('name' in input) input = { ...input, name: nextCreatureName(input.name, table.value?.board.tokens ?? []) }
   busyKey.value = key
   try {
-    const { data } = await tablesApi.placeToken(tableId.value, { ...input, ...cell } as PlaceTokenInput)
+    const { data } = await tablesApi.placeToken(tableId.value, { ...input, ...cell, ...sceneParam() } as PlaceTokenInput)
     setTokens((tokens) => upsertById(tokens, data))
     selectedToken.value = data.id
   } catch (err) {
@@ -580,7 +665,7 @@ async function duplicateCreature(token: BoardToken) {
   try {
     const name = nextCreatureName(token.name, table.value?.board.tokens ?? [])
     const creatureId = token.creature?.id
-    const { data } = await tablesApi.placeToken(tableId.value, { name, maxHp: token.maxHp, x: token.x + 1, y: token.y, ...(creatureId ? { creatureId } : {}) })
+    const { data } = await tablesApi.placeToken(tableId.value, { name, maxHp: token.maxHp, x: token.x + 1, y: token.y, ...(creatureId ? { creatureId } : {}), ...sceneParam() })
     setTokens((tokens) => upsertById(tokens, data))
     selectedToken.value = data.id
   } catch (err) {
@@ -604,10 +689,10 @@ async function removeToken(token: BoardToken) {
 let tempId = 0
 /** Desenho aparece na hora com um id provisório; a resposta troca pelo definitivo. */
 async function addDrawing(input: DrawingInput) {
-  const temp: BoardDrawing = { ...input, id: --tempId, authorId: myId.value ?? 0 }
+  const temp: BoardDrawing = { ...input, id: --tempId, authorId: myId.value ?? 0, sceneId: table.value?.board.sceneId ?? 0 }
   setDrawings((drawings) => [...drawings, temp])
   try {
-    const { data } = await tablesApi.addDrawing(tableId.value, input)
+    const { data } = await tablesApi.addDrawing(tableId.value, { ...input, ...sceneParam() })
     setDrawings((drawings) => upsertById(withoutIds(drawings, [temp.id]), data))
   } catch (err) {
     setDrawings((drawings) => withoutIds(drawings, [temp.id]))
@@ -629,7 +714,7 @@ async function eraseDrawing(id: number) {
 
 function clearDrawings() {
   return run(async () => {
-    await tablesApi.clearDrawings(tableId.value)
+    await tablesApi.clearDrawings(tableId.value, table.value!.board.sceneId)
     setDrawings(() => [])
     dialog.value = null
   }, 'Não foi possível limpar os desenhos.')
@@ -704,12 +789,15 @@ async function placeCreature(input: { name: string; maxHp: number }, save: boole
 /** Ajustes meus ainda sem resposta: ignora o "eco" deles no tempo real. */
 let scenePending = 0
 
+/** Aplica mapa/grade/névoa, se for da cena que está na tela. */
 function setScene(scene: BoardScene) {
-  if (table.value) table.value.board = { ...table.value.board, ...scene }
+  if (table.value && scene.sceneId === table.value.board.sceneId) table.value.board = { ...table.value.board, ...scene }
 }
 
 function currentScene(): BoardScene | null {
-  return table.value ? { background: table.value.board.background, showGrid: table.value.board.showGrid } : null
+  if (!table.value) return null
+  const { sceneId, sceneName, background, showGrid, fog } = table.value.board
+  return { sceneId, sceneName, background, showGrid, fog }
 }
 
 /** Move/redimensiona o mapa ou liga/desliga a grade: na hora (otimista) e confirma na API. */
@@ -721,7 +809,7 @@ async function adjustScene(change: Partial<MapPlacement> & { showGrid?: boolean 
   scenePending++
   try {
     const placement = next.background ? { x: next.background.x, y: next.background.y, width: next.background.width } : {}
-    const { data } = await tablesApi.updateBackground(tableId.value, { ...placement, showGrid: next.showGrid })
+    const { data } = await tablesApi.updateBackground(tableId.value, next.sceneId, { ...placement, showGrid: next.showGrid })
     if (scenePending === 1) setScene(data)
   } catch (err) {
     setScene(before)
@@ -754,7 +842,7 @@ async function uploadMap(file: File) {
   busyKey.value = 'map'
   try {
     const aspect = first ? await readImageAspect(file) : 0
-    const { data } = await tablesApi.uploadBackground(tableId.value, file)
+    const { data } = await tablesApi.uploadBackground(tableId.value, table.value!.board.sceneId, file)
     setScene(data)
     if (first) await adjustScene(initialPlacement(camera.value, viewport(), aspect))
     toast.success(first ? 'Mapa no tabuleiro! Arraste para posicionar.' : 'Mapa trocado.')
@@ -767,10 +855,113 @@ async function uploadMap(file: File) {
 
 function removeMap() {
   return run(async () => {
-    await tablesApi.removeBackground(tableId.value)
-    setScene({ background: null, showGrid: true })
+    const scene = currentScene()!
+    await tablesApi.removeBackground(tableId.value, scene.sceneId)
+    setScene({ ...scene, background: null, showGrid: true })
     dialog.value = null
   }, 'Não foi possível tirar o mapa.')
+}
+
+// ── Névoa de guerra (Mestre) ────────────────────────────────
+
+/** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
+const fogReveal = ref(true)
+
+/** Liga/desliga, revela/cobre: na hora (otimista) e confirma na API. */
+async function updateFog(input: FogInput) {
+  const before = currentScene()
+  if (!before) return
+  const rects = input.reset ? [] : input.rect ? pushFogRect(before.fog.rects, input.rect) : before.fog.rects
+  setScene({ ...before, fog: { enabled: input.enabled ?? before.fog.enabled, rects } })
+  if (input.enabled !== undefined) toast.info(input.enabled ? 'Névoa ligada: os jogadores só veem o que você revelar.' : 'Névoa desligada.')
+  scenePending++
+  try {
+    const { data } = await tablesApi.updateFog(tableId.value, before.sceneId, input)
+    if (scenePending === 1) setScene(data)
+  } catch (err) {
+    setScene(before)
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar a névoa.')
+  } finally {
+    scenePending--
+  }
+}
+
+async function resetFog() {
+  dialog.value = null
+  await updateFog({ reset: true })
+}
+
+// ── Cenas (Mestre) ──────────────────────────────────────────
+
+/** Cena que o Mestre está preparando (`null` = acompanha a ativa, como os jogadores). */
+const previewSceneId = ref<number | null>(null)
+const activeScene = computed(() => table.value?.scenes.find((s) => s.active) ?? null)
+const previewing = computed(() => isMaster.value && !!activeScene.value && table.value?.board.sceneId !== activeScene.value.id)
+
+/** Peças e desenhos novos vão para a cena na tela (só precisa avisar quando não é a ativa). */
+function sceneParam(): { sceneId?: number } {
+  return previewing.value && table.value ? { sceneId: table.value.board.sceneId } : {}
+}
+
+/** Abre uma cena só para o Mestre (a ativa: volta a acompanhar os jogadores). */
+async function viewScene(sceneId: number) {
+  if (!table.value) return
+  busy.value = true
+  try {
+    if (sceneId === activeScene.value?.id) {
+      previewSceneId.value = null
+      await refresh()
+    } else {
+      table.value.board = (await tablesApi.sceneBoard(tableId.value, sceneId)).data
+      previewSceneId.value = sceneId
+    }
+    selectedToken.value = null
+    requestAnimationFrame(fitAll)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível abrir a cena.')
+  } finally {
+    busy.value = false
+  }
+}
+
+function activateScene(sceneId: number, bringCharacters: boolean) {
+  return run(async () => {
+    await tablesApi.activateScene(tableId.value, sceneId, bringCharacters)
+    previewSceneId.value = null
+    await refresh()
+    toast.success(`Todos estão vendo ${table.value?.board.sceneName ?? 'a cena'}.`)
+  }, 'Não foi possível trocar a cena.')
+}
+
+function createScene(name: string | undefined) {
+  return run(async () => {
+    const { data } = await tablesApi.createScene(tableId.value, name)
+    if (table.value) table.value.scenes = [...table.value.scenes, data]
+    busy.value = false
+    await viewScene(data.id)
+    toast.success('Cena criada. Prepare à vontade: os jogadores não veem.')
+  }, 'Não foi possível criar a cena.')
+}
+
+function renameScene(sceneId: number, name: string) {
+  return run(async () => {
+    const { data } = await tablesApi.renameScene(tableId.value, sceneId, name)
+    if (!table.value) return
+    table.value.scenes = data
+    if (table.value.board.sceneId === sceneId) table.value.board.sceneName = name
+  }, 'Não foi possível renomear a cena.')
+}
+
+function removeScene(sceneId: number) {
+  return run(async () => {
+    await tablesApi.removeScene(tableId.value, sceneId)
+    if (!table.value) return
+    table.value.scenes = table.value.scenes.filter((s) => s.id !== sceneId)
+    if (table.value.board.sceneId === sceneId && activeScene.value) {
+      busy.value = false
+      await viewScene(activeScene.value.id)
+    }
+  }, 'Não foi possível apagar a cena.')
 }
 
 // ── Chat e rolagens ─────────────────────────────────────────
@@ -946,6 +1137,31 @@ function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
   if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, attribute, mode })
 }
 
+/** Atributo ou perícia da ficha própria do sistema: o servidor lê o valor e testa pela regra do sistema. */
+function rollSheetField(sheetField: string, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, sheetField, mode })
+}
+
+/** Recurso da ficha do sistema (− / +): muda na hora e desfaz se o servidor recusar. */
+async function updateSheetResource(fieldId: string, current: number) {
+  const token = sheetToken.value
+  const before = sheet.value
+  if (!token || !before?.systemSheet) return
+  const old = before.systemSheet.values[fieldId]
+  const max = old && typeof old === 'object' ? old.max : 0
+  sheet.value = { ...before, systemSheet: { ...before.systemSheet, values: { ...before.systemSheet.values, [fieldId]: { current, max } } } }
+  try {
+    const { data } = await tablePlayApi.updateSheetResource(tableId.value, token.id, fieldId, current)
+    const now = sheet.value
+    if (now?.tokenId === token.id && now.systemSheet) {
+      sheet.value = { ...now, systemSheet: { ...now.systemSheet, values: { ...now.systemSheet.values, [data.field]: data.value } } }
+    }
+  } catch (err) {
+    if (sheet.value?.tokenId === token.id) sheet.value = before
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar o recurso.')
+  }
+}
+
 /**
  * Usar habilidade: o servidor gasta a Centelha (e a Brasa, se aprimorada), rola o teste do
  * atributo do arquétipo e, se der certo, o dano (regra provisória, ver `skill-use.ts` no backend).
@@ -1000,6 +1216,11 @@ async function saveInventory(tokenId: number, inventory: string, done: (ok: bool
 
 const { connected, online } = useTableRealtime(tableId, {
   onToken({ token, byUserId }) {
+    if (token.sceneId !== table.value?.board.sceneId) {
+      // A peça foi para outra cena (ex.: personagem colocado de novo): sai desta
+      setTokens((tokens) => withoutIds(tokens, [token.id]))
+      return
+    }
     if (byUserId === myId.value && pendingTokens.has(token.id)) return
     setTokens((tokens) => upsertById(tokens, token))
   },
@@ -1008,19 +1229,36 @@ const { connected, online } = useTableRealtime(tableId, {
     if (selectedToken.value !== null && ids.includes(selectedToken.value)) selectedToken.value = null
   },
   onDrawingAdded({ drawing }) {
-    setDrawings((drawings) => upsertById(drawings, drawing))
+    if (drawing.sceneId === table.value?.board.sceneId) setDrawings((drawings) => upsertById(drawings, drawing))
   },
   onDrawingRemoved({ id }) {
     setDrawings((drawings) => withoutIds(drawings, [id]))
   },
-  onDrawingsCleared() {
-    setDrawings(() => [])
+  onDrawingsCleared({ sceneId }) {
+    if (sceneId === table.value?.board.sceneId) setDrawings(() => [])
   },
   onScene({ byUserId, ...scene }) {
     if (byUserId === myId.value && scenePending > 0) return
     setScene(scene)
   },
+  onSceneActivated() {
+    previewSceneId.value = null
+    selectedToken.value = null
+    void refresh().then(() => {
+      if (!isMaster.value && table.value) toast.info(`Nova cena: ${table.value.board.sceneName}`)
+      requestAnimationFrame(fitAll)
+    })
+  },
   onChatMessage: addMessage,
+  onContentsChanged() {
+    void loadContents(true)
+  },
+  onJournalSaved({ entry }) {
+    journal.value = upsertEntry(journal.value, entry)
+  },
+  onJournalRemoved({ id }) {
+    journal.value = withoutIds(journal.value, [id])
+  },
   onSheetChanged({ characterId, byUserId }) {
     if (byUserId !== myId.value && sheetPanelOpen.value && sheet.value?.characterId === characterId) void loadSheet()
   },
@@ -1038,7 +1276,15 @@ const { connected, online } = useTableRealtime(tableId, {
 /** Recarrega a mesa sem a tela de "carregando" (avisos do tempo real). */
 async function refresh() {
   try {
-    table.value = (await tablesApi.get(tableId.value)).data
+    const { data } = await tablesApi.get(tableId.value)
+    // O Mestre preparando outra cena continua nela (avisos de membros, nome… não o tiram de lá)
+    const preview = previewSceneId.value
+    if (preview !== null && data.scenes.some((s) => s.id === preview && !s.active)) {
+      data.board = (await tablesApi.sceneBoard(tableId.value, preview)).data
+    } else {
+      previewSceneId.value = null
+    }
+    table.value = data
   } catch {
     // Se a mesa sumiu, o aviso `table:closed` cuida da navegação
   }
@@ -1057,6 +1303,12 @@ async function load() {
     selectedToken.value = null
     chatOpen.value = isWide.value
     void loadMessages().catch(() => toast.error('Não foi possível carregar o chat.'))
+    contents.value = []
+    newContents.value = 0
+    void loadContents()
+    journal.value = []
+    journalLoaded = false
+    if (panel.value === 'campaign' && campaignTab.value === 'journal') void loadJournal()
     if (table.value.myRole === 'MESTRE') void loadCreatures()
     restoreCamera()
   } catch (err) {
@@ -1067,6 +1319,130 @@ async function load() {
 }
 
 watch(tableId, load, { immediate: true })
+
+// ── Campanha: conteúdos ─────────────────────────────────────
+
+const contents = ref<TableContent[]>([])
+const contentsLoading = ref(false)
+/** Revelados desde que o jogador abriu a Campanha pela última vez (selo no botão). */
+const newContents = ref(0)
+
+/** Busca a lista (cada um recebe só o que pode ver). `notify`: avisa o jogador do que foi revelado. */
+async function loadContents(notify = false) {
+  contentsLoading.value = true
+  try {
+    const before = contents.value
+    const { data } = await tablePlayApi.listContents(tableId.value)
+    contents.value = data
+    if (notify && !isMaster.value) {
+      const revealed = newlyRevealed(before, data)
+      if (revealed.length) {
+        toast.info(revealed.length === 1 ? `O Mestre revelou: ${revealed[0]!.title}` : `O Mestre revelou ${revealed.length} conteúdos.`)
+        if (panel.value !== 'campaign') newContents.value += revealed.length
+      }
+    }
+  } catch {
+    if (!notify) toast.error('Não foi possível carregar os conteúdos.')
+  } finally {
+    contentsLoading.value = false
+  }
+}
+
+const campaignTab = ref<CampaignTab>('contents')
+
+/** O selo some quando o jogador olha a aba Conteúdos. */
+watch([panel, campaignTab], ([value, tab]) => {
+  if (value === 'campaign' && tab === 'contents') newContents.value = 0
+  if (value === 'campaign' && tab === 'journal' && !journalLoaded) void loadJournal()
+})
+
+/** Troca (ou põe) um conteúdo na lista do Mestre. */
+function putContent(content: TableContent) {
+  contents.value = upsertById(contents.value, content)
+}
+
+function createContent(input: { title: string; body: string }) {
+  return run(async () => {
+    const { data } = await tablePlayApi.createContent(tableId.value, input)
+    contents.value = [data, ...contents.value]
+    toast.success('Conteúdo criado (escondido).')
+  }, 'Não foi possível criar o conteúdo.')
+}
+
+function updateContent(contentId: number, input: ContentUpdateInput) {
+  return run(async () => {
+    putContent((await tablePlayApi.updateContent(tableId.value, contentId, input)).data)
+    if (input.visibility === 'TODOS') toast.success('Revelado para todos.')
+    else if (input.visibility === 'ESCOLHIDOS') toast.success('Revelado para os jogadores escolhidos.')
+    else if (input.visibility === 'ESCONDIDO') toast.success('Escondido de novo.')
+  }, 'Não foi possível salvar o conteúdo.')
+}
+
+function removeContent(contentId: number) {
+  return run(async () => {
+    await tablePlayApi.removeContent(tableId.value, contentId)
+    contents.value = withoutIds(contents.value, [contentId])
+  }, 'Não foi possível apagar o conteúdo.')
+}
+
+function uploadContentImage(contentId: number, file: File) {
+  return run(async () => {
+    putContent((await tablePlayApi.uploadContentImage(tableId.value, contentId, file)).data)
+  }, 'Não foi possível enviar a imagem.')
+}
+
+function removeContentImage(contentId: number) {
+  return run(async () => {
+    putContent((await tablePlayApi.removeContentImage(tableId.value, contentId)).data)
+  }, 'Não foi possível tirar a imagem.')
+}
+
+// ── Campanha: registro da aventura ──────────────────────────
+
+const journal = ref<JournalEntry[]>([])
+const journalLoading = ref(false)
+const journalHasOlder = ref(false)
+/** O registro só é buscado quando a aba é aberta pela primeira vez. */
+let journalLoaded = false
+
+async function loadJournal(before?: number) {
+  journalLoading.value = true
+  try {
+    const { data } = await tablePlayApi.journal(tableId.value, before)
+    journal.value = before ? appendOlder(journal.value, data) : data
+    journalHasOlder.value = data.length >= JOURNAL_LIMITS.page
+    journalLoaded = true
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível carregar o registro.')
+  } finally {
+    journalLoading.value = false
+  }
+}
+
+function loadOlderJournal() {
+  const last = journal.value[journal.value.length - 1]
+  if (last) void loadJournal(last.id)
+}
+
+function addJournalEntry(input: JournalInput) {
+  return run(async () => {
+    journal.value = upsertEntry(journal.value, (await tablePlayApi.addJournalEntry(tableId.value, input)).data)
+    toast.success('Publicado no registro.')
+  }, 'Não foi possível publicar.')
+}
+
+function updateJournalEntry(entryId: number, input: JournalInput) {
+  return run(async () => {
+    journal.value = upsertEntry(journal.value, (await tablePlayApi.updateJournalEntry(tableId.value, entryId, input)).data)
+  }, 'Não foi possível salvar a entrada.')
+}
+
+function removeJournalEntry(entryId: number) {
+  return run(async () => {
+    await tablePlayApi.removeJournalEntry(tableId.value, entryId)
+    journal.value = withoutIds(journal.value, [entryId])
+  }, 'Não foi possível apagar a entrada.')
+}
 
 // ── Ações da mesa ───────────────────────────────────────────
 

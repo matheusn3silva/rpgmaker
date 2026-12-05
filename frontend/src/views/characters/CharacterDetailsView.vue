@@ -67,6 +67,12 @@
           :class-id="character.classId"
           :character-skills="character.skills ?? []"
         />
+        <TabSystemSheet
+          v-else-if="activeTab === 'system' && character.system?.sheetFields?.length"
+          :fields="character.system.sheetFields"
+          :values="character.systemSheet ?? {}"
+          :system-name="character.system.name"
+        />
         <TabHistory v-else-if="activeTab === 'history'" :character="character" />
       </BaseCard>
     </template>
@@ -90,6 +96,7 @@ import TabGeneralData from '@/components/character/tabs/TabGeneralData.vue'
 import TabHistory from '@/components/character/tabs/TabHistory.vue'
 import TabProficiencies from '@/components/character/tabs/TabProficiencies.vue'
 import TabSkills from '@/components/character/tabs/TabSkills.vue'
+import TabSystemSheet from '@/components/character/tabs/TabSystemSheet.vue'
 import NpcSheetView from '@/components/character/NpcSheetView.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
 import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
@@ -97,13 +104,14 @@ import { downloadJson } from '@/utils/download'
 import { SPARK_FORMULA_LABEL } from '@/utils/spark'
 import { useCharacterStore } from '@/stores/character.store'
 
-type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'history'
+type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
 const TABS: { id: TabId; label: string }[] = [
   { id: 'general', label: 'Dados gerais' },
   { id: 'npc', label: 'Ficha de NPC' },
   { id: 'attributes', label: 'Atributos' },
   { id: 'proficiencies', label: 'Perícias' },
   { id: 'skills', label: 'Habilidades' },
+  { id: 'system', label: 'Ficha do sistema' },
   { id: 'history', label: 'História' },
 ]
 
@@ -113,8 +121,12 @@ const activeTab = ref<TabId>('general')
 
 const character = computed(() => store.currentCharacter)
 const archetype = computed(() => ARCHETYPES[character.value?.archetype ?? 'ASHEN'])
-/** A aba "Ficha de NPC" só aparece em NPCs. */
-const tabs = computed(() => TABS.filter((t) => t.id !== 'npc' || character.value?.kind === 'NPC'))
+/** A aba "Ficha de NPC" só aparece em NPCs; a "Ficha do sistema", só se o sistema tiver campos próprios. */
+const tabs = computed(() =>
+  TABS.filter(
+    (t) => (t.id !== 'npc' || character.value?.kind === 'NPC') && (t.id !== 'system' || !!character.value?.system?.sheetFields?.length),
+  ),
+)
 
 onMounted(() => {
   const id = Number(route.params.id)
