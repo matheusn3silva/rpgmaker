@@ -185,6 +185,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Muitas tentativas de senha seguidas ficam bloqueadas por um minuto.
 - Os links dos e-mails (confirmar a conta, trocar a senha) ficaram mais seguros. Um link de confirmação enviado antes desta versão deixa de funcionar: peça outro na tela de entrar.
 
+**Correções**
+- O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
+- Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.
+- Quando alguém exclui um personagem que estava numa mesa, a peça some na hora para todos. Antes, só sumia ao recarregar.
+
 **App mais rápido nas sessões** *(quando a nova versão for lançada)*
 - O site, o servidor e o banco de dados vão ficar juntos, numa máquina só. As ações na mesa e nas fichas respondem mais rápido.
 - As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.

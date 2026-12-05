@@ -106,6 +106,18 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await toPlayer).token).toMatchObject({ name: 'Lobo', hp: 0, maxHp: 0 })
   })
 
+  it('excluir o personagem tira a peça dele na hora para quem está com a mesa aberta', async () => {
+    const { master, player, tableId, tokenId } = await setup()
+    const masterSocket = connect(master)
+    await next(masterSocket, 'connect')
+    await watch(masterSocket, tableId)
+
+    const removed = next<{ ids: number[] }>(masterSocket, 'token:removed')
+    const token = await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })
+    await http().delete(`/characters/${token.characterId}`).set('Cookie', player).expect(200)
+    expect((await removed).ids).toEqual([tokenId])
+  })
+
   it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

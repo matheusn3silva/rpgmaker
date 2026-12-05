@@ -77,7 +77,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Mande o link para o grupo. Quem abrir o link entra como **Jogador**.',
       'Também dá para entrar digitando o código em **Mesas → Entrar com código**.',
     ],
-    tips: ['Se o jogador ainda não tem conta, ele cria a conta e depois abre o link de novo.'],
+    tips: ['Se o jogador ainda não tem conta, ele cria a conta (ou entra com o Google) e o app volta sozinho para o convite.'],
   },
   {
     id: 'systems',

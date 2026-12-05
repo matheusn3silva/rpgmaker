@@ -57,6 +57,7 @@ backend/src/
 - **Ownership:** recursos do usuário são sempre buscados com `where: { id, userId }`. Recursos aninhados também conferem o pai (ex.: skill precisa ser do personagem da URL — proteção contra IDOR).
 - **Configuração:** nunca use `process.env` direto no código; adicione um getter em `AppConfigService`.
 - **Sessão:** JWT + cookie duram 12h (`common/auth/session.ts`).
+- **E-mails:** sempre em minúsculas (`@NormalizeEmail()` nos DTOs; busque com `UsersService.findByEmail`, que também acha contas antigas com maiúsculas).
 - **Códigos de e-mail** (verificação, troca de senha): o link leva o código, o banco guarda só o SHA-256 dele (`common/security/email-token.ts`).
 - **Limite de pedidos por IP** (`common/security/rate-limit.ts`, `@nestjs/throttler`): 600/min no geral; `@LoginRateLimit()` (10/min) em login, verificação, troca de senha; `@EmailRateLimit()` (5/min) em cadastro e pedidos que mandam e-mail. Desligado nos testes (`THROTTLE_IN_TESTS=1` liga). Atrás de proxy, `TRUST_PROXY=1` (o compose de produção já define).
 - **Cabeçalhos:** `helmet` em `app.setup.ts` (sem CSP, por causa do Swagger; CORP `same-site` para o site usar as fotos de `api.DOMAIN`).

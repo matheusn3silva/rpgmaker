@@ -18,6 +18,19 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### fix: e-mails em minúsculas, convite que sobrevive ao cadastro/Google e aviso ao excluir personagem  (branch `fix/ajustes-menores`)
+- **Onde:**
+  - **E-mails:** `common/transformers/email.ts` (novo: `normalizeEmail`, `@NormalizeEmail()`; + spec), `auth/dto/auth-input.dto.ts`, `users.service.ts` (`findByEmail`: exato e, se não achar, sem diferenciar maiúsculas; Google salva normalizado), `auth.service.ts` (cadastro confere antes), migration `20261212000000_emails_minusculos`, e2e em `auth`.
+  - **Convite:** `frontend/src/domain/pending-redirect.ts` (novo; + teste), `router/index.ts`, tutorial.
+  - **Excluir personagem:** `characters.service.ts` (`remove` avisa `token:removed` por mesa; `groupTokenIdsByTable` + spec), `characters.module.ts` (importa `TablesModule`), e2e em `tables.realtime`.
+- **O quê / Por quê:** três dívidas conhecidas do CLAUDE.md, pedidas pelo autor ("faça todos os pontos mencionados"):
+  1. `Ana@x.com` ≠ `ana@x.com` criava contas duplicadas e impedia o login com outra caixa;
+  2. o convite se perdia no cadastro (o e-mail abre outra aba) e no Google (que volta para `/characters`); agora a página pedida fica guardada por 2h e o router leva até ela depois do login;
+  3. a peça de um personagem excluído só sumia para os outros ao recarregar.
+- **Impacto:**
+  - a migration converte os e-mails existentes para minúsculas, menos os que conflitam (o mesmo e-mail em duas contas, em caixas diferentes); esses continuam entrando, pela conta mais antiga;
+  - o redirect guardado só aceita caminhos internos (`/…`, nunca `//`).
+
 ### security: sessão de 12h, códigos de e-mail com hash, Vida secreta no servidor, limite de pedidos e helmet  (branch `fix/seguranca-sessao`)
 - **Onde:**
   - **Sessão:** `common/auth/session.ts` (novo), `app.module.ts` (JWT), `auth-cookie.service.ts` (cookie).

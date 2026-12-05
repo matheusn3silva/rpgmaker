@@ -5,6 +5,7 @@ import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './characte
 import type { CharacterInputDto } from './dto/character-input.dto'
 import { npcOf, type CharacterKind } from './domain/npc-sheet'
 import { usableSystemId } from '../systems/system-access'
+import { TableEvents } from '../tables/realtime/table-events'
 
 const DETAIL_INCLUDE = {
   attributes: true,
@@ -19,7 +20,10 @@ export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
 
 @Injectable()
 export class CharactersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tableEvents: TableEvents,
+  ) {}
 
   async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number } = {}) {
     const where = { userId, ...(filter.kind && { kind: filter.kind }), ...(filter.systemId && { systemId: filter.systemId }) }
@@ -117,8 +121,11 @@ export class CharactersService {
   }
 
   async remove(userId: number, id: number): Promise<void> {
+    // As peças do personagem saem junto (cascade): guarda onde estavam para avisar as mesas abertas
+    const tokens = await this.prisma.tableToken.findMany({ where: { characterId: id, character: { userId } }, select: { id: true, tableId: true } })
     const { count } = await this.prisma.character.deleteMany({ where: { id, userId } })
     if (count === 0) throw new NotFoundException(CHARACTER_NOT_FOUND)
+    for (const [tableId, ids] of groupTokenIdsByTable(tokens)) this.tableEvents.tokensRemoved(tableId, ids, userId)
   }
 
   async updatePhotoUrl(userId: number, id: number, photoUrl: string): Promise<string> {
@@ -160,4 +167,11 @@ export class CharactersService {
       throw error
     }
   }
+}
+
+/** { id, tableId }[] → mesa → ids das peças. */
+export function groupTokenIdsByTable(tokens: { id: number; tableId: number }[]): Map<number, number[]> {
+  const byTable = new Map<number, number[]>()
+  for (const t of tokens) byTable.set(t.tableId, [...(byTable.get(t.tableId) ?? []), t.id])
+  return byTable
 }

@@ -49,6 +49,8 @@ export class AuthService {
 
   async register(dto: RegisterDto): Promise<void> {
     const verification = newEmailToken()
+    // Também pega contas antigas com o mesmo e-mail em outra caixa (ex.: "Ana@x.com")
+    if (await this.users.findByEmail(dto.email)) throw new BadRequestException('Este e-mail já está em uso.')
 
     try {
       await this.prisma.user.create({
