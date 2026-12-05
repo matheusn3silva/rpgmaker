@@ -1,109 +1,141 @@
 <template>
   <AppLayout>
+    <RouterLink to="/characters" class="mb-4 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
+      <AppIcon name="arrow-left" :size="14" /> Personagens
+    </RouterLink>
 
-    <!-- Loading -->
-    <div v-if="store.loading" class="text-center py-12 text-slate-500">
-      Carregando personagem...
-    </div>
+    <StateMessage v-if="store.loading" tone="loading">Carregando personagem...</StateMessage>
+    <StateMessage v-else-if="store.error" tone="error">{{ store.error }}</StateMessage>
 
-    <!-- Error -->
-    <div v-else-if="store.error" class="text-center py-12 text-red-400">
-      {{ store.error }}
-    </div>
+    <template v-else-if="character">
+      <!-- Cabeçalho da ficha -->
+      <BaseCard>
 
-    <!-- Content -->
-    <template v-else-if="store.currentCharacter">
-      <!-- Character header -->
-      <div class="flex items-start justify-between mb-6">
-        <div>
-          <h1 class="text-3xl font-bold capitalize" style="color: var(--text-primary);">
-            {{ store.currentCharacter.name }}
-          </h1>
-          <p class="text-slate-400 mt-1">
-            {{ store.currentCharacter.race }} ·
-            {{ store.currentCharacter.class_name }} ·
-            Nível {{ store.currentCharacter.level }}
-          </p>
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <CharacterAvatar :src="character.photoUrl" :name="character.name" :archetype="character.archetype" size="lg" class="self-center sm:self-start" />
+
+          <div class="min-w-0 flex-1 text-center sm:text-left">
+            <div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0">
+                <h1 class="font-display text-2xl font-bold text-fg break-words sm:text-3xl">{{ character.name }}</h1>
+                <p class="mt-1 text-sm text-fg-muted">
+                  {{ character.race }} ·
+                  <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
+                  <span class="text-fg-faint"> ({{ archetype.focus }})</span>
+                </p>
+              </div>
+              <div class="flex shrink-0 flex-wrap items-center justify-center gap-2">
+                <BaseBadge v-if="character.kind === 'NPC'" tone="info" class="text-sm">NPC</BaseBadge>
+                <BaseBadge tone="accent" class="text-sm">{{ gradeLabel(character.level) }}</BaseBadge>
+                <BaseButton variant="secondary" size="sm" :to="`/characters/${character.id}/edit`">
+                  <AppIcon name="edit" :size="14" /> Editar
+                </BaseButton>
+                <BaseButton variant="secondary" size="sm" title="Baixar o personagem num arquivo .json" @click="exportCharacter">
+                  <AppIcon name="download" :size="14" /> Exportar
+                </BaseButton>
+              </div>
+            </div>
+
+            <div v-if="character.status" class="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <ResourceStat label="Vida" :value="character.status.vitality" icon="heart" color-class="text-vitality" />
+              <ResourceStat
+                label="Centelha"
+                :value="character.status.spark"
+                icon="sparkles"
+                color-class="text-spark"
+                :hint="SPARK_FORMULA_LABEL[character.archetype]"
+              />
+              <ResourceStat label="Brasa" :value="character.status.embers" icon="flame" color-class="text-ember" />
+              <ResourceStat label="Alma" :value="character.status.soul" color-class="text-soul" />
+              <ResourceStat label="Iniciativa" :value="character.status.initiative" />
+              <ResourceStat label="Movimento" :value="character.status.movement" />
+            </div>
+          </div>
         </div>
+      </BaseCard>
 
-        <RouterLink
-          :to="`/characters/${store.currentCharacter.id}/edit`"
-          class="text-sm border border-slate-600 text-slate-400 hover:text-slate-100
-                 hover:border-slate-400 px-4 py-2 rounded-lg transition-colors"
-        >
-          Editar
-        </RouterLink>
-      </div>
+      <BaseTabs v-model="activeTab" :tabs="tabs" class="mt-6 mb-5" />
 
-      <!-- Tab navigation -->
-      <NavTabs ref="navTabsRef" :hide-status="true" />
-
-      <!-- Active tab content -->
-      <div class="bg-slate-800 border border-slate-700 rounded-xl p-6">
-        <TabGeneralData
-          v-if="activeTab === 'general'"
-          :character="store.currentCharacter"
-        />
-        <TabAttributes
-          v-else-if="activeTab === 'attributes'"
-          :character="store.currentCharacter"
-        />
-        <TabProficiencies
-          v-else-if="activeTab === 'proficiencies'"
-          :proficiencies="store.currentCharacter.proficiencies"
-        />
+      <BaseCard>
+        <TabGeneralData v-if="activeTab === 'general'" :character="character" />
+        <NpcSheetView v-else-if="activeTab === 'npc' && character.npc" :npc="character.npc" />
+        <TabAttributes v-else-if="activeTab === 'attributes'" :character="character" />
+        <TabProficiencies v-else-if="activeTab === 'proficiencies'" :proficiencies="character.proficiencies" />
         <TabSkills
           v-else-if="activeTab === 'skills'"
-          :character-id="store.currentCharacter.id"
-          :class-id="store.currentCharacter.classId"
-          :character-skills="store.currentCharacter.skills ?? []" 
+          :character-id="character.id"
+          :class-id="character.classId"
+          :character-skills="character.skills ?? []"
         />
-        <TabHistory
-          v-else-if="activeTab === 'history'"
-          :character="store.currentCharacter"
+        <TabSystemSheet
+          v-else-if="activeTab === 'system' && character.system?.sheetFields?.length"
+          :fields="character.system.sheetFields"
+          :values="character.systemSheet ?? {}"
+          :system-name="character.system.name"
         />
-      </div>
-
-      <!-- Back page -->
-      <div class="mt-4">
-        <RouterLink
-          to="/characters"
-          class="text-sm text-slate-500 hover:text-slate-400 transition-colors"
-        >
-          ← Voltar para personagens
-        </RouterLink>
-      </div>
+        <TabHistory v-else-if="activeTab === 'history'" :character="character" />
+      </BaseCard>
     </template>
-
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
-import { useCharacterStore } from '@/stores/character.store'
-import TabGeneralData from '@/components/character/tabs/TabGeneralData.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseBadge from '@/components/ui/BaseBadge.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseCard from '@/components/ui/BaseCard.vue'
+import BaseTabs from '@/components/ui/BaseTabs.vue'
+import StateMessage from '@/components/ui/StateMessage.vue'
+import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
+import ResourceStat from '@/components/character/ResourceStat.vue'
 import TabAttributes from '@/components/character/tabs/TabAttributes.vue'
+import TabGeneralData from '@/components/character/tabs/TabGeneralData.vue'
 import TabHistory from '@/components/character/tabs/TabHistory.vue'
-import TabSkills from '@/components/character/tabs/TabSkills.vue'
 import TabProficiencies from '@/components/character/tabs/TabProficiencies.vue'
-import NavTabs from '@/components/character/NavTabs.vue'
+import TabSkills from '@/components/character/tabs/TabSkills.vue'
+import TabSystemSheet from '@/components/character/tabs/TabSystemSheet.vue'
+import NpcSheetView from '@/components/character/NpcSheetView.vue'
+import { ARCHETYPES, gradeLabel } from '@/domain/labels'
+import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
+import { downloadJson } from '@/utils/download'
+import { SPARK_FORMULA_LABEL } from '@/utils/spark'
+import { useCharacterStore } from '@/stores/character.store'
 
+type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'general', label: 'Dados gerais' },
+  { id: 'npc', label: 'Ficha de NPC' },
+  { id: 'attributes', label: 'Atributos' },
+  { id: 'proficiencies', label: 'Perícias' },
+  { id: 'skills', label: 'Habilidades' },
+  { id: 'system', label: 'Ficha do sistema' },
+  { id: 'history', label: 'História' },
+]
 
 const route = useRoute()
 const store = useCharacterStore()
+const activeTab = ref<TabId>('general')
 
-const navTabsRef = ref<InstanceType<typeof NavTabs> | null>(null)
-
-const activeTab = computed(() => navTabsRef.value?.activeTab ?? 'general')
+const character = computed(() => store.currentCharacter)
+const archetype = computed(() => ARCHETYPES[character.value?.archetype ?? 'ASHEN'])
+/** A aba "Ficha de NPC" só aparece em NPCs; a "Ficha do sistema", só se o sistema tiver campos próprios. */
+const tabs = computed(() =>
+  TABS.filter(
+    (t) => (t.id !== 'npc' || character.value?.kind === 'NPC') && (t.id !== 'system' || !!character.value?.system?.sheetFields?.length),
+  ),
+)
 
 onMounted(() => {
-  // let ID and convert in number
   const id = Number(route.params.id)
-  if (!isNaN(id)) {
-    store.fetchCharacterById(id)
-  }
-
+  if (!Number.isNaN(id)) store.fetchCharacterById(id)
 })
+
+/** Baixa o personagem num .json portátil (pode ser importado em outra conta). */
+function exportCharacter() {
+  if (!character.value) return
+  downloadJson(characterFileName(character.value.name), toCharacterFile(character.value))
+}
 </script>

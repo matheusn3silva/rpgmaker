@@ -1,7 +1,3 @@
-const app = require('./src/app')
-
-const PORT = process.env.PORT || 3000
-
-app.listen(PORT, () => {
-    console.log(`🚀 Server rodando na porta ${PORT}`)
-})
+// Compatibilidade: hosts configurados com `node server.js` continuam funcionando.
+// O backend agora é TypeScript (NestJS): rode `npm run build` antes; o código compilado fica em dist/.
+require('./dist/main')

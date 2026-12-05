@@ -1,4 +1,5 @@
 const { PrismaClient } = require('@prisma/client')
+const { seedDemo } = require('./seed-demo')
 const prisma = new PrismaClient()
 
 async function main() {
@@ -167,6 +168,9 @@ async function main() {
   }
 
   console.log('✅ Seed concluído: 3 arquétipos, 6 habilidades fixas, 31 proficiências')
+
+  // Dados de demonstração: só no ambiente de teste (SEED_DEMO=true)
+  if (process.env.SEED_DEMO === 'true') await seedDemo(prisma)
 }
 
 main()
