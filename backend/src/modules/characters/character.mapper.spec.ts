@@ -1,4 +1,5 @@
-import { CharacterMapper } from './character.mapper'
+import { Prisma } from '@prisma/client'
+import { CharacterMapper, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 
 const minimal: CharacterInputDto = { name: 'Aragorn', race: 'Humano', classId: 1 }
@@ -17,19 +18,36 @@ describe('CharacterMapper', () => {
       coins: 0,
       height: 0,
       weight: 0,
+      kind: 'PERSONAGEM',
+      npc: Prisma.DbNull,
     })
+  })
+
+  it('NPC: guarda a ficha de NPC normalizada; Personagem nunca guarda', () => {
+    const npc = { importance: 'SECUNDARIO' as const, secrets: [' Deve dinheiro ', 'outro'] }
+    expect(CharacterMapper.toCharacterData({ ...minimal, kind: 'NPC', npc }).npc).toMatchObject({
+      importance: 'SECUNDARIO',
+      secrets: ['Deve dinheiro'],
+      relation: 'DESCONHECIDA',
+    })
+    expect(CharacterMapper.toCharacterData({ ...minimal, npc }).npc).toBe(Prisma.DbNull)
   })
 
   it('usa 10 para atributos não informados', () => {
     const attributes = CharacterMapper.toAttributes({ ...minimal, strength: 18 })
     expect(attributes.strength).toBe(18)
     expect(attributes.power).toBe(10)
-    expect(Object.keys(attributes)).toHaveLength(7)
+    expect(attributes.size).toBe(10)
+    expect(Object.keys(attributes)).toHaveLength(8)
   })
 
-  it('monta o status com defaults e Centelha calculada', () => {
-    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, vitality: 25 }, 'SHARD')
-    expect(status).toEqual({ vitality: 25, embers: 1, soul: 0, initiative: 0, movement: 1, spark: 14 })
+  it('monta o status: Brasa e Iniciativa digitadas, o resto calculado', () => {
+    const status = CharacterMapper.toStatus(
+      { ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11, embers: 3, initiative: 2 },
+      'SHARD',
+    )
+    // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
+    expect(status).toEqual({ embers: 3, initiative: 2, vitality: 12, spark: 14, soul: 144, movement: 8 })
   })
 
   it('remove perícias duplicadas mantendo o último valor', () => {
@@ -47,5 +65,29 @@ describe('CharacterMapper', () => {
 
   it('aceita lista de perícias ausente', () => {
     expect(CharacterMapper.uniqueProficiencies(undefined)).toEqual([])
+  })
+})
+
+describe('toCharacterSummary', () => {
+  const base = {
+    id: 1,
+    name: 'Iris',
+    race: 'Elfa',
+    level: 2,
+    classId: 3,
+    photoUrl: null,
+    createdAt: new Date('2026-01-01'),
+    history: null,
+    class: { name: 'Shard', archetype: 'SHARD' as const },
+  }
+
+  it('inclui os recursos para o card da lista', () => {
+    const status = { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 }
+    const summary = toCharacterSummary({ ...base, status } as never)
+    expect(summary).toMatchObject({ class_name: 'Shard', archetype: 'SHARD', status })
+  })
+
+  it('status null quando o personagem ainda não tem status', () => {
+    expect(toCharacterSummary({ ...base, status: null } as never).status).toBeNull()
   })
 })

@@ -1,14 +1,14 @@
 <template>
   <div
-    class="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 z-[60] flex flex-col items-end gap-2 pointer-events-none"
+    class="fixed top-16 inset-x-4 sm:inset-x-auto sm:right-4 z-[60] flex flex-col items-end gap-2 pointer-events-none"
     aria-live="polite"
   >
     <TransitionGroup name="toast">
       <div
         v-for="toast in toasts"
         :key="toast.id"
-        class="flex items-start gap-2.5 w-full sm:w-auto sm:max-w-sm px-4 py-3 rounded-xl text-sm
-               bg-surface border border-line shadow-lg pointer-events-auto text-fg"
+        class="flex items-start gap-2.5 w-full sm:w-auto sm:max-w-sm px-4 py-3 rounded-md text-sm
+               frame shadow-lg pointer-events-auto text-fg"
       >
         <AppIcon :name="ICONS[toast.type]" :size="16" class="mt-0.5 shrink-0" :class="COLORS[toast.type]" />
         <span>{{ toast.message }}</span>
@@ -34,7 +34,7 @@ const COLORS = { success: 'text-success', error: 'text-danger', info: 'text-info
 }
 .toast-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(-8px);
 }
 .toast-leave-to {
   opacity: 0;

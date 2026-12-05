@@ -1,5 +1,6 @@
 <template>
-  <component :is="as" class="bg-surface border border-line rounded-xl" :class="padded && 'p-5 sm:p-6'">
+  <!-- `frame` = moldura de manuscrito (borda dupla), definida em assets/main.css -->
+  <component :is="as" class="frame rounded-md" :class="padded && 'p-4 sm:p-6'">
     <slot />
   </component>
 </template>

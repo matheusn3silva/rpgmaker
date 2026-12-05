@@ -12,7 +12,7 @@
       type="button"
       :aria-selected="tab.id === modelValue"
       :tabindex="tab.id === modelValue ? 0 : -1"
-      class="relative shrink-0 whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors
+      class="relative shrink-0 whitespace-nowrap px-3 py-2.5 font-display text-[0.82rem] font-semibold tracking-wide transition-colors sm:px-3.5
              focus-visible:outline-none focus-visible:text-fg
              after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full"
       :class="tab.id === modelValue
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts" generic="T extends string">
-import { useTemplateRef } from 'vue'
+import { nextTick, useTemplateRef, watch } from 'vue'
 
 export interface TabItem<Id extends string = string> {
   id: Id
@@ -40,6 +40,17 @@ const props = defineProps<{ tabs: TabItem<T>[]; modelValue: T }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
 const buttons = useTemplateRef<HTMLButtonElement[]>('buttons')
+
+/** No celular a barra de abas rola na horizontal: mantém a aba escolhida visível. */
+watch(
+  () => props.modelValue,
+  async (id) => {
+    await nextTick()
+    const index = props.tabs.findIndex((t) => t.id === id)
+    buttons.value?.[index]?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  },
+  { immediate: true },
+)
 
 /** Setas do teclado trocam de aba (padrão de acessibilidade de tabs). */
 function onKeydown(event: KeyboardEvent) {

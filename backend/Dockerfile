@@ -25,5 +25,6 @@ COPY prisma ./prisma/
 RUN npm ci --omit=dev && npx prisma generate && npm cache clean --force
 COPY --from=build /app/dist ./dist
 EXPOSE 3000
-# Aplica migrations, roda o seed (idempotente) e sobe a API
-CMD ["npm", "run", "start:prod"]
+# Aplica migrations, roda o seed (idempotente) e sobe a API. O mesmo que "npm run start:prod",
+# mas sem o npm ficando aberto (~40 MB a menos) e com o node recebendo o sinal de parada (exec).
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && exec node dist/main.js"]

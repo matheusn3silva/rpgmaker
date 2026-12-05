@@ -8,13 +8,13 @@
         role="dialog"
         aria-modal="true"
         :aria-labelledby="titleId"
-        class="w-full bg-surface border border-line shadow-2xl rounded-t-2xl sm:rounded-xl
-               max-h-[90vh] flex flex-col"
+        class="w-full frame shadow-2xl rounded-t-lg sm:rounded-md
+               max-h-[90dvh] flex flex-col"
         :class="SIZES[size]"
       >
         <header class="flex items-start gap-4 px-5 pt-5 pb-3">
           <div class="flex-1 min-w-0">
-            <h2 :id="titleId" class="text-lg font-semibold text-fg">{{ title }}</h2>
+            <h2 :id="titleId" class="font-display text-lg font-bold text-fg">{{ title }}</h2>
             <p v-if="description" class="text-sm text-fg-muted mt-0.5">{{ description }}</p>
           </div>
           <BaseButton variant="ghost" size="icon" aria-label="Fechar" @click="$emit('close')">
