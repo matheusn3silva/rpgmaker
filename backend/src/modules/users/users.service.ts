@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common'
+import { normalizeEmail } from '../../common/transformers/email'
 import type { User } from '@prisma/client'
 import { PasswordHasher } from '../../common/security/password-hasher'
 import { PrismaService } from '../../prisma/prisma.service'
@@ -12,8 +13,17 @@ export class UsersService {
     private readonly hasher: PasswordHasher,
   ) {}
 
-  findByEmail(email: string): Promise<User | null> {
-    return this.prisma.user.findUnique({ where: { email } })
+  /**
+   * Conta pelo e-mail, sem diferenciar maiúsculas. Os e-mails são salvos em minúsculas
+   * (migration 20261212000000); a busca sem diferenciar cobre contas antigas que a
+   * migration não pôde converter (duas contas com o mesmo e-mail em caixas diferentes).
+   */
+  async findByEmail(email: string): Promise<User | null> {
+    const normalized = normalizeEmail(email)
+    return (
+      (await this.prisma.user.findUnique({ where: { email: normalized } })) ??
+      this.prisma.user.findFirst({ where: { email: { equals: normalized, mode: 'insensitive' } }, orderBy: { id: 'asc' } })
+    )
   }
 
   async getProfile(userId: number) {
@@ -48,7 +58,7 @@ export class UsersService {
     if (existing) return existing
 
     return this.prisma.user.create({
-      data: { email, name, password: '', verified: true },
+      data: { email: normalizeEmail(email), name, password: '', verified: true },
     })
   }
 }

@@ -113,6 +113,9 @@ defineSlots<{ default(props: { openMenu: () => void }): unknown }>()
 const NAV: { label: string; icon: IconName; to?: string }[] = [
   { label: 'Personagens', icon: 'users', to: '/characters' },
   { label: 'Mesas', icon: 'board', to: '/tables' },
+  { label: 'Sistemas', icon: 'library', to: '/systems' },
+  { label: 'Bestiário', icon: 'skull', to: '/bestiary' },
+  { label: 'Tutorial', icon: 'book', to: '/tutorial' },
   { label: 'Configurações', icon: 'settings', to: '/settings' },
 ]
 
@@ -133,7 +136,7 @@ const menuOpen = ref(false)
 function openMenu() {
   menuOpen.value = true
 }
-const isDark = computed(() => themeStore.theme === 'dark')
+const isDark = computed(() => themeStore.isDark)
 const themeLabel = computed(() => (isDark.value ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'))
 
 function isActive(path: string) {
@@ -141,7 +144,7 @@ function isActive(path: string) {
 }
 
 function toggleTheme() {
-  themeStore.setTheme(isDark.value ? 'light' : 'dark')
+  themeStore.toggle()
 }
 
 async function handleLogout() {

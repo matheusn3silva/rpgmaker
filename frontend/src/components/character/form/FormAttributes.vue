@@ -2,7 +2,12 @@
   <div class="space-y-8">
     <section>
       <SectionTitle>Atributos</SectionTitle>
-      <p class="-mt-1 mb-4 text-xs text-fg-faint">Valor padrão: 10. Ajuste conforme a ficha do personagem.</p>
+      <p class="-mt-1 mb-4 text-xs text-fg-muted">
+        Sugestão: distribua {{ ATTRIBUTE_ARRAY.join(', ') }} (total {{ ATTRIBUTE_ARRAY_TOTAL }}).
+        <span class="font-semibold" :class="total === ATTRIBUTE_ARRAY_TOTAL ? 'text-success' : 'text-fg'" data-testid="attribute-total">
+          Agora: {{ total }}.
+        </span>
+      </p>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <BaseInput
           v-for="attr in ATTRIBUTES"
@@ -11,6 +16,7 @@
           :label="`${attr.label} (${attr.abbr})`"
           type="number"
           :min="0"
+          :hint="attr.key === 'size' ? (sizeHint(form.size) ?? undefined) : undefined"
           :input-class="isSparkAttribute(attr.key) ? 'ring-1 ring-spark/50' : ''"
         />
       </div>
@@ -18,40 +24,44 @@
 
     <section>
       <SectionTitle>Status</SectionTitle>
+      <p class="-mt-1 mb-4 text-xs text-fg-muted">Vida, Centelha, Alma e Movimento saem dos atributos e são calculados sozinhos.</p>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <BaseInput v-model="form.vitality" label="Vida" type="number" />
-
-        <!-- Centelha: calculada a partir dos atributos (não editável) -->
-        <div>
-          <p class="mb-1.5 flex items-center justify-between text-sm text-fg-muted">
-            Centelha
-            <span v-if="selectedClass" class="text-xs text-spark">{{ SPARK_FORMULA_LABEL[selectedClass.archetype] }}</span>
-          </p>
-          <div
-            class="flex items-baseline gap-1.5 rounded-md border border-dashed border-line-strong px-3.5 py-2.5 text-sm"
-            data-testid="spark-preview"
-          >
-            <template v-if="sparkPreview !== null">
-              <span class="font-bold text-spark">{{ sparkPreview }}</span>
-              <span class="text-xs text-fg-faint">automático</span>
-            </template>
-            <span v-else class="text-xs text-fg-faint">Escolha uma classe</span>
-          </div>
-        </div>
-
+        <CalculatedStat label="Vida" formula="(CON + TAM) ÷ 2" :value="preview.vitality" tone="text-vitality" />
+        <CalculatedStat
+          label="Centelha"
+          :formula="selectedClass ? SPARK_FORMULA_LABEL[selectedClass.archetype] : ''"
+          :value="sparkPreview"
+          tone="text-spark"
+          empty="Escolha uma classe"
+          data-testid="spark-preview"
+        />
+        <CalculatedStat label="Alma" formula="POD × 12" :value="preview.soul" tone="text-soul" />
+        <CalculatedStat label="Movimento" formula="FOR e DES × TAM" :value="preview.movement" />
+        <CalculatedStat label="Dano Extra" formula="FOR + TAM" :value="damageBonusLabel(preview.combat.damageBonus)" />
+        <CalculatedStat label="Corpo" formula="FOR + TAM" :value="preview.combat.build" />
         <BaseInput v-model="form.embers" label="Brasa" type="number" :min="0" />
-        <BaseInput v-model="form.soul" label="Alma" type="number" />
         <BaseInput v-model="form.initiative" label="Iniciativa" type="number" />
-        <BaseInput v-model="form.movement" label="Movimento" type="number" />
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
+import CalculatedStat from './CalculatedStat.vue'
 import { ATTRIBUTES } from '@/domain/labels'
+import {
+  ATTRIBUTE_ARRAY,
+  ATTRIBUTE_ARRAY_TOTAL,
+  damageBonus,
+  damageBonusLabel,
+  maxVitality,
+  movement,
+  sizeHint,
+  soul,
+} from '@/domain/derived-stats'
 import { ARCHETYPE_PRIMARY_ATTRIBUTE, SPARK_FORMULA_LABEL } from '@/utils/spark'
 import type { CharacterForm } from '@/domain/character-form'
 import type { CharacterAttributes, RPGClass } from '@/types/character.types'
@@ -59,6 +69,17 @@ import type { CharacterAttributes, RPGClass } from '@/types/character.types'
 const form = defineModel<CharacterForm>('form', { required: true })
 
 const props = defineProps<{ selectedClass: RPGClass | null; sparkPreview: number | null }>()
+
+/** Soma dos atributos, para comparar com a distribuição sugerida. */
+const total = computed(() => ATTRIBUTES.reduce((sum, { key }) => sum + (Number(form.value[key]) || 0), 0))
+
+/** Prévia dos valores calculados (quem salva é o servidor, com a mesma regra). */
+const preview = computed(() => ({
+  vitality: maxVitality(form.value),
+  soul: soul(form.value),
+  movement: movement(form.value),
+  combat: damageBonus(form.value),
+}))
 
 /** Destaca os campos que entram no cálculo da Centelha. */
 function isSparkAttribute(key: keyof CharacterAttributes) {

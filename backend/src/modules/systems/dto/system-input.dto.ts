@@ -1,0 +1,92 @@
+import { ApiPropertyOptional, PartialType } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator'
+import { Trim } from '../../../common/transformers/trim'
+import { SYSTEM_LIMITS } from '../domain/system-policy'
+import { TEST_RULES, type TestRule } from '../domain/test-rules'
+import { SHEET_FIELD_TYPES, SHEET_LIMITS, type SheetFieldType } from '../domain/sheet-template'
+
+export class QuickRollDto {
+  @Trim()
+  @IsString({ message: 'Dê um nome para cada rolagem rápida' })
+  @IsNotEmpty({ message: 'Dê um nome para cada rolagem rápida' })
+  @MaxLength(SYSTEM_LIMITS.quickRollName, { message: `Nomes de rolagem com até ${SYSTEM_LIMITS.quickRollName} caracteres` })
+  name: string
+
+  @Trim()
+  @IsString({ message: 'Digite a rolagem, como 1d20+3' })
+  @IsNotEmpty({ message: 'Digite a rolagem, como 1d20+3' })
+  @MaxLength(SYSTEM_LIMITS.quickRollFormula, { message: 'Rolagem longa demais' })
+  formula: string
+}
+
+/** Campo da ficha do sistema. Sem `id` (campo novo), o servidor cria um. */
+export class SheetFieldDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Campo inválido' })
+  @MaxLength(20, { message: 'Campo inválido' })
+  id?: string
+
+  @Trim()
+  @IsString({ message: 'Dê um nome para cada campo da ficha' })
+  @IsNotEmpty({ message: 'Dê um nome para cada campo da ficha' })
+  @MaxLength(SHEET_LIMITS.label, { message: `Nomes de campo com até ${SHEET_LIMITS.label} caracteres` })
+  label: string
+
+  @IsIn(SHEET_FIELD_TYPES, { message: 'Escolha o tipo de cada campo' })
+  type: SheetFieldType
+}
+
+export class CreateSystemDto {
+  @Trim()
+  @IsString({ message: 'Dê um nome ao sistema' })
+  @IsNotEmpty({ message: 'Dê um nome ao sistema' })
+  @MaxLength(SYSTEM_LIMITS.name, { message: `O nome deve ter no máximo ${SYSTEM_LIMITS.name} caracteres` })
+  name: string
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Trim()
+  @IsString({ message: 'Descrição inválida' })
+  @MaxLength(SYSTEM_LIMITS.description, { message: `A descrição deve ter no máximo ${SYSTEM_LIMITS.description} caracteres` })
+  description?: string
+
+  /** Livro de regras em Markdown. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Regras inválidas' })
+  @MaxLength(SYSTEM_LIMITS.rules, { message: `As regras devem ter no máximo ${SYSTEM_LIMITS.rules} caracteres` })
+  rules?: string
+
+  @ApiPropertyOptional({ enum: TEST_RULES })
+  @IsOptional()
+  @IsIn(TEST_RULES, { message: 'Escolha uma regra de teste da lista' })
+  testRule?: TestRule
+
+  @ApiPropertyOptional({ type: [QuickRollDto] })
+  @IsOptional()
+  @IsArray({ message: 'Rolagens rápidas inválidas' })
+  @ArrayMaxSize(SYSTEM_LIMITS.quickRolls, { message: `Use no máximo ${SYSTEM_LIMITS.quickRolls} rolagens rápidas` })
+  @ValidateNested({ each: true })
+  @Type(() => QuickRollDto)
+  quickRolls?: QuickRollDto[]
+
+  /** Campos próprios da ficha (somados à ficha base do RPG Maker). */
+  @ApiPropertyOptional({ type: [SheetFieldDto] })
+  @IsOptional()
+  @IsArray({ message: 'Campos da ficha inválidos' })
+  @ArrayMaxSize(SHEET_LIMITS.fields, { message: `A ficha pode ter até ${SHEET_LIMITS.fields} campos` })
+  @ValidateNested({ each: true })
+  @Type(() => SheetFieldDto)
+  sheetFields?: SheetFieldDto[]
+
+  /** Público: aparece para todos e pode ser usado em qualquer mesa. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean({ message: 'Visibilidade inválida' })
+  isPublic?: boolean
+}
+
+/** Edição: só os campos enviados mudam. */
+export class UpdateSystemDto extends PartialType(CreateSystemDto) {}
