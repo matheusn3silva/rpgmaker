@@ -58,6 +58,12 @@
             @edit="openSkillModal"
             @remove="state.removeSkill"
           />
+          <FormSystemSheet
+            v-else-if="activeTab === 'system' && state.sheetFields.value.length"
+            v-model:values="state.sheetValues.value"
+            :fields="state.sheetFields.value"
+            :system-name="systemName"
+          />
           <FormHistory v-else-if="activeTab === 'history'" v-model="state.form.value.history" />
           <FormNpc v-else-if="activeTab === 'npc'" v-model="state.form.value.npc" />
         </BaseCard>
@@ -97,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -114,13 +120,14 @@ import FormHistory from '@/components/character/form/FormHistory.vue'
 import FormProficiencies from '@/components/character/form/FormProficiencies.vue'
 import FormSkills from '@/components/character/form/FormSkills.vue'
 import FormNpc from '@/components/character/form/FormNpc.vue'
+import FormSystemSheet from '@/components/character/form/FormSystemSheet.vue'
 import { useCharacterForm, type SkillInput } from '@/composables/useCharacterForm'
 import { usePhotoUpload } from '@/composables/usePhotoUpload'
 import { useToast } from '@/composables/useToast'
 import type { SkillDraft } from '@/types/character.types'
 
-type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'history'
-const TAB_IDS: TabId[] = ['general', 'npc', 'attributes', 'proficiencies', 'skills', 'history']
+type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
+const TAB_IDS: TabId[] = ['general', 'npc', 'attributes', 'proficiencies', 'skills', 'system', 'history']
 
 const route = useRoute()
 const router = useRouter()
@@ -147,8 +154,23 @@ const tabs = computed(() => [
   { id: 'attributes' as const, label: 'Atributos e status' },
   { id: 'proficiencies' as const, label: 'Perícias' },
   { id: 'skills' as const, label: `Habilidades${state.skills.value.length ? ` (${state.skills.value.length})` : ''}` },
+  ...(state.sheetFields.value.length ? [{ id: 'system' as const, label: 'Ficha do sistema' }] : []),
   { id: 'history' as const, label: 'História' },
 ])
+
+/** Nome do sistema escolhido (o da lista ou o salvo, se não estiver mais nela). */
+const systemName = computed(() => {
+  const id = state.form.value.systemId
+  return state.systems.value.find((s) => s.id === id)?.name ?? (state.currentSystem.value?.id === id ? state.currentSystem.value.name : 'escolhido')
+})
+
+// Trocar para um sistema sem campos próprios com a aba deles aberta: volta para Dados gerais
+watch(
+  () => state.sheetFields.value.length,
+  (count) => {
+    if (!count && activeTab.value === 'system' && !state.loading.value) activeTab.value = 'general'
+  },
+)
 
 const showClassModal = ref(false)
 const showSkillModal = ref(false)

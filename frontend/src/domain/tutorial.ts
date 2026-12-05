@@ -15,6 +15,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'pieces',
   'drawing',
   'map',
+  'scenes',
   'sheet',
   'skills',
   'chat',
@@ -61,6 +62,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Uma aba com bolinha vermelha tem um campo para corrigir.',
       'Use os filtros **Todos**, **Personagens** e **NPCs** no topo da lista.',
       'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
+      'Se o sistema tiver campos próprios, a ficha ganha a aba **Ficha do sistema** para preenchê-los.',
     ],
     master:
       'Para criar um NPC, escolha o **Tipo: NPC** em **Dados gerais** (ou filtre por **NPCs** e toque em **Novo NPC**). Aparece a aba **Ficha de NPC**: escolha **NPC Secundário** ou **NPC Importante** e preencha localização, motivação, segredos, relação com os jogadores, notas e, se quiser, o combate.',
@@ -91,12 +93,13 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Sistemas** no menu. O **RPG Maker** é o oficial, com todas as regras e tabelas.',
       'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
+      'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade), **Número** (como Defesa) e **Texto** (como Antecedente).',
       'Marque **Compartilhar com a comunidade** para que outras pessoas possam ver e usar o seu sistema.',
       'Gostou de um sistema? Toque em **Fazer uma cópia** para adaptar do seu jeito.',
     ],
     tips: [
       'O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre no painel **Mesa**.',
-      'Por enquanto as fichas são as do RPG Maker: os testes usam os atributos e as perícias da ficha com a regra do sistema.',
+      'Os campos do sistema se somam à ficha do RPG Maker: toda ficha desse sistema ganha a aba **Ficha do sistema**.',
       'Um sistema em uso numa mesa não pode ser excluído: troque o sistema da mesa antes.',
     ],
   },
@@ -208,6 +211,21 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     master: 'Só o Mestre coloca, ajusta ou tira o mapa. Tirar o mapa não mexe nas peças nem nos desenhos.',
   },
   {
+    id: 'scenes',
+    label: 'Cenas e névoa',
+    title: 'Cenas e névoa de guerra',
+    icon: 'map',
+    group: 'mesa',
+    summary: 'Várias cenas por mesa (taverna, cripta, floresta…) e uma névoa que esconde o mapa até o Mestre revelar.',
+    steps: [
+      'Quando o Mestre troca de cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. O seu personagem vai junto.',
+      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou. A sua peça sempre aparece.',
+    ],
+    tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
+    master:
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando no tabuleiro e **Cobrir tudo**. Você vê através da névoa; os jogadores não.',
+  },
+  {
     id: 'sheet',
     label: 'Ficha',
     title: 'A ficha na mesa e os testes',
@@ -220,6 +238,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Testes:** toque num atributo ou numa perícia. O app rola os dados pela regra do **sistema da mesa** (no RPG Maker, **1d20** contra o valor: quanto maior o valor, mais fácil).',
       'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
       'Se o Mestre der **Vantagem** (rola um dado a mais e fica com o melhor) ou **Desvantagem** (fica com o pior), escolha antes de tocar.',
+      'Se o sistema da mesa tiver campos próprios, eles aparecem no fim, em **Ficha do sistema**: atributos e perícias também rolam o teste, e os recursos têm **−** e **+**.',
     ],
     tips: [
       'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. No RPG Maker, valor 10: Normal 11+, Bom 16+, Extremo 19+.',
@@ -301,18 +320,22 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
   {
     id: 'campaign',
     label: 'Campanha',
-    title: 'Conteúdos da campanha',
+    title: 'Conteúdos e registro da aventura',
     icon: 'book',
     group: 'mesa',
-    summary: 'Cartas, pistas, retratos e mapas que o Mestre mostra na hora certa.',
+    summary: 'Pistas que o Mestre revela na hora certa e o diário da mesa, escrito por todos.',
     steps: [
-      'Abra **Campanha** (o livro).',
+      'Abra **Campanha** (o livro). A aba **Conteúdos** guarda cartas, pistas, retratos e mapas.',
       'Quando o Mestre revela algo, aparece um aviso e um número no botão.',
-      'Toque em **Ler tudo** para ver o texto inteiro.',
+      'Na aba **Registro**, toque em **Escrever no registro** para contar o que aconteceu na sessão e em **Publicar**.',
+      'Você pode editar ou apagar o que escreveu (o lápis e a lixeira).',
     ],
-    tips: ['Você só vê o que foi revelado para você. Outro jogador pode ter recebido uma pista diferente.'],
+    tips: [
+      'Você só vê os conteúdos revelados para você. Outro jogador pode ter recebido uma pista diferente.',
+      'O registro é de todos: um resumo por sessão ajuda quem faltou a se situar.',
+    ],
     master:
-      'Toque em **Novo conteúdo**, escreva e crie: ele nasce escondido. Depois use **Revelar a todos**, **Escolher jogadores** (só para quem você marcar) ou **Esconder** de novo. A imagem entra pelo botão de imagem.',
+      'Toque em **Novo conteúdo**, escreva e crie: ele nasce escondido. Depois use **Revelar a todos**, **Escolher jogadores** (só para quem você marcar) ou **Esconder** de novo. A imagem entra pelo botão de imagem. No Registro, o Mestre também pode editar ou apagar qualquer entrada.',
   },
   {
     id: 'table-settings',
@@ -356,6 +379,7 @@ const PANEL_TOPICS: Record<string, TutorialTopicId> = {
   chat: 'chat',
   players: 'players',
   campaign: 'campaign',
+  scenes: 'scenes',
   table: 'table-settings',
 }
 
@@ -363,6 +387,7 @@ export function topicForPanel(panel: string | null | undefined, tool?: string): 
   if (panel && PANEL_TOPICS[panel]) return PANEL_TOPICS[panel]
   if (tool === 'draw' || tool === 'erase') return 'drawing'
   if (tool === 'map') return 'map'
+  if (tool === 'fog') return 'scenes'
   return 'board'
 }
 

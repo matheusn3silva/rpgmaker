@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { currentResource } from './domain/board-rules'
+import { readFog } from './domain/scene-rules'
 import { clampUses } from '../creatures/domain/creature-sheet'
 
 /** O que cada peça carrega do banco para virar `BoardToken`. */
@@ -43,6 +44,8 @@ export function toBoardToken(row: TokenRow) {
   const { status: _status, ...character } = row.character ?? { status: null }
   return {
     id: row.id,
+    /** Cena onde a peça está (o cliente ignora avisos de outras cenas). */
+    sceneId: row.sceneId,
     x: row.x,
     y: row.y,
     ownerId: row.ownerId,
@@ -93,6 +96,7 @@ export function tokenForViewer(token: BoardToken, viewer: BoardViewer): BoardTok
 /** Desenho como o frontend recebe. */
 export function toBoardDrawing(row: {
   id: number
+  sceneId: number
   shape: string
   color: string
   width: number
@@ -101,6 +105,7 @@ export function toBoardDrawing(row: {
 }) {
   return {
     id: row.id,
+    sceneId: row.sceneId,
     shape: row.shape,
     color: row.color,
     width: row.width,
@@ -109,19 +114,27 @@ export function toBoardDrawing(row: {
   }
 }
 
-/** Mapa de fundo + grade, como o frontend recebe (`background` nulo = sem mapa). */
+/** Cena como o frontend recebe: mapa de fundo (`null` = sem mapa), grade e névoa. */
 export function toBoardScene(row: {
+  id: number
+  name: string
   backgroundUrl: string | null
   backgroundX: number
   backgroundY: number
   backgroundWidth: number
   showGrid: boolean
+  fogEnabled: boolean
+  fog: Prisma.JsonValue
 }) {
   return {
+    sceneId: row.id,
+    sceneName: row.name,
     background: row.backgroundUrl
       ? { url: row.backgroundUrl, x: row.backgroundX, y: row.backgroundY, width: row.backgroundWidth }
       : null,
     showGrid: row.showGrid,
+    /** Névoa de guerra (só visual: as peças por baixo dela continuam chegando). */
+    fog: { enabled: row.fogEnabled, rects: readFog(row.fog) },
   }
 }
 

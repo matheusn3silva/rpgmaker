@@ -41,6 +41,7 @@ export class ListMessagesQuery {
  *  - `formula` (+ `label`): rolagem livre, opcionalmente em nome de uma peça (`tokenId`);
  *  - `tokenId` + `proficiencyId` ou `attribute` (+ `mode`): teste de perícia/atributo
  *    (1d20 contra a tabela do sistema; o servidor busca o valor na ficha);
+ *  - `tokenId` + `sheetField` (+ `mode`): teste de um atributo/perícia da ficha própria do sistema;
  *  - `tokenId` + `macroId`: rolagem pronta do personagem;
  *  - `tokenId` + `skillId` + `skillOrigin` (+ `mode`): usar habilidade (gasta a Centelha,
  *    testa o atributo do arquétipo e rola o dano da descrição; `domain/skill-use.ts`).
@@ -48,7 +49,12 @@ export class ListMessagesQuery {
 export class RollDto {
   @ApiPropertyOptional({ example: '2d6+3' })
   @ValidateIf(
-    (dto: RollDto) => dto.proficiencyId === undefined && dto.attribute === undefined && dto.macroId === undefined && dto.skillId === undefined,
+    (dto: RollDto) =>
+      dto.proficiencyId === undefined &&
+      dto.attribute === undefined &&
+      dto.sheetField === undefined &&
+      dto.macroId === undefined &&
+      dto.skillId === undefined,
   )
   @IsString({ message: 'Digite uma rolagem, como 1d20+3' })
   @IsNotEmpty({ message: 'Digite uma rolagem, como 1d20+3' })
@@ -68,6 +74,7 @@ export class RollDto {
       dto.tokenId !== undefined ||
       dto.proficiencyId !== undefined ||
       dto.attribute !== undefined ||
+      dto.sheetField !== undefined ||
       dto.macroId !== undefined ||
       dto.skillId !== undefined,
   )
@@ -85,6 +92,13 @@ export class RollDto {
   @IsOptional()
   @IsIn(ATTRIBUTE_KEYS as unknown as string[], { message: 'Atributo inválido' })
   attribute?: AttributeKey
+
+  /** Campo (atributo ou perícia) da ficha própria do sistema. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Campo da ficha inválido' })
+  @MaxLength(20, { message: 'Campo da ficha inválido' })
+  sheetField?: string
 
   /** Teste normal, com vantagem (2d20, fica o maior) ou desvantagem (fica o menor). */
   @ApiPropertyOptional({ enum: TEST_MODES, default: 'NORMAL' })
@@ -135,4 +149,15 @@ export class CreateMacroDto {
   @IsNotEmpty({ message: 'Digite a rolagem, como 1d20+3' })
   @MaxLength(DICE_LIMITS.maxLength, { message: 'Rolagem longa demais' })
   formula: string
+}
+
+/** Recurso da ficha própria do sistema (ex.: Sanidade): o valor atual, entre 0 e o máximo. */
+export class UpdateSheetResourceDto {
+  @IsString({ message: 'Campo da ficha inválido' })
+  @IsNotEmpty({ message: 'Campo da ficha inválido' })
+  @MaxLength(20, { message: 'Campo da ficha inválido' })
+  field: string
+
+  @IsInt({ message: 'Digite um número inteiro' })
+  current: number
 }

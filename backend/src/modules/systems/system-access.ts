@@ -1,6 +1,8 @@
 import { BadRequestException } from '@nestjs/common'
 import type { PrismaService } from '../../prisma/prisma.service'
+import type { Prisma } from '@prisma/client'
 import { OFFICIAL_SYSTEM_KEY, SystemPolicy } from './domain/system-policy'
+import { normalizeSheetValues, readSheetFields } from './domain/sheet-template'
 
 export const UNUSABLE_SYSTEM = 'Escolha um sistema de RPG que você possa usar'
 
@@ -26,4 +28,12 @@ export async function usableSystemId(
   const usedInMyTable = forSheet && (await prisma.gameTable.count({ where: { systemId, members: { some: { userId } } } })) > 0
   if (!SystemPolicy.canUseForSheet(system, userId, usedInMyTable)) throw new BadRequestException(UNUSABLE_SYSTEM)
   return system.id
+}
+
+/** Valores da ficha própria do sistema, conferidos contra os campos dele (400 se algum estiver errado). */
+export async function systemSheetData(prisma: PrismaService, systemId: number, input: Record<string, unknown>): Promise<Prisma.InputJsonValue> {
+  const system = await prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { sheetFields: true } })
+  const result = normalizeSheetValues(readSheetFields(system.sheetFields), input)
+  if (!result.ok) throw new BadRequestException(result.error)
+  return result.value as Prisma.InputJsonValue
 }
