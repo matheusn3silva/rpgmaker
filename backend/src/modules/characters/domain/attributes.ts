@@ -1,4 +1,4 @@
-/** Os 7 atributos do sistema. */
+/** Os 8 atributos do sistema (PDF "Atributos"). */
 export interface AttributeValues {
   strength: number // FOR
   dexterity: number // DES
@@ -6,35 +6,48 @@ export interface AttributeValues {
   intelligence: number // INT
   education: number // EDU
   presence: number // PRE
+  size: number // TAM (altura e peso num número só)
   power: number // POD
 }
 
-export const ATTRIBUTE_KEYS: readonly (keyof AttributeValues)[] = [
+export type AttributeKey = keyof AttributeValues
+
+export const ATTRIBUTE_KEYS: readonly AttributeKey[] = [
   'strength',
   'dexterity',
   'constitution',
   'intelligence',
   'education',
   'presence',
+  'size',
   'power',
 ]
+
+/** Nome de cada atributo, para mensagens (ex.: "Teste de Força" no chat). */
+export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
+  strength: 'Força',
+  dexterity: 'Destreza',
+  constitution: 'Constituição',
+  intelligence: 'Inteligência',
+  education: 'Educação',
+  presence: 'Presença',
+  size: 'Tamanho',
+  power: 'Poder',
+}
 
 /** Valor inicial de todo atributo (mesmo default do banco). */
 export const DEFAULT_ATTRIBUTE_VALUE = 10
 
-/** Status editáveis manualmente (a Centelha é calculada, ver SparkCalculator). */
+/**
+ * Status digitados pelo jogador. Vida, Centelha, Alma e Movimento são
+ * calculados a partir dos atributos (ver `derived-stats.ts`).
+ */
 export interface ManualStatusValues {
-  vitality: number
   embers: number
-  soul: number
   initiative: number
-  movement: number
 }
 
 export const DEFAULT_STATUS: ManualStatusValues = {
-  vitality: 20,
   embers: 1,
-  soul: 0,
   initiative: 0,
-  movement: 1,
 }

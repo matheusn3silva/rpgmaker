@@ -1,27 +1,21 @@
 <template>
   <AuthLayout>
-    <div class="bg-slate-800 border border-slate-700 rounded-xl p-8 text-center">
-      <div v-if="loading" class="text-slate-400 text-sm">Verificando...</div>
+    <StateMessage v-if="loading" tone="loading">Confirmando seu e-mail...</StateMessage>
 
-      <div v-else-if="success">
-        <p class="text-green-400 font-medium mb-4">Email verificado com sucesso!</p>
-        <RouterLink
-          to="/login"
-          class="text-sm text-amber-400 hover:text-amber-300 transition-colors"
-        >
-          Fazer login
-        </RouterLink>
-      </div>
-
-      <div v-else>
-        <p class="text-red-400 font-medium mb-4">Link inválido ou expirado.</p>
-        <RouterLink
-          to="/login"
-          class="text-sm text-amber-400 hover:text-amber-300 transition-colors"
-        >
-          Voltar para o login
-        </RouterLink>
-      </div>
+    <div v-else class="py-4 text-center">
+      <span
+        class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full"
+        :class="success ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger'"
+      >
+        <AppIcon :name="success ? 'check' : 'alert'" :size="22" />
+      </span>
+      <h1 class="text-lg font-semibold text-fg">
+        {{ success ? 'E-mail confirmado!' : 'Link inválido ou expirado' }}
+      </h1>
+      <p class="mt-1 mb-6 text-sm text-fg-muted">
+        {{ success ? 'Sua conta está pronta. Já pode entrar.' : 'Faça login para receber um novo link de confirmação.' }}
+      </p>
+      <BaseButton to="/login" block>{{ success ? 'Fazer login' : 'Voltar para o login' }}</BaseButton>
     </div>
   </AuthLayout>
 </template>
@@ -30,10 +24,10 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+import StateMessage from '@/components/ui/StateMessage.vue'
 import { authApi } from '@/api/auth.api'
-import { useToast } from '@/composables/useToast'
-
-const toast = useToast()
 
 const route = useRoute()
 const loading = ref(true)
@@ -41,19 +35,14 @@ const success = ref(false)
 
 onMounted(async () => {
   const token = route.query.token as string | undefined
-  if (!token) {
-    loading.value = false
-    return
+  if (token) {
+    try {
+      await authApi.verifyEmail(token)
+      success.value = true
+    } catch {
+      success.value = false
+    }
   }
-  try {
-    await authApi.verifyEmail(token)
-    success.value = true
-    toast.success('Email verificado com sucesso!')
-  } catch {
-    success.value = false
-    toast.error('Link inválido ou expirado.')
-  } finally {
-    loading.value = false
-  }
+  loading.value = false
 })
 </script>

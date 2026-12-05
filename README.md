@@ -258,6 +258,7 @@ Com o Docker rodando, dá para usar o próprio container: `docker exec rpgmaker-
 - [docs/dev/CHANGELOG.md](docs/dev/CHANGELOG.md): mudanças técnicas, com onde e por quê.
 - [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md): plano de refatoração e próximas funcionalidades.
 - [docs/dev/BACKEND.md](docs/dev/BACKEND.md): arquitetura do backend (NestJS) e como criar módulos.
+- [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md): como pôr em produção numa máquina só (Docker + HTTPS + backup).
 
 Todo Pull Request roda o CI (testes, type-check, build e imagens Docker) no GitHub Actions.
 

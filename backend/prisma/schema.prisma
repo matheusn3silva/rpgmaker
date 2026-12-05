@@ -18,9 +18,9 @@ enum SkillType {
 }
 
 enum ArchetypeType {
-  ASHEN  // Strength — Spark: (FOR + POD) / 2
-  SHARD  // Speed — Spark: (DES + POD) / 2
-  LUMEN  // Magic — Spark: (INT + POD) / 2
+  ASHEN // Strength — Spark: (FOR + POD) / 2
+  SHARD // Speed — Spark: (DES + POD) / 2
+  LUMEN // Magic — Spark: (INT + POD) / 2
 }
 
 enum ProficiencyCategory {
@@ -43,18 +43,25 @@ model User {
   verified          Boolean @default(false)
   verificationToken String? @db.VarChar(255)
 
-  resetPasswordToken   String? @db.VarChar(255)
+  resetPasswordToken   String?   @db.VarChar(255)
   resetPasswordExpires DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  characters Character[]
+  characters       Character[]
+  tableMemberships TableMember[]
+  tableTokens      TableToken[]
+  tableDrawings    TableDrawing[]
+  tableMessages    TableMessage[]
+  journalEntries   TableJournalEntry[]
+  rpgSystems       RpgSystem[]
+  creatures        Creature[]
 }
 
 model RPGClass {
-  id           Int    @id @default(autoincrement())
-  name         String @db.VarChar(50)
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(50)
   description  String
   archetype    ArchetypeType @unique
   sparkFormula String        @db.VarChar(50)
@@ -65,73 +72,93 @@ model RPGClass {
 
 model Skill {
   id          Int       @id @default(autoincrement())
-  name        String    @db.VarChar(100) 
+  name        String    @db.VarChar(100)
   type        SkillType
   description String
-  sparkCost Int @default(0)
-  
+  sparkCost   Int       @default(0)
+
   upgradeDescription String?
-  emberCost Int @default(0)
+  emberCost          Int     @default(0)
 
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id])
-  
+
   @@unique([classId, name])
 }
 
 model Character {
-  id           Int       @id @default(autoincrement())
-  name         String    @db.VarChar(50)
-  age          Int       @default(0)
-  personality  String?   @db.VarChar(50)
-  occupation   String?   @db.VarChar(50)
-  race         String    @db.VarChar(30)
-  coins        Int       @default(0)
-  history      String?
-  height       Float?    @default(0)
-  weight       Float?    @default(0)
-  photoUrl     String?   @db.VarChar(500)
+  id          Int           @id @default(autoincrement())
+  name        String        @db.VarChar(50)
+  age         Int           @default(0)
+  personality String?       @db.VarChar(50)
+  occupation  String?       @db.VarChar(50)
+  race        String        @db.VarChar(30)
+  coins       Int           @default(0)
+  history     String?
+  height      Float?        @default(0)
+  weight      Float?        @default(0)
+  photoUrl    String?       @db.VarChar(500)
+  /// Inventário em texto livre (editado na Mesa).
+  inventory   String?
+  /// Personagem de jogador ou NPC (do Mestre).
+  kind        CharacterKind @default(PERSONAGEM)
+  /// Ficha de NPC (Secundário ou Importante); só quando kind = NPC. Formato em characters/domain/npc-sheet.ts.
+  npc         Json?
 
-  level        Int @default(0)
+  level Int @default(0)
 
-  userId  Int
-  user    User  @relation(fields: [userId], references: [id])
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  tableTokens TableToken[]
+  macros      CharacterMacro[]
 
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id])
+
+  /// Sistema de RPG da ficha (padrão: o oficial). A mesa só aceita fichas do sistema dela.
+  systemId Int
+  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  /// Valores dos campos próprios do sistema: { [campo]: número | texto | { current, max } }.
+  systemSheet Json @default("{}")
 
   attributes    CharacterAttributes?
   status        CharacterStatus?
   proficiencies CharacterProficiency[]
   skills        CharacterSkill[]
-  
+
   createdAt DateTime @default(now())
+
+  @@index([userId, systemId])
 }
 
 model CharacterAttributes {
-  id Int @id @default(autoincrement())
+  id           Int @id @default(autoincrement())
   // --- ATTRIBUTES ---
-  strength        Int      @default(10)
-  dexterity       Int      @default(10)
-  constitution    Int      @default(10)
-  intelligence    Int      @default(10)
-  education       Int      @default(10)
-  presence        Int      @default(10)
-  power           Int      @default(10)
+  strength     Int @default(10)
+  dexterity    Int @default(10)
+  constitution Int @default(10)
+  intelligence Int @default(10)
+  education    Int @default(10)
+  presence     Int @default(10)
+  // Tamanho (TAM): altura e peso num número só
+  size         Int @default(10)
+  power        Int @default(10)
 
-  characterId Int @unique
+  characterId Int       @unique
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 }
 
 model CharacterStatus {
   id Int @id @default(autoincrement())
 
-  vitality      Int     @default(20)
-  spark         Int     @default(1)
-  embers        Int     @default(1)
-  soul          Int     @default(0)
-  initiative    Int     @default(0)
-  movement      Int     @default(1)
+  // Vida, Centelha, Alma e Movimento são calculados pelo servidor (characters/domain/derived-stats.ts)
+  vitality   Int @default(10)
+  spark      Int @default(1)
+  embers     Int @default(1)
+  soul       Int @default(120)
+  initiative Int @default(0)
+  movement   Int @default(8)
 
   characterId Int       @unique
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
@@ -142,18 +169,32 @@ model CharacterSkill {
   name        String    @db.VarChar(100)
   type        SkillType @default(ATIVA_ACAO)
   description String
-  sparkCost Int @default(0)
+  sparkCost   Int       @default(0)
 
   upgradeDescription String?
-  emberCost Int @default(0)
-  
+  emberCost          Int     @default(0)
+
   characterId Int
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 }
 
+/// Rolagem pronta do personagem (ex.: "Ataque com espada" = 1d20+3), usada na Mesa.
+model CharacterMacro {
+  id      Int    @id @default(autoincrement())
+  name    String @db.VarChar(60)
+  formula String @db.VarChar(100)
+
+  characterId Int
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([characterId])
+}
+
 model Proficiency {
-  id       Int    @id @default(autoincrement())
-  name     String @unique @db.VarChar(50)
+  id       Int                 @id @default(autoincrement())
+  name     String              @unique @db.VarChar(50)
   category ProficiencyCategory
 
   characters CharacterProficiency[]
@@ -173,4 +214,319 @@ model CharacterProficiency {
   @@unique([characterId, proficiencyId])
   @@index([characterId])
   @@index([proficiencyId])
+}
+
+// ── Mesa (Fase 4) ─────────────────────────────────────────────
+// Uma mesa reúne o Mestre e os jogadores de uma campanha. Entra-se por um
+// código/link de convite. No tabuleiro (infinito), cada um coloca quantos
+// personagens quiser; o Mestre também coloca criaturas (NPCs) e todos desenham.
+
+// ── Sistemas de RPG ───────────────────────────────────────
+// Cada mesa usa um sistema. O oficial ("RPG Maker", key RPGMAKER) vem na migration
+// e não tem dono; os outros são criados pelos usuários (privados ou públicos).
+
+model RpgSystem {
+  id          Int     @id @default(autoincrement())
+  /// Sistema oficial do app (ex.: "RPGMAKER"); null = criado por um usuário.
+  key         String? @unique @db.VarChar(30)
+  name        String  @db.VarChar(60)
+  description String  @default("") @db.VarChar(300)
+  /// Livro de regras em Markdown (o oficial é mostrado a partir do código).
+  rules       String  @default("")
+  /// Como os testes de atributo/perícia são rolados (systems/domain/test-rules.ts).
+  testRule    String  @default("D20_TABELA") @db.VarChar(30)
+  /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
+  quickRolls  Json    @default("[]")
+  /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
+  sheetFields Json    @default("[]")
+  /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
+  isPublic    Boolean @default(false)
+
+  ownerId Int?
+  owner   User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tables     GameTable[]
+  characters Character[]
+
+  @@index([ownerId])
+  @@index([isPublic])
+}
+
+enum TableRole {
+  MESTRE
+  JOGADOR
+}
+
+model GameTable {
+  id         Int       @id @default(autoincrement())
+  name       String    @db.VarChar(80)
+  /// Código do link de convite (ex.: K7PX2QMA). Pode ser trocado pelo Mestre.
+  inviteCode String    @unique @db.VarChar(16)
+  /// Sistema de RPG da mesa (o oficial "RPG Maker" ou um criado por alguém).
+  /// Não dá para excluir um sistema em uso (Restrict).
+  systemId   Int
+  system     RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+
+  /// Cena que os jogadores veem agora (mapa, peças, desenhos, névoa). Toda mesa tem uma.
+  activeSceneId Int?        @unique
+  activeScene   TableScene? @relation("ActiveScene", fields: [activeSceneId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  TableMember[]
+  scenes   TableScene[]        @relation("TableScenes")
+  tokens   TableToken[]
+  drawings TableDrawing[]
+  messages TableMessage[]
+  contents TableContent[]
+  journal  TableJournalEntry[]
+
+  @@index([systemId])
+}
+
+/// Cena da mesa: um tabuleiro com o seu mapa de fundo, grade, peças, desenhos e névoa.
+/// Os jogadores só veem a cena ativa; o Mestre prepara as outras.
+model TableScene {
+  id   Int    @id @default(autoincrement())
+  name String @db.VarChar(50)
+
+  /// Imagem de fundo (mapa) por baixo da grade; só o Mestre troca.
+  /// Posição (canto superior esquerdo) e largura em casas; a altura segue a proporção da imagem.
+  backgroundUrl   String?
+  backgroundX     Float   @default(0)
+  backgroundY     Float   @default(0)
+  backgroundWidth Float   @default(20)
+  /// O Mestre pode esconder a grade (ex.: o mapa já tem a sua).
+  showGrid        Boolean @default(true)
+
+  /// Névoa de guerra: cobre a cena inteira; `fog` = retângulos revelados/escondidos, em ordem
+  /// (`[{ x, y, w, h, reveal }]`, em casas). Só visual: as peças continuam chegando aos jogadores.
+  fogEnabled Boolean @default(false)
+  fog        Json    @default("[]")
+
+  tableId  Int
+  table    GameTable  @relation("TableScenes", fields: [tableId], references: [id], onDelete: Cascade)
+  activeIn GameTable? @relation("ActiveScene")
+
+  tokens   TableToken[]
+  drawings TableDrawing[]
+
+  createdAt DateTime @default(now())
+
+  @@index([tableId])
+}
+
+/// Peça no tabuleiro: um personagem (de um jogador ou do Mestre) ou uma criatura
+/// do Mestre (sem personagem: nome e Vida máxima na própria peça).
+/// Posição em casas; a grade é infinita (pode ser negativa).
+model TableToken {
+  id Int @id @default(autoincrement())
+  x  Int
+  y  Int
+
+  /// Vida e Centelha atuais NA MESA. `null` = cheia (o máximo vem da ficha).
+  hp     Int?
+  spark  Int?
+  /// Brasa atual NA MESA (gasta ao usar uma habilidade aprimorada). `null` = cheia.
+  embers Int?
+
+  tableId Int
+  table   GameTable  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  /// Cena onde a peça está (uma mesa tem várias; o personagem fica em uma só).
+  sceneId Int
+  scene   TableScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  /// Quem controla a peça: o dono do personagem ou o Mestre que criou a criatura.
+  ownerId Int
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  /// Personagem da peça. `null` = criatura/NPC.
+  characterId Int?
+  character   Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  /// Só para criaturas.
+  name            String?   @db.VarChar(50)
+  maxHp           Int?
+  /// Criatura do bestiário de onde a peça saiu (imagem e anotações). Apagar a
+  /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
+  creatureId      Int?
+  creature        Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
+  /// Usos de Pulso e de Pulso de Brasa já gastos neste combate (criaturas do bestiário).
+  pulsesUsed      Int       @default(0)
+  emberPulsesUsed Int       @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tableId, characterId])
+  @@index([tableId])
+  @@index([sceneId])
+  @@index([creatureId])
+}
+
+/// Tipo de ficha do bestiário (fichas do sistema RPG Maker; creatures/domain/creature-sheet.ts).
+enum CharacterKind {
+  PERSONAGEM
+  NPC
+}
+
+enum CreatureKind {
+  MONSTRO
+  MINI_CHEFE
+  CHEFE
+}
+
+/// Bestiário: criaturas salvas pelo Mestre para usar em qualquer mesa dele.
+/// A ficha e as notas só o dono vê (o tabuleiro recebe só o id, a imagem e os Pulsos).
+model Creature {
+  id       Int          @id @default(autoincrement())
+  name     String       @db.VarChar(50)
+  kind     CreatureKind @default(MONSTRO)
+  /// Vitalidade.
+  maxHp    Int          @default(10)
+  /// Notas do Mestre (Markdown): comportamento em combate, gatilhos, fraquezas, fase 2…
+  notes    String       @default("")
+  imageUrl String?
+
+  description String @default("")
+  /// Só no Chefão: papel na história.
+  storyRole   String @default("")
+  defense     Int?
+  movement    Int?
+  /// Usos de Pulso por combate (Monstro 0, Mini-chefe 1, Chefão 2–3).
+  pulses      Int    @default(0)
+  /// Só no Chefão (opcional): usos de Pulso de Brasa por combate (0–2).
+  emberPulses Int    @default(0)
+  /// Só no Chefão (opcional): Centelha e Brasa de um inimigo com alto poder narrativo.
+  spark       Int?
+  embers      Int?
+  /// [{ name, damage, effect }]
+  attacks     Json   @default("[]")
+  /// [{ kind: PULSO | PULSO_BRASA | CENTELHA, name, effect, cost?, upgradeCost?, upgrade? }]
+  abilities   Json   @default("[]")
+  /// Efeitos especiais escolhidos da referência: [{ name, text }]
+  effects     Json   @default("[]")
+
+  ownerId Int
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tokens TableToken[]
+
+  @@index([ownerId])
+}
+
+/// Desenho no tabuleiro (traço livre, linha, retângulo ou círculo).
+/// Pontos em casas (fracionárias): [x0, y0, x1, y1, ...].
+model TableDrawing {
+  id     Int    @id @default(autoincrement())
+  shape  String @db.VarChar(10)
+  color  String @db.VarChar(7)
+  width  Float
+  points Json
+
+  tableId Int
+  table   GameTable  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  sceneId Int
+  scene   TableScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([tableId])
+  @@index([sceneId])
+}
+
+model TableMember {
+  id       Int       @id @default(autoincrement())
+  role     TableRole @default(JOGADOR)
+  joinedAt DateTime  @default(now())
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tableId, userId])
+  @@index([userId])
+}
+
+/// Mensagem do chat da mesa: texto ou rolagem (resultado calculado no servidor).
+model TableMessage {
+  id            Int     @id @default(autoincrement())
+  text          String  @db.VarChar(500)
+  /// Resultado da rolagem (fórmula, dados, total). `null` = mensagem de texto.
+  roll          Json?
+  /// Personagem em nome de quem a mensagem/rolagem foi feita (cópia do nome).
+  characterName String? @db.VarChar(50)
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([tableId, id])
+}
+
+/// Quem vê um conteúdo da mesa.
+enum ContentVisibility {
+  /// Só o Mestre (preparado, ainda não revelado).
+  ESCONDIDO
+  TODOS
+  /// Só os jogadores em `sharedWith`.
+  ESCOLHIDOS
+}
+
+/// Conteúdo da mesa: texto (Markdown) e/ou imagem que o Mestre prepara e revela
+/// para todos ou para jogadores escolhidos (cartas, pistas, retratos, mapas…).
+model TableContent {
+  id         Int               @id @default(autoincrement())
+  title      String            @db.VarChar(80)
+  body       String            @default("")
+  imageUrl   String?
+  visibility ContentVisibility @default(ESCONDIDO)
+  /// Ids dos jogadores que veem (só quando visibility = ESCOLHIDOS).
+  sharedWith Int[]             @default([])
+  /// Quando foi revelado pela última vez (null = escondido). Ordena a lista dos jogadores.
+  revealedAt DateTime?
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId])
+}
+
+/// Registro da aventura: o diário da mesa (Markdown). Todo membro escreve e lê;
+/// o autor ou o Mestre editam e apagam.
+model TableJournalEntry {
+  id    Int    @id @default(autoincrement())
+  title String @db.VarChar(80)
+  body  String
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  /// Quem escreveu. Se a conta for excluída, a entrada fica (sem autor).
+  authorId Int?
+  author   User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId, id])
 }
