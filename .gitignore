@@ -19,3 +19,7 @@ Thumbs.db
 
 # Fotos salvas em disco no ambiente de teste
 uploads/
+
+# Produção: segredos e dados da máquina
+.env.prod
+/data/

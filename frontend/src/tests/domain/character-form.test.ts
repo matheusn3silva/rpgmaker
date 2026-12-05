@@ -31,6 +31,7 @@ const character = {
     intelligence: 17,
     education: 16,
     presence: 11,
+    size: 12,
     power: 12,
   },
   status: { vitality: 18, spark: 14, embers: 1, soul: 0, initiative: 0, movement: 1 },
@@ -48,7 +49,8 @@ describe('formFromCharacter', () => {
     expect(form.weight).toBe(0)
     expect(form.history).toBe('')
     expect(form.intelligence).toBe(17)
-    expect(form.vitality).toBe(18)
+    expect(form.size).toBe(12)
+    expect(form.embers).toBe(1)
   })
 
   test('não leva campos internos do banco nem a Centelha', () => {
@@ -56,13 +58,15 @@ describe('formFromCharacter', () => {
 
     expect(form).not.toHaveProperty('id')
     expect(form).not.toHaveProperty('characterId')
-    expect(form).not.toHaveProperty('spark')
+    // Vida, Centelha, Alma e Movimento são calculados pelo servidor
+    for (const key of ['spark', 'vitality', 'soul', 'movement']) expect(form).not.toHaveProperty(key)
   })
 
   test('sem atributos/status, mantém os padrões', () => {
     const form = formFromCharacter({ ...character, attributes: null, status: null })
     expect(form.strength).toBe(10)
-    expect(form.vitality).toBe(20)
+    expect(form.size).toBe(10)
+    expect(form.embers).toBe(1)
   })
 })
 
@@ -99,6 +103,13 @@ describe('toCharacterPayload', () => {
       { proficiencyId: 4, value: 0 },
       { proficiencyId: 9, value: 16 },
     ])
+  })
+
+  test('a ficha de NPC só vai quando o tipo é NPC', () => {
+    const form = { ...emptyForm(), npc: { ...emptyForm().npc, location: ' Porto ' } }
+    expect(toCharacterPayload(form, {})).toMatchObject({ kind: 'PERSONAGEM', npc: null })
+    expect(toCharacterPayload({ ...form, kind: 'NPC' }, {}).npc).toMatchObject({ location: 'Porto', importance: 'SECUNDARIO' })
+    expect(emptyForm('NPC').kind).toBe('NPC')
   })
 
   test('valores de perícia inválidos viram inteiros não negativos', () => {

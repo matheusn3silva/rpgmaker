@@ -4,7 +4,7 @@
     size="icon"
     :aria-label="isDark ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'"
     :title="isDark ? 'Tema claro' : 'Tema escuro'"
-    @click="themeStore.setTheme(isDark ? 'light' : 'dark')"
+    @click="themeStore.toggle()"
   >
     <AppIcon :name="isDark ? 'sun' : 'moon'" />
   </BaseButton>
@@ -17,5 +17,5 @@ import AppIcon from './AppIcon.vue'
 import BaseButton from './BaseButton.vue'
 
 const themeStore = useThemeStore()
-const isDark = computed(() => themeStore.theme === 'dark')
+const isDark = computed(() => themeStore.isDark)
 </script>

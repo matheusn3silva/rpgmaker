@@ -13,46 +13,35 @@ export function escapeHtml(value: string): string {
 }
 
 /**
- * Paleta dos e-mails: a mesma do app no tema claro (pergaminho + ouro envelhecido).
- * O e-mail parece uma carta: papel creme, moldura dupla e ornamento.
+ * Paleta dos e-mails: a mesma do app no tema claro ("mesa de jogo"): fundo neutro,
+ * faixa de madeira no topo, texto escuro de alto contraste e latão suave nos destaques.
  * E-mail não aceita CSS externo nem variáveis: tudo vai inline, com layout em tabelas,
  * que é o que Gmail, Outlook e Apple Mail renderizam de forma consistente.
  */
 export const EMAIL_COLORS = {
-  page: '#efe6d3', // pergaminho um tom abaixo do cartão
-  card: '#fbf7ee',
-  border: '#e2d5bb',
-  borderStrong: '#cdbb98',
-  text: '#2e241b', // tinta sépia
-  muted: '#5e4d3c',
-  faint: '#7a6750',
-  accent: '#87621f', // ouro envelhecido para texto (contraste AA sobre o papel)
-  accentBg: '#b8924f', // ouro envelhecido do botão
-  accentBorder: '#9c7a3e',
-  onAccent: '#1f170e',
+  page: '#eceef0',
+  card: '#ffffff',
+  border: '#d9dde2',
+  text: '#1b1f24',
+  muted: '#3b424a',
+  faint: '#555d66',
+  accent: '#6f5a2e', // latão para texto (contraste AA sobre branco)
+  accentBg: '#c9b48a', // latão do botão
+  accentBorder: '#b09a6e',
+  onAccent: '#1d1a13',
+  wood: '#7a5a3c', // madeira da faixa do topo (a mesma do menu do app)
+  onWood: '#fbf6ef',
 } as const
 
 const COLORS = EMAIL_COLORS
 
 /**
- * Serifas de sistema com ar de livro antigo. As fontes web do app (Cinzel/Alegreya)
- * ficam de fora de propósito: carregá-las do Google avisaria o Google a cada e-mail
- * aberto, e o Gmail as ignora de qualquer forma.
+ * Fontes de sistema. As fontes web do app (Source Sans 3/Cinzel) ficam de fora de
+ * propósito: carregá-las do Google avisaria o Google a cada e-mail aberto, e o Gmail
+ * as ignora de qualquer forma.
  */
-const FONT = `Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Roman', serif`
+const FONT = `'Source Sans 3', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`
 const DISPLAY_FONT = `'Trajan Pro', Cinzel, Georgia, 'Times New Roman', serif`
-
-/** Divisor decorativo: filete ◆ filete (o mesmo ornamento do app). */
-function ornament(width: number): string {
-  const line = `<td valign="middle"><div style="height:1px;line-height:1px;font-size:0;background-color:${COLORS.borderStrong};">&nbsp;</div></td>`
-  return `<table role="presentation" width="${width}" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
-              <tr>
-                ${line}
-                <td width="28" align="center" style="font-family:${FONT};font-size:11px;line-height:11px;color:${COLORS.accentBg};">&#9670;</td>
-                ${line}
-              </tr>
-            </table>`
-}
 
 export interface EmailLayout {
   /** Texto curto que aparece na prévia da caixa de entrada (fica oculto no corpo). */
@@ -96,18 +85,17 @@ export function renderEmail(layout: EmailLayout): string {
     <td align="center" style="padding:40px 12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
         <tr>
-          <td align="center" style="padding:0 0 22px;">
-            <div style="font-family:${DISPLAY_FONT};font-size:28px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:${COLORS.accent};">RPG Maker</div>
-            <div style="font-family:${DISPLAY_FONT};font-size:11px;letter-spacing:4px;text-transform:uppercase;color:${COLORS.faint};padding:6px 0 12px;">Forje sua lenda</div>
-            ${ornament(180)}
+          <!-- Faixa de madeira com a marca (a mesma madeira do menu do app) -->
+          <td align="center" bgcolor="${COLORS.wood}" style="background-color:${COLORS.wood};border-radius:8px 8px 0 0;padding:22px 16px 18px;">
+            <div style="font-family:${DISPLAY_FONT};font-size:26px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:${COLORS.onWood};">RPG Maker</div>
+            <div style="font-family:${FONT};font-size:12px;letter-spacing:3px;text-transform:uppercase;color:${COLORS.onWood};padding-top:4px;">Forje sua lenda</div>
           </td>
         </tr>
         <tr>
-          <!-- Moldura dupla de manuscrito: borda externa + filete interno -->
-          <td style="background-color:${COLORS.card};border:1px solid ${COLORS.borderStrong};border-radius:6px;padding:4px;">
+          <td style="background-color:${COLORS.card};border:1px solid ${COLORS.border};border-top:0;border-radius:0 0 8px 8px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td style="border:1px solid ${COLORS.border};border-radius:4px;padding:28px 26px;">
+                <td style="padding:28px 26px;">
                   <h1 style="margin:0 0 20px;font-family:${DISPLAY_FONT};font-size:21px;line-height:28px;font-weight:700;letter-spacing:1px;color:${COLORS.text};">${escapeHtml(layout.heading)}</h1>
                   ${paragraphs}
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0;">

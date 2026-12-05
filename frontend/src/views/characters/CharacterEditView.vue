@@ -9,8 +9,16 @@
       </RouterLink>
 
       <h1 class="mb-6 font-display text-2xl font-bold text-fg">
-        {{ isEditing ? 'Editar personagem' : 'Novo personagem' }}
+        {{ isEditing ? `Editar ${noun}` : state.imported.value ? 'Importar personagem' : `Novo ${noun}` }}
       </h1>
+
+      <!-- Veio de um arquivo: nada foi salvo ainda -->
+      <BaseAlert v-if="state.imported.value" class="mb-5">
+        <p>Dados lidos do arquivo. <strong>Confira e clique em Criar</strong> para salvar. A foto não vem no arquivo.</p>
+        <ul v-if="state.importWarnings.value.length" class="mt-1.5 list-disc pl-4">
+          <li v-for="warning in state.importWarnings.value" :key="warning">{{ warning }}</li>
+        </ul>
+      </BaseAlert>
 
       <StateMessage v-if="state.loading.value" tone="loading">Carregando...</StateMessage>
       <StateMessage v-else-if="state.loadError.value" tone="error">{{ state.loadError.value }}</StateMessage>
@@ -24,6 +32,8 @@
             v-model:form="state.form.value"
             :errors="state.errors.value"
             :classes="state.classes.value"
+            :systems="state.systems.value"
+            :current-system="state.currentSystem.value"
             :selected-class="state.selectedClass.value"
             :photo-src="photo.previewUrl.value || state.existingPhotoUrl.value"
             :photo-error="photo.error.value"
@@ -48,7 +58,14 @@
             @edit="openSkillModal"
             @remove="state.removeSkill"
           />
+          <FormSystemSheet
+            v-else-if="activeTab === 'system' && state.sheetFields.value.length"
+            v-model:values="state.sheetValues.value"
+            :fields="state.sheetFields.value"
+            :system-name="systemName"
+          />
           <FormHistory v-else-if="activeTab === 'history'" v-model="state.form.value.history" />
+          <FormNpc v-else-if="activeTab === 'npc'" v-model="state.form.value.npc" />
         </BaseCard>
       </template>
     </div>
@@ -56,7 +73,7 @@
     <!-- Barra de ações fixa: salvar fica sempre à mão em qualquer aba -->
     <div
       v-if="!state.loading.value && !state.loadError.value"
-      class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-page/90 backdrop-blur"
+      class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur md:left-64"
     >
       <!-- pb com safe-area: no iPhone a barra não fica atrás da barra de gestos -->
       <div class="mx-auto flex max-w-3xl items-center gap-3 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4">
@@ -71,7 +88,7 @@
           <template v-if="state.submitting.value">Salvando...</template>
           <!-- Rótulo curto no celular para caber numa linha -->
           <template v-else-if="isEditing">Salvar<span class="hidden sm:inline">&nbsp;alterações</span></template>
-          <template v-else>Criar<span class="hidden sm:inline">&nbsp;personagem</span></template>
+          <template v-else>Criar<span class="hidden sm:inline">&nbsp;{{ noun }}</span></template>
         </BaseButton>
       </div>
     </div>
@@ -86,11 +103,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseAlert from '@/components/ui/BaseAlert.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
@@ -101,13 +119,15 @@ import FormGeneral from '@/components/character/form/FormGeneral.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
 import FormProficiencies from '@/components/character/form/FormProficiencies.vue'
 import FormSkills from '@/components/character/form/FormSkills.vue'
+import FormNpc from '@/components/character/form/FormNpc.vue'
+import FormSystemSheet from '@/components/character/form/FormSystemSheet.vue'
 import { useCharacterForm, type SkillInput } from '@/composables/useCharacterForm'
 import { usePhotoUpload } from '@/composables/usePhotoUpload'
 import { useToast } from '@/composables/useToast'
 import type { SkillDraft } from '@/types/character.types'
 
-type TabId = 'general' | 'attributes' | 'proficiencies' | 'skills' | 'history'
-const TAB_IDS: TabId[] = ['general', 'attributes', 'proficiencies', 'skills', 'history']
+type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
+const TAB_IDS: TabId[] = ['general', 'npc', 'attributes', 'proficiencies', 'skills', 'system', 'history']
 
 const route = useRoute()
 const router = useRouter()
@@ -116,7 +136,10 @@ const toast = useToast()
 const characterId = route.params.id ? Number(route.params.id) : null
 const isEditing = characterId !== null
 
-const state = useCharacterForm(characterId)
+// "Novo NPC" na lista abre /characters/new?kind=NPC
+const state = useCharacterForm(characterId, route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM', Number(route.query.systemId) || 0)
+const isNpc = computed(() => state.form.value.kind === 'NPC')
+const noun = computed(() => (isNpc.value ? 'NPC' : 'personagem'))
 const photo = usePhotoUpload()
 
 // Abre direto numa aba com ?tab=skills (links "Criar habilidade" da ficha)
@@ -127,11 +150,27 @@ const hasErrors = computed(() => Object.keys(state.errors.value).length > 0)
 
 const tabs = computed(() => [
   { id: 'general' as const, label: 'Dados gerais', badge: hasErrors.value },
+  ...(isNpc.value ? [{ id: 'npc' as const, label: 'Ficha de NPC' }] : []),
   { id: 'attributes' as const, label: 'Atributos e status' },
   { id: 'proficiencies' as const, label: 'Perícias' },
   { id: 'skills' as const, label: `Habilidades${state.skills.value.length ? ` (${state.skills.value.length})` : ''}` },
+  ...(state.sheetFields.value.length ? [{ id: 'system' as const, label: 'Ficha do sistema' }] : []),
   { id: 'history' as const, label: 'História' },
 ])
+
+/** Nome do sistema escolhido (o da lista ou o salvo, se não estiver mais nela). */
+const systemName = computed(() => {
+  const id = state.form.value.systemId
+  return state.systems.value.find((s) => s.id === id)?.name ?? (state.currentSystem.value?.id === id ? state.currentSystem.value.name : 'escolhido')
+})
+
+// Trocar para um sistema sem campos próprios com a aba deles aberta: volta para Dados gerais
+watch(
+  () => state.sheetFields.value.length,
+  (count) => {
+    if (!count && activeTab.value === 'system' && !state.loading.value) activeTab.value = 'general'
+  },
+)
 
 const showClassModal = ref(false)
 const showSkillModal = ref(false)
@@ -163,7 +202,7 @@ async function handleSubmit() {
       return
     }
 
-    toast.success(isEditing ? 'Personagem atualizado!' : 'Personagem criado!')
+    toast.success(isNpc.value ? (isEditing ? 'NPC atualizado!' : 'NPC criado!') : isEditing ? 'Personagem atualizado!' : 'Personagem criado!')
     router.push(`/characters/${id}`)
   } catch (err) {
     toast.error((err as Error).message || 'Erro ao salvar personagem.')
