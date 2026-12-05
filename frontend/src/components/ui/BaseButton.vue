@@ -40,7 +40,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
     + 'shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_1px_2px_rgb(0_0_0/0.15)] hover:brightness-105',
   secondary: 'border border-line text-fg-muted hover:text-fg hover:border-line-strong hover:bg-raised',
   ghost: 'text-fg-muted hover:text-fg hover:bg-raised',
-  danger: 'bg-danger-bg text-white hover:bg-danger-bg-hover border border-black/15 font-semibold',
+  danger: 'bg-danger-bg text-on-danger hover:bg-danger-bg-hover border border-black/15 font-semibold',
   'danger-ghost': 'text-fg-muted hover:text-danger hover:bg-danger-soft',
 }
 

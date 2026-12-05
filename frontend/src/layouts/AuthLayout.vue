@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen flex items-center justify-center px-4 py-10 text-fg overflow-hidden">
+  <div class="board relative min-h-screen flex items-center justify-center px-4 py-10 text-fg overflow-hidden">
     <!-- Luz de vela suave atrás do cartão -->
     <div
       class="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 size-[32rem] rounded-full

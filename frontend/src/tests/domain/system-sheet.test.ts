@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import {
+  displayValue,
+  groupSheetFields,
+  isRollable,
+  moveField,
+  resourceValue,
+  sheetFieldsError,
+  sheetValuesPayload,
+  SHEET_LIMITS,
+} from '@/domain/system-sheet'
+import { systemPayload, emptySystemForm, validateSystemForm } from '@/domain/systems'
+import type { SavedSheetField } from '@/types/system.types'
+
+const FIELDS: SavedSheetField[] = [
+  { id: 'ant', label: 'Antecedente', type: 'TEXTO' },
+  { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+  { id: 'san', label: 'Sanidade', type: 'RECURSO' },
+  { id: 'fur', label: 'Furtividade', type: 'PERICIA' },
+]
+
+describe('sheetFieldsError', () => {
+  it('aceita a lista vazia e exige nome em cada campo', () => {
+    expect(sheetFieldsError([])).toBeNull()
+    expect(sheetFieldsError([{ label: '  ', type: 'NUMERO' }])).toBe('Dê um nome para cada campo da ficha')
+    expect(sheetFieldsError([{ label: 'x'.repeat(SHEET_LIMITS.label + 1), type: 'NUMERO' }])).toMatch(/até 40/)
+  })
+
+  it('entra na validação do formulário do sistema', () => {
+    const form = { ...emptySystemForm(), name: 'Horror', sheetFields: [{ label: '', type: 'NUMERO' as const }] }
+    expect(validateSystemForm(form).sheetFields).toBe('Dê um nome para cada campo da ficha')
+  })
+})
+
+describe('systemPayload', () => {
+  it('manda os campos com o id (quando existe) e o nome sem espaços', () => {
+    const form = {
+      ...emptySystemForm(),
+      name: 'Horror',
+      sheetFields: [
+        { id: 'for', label: ' Força ', type: 'ATRIBUTO' as const },
+        { label: 'Sorte', type: 'NUMERO' as const },
+      ],
+    }
+    expect(systemPayload(form).sheetFields).toEqual([
+      { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+      { label: 'Sorte', type: 'NUMERO' },
+    ])
+  })
+})
+
+describe('moveField', () => {
+  it('troca com o vizinho e não sai da lista', () => {
+    expect(moveField(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c'])
+    expect(moveField(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b'])
+    expect(moveField(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
+    expect(moveField(['a', 'b'], 1, 1)).toEqual(['a', 'b'])
+  })
+})
+
+describe('groupSheetFields', () => {
+  it('agrupa na ordem Atributos, Perícias, Recursos, Números, Anotações, sem grupos vazios', () => {
+    expect(groupSheetFields(FIELDS).map((g) => [g.info.group, g.fields.map((f) => f.id)])).toEqual([
+      ['Atributos', ['for']],
+      ['Perícias', ['fur']],
+      ['Recursos', ['san']],
+      ['Anotações', ['ant']],
+    ])
+  })
+})
+
+describe('valores', () => {
+  it('mostra cada tipo do seu jeito', () => {
+    const values = { for: 60, san: { current: 3, max: 10 } }
+    expect(displayValue(FIELDS[1]!, values)).toBe('60')
+    expect(displayValue(FIELDS[2]!, values)).toBe('3/10')
+    expect(displayValue(FIELDS[0]!, values)).toBe('—')
+    expect(displayValue(FIELDS[3]!, values)).toBe('0')
+  })
+
+  it('recurso: atual entre 0 e o máximo; sem valor = 0/0', () => {
+    expect(resourceValue({ san: { current: 15, max: 10 } }, 'san')).toEqual({ current: 10, max: 10 })
+    expect(resourceValue({}, 'san')).toEqual({ current: 0, max: 0 })
+  })
+
+  it('só atributos e perícias rolam', () => {
+    expect(FIELDS.filter((f) => isRollable(f.type)).map((f) => f.id)).toEqual(['for', 'fur'])
+  })
+})
+
+describe('sheetValuesPayload', () => {
+  it('limpa os valores: só campos do sistema, faixas respeitadas, vazios fora', () => {
+    const payload = sheetValuesPayload(FIELDS, {
+      ant: '  Ex-policial ',
+      for: 123456,
+      san: { current: 80, max: 50 },
+      fur: Number.NaN,
+      outro: 3,
+    })
+    expect(payload).toEqual({ ant: 'Ex-policial', for: SHEET_LIMITS.number, san: { current: 50, max: 50 } })
+    expect(sheetValuesPayload(FIELDS, { ant: '   ', for: '' as unknown as number })).toEqual({})
+  })
+})
