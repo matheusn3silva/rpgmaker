@@ -7,6 +7,7 @@ Guia de contexto para trabalhar neste repositório. Itens marcados **(a confirma
 - **Branches + PRs:** nunca commitar direto na `main` nem na `develop`. Branch por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`, `test/`) e PR para a **`develop`**. A `main` é o que está publicado: ela só recebe a `develop` quando o autor decidir lançar (a Vercel publica a partir da `main`).
 - **Em partes:** a refatoração segue as fases de [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md). Cada PR deixa o app funcionando.
 - **Só em desenvolvimento por enquanto:** nada é publicado (deploy) até o autor decidir que o app está numa fase boa. Ele valida cada passo no ambiente de teste local (Docker).
+- **Sempre falar com o autor em português (PT-BR):** respostas, explicações, perguntas e relatórios finais, sem exceção (o código continua com identificadores em inglês).
 - **A cada ajuste, explicar ao autor onde foi alterado e por quê.**
 - **Duas documentações, sempre atualizadas no mesmo PR:**
   - [CHANGELOG.md](CHANGELOG.md): para **usuários/jogadores**, linguagem simples, sem jargão técnico.

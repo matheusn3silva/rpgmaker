@@ -113,6 +113,8 @@ notepad .env.prod
 bash deploy/update.sh
 ```
 
+> **Versão que ainda não está na `main`:** o `update.sh` usa a `main`. Para subir uma branch (ex.: enquanto os PRs não foram mesclados), use `BRANCH=nome-da-branch bash deploy/update.sh`. Depois que a `main` receber a versão, volte ao comando sem `BRANCH`.
+
 Para conferir, `docker compose -f docker-compose.prod.yml --env-file .env.prod ps` precisa mostrar tudo como "running". No painel da Cloudflare, o túnel fica **HEALTHY**. Abra `https://rpgmaker.net.br`, entre, abra uma ficha e uma mesa (o selo **Ao vivo** precisa aparecer).
 
 Depois faça os [ajustes fora da máquina](#8-ajustes-fora-da-máquina).
@@ -208,6 +210,13 @@ ONLY_PHOTOS=1 SUPABASE_URL='https://SEU-PROJETO.supabase.co' bash deploy/import-
 ```
 
 Quando estiver tudo certo, apague a cópia: `rm -rf data/import` (ela tem dados pessoais).
+
+**Importou para testar e quer os dados mais novos no dia da troca do DNS?** Quem usou o site antigo depois da importação salvou coisas que ainda não vieram. Apague o banco da produção nova e importe de novo:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod down -v   # -v apaga o banco NOVO (as fotos em data/uploads ficam)
+SUPABASE_DB_URL='postgresql://...' SUPABASE_URL='https://SEU-PROJETO.supabase.co' bash deploy/import-supabase.sh
+```
 
 ## 8. Ajustes fora da máquina
 
