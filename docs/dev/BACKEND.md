@@ -56,6 +56,10 @@ backend/src/
 - **IDs de rota:** use `ParseIdPipe` (400 "ID inválido").
 - **Ownership:** recursos do usuário são sempre buscados com `where: { id, userId }`. Recursos aninhados também conferem o pai (ex.: skill precisa ser do personagem da URL — proteção contra IDOR).
 - **Configuração:** nunca use `process.env` direto no código; adicione um getter em `AppConfigService`.
+- **Sessão:** JWT + cookie duram 12h (`common/auth/session.ts`).
+- **Códigos de e-mail** (verificação, troca de senha): o link leva o código, o banco guarda só o SHA-256 dele (`common/security/email-token.ts`).
+- **Limite de pedidos por IP** (`common/security/rate-limit.ts`, `@nestjs/throttler`): 600/min no geral; `@LoginRateLimit()` (10/min) em login, verificação, troca de senha; `@EmailRateLimit()` (5/min) em cadastro e pedidos que mandam e-mail. Desligado nos testes (`THROTTLE_IN_TESTS=1` liga). Atrás de proxy, `TRUST_PROXY=1` (o compose de produção já define).
+- **Cabeçalhos:** `helmet` em `app.setup.ts` (sem CSP, por causa do Swagger; CORP `same-site` para o site usar as fotos de `api.DOMAIN`).
 
 ## Regras de jogo implementadas
 
@@ -86,6 +90,7 @@ Vida, Centelha, Alma e Movimento **não são aceitos no payload**: são recalcul
 - **Conexão:** Socket.IO no namespace `/tables`. O handshake lê o cookie `token` (`common/auth/cookies.ts`) e valida o JWT; sem login, a conexão é encerrada. O CORS vem do `AppConfigService` (`CorsIoAdapter` em `app.setup.ts`).
 - **Salas:** o cliente emite `table:watch { tableId }` (ack `{ ok }`); só membros entram na sala `table:<id>`. Uma mesa por conexão.
 - **Eventos do servidor:** `token:added` / `token:updated { token, byUserId }` (peça inteira), `token:removed { ids, byUserId }`, `drawing:added { drawing }`, `drawing:removed { id }`, `drawing:cleared`, `board:scene { background, showGrid, byUserId }` (mapa de fundo/grade), `chat:message { message }`, `sheet:changed { characterId, byUserId }` (inventário/rolagens prontas), `table:changed` (o cliente recarrega `GET /tables/:id`), `table:closed { reason: deleted | removed }` e `presence { userIds }`.
+- **Vida secreta:** a Vida de criaturas e NPCs só vai para o Mestre e para quem controla a peça (`tokenForViewer` em `board.mapper.ts`). No `GET /tables/:id` e nos avisos de peça com Vida secreta, cada conexão recebe a sua versão (o gateway guarda `isMaster` no `table:watch`); os outros recebem `hp = maxHp = 0`.
 - **Novo aviso:** adicione um método em `TableEvents` e chame-o no service **depois** da escrita no banco. Teste com `test/tables.realtime.e2e-spec.ts` (usa `socket.io-client` com o cookie do login).
 
 ## Como criar um módulo novo

@@ -46,6 +46,8 @@ services:
       FRONTEND_URL: https://${DOMAIN:?defina no .env.prod}
       PUBLIC_API_URL: https://api.${DOMAIN}
       COOKIE_DOMAIN: .${DOMAIN}
+      # Um proxy na frente da API (cloudflared ou Caddy): o IP do jogador vem dele (limite de tentativas)
+      TRUST_PROXY: 1
       # Fotos em disco (a pasta é um volume: sobrevive a atualizações do container)
       UPLOAD_DIR: /app/uploads
       SUPABASE_URL: ""

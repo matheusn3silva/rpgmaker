@@ -94,7 +94,7 @@ rpgmaker/
 ```
 
 ### Fluxos principais
-- **Auth:** registro → e-mail de verificação (Resend) → login define um cookie HttpOnly `token` (JWT, 1h, sem refresh). O axios usa `withCredentials`. O guard do router chama `fetchMe()` se ainda não tem usuário.
+- **Auth:** registro → e-mail de verificação (Resend) → login define um cookie HttpOnly `token` (JWT, **12h**, sem refresh; `common/auth/session.ts`). Os códigos dos links de e-mail ficam só como hash no banco. O axios usa `withCredentials`. O guard do router chama `fetchMe()` se ainda não tem usuário.
 - **Personagem:** `CharacterEditView` serve para criar e editar (`/characters/new` e `/characters/:id/edit`). As regras (validação, payload, plano de habilidades) ficam em `domain/character-form.ts`; o estado e as chamadas, em `useCharacterForm`. Ao salvar: validação local → `create`/`update` → habilidades (uma chamada por skill: criar/editar/remover) → upload da foto. `?tab=` abre uma aba específica.
 - **Exportar/importar:** formato `rpgmaker.character` v3 (v2 = TAM, v3 = tipo e ficha de NPC; lê v1 e v2) em `domain/character-transfer.ts` (portátil: classe e perícias por nome, sem ids nem foto). A importação **não salva sozinha**: a lista lê o arquivo (`useCharacterImport`), guarda em memória e abre `/characters/new` preenchido para o jogador conferir. Ao mudar o formato, suba a versão e mantenha a leitura das anteriores.
 - **Detalhes:** `CharacterDetailsView` tem cabeçalho com foto e recursos e usa as abas de `components/character/tabs/*` (atributos e status ficam juntos).
@@ -147,7 +147,6 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 ## 6. Dívida técnica e bugs conhecidos (levantado em 2026-12-04; os itens da Fase 1 já foram removidos)
 
 **Backend** (a maior parte foi resolvida na Fase 2)
-- Sem rate limiting nem helmet (fica para a Fase 5, quando o host/proxy for conhecido).
 - `/auth/me` e `/user/me` são duplicados (mantidos por compatibilidade).
 - E-mails não são normalizados (maiúsculas/minúsculas), por isso `Ana@x.com` ≠ `ana@x.com`. Normalizar exige migrar as contas existentes.
 - A Mesa tem membros, convite, tabuleiro infinito, criaturas e desenhos (Fases 4a–4c). Chat, rolagens (sempre calculadas no servidor, `tables/domain/dice.ts`), ficha, rolagens prontas e inventário na mesa chegaram na 4d; o bestiário chegou na 4h; os conteúdos ainda faltam. Excluir um personagem apaga a peça dele sem aviso em tempo real (os outros só veem ao recarregar). Duas pessoas soltando peças na mesma casa no mesmo instante podem passar pela checagem (não há índice único por casa); é raro e se resolve movendo a peça. Em produção, o host do backend precisa aceitar WebSocket. O convite por link passa pelo login, mas **não** sobrevive ao cadastro ou ao login com Google (o jogador precisa abrir o link de novo).

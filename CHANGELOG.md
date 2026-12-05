@@ -179,6 +179,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Um sistema com fichas não pode ser excluído: mude o sistema delas antes.
 - Por enquanto, todos os sistemas usam a mesma ficha (a do RPG Maker). Fichas com campos próprios de cada sistema vêm depois.
 
+**Segurança e sessão**
+- Você continua conectado por **12 horas** (antes era 1 hora): dá para jogar a sessão inteira sem precisar entrar de novo.
+- Os jogadores não conseguem mais descobrir a Vida das criaturas e dos NPCs: o número agora só chega ao Mestre.
+- Muitas tentativas de senha seguidas ficam bloqueadas por um minuto.
+- Os links dos e-mails (confirmar a conta, trocar a senha) ficaram mais seguros. Um link de confirmação enviado antes desta versão deixa de funcionar: peça outro na tela de entrar.
+
 **App mais rápido nas sessões** *(quando a nova versão for lançada)*
 - O site, o servidor e o banco de dados vão ficar juntos, numa máquina só. As ações na mesa e nas fichas respondem mais rápido.
 - As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.

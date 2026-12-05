@@ -8,8 +8,8 @@ import {
 } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { Prisma, User } from '@prisma/client'
-import { randomBytes } from 'crypto'
 import type { JwtPayload } from '../../common/auth/authenticated-user'
+import { hashEmailToken, newEmailToken } from '../../common/security/email-token'
 import { PasswordHasher } from '../../common/security/password-hasher'
 import { AppConfigService } from '../../config/app-config.service'
 import { PrismaService } from '../../prisma/prisma.service'
@@ -48,7 +48,7 @@ export class AuthService {
   }
 
   async register(dto: RegisterDto): Promise<void> {
-    const verificationToken = AuthService.randomToken()
+    const verification = newEmailToken()
 
     try {
       await this.prisma.user.create({
@@ -57,7 +57,7 @@ export class AuthService {
           email: dto.email,
           password: await this.hasher.hash(dto.password),
           verified: false,
-          verificationToken,
+          verificationToken: verification.hash,
         },
       })
     } catch (error) {
@@ -68,7 +68,7 @@ export class AuthService {
     }
 
     // Falha no e-mail não desfaz o cadastro: o usuário pode pedir reenvio
-    await this.sendSafely(dto.email, MailTemplates.verifyEmail(dto.name, this.verificationLink(verificationToken)))
+    await this.sendSafely(dto.email, MailTemplates.verifyEmail(dto.name, this.verificationLink(verification.token)))
   }
 
   /** Resposta sempre genérica: não revela se o e-mail existe. */
@@ -77,19 +77,17 @@ export class AuthService {
     if (!user) return GENERIC_RESEND_MESSAGE
     if (user.verified) return 'Email já verificado.'
 
-    let token = user.verificationToken
-    if (!token) {
-      token = AuthService.randomToken()
-      await this.prisma.user.update({ where: { id: user.id }, data: { verificationToken: token } })
-    }
+    // O banco só tem o hash do código anterior: gera um novo (o link antigo deixa de valer)
+    const verification = newEmailToken()
+    await this.prisma.user.update({ where: { id: user.id }, data: { verificationToken: verification.hash } })
 
-    await this.sendSafely(email, MailTemplates.resendVerification(this.verificationLink(token)))
+    await this.sendSafely(user.email, MailTemplates.resendVerification(this.verificationLink(verification.token)))
     return GENERIC_RESEND_MESSAGE
   }
 
   async verifyEmail(token: string): Promise<void> {
     const { count } = await this.prisma.user.updateMany({
-      where: { verificationToken: token },
+      where: { verificationToken: hashEmailToken(token) },
       data: { verified: true, verificationToken: null },
     })
     if (count === 0) throw new BadRequestException('Token inválido ou expirado.')
@@ -122,11 +120,11 @@ export class AuthService {
     const user = await this.users.findByEmail(email)
     if (!user) return
 
-    const token = AuthService.randomToken()
+    const { token, hash } = newEmailToken()
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
-        resetPasswordToken: token,
+        resetPasswordToken: hash,
         resetPasswordExpires: new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60 * 1000),
       },
     })
@@ -137,7 +135,7 @@ export class AuthService {
 
   async resetPassword(token: string, password: string): Promise<void> {
     const user = await this.prisma.user.findFirst({
-      where: { resetPasswordToken: token, resetPasswordExpires: { gt: new Date() } },
+      where: { resetPasswordToken: hashEmailToken(token), resetPasswordExpires: { gt: new Date() } },
     })
     if (!user) throw new BadRequestException('Token inválido ou expirado.')
 
@@ -162,9 +160,5 @@ export class AuthService {
     } catch (error) {
       this.logger.error(`Falha ao enviar e-mail para ${to}: ${(error as Error).message}`)
     }
-  }
-
-  private static randomToken(): string {
-    return randomBytes(32).toString('hex')
   }
 }

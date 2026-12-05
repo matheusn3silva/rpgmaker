@@ -89,6 +89,23 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await moved).token).toMatchObject({ id: tokenId, x: 4, y: 2 })
   })
 
+  it('a Vida da criatura vai só para o Mestre; o jogador recebe a peça sem ela', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    const playerSocket = connect(player)
+    await Promise.all([next(masterSocket, 'connect'), next(playerSocket, 'connect')])
+    await watch(masterSocket, tableId)
+    await watch(playerSocket, tableId)
+
+    type Added = { token: { name: string; hp: number; maxHp: number } }
+    const toMaster = next<Added>(masterSocket, 'token:added')
+    const toPlayer = next<Added>(playerSocket, 'token:added')
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', maxHp: 14, x: 3, y: 3 }).expect(201)
+
+    expect((await toMaster).token).toMatchObject({ name: 'Lobo', hp: 14, maxHp: 14 })
+    expect((await toPlayer).token).toMatchObject({ name: 'Lobo', hp: 0, maxHp: 0 })
+  })
+
   it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

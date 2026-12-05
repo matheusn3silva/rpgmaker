@@ -44,7 +44,7 @@ Branch `refactor/fase-2-nestjs`. Arquitetura em [BACKEND.md](./BACKEND.md).
 - [x] Swagger gerado a partir dos controllers/DTOs
 - [x] Mesmas rotas e respostas (o frontend não precisou mudar)
 - [x] CI no GitHub Actions (item da Fase 0)
-- [ ] Rate limiting nas rotas de auth (depende de saber o proxy/host: fica para a Fase 5)
+- [x] Rate limiting nas rotas de auth (branch `fix/seguranca-sessao`)
 - [ ] Migrar para NestJS 12 (só ESM) quando o ecossistema de testes estabilizar
 
 ### Fase 3 — Frontend refatorado + redesign
@@ -151,7 +151,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))
 - Setup inicial: o primeiro acesso cria o Admin
 - [x] Acesso dos jogadores **só por link** (D2): Cloudflare Tunnel no PC (sem portas abertas) ou Caddy numa nuvem (branch `infra/hospedagem-pc`)
-- [ ] Rate limiting e helmet (agora que o proxy é conhecido: Caddy)
+- [x] Rate limiting e helmet (branch `fix/seguranca-sessao`)
 
 ### Fase 6 — Sistemas de RPG e futuro
 

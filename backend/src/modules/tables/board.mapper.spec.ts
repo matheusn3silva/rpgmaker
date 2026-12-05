@@ -1,4 +1,4 @@
-import { DEFAULT_CREATURE_HP, toBoardDrawing, toBoardScene, toBoardToken, type TokenRow } from './board.mapper'
+import { DEFAULT_CREATURE_HP, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer, type TokenRow } from './board.mapper'
 
 const base = {
   id: 1,
@@ -86,5 +86,26 @@ describe('toBoardScene', () => {
       background: { url: 'http://x/mapa.png', x: 2, y: -1, width: 30 },
       showGrid: false,
     })
+  })
+})
+
+describe('tokenForViewer (Vida secreta de criaturas e NPCs)', () => {
+  const creature = toBoardToken({ ...base, name: 'Lobo', maxHp: 12, hp: 5 })
+  const npc = toBoardToken({ ...base, characterId: 4, character: { ...iris, kind: 'NPC' as const } })
+  const player = toBoardToken({ ...base, characterId: 4, character: iris })
+  const jogador = { userId: 99, isMaster: false }
+
+  it('jogador que não controla a peça não recebe a Vida de criatura nem de NPC', () => {
+    expect(tokenForViewer(creature, jogador)).toMatchObject({ hp: 0, maxHp: 0, name: 'Lobo' })
+    expect(tokenForViewer(npc, jogador)).toMatchObject({ hp: 0, maxHp: 0 })
+  })
+
+  it('o Mestre e quem controla a peça veem tudo', () => {
+    expect(tokenForViewer(creature, { userId: 99, isMaster: true })).toMatchObject({ hp: 5, maxHp: 12 })
+    expect(tokenForViewer(npc, { userId: 7, isMaster: false })).toMatchObject({ hp: 20, maxHp: 20 })
+  })
+
+  it('personagem de jogador: a Vida é de todos', () => {
+    expect(tokenForViewer(player, jogador)).toMatchObject({ hp: 20, maxHp: 20 })
   })
 })

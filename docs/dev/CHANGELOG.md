@@ -18,6 +18,24 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### security: sessão de 12h, códigos de e-mail com hash, Vida secreta no servidor, limite de pedidos e helmet  (branch `fix/seguranca-sessao`)
+- **Onde:**
+  - **Sessão:** `common/auth/session.ts` (novo), `app.module.ts` (JWT), `auth-cookie.service.ts` (cookie).
+  - **Códigos de e-mail:** `common/security/email-token.ts` (novo; + spec), `auth.service.ts`, `test/auth.e2e-spec.ts`.
+  - **Vida secreta:** `tables/board.mapper.ts` (`hpVisibleTo`, `hpPublic`, `tokenForViewer`; + spec), `tables.service.ts` (`GET /tables/:id`), `realtime/table-events.ts` (aviso por conexão), `realtime/tables.gateway.ts` (`isMaster` na conexão); e2e em `tables` e `tables.realtime`.
+  - **Limite de pedidos e helmet:** `common/security/rate-limit.ts` (novo), `app.module.ts` (`ThrottlerModule` + `HttpRateLimitGuard` global antes do login), `auth.controller.ts` e `users.controller.ts` (limites próprios), `app.setup.ts` (`helmet`, `trust proxy`), `app-config.service.ts` (`TRUST_PROXY`, `THROTTLE_IN_TESTS`), `test/rate-limit.e2e-spec.ts` (novo), `docker-compose.prod.yml` (`TRUST_PROXY: 1`).
+  - **Site:** `frontend/nginx.conf` (nosniff, sem iframe, Referrer-Policy, Permissions-Policy).
+- **O quê / Por quê:**
+  - sessão de 1h → **12h**, pedido do autor para não cair no meio da sessão;
+  - o banco guarda o SHA-256 dos códigos dos links (um backup vazado não permite confirmar contas nem trocar senhas); o reenvio da verificação gera um código novo;
+  - a Vida de criaturas e NPCs era escondida só na tela; agora o servidor manda `0/0` para quem não é o Mestre nem controla a peça;
+  - limite por IP: 600/min no geral, 10/min nas tentativas de senha, 5/min no que manda e-mail; resposta 429 em PT-BR;
+  - `helmet` nos cabeçalhos da API.
+- **Impacto:**
+  - novas dependências: `@nestjs/throttler` e `helmet` (o container de desenvolvimento precisa de `docker compose up --build`);
+  - os links de verificação já enviados deixam de valer (o usuário pede outro); trocas de senha pendentes também (valiam só 30 min);
+  - variáveis `TRUST_PROXY` (produção: 1) e `THROTTLE_IN_TESTS` (só testes); sem migration.
+
 ### infra: produção no PC (Cloudflare Tunnel), pronta para ir para a nuvem  (branch `infra/hospedagem-pc`)
 - **Onde:** `docker-compose.prod.yml` (entradas por perfil: `tunnel` = cloudflared, `caddy` = Caddy; `BACKUP_DIR` configurável), `.env.prod.example` (`COMPOSE_PROFILES`, `CLOUDFLARE_TUNNEL_TOKEN`, `BACKUP_DIR`), `deploy/lib.sh` (novo: funções comuns e conferência do `.env.prod`), `deploy/export.sh` e `deploy/restore.sh` (novos), `deploy/update.sh` (`BRANCH`, recusa pasta com alterações), `deploy/import-supabase.sh` (usa o `lib.sh`), `docs/dev/DEPLOY.md` (reescrito: PC, nuvem e mudança).
 - **O quê:**

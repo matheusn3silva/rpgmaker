@@ -326,6 +326,16 @@ describe('tabuleiro', () => {
     expect(empty.status).toBe(400)
   })
 
+  it('a Vida da criatura não chega ao jogador (só ao Mestre)', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    await place(master, table.id, { name: 'Lobo', maxHp: 14, x: 0, y: 0 }).expect(201)
+
+    const asPlayer = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(asPlayer.body.board.tokens[0]).toMatchObject({ name: 'Lobo', hp: 0, maxHp: 0 })
+    const asMaster = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(asMaster.body.board.tokens[0]).toMatchObject({ name: 'Lobo', hp: 14, maxHp: 14 })
+  })
+
   it('jogador move a própria peça (inclusive para coordenadas negativas), mas não a dos outros', async () => {
     const { player, table, masterToken, playerToken } = await boardWithTokens()
     const res = await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: -50, y: 3 })

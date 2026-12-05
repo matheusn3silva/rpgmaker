@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
 import type { Namespace } from 'socket.io'
-import type { BoardScene, BoardToken } from '../board.mapper'
+import { type BoardScene, type BoardToken, hpPublic, tokenForViewer } from '../board.mapper'
 
 /** Sala do Socket.IO de uma mesa. */
 export const tableRoom = (tableId: number) => `table:${tableId}`
@@ -68,11 +68,29 @@ export class TableEvents {
   }
 
   tokenAdded(tableId: number, token: BoardToken, byUserId: number) {
-    this.emit(tableId, TABLE_EVENTS.tokenAdded, { token, byUserId })
+    void this.emitToken(tableId, TABLE_EVENTS.tokenAdded, token, byUserId)
   }
 
   tokenUpdated(tableId: number, token: BoardToken, byUserId: number) {
-    this.emit(tableId, TABLE_EVENTS.tokenUpdated, { token, byUserId })
+    void this.emitToken(tableId, TABLE_EVENTS.tokenUpdated, token, byUserId)
+  }
+
+  /**
+   * Peça com Vida pública: um aviso para a sala toda. Com Vida secreta (criatura, NPC):
+   * um aviso por conexão, cada um com o que pode ver (ver tokenForViewer).
+   */
+  private async emitToken(tableId: number, event: string, token: BoardToken, byUserId: number) {
+    if (!this.server) return
+    if (hpPublic(token)) return this.emit(tableId, event, { token, byUserId })
+    try {
+      const sockets = await this.server.in(tableRoom(tableId)).fetchSockets()
+      for (const socket of sockets) {
+        const viewer = { userId: Number(socket.data.userId), isMaster: socket.data.isMaster === true }
+        socket.emit(event, { token: tokenForViewer(token, viewer), byUserId })
+      }
+    } catch (error) {
+      this.logger.warn(`Falha ao avisar a mesa ${tableId}: ${(error as Error).message}`)
+    }
   }
 
   tokensRemoved(tableId: number, ids: number[], byUserId: number) {

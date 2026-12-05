@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma, type TableMember } from '@prisma/client'
 import { ONLY_MASTER, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
-import { TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardToken, tokenMaximums } from './board.mapper'
+import { TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer, tokenMaximums } from './board.mapper'
 import { normalizePlacement } from './domain/background-rules'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
@@ -100,7 +100,7 @@ export class TablesService {
         isMe: m.userId === userId,
       })),
       board: {
-        tokens: table.tokens.map(toBoardToken),
+        tokens: table.tokens.map((t) => tokenForViewer(toBoardToken(t), { userId, isMaster: me.role === 'MESTRE' })),
         drawings: table.drawings.map(toBoardDrawing),
         ...toBoardScene(table),
       },

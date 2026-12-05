@@ -61,6 +61,31 @@ export function toBoardToken(row: TokenRow) {
 
 export type BoardToken = ReturnType<typeof toBoardToken>
 
+/** Quem está olhando o tabuleiro. */
+export interface BoardViewer {
+  userId: number
+  isMaster: boolean
+}
+
+/**
+ * A Vida de criaturas e NPCs é segredo do Mestre: só ele e quem controla a peça
+ * recebem os números. Personagens de jogadores têm a Vida à vista de todos.
+ * (O frontend segue a mesma regra em `hpVisible`, em domain/board.ts.)
+ */
+export function hpVisibleTo(token: Pick<BoardToken, 'ownerId' | 'character'>, viewer: BoardViewer): boolean {
+  return viewer.isMaster || token.ownerId === viewer.userId || hpPublic(token)
+}
+
+/** Peça de personagem de jogador: a Vida é de todos. */
+export function hpPublic(token: Pick<BoardToken, 'character'>): boolean {
+  return token.character !== null && token.character.kind !== 'NPC'
+}
+
+/** A peça como `viewer` deve recebê-la: sem a Vida, se ela for segredo (0/0 = barra escondida). */
+export function tokenForViewer(token: BoardToken, viewer: BoardViewer): BoardToken {
+  return hpVisibleTo(token, viewer) ? token : { ...token, hp: 0, maxHp: 0 }
+}
+
 /** Desenho como o frontend recebe. */
 export function toBoardDrawing(row: {
   id: number
