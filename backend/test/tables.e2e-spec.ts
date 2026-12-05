@@ -264,7 +264,7 @@ describe('tabuleiro', () => {
   it('mesa nova vem sem peças nem desenhos, com o sistema oficial', async () => {
     const master = await loginAs(app, prisma, 'mestre@test.com')
     const table = (await createTable(master)) as unknown as { board: unknown; system: { key: string } }
-    expect(table.board).toEqual({ tokens: [], drawings: [], background: null, showGrid: true })
+    expect(table.board).toMatchObject({ sceneName: 'Cena 1', tokens: [], drawings: [], background: null, showGrid: true, fog: { enabled: false, rects: [] } })
     expect(table.system.key).toBe('RPGMAKER')
   })
 
@@ -427,7 +427,7 @@ describe('mapa de fundo', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.background).toMatchObject({ x: 0, y: 0, width: 20 })
-    expect(res.body.background.url).toMatch(new RegExp(`/uploads/tables/${table.id}/background\\.png\\?v=\\d+$`))
+    expect(res.body.background.url).toMatch(new RegExp(`/uploads/tables/${table.id}/scenes/\\d+/background\\.png\\?v=\\d+$`))
 
     const seen = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
     expect(seen.body.board.background.url).toBe(res.body.background.url)

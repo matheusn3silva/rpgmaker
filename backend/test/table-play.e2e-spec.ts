@@ -181,6 +181,33 @@ describe('usar habilidade', () => {
     expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBe(7)
   })
 
+  it('aprimorada: gasta Centelha e Brasa e rola o dano do aprimoramento', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    await prisma.characterStatus.update({ where: { characterId }, data: { embers: 3 } })
+    const skill = (
+      await http()
+        .post(`/characters/${characterId}/skills`)
+        .set('Cookie', player)
+        .send({ name: 'Chama', description: 'Dano 1d6', sparkCost: 2, upgradeDescription: 'Explode: 2d6+1', emberCost: 2 })
+        .expect(201)
+    ).body as { id: number }
+
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(201)
+    expect(res.body.text).toBe('Usou Chama (aprimorada)')
+    expect(res.body.roll.skill).toEqual({ name: 'Chama', sparkCost: 2, damageFormula: '2d6+1', upgraded: true, emberCost: 2 })
+    const token = await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })
+    expect(token).toMatchObject({ spark: 8, embers: 1 })
+
+    // Sobrou 1 de Brasa: aprimorar de novo é recusado e nada é gasto
+    const again = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(400)
+    expect(again.body.message).toBe('Brasa insuficiente')
+    expect(await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).toMatchObject({ spark: 8, embers: 1 })
+
+    // A Brasa da peça também é editável (como a Centelha)
+    const edited = await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ embers: 3 }).expect(200)
+    expect(edited.body).toMatchObject({ embers: 3, maxEmbers: 3 })
+  })
+
   it('sem Centelha suficiente ou passiva: não usa (e não gasta)', async () => {
     const { player, tableId, tokenId, characterId } = await setup()
     const url = `/characters/${characterId}/skills`

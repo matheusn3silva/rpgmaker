@@ -118,6 +118,54 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await removed).ids).toEqual([tokenId])
   })
 
+  it('conteúdos: o aviso contents:changed não leva o conteúdo (cada um busca o seu)', async () => {
+    const { master, player, tableId } = await setup()
+    const playerSocket = connect(player)
+    await next(playerSocket, 'connect')
+    await watch(playerSocket, tableId)
+
+    const changed = next<Record<string, unknown>>(playerSocket, 'contents:changed')
+    await http().post(`/tables/${tableId}/contents`).set('Cookie', master).send({ title: 'Segredo do Mestre' }).expect(201)
+    expect(await changed).toEqual({ tableId })
+  })
+
+  it('registro da aventura: entradas novas e apagadas chegam para todos', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    await next(masterSocket, 'connect')
+    await watch(masterSocket, tableId)
+
+    const saved = next<{ entry: { id: number; title: string } }>(masterSocket, 'journal:saved')
+    const created = await http().post(`/tables/${tableId}/journal`).set('Cookie', player).send({ title: 'Sessão 1', body: 'Começou.' }).expect(201)
+    expect((await saved).entry).toMatchObject({ id: created.body.id, title: 'Sessão 1' })
+
+    const removed = next<{ id: number }>(masterSocket, 'journal:removed')
+    await http().delete(`/tables/${tableId}/journal/${created.body.id}`).set('Cookie', player).expect(204)
+    expect((await removed).id).toBe(created.body.id)
+  })
+
+  it('cenas: o que acontece numa cena em preparo só chega ao Mestre; ativar avisa todos', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    const playerSocket = connect(player)
+    await Promise.all([next(masterSocket, 'connect'), next(playerSocket, 'connect')])
+    await watch(masterSocket, tableId)
+    await watch(playerSocket, tableId)
+
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Cripta' }).expect(201)).body
+    let playerGotIt = false
+    playerSocket.on('token:added', () => (playerGotIt = true))
+    const toMaster = next<{ token: { name: string; sceneId: number } }>(masterSocket, 'token:added')
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 0, y: 0, sceneId: scene.id }).expect(201)
+    expect((await toMaster).token).toMatchObject({ name: 'Lobo', sceneId: scene.id })
+    await new Promise((r) => setTimeout(r, 200))
+    expect(playerGotIt).toBe(false)
+
+    const activated = next<{ sceneId: number }>(playerSocket, 'scene:activated')
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).send({}).expect(200)
+    expect((await activated).sceneId).toBe(scene.id)
+  })
+
   it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

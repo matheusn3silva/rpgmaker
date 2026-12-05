@@ -6,6 +6,7 @@ const base = {
   y: -2,
   hp: null,
   spark: null,
+  embers: null,
   tableId: 9,
   ownerId: 7,
   characterId: null,
@@ -18,6 +19,7 @@ const base = {
   creature: null,
   pulsesUsed: 0,
   emberPulsesUsed: 0,
+  sceneId: 7,
 } satisfies TokenRow
 
 const iris = {
@@ -27,7 +29,7 @@ const iris = {
   level: 2,
   photoUrl: null,
   class: { name: 'Lumen', archetype: 'LUMEN' as const },
-  status: { vitality: 20, spark: 6 },
+  status: { vitality: 20, spark: 6, embers: 3 },
 }
 
 describe('toBoardToken', () => {
@@ -68,24 +70,48 @@ describe('toBoardToken', () => {
 
 describe('toBoardDrawing', () => {
   it('devolve os pontos como lista (ou vazia se o JSON vier estranho)', () => {
-    const row = { id: 1, shape: 'line', color: '#ff0000', width: 0.1, authorId: 2 }
+    const row = { id: 1, sceneId: 7, shape: 'line', color: '#ff0000', width: 0.1, authorId: 2 }
     expect(toBoardDrawing({ ...row, points: [0, 0, 1, 1] }).points).toEqual([0, 0, 1, 1])
     expect(toBoardDrawing({ ...row, points: { x: 1 } }).points).toEqual([])
   })
 })
 
 describe('toBoardScene', () => {
-  const row = { backgroundUrl: null, backgroundX: 2, backgroundY: -1, backgroundWidth: 30, showGrid: false }
+  const row = {
+    id: 7,
+    name: 'Cripta',
+    backgroundUrl: null,
+    backgroundX: 2,
+    backgroundY: -1,
+    backgroundWidth: 30,
+    showGrid: false,
+    fogEnabled: false,
+    fog: [],
+  }
 
   it('sem imagem, não há mapa (a posição guardada não vai junto)', () => {
-    expect(toBoardScene(row)).toEqual({ background: null, showGrid: false })
+    expect(toBoardScene(row)).toEqual({ sceneId: 7, sceneName: 'Cripta', background: null, showGrid: false, fog: { enabled: false, rects: [] } })
   })
 
   it('com imagem, devolve a URL, a posição e a largura em casas', () => {
-    expect(toBoardScene({ ...row, backgroundUrl: 'http://x/mapa.png' })).toEqual({
-      background: { url: 'http://x/mapa.png', x: 2, y: -1, width: 30 },
-      showGrid: false,
-    })
+    expect(toBoardScene({ ...row, backgroundUrl: 'http://x/mapa.png' }).background).toEqual({ url: 'http://x/mapa.png', x: 2, y: -1, width: 30 })
+  })
+
+  it('névoa: lê os retângulos guardados e descarta o que estiver estragado', () => {
+    const fog = [{ x: 1, y: 1, w: 2, h: 2, reveal: true }, { x: 'x' }]
+    expect(toBoardScene({ ...row, fogEnabled: true, fog }).fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 2, h: 2, reveal: true }] })
+  })
+})
+
+describe('Brasa na peça', () => {
+  it('personagem: cheia quando nunca mexida, sem passar do máximo da ficha', () => {
+    expect(toBoardToken({ ...base, characterId: 4, character: iris })).toMatchObject({ embers: 3, maxEmbers: 3 })
+    expect(toBoardToken({ ...base, embers: 1, characterId: 4, character: iris })).toMatchObject({ embers: 1 })
+    expect(toBoardToken({ ...base, embers: 9, characterId: 4, character: iris })).toMatchObject({ embers: 3 })
+  })
+
+  it('criatura não tem Brasa', () => {
+    expect(toBoardToken({ ...base, name: 'Lobo', maxHp: 8 })).toMatchObject({ embers: null, maxEmbers: null })
   })
 })
 
