@@ -190,14 +190,22 @@ describe('usar habilidade', () => {
     expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBeNull()
 
     const rpgClass = await prisma.rPGClass.findFirstOrThrow()
-    const passive = await prisma.skill.create({ data: { name: 'Pele Dura', type: 'PASSIVA', description: 'Reduz 2', classId: rpgClass.id } })
+    const passive = await prisma.skill.upsert({
+      where: { classId_name: { classId: rpgClass.id, name: 'Pele Dura' } },
+      update: {},
+      create: { name: 'Pele Dura', type: 'PASSIVA', description: 'Reduz 2', classId: rpgClass.id },
+    })
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: passive.id, skillOrigin: 'class' }).expect(400)
   })
 
   it('habilidade de outro personagem ou de outra classe: 404; criatura não usa', async () => {
     const { master, player, tableId, tokenId, wolfId } = await setup()
     const other = await ensureClass(prisma, 'LUMEN')
-    const foreign = await prisma.skill.create({ data: { name: 'Raio', type: 'ATIVA_ACAO', description: 'Dano 1d6', classId: other.id } })
+    const foreign = await prisma.skill.upsert({
+      where: { classId_name: { classId: other.id, name: 'Raio' } },
+      update: {},
+      create: { name: 'Raio', type: 'ATIVA_ACAO', description: 'Dano 1d6', classId: other.id },
+    })
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: foreign.id, skillOrigin: 'class' }).expect(404)
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: 999999, skillOrigin: 'character' }).expect(404)
     await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, skillId: foreign.id, skillOrigin: 'class' }).expect(404)
