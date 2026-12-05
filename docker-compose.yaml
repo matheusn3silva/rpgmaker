@@ -1,8 +1,10 @@
+# Ambiente de TESTE local (com o override). Os containers NÃO sobem sozinhos quando o Docker abre
+# (sem "restart"), para não ocupar memória sem uso: suba com `docker compose up -d` e pare com
+# `docker compose stop` quando terminar. A produção fica em docker-compose.prod.yml.
 services:
   db:
     image: postgres:16-alpine
     container_name: rpgmaker-db
-    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -19,7 +21,6 @@ services:
   adminer:
     image: adminer
     container_name: adminer
-    restart: unless-stopped
     ports:
       - "8080:8080"
     depends_on:
@@ -29,11 +30,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    volumes:
-      - ./backend:/app
-      - /app/node_modules
+      target: prod   # imagem compilada; em desenvolvimento o override troca para "dev"
     container_name: rpgmaker-backend
-    restart: unless-stopped
     env_file:
       - .env
     environment:

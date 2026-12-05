@@ -1,43 +1,45 @@
 <template>
-  <div class="space-y-6">
-
-    <!-- Main attributes -->
-    <div v-if="character.attributes">
-      <h3 class="text-xs flex gap-2 align-center uppercase tracking-wider mb-3 text-amber-500 font-bold">Atributos principais</h3>
-      <div class="grid grid-cols-2 gap-3">
-        <AttributeBar label="Força" :value="character.attributes.strength" />
-        <AttributeBar label="Destreza" :value="character.attributes.dexterity" />
-        <AttributeBar label="Constituição" :value="character.attributes.constitution" />
-        <AttributeBar label="Inteligência" :value="character.attributes.intelligence" />
-        <AttributeBar label="Educação" :value="character.attributes.education" />
-        <AttributeBar label="Presença" :value="character.attributes.presence" />
-        <AttributeBar label="Poder" :value="character.attributes.power" />
-      </div>
+  <div v-if="character.attributes" class="space-y-5">
+    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <AttributeBar
+        v-for="attr in ATTRIBUTES"
+        :key="attr.key"
+        :label="attr.label"
+        :abbr="attr.abbr"
+        :value="character.attributes[attr.key]"
+        :class="isPrimary(attr.key) && 'ring-1 ring-accent/50'"
+      />
     </div>
-
-    <!-- Status -->
-    <div v-if="character.status">
-      <h3 class="text-xs flex gap-2 align-center uppercase tracking-wider mb-3 text-amber-500 font-bold">Status</h3>
-      <div class="grid grid-cols-2 gap-3">
-        <InfoField label="Pontos de Vida" :value="String(character.status.vitality)" />
-        <InfoField label="Pontos de Centelha" :value="String(character.status.spark)" />
-        <InfoField label="Pontos de Brasa" :value="String(character.status.embers)" />
-        <InfoField label="Pontos de Alma" :value="String(character.status.soul)" />
-        <InfoField label="Iniciativa" :value="String(character.status.initiative)" />
-        <InfoField label="Movimento" :value="String(character.status.movement)" />
+    <!-- Combate corpo a corpo: sai de FOR + TAM -->
+    <dl class="grid grid-cols-2 gap-2.5">
+      <div class="rounded-lg bg-raised px-3 py-2">
+        <dt class="text-xs text-fg-muted">Dano Extra</dt>
+        <dd class="font-display text-lg font-bold text-fg">{{ damageBonusLabel(combat.damageBonus) }}</dd>
       </div>
-    </div>
-
-    <p v-if="!character.attributes && !character.status" class="text-slate-500 text-sm">
-      Nenhum atributo registrado.
-    </p>
+      <div class="rounded-lg bg-raised px-3 py-2">
+        <dt class="text-xs text-fg-muted">Corpo</dt>
+        <dd class="font-display text-lg font-bold text-fg">{{ combat.build }}</dd>
+      </div>
+    </dl>
   </div>
+  <StateMessage v-else>Nenhum atributo registrado.</StateMessage>
 </template>
 
 <script setup lang="ts">
-import type { Character } from '@/types/character.types'
+import { computed } from 'vue'
+import StateMessage from '@/components/ui/StateMessage.vue'
+import { damageBonus, damageBonusLabel } from '@/domain/derived-stats'
+import { ATTRIBUTES } from '@/domain/labels'
+import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '@/utils/spark'
+import type { Character, CharacterAttributes } from '@/types/character.types'
 import AttributeBar from './AttributeBar.vue'
-import InfoField from './InfoField.vue'
 
-defineProps<{ character: Character }>()
+const props = defineProps<{ character: Character }>()
+
+const combat = computed(() => damageBonus(props.character.attributes ?? { strength: 0, size: 0 }))
+
+/** Destaca os atributos que formam a Centelha do arquétipo (atributo principal + Poder). */
+function isPrimary(key: keyof CharacterAttributes) {
+  return key === 'power' || key === ARCHETYPE_PRIMARY_ATTRIBUTE[props.character.archetype]
+}
 </script>
