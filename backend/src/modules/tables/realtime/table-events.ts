@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common'
 import type { Namespace } from 'socket.io'
-import type { BoardToken } from '../board.mapper'
+import type { BoardScene, BoardToken } from '../board.mapper'
 
 /** Sala do Socket.IO de uma mesa. */
 export const tableRoom = (tableId: number) => `table:${tableId}`
@@ -19,6 +19,8 @@ export const TABLE_EVENTS = {
   drawingAdded: 'drawing:added',
   /** Desenho apagado: `{ id, byUserId }`. */
   drawingRemoved: 'drawing:removed',
+  /** O Mestre trocou/ajustou o mapa de fundo ou a grade: `{ background, showGrid, byUserId }`. */
+  sceneChanged: 'board:scene',
   /** O Mestre limpou todos os desenhos. */
   drawingsCleared: 'drawing:cleared',
   /** Mensagem nova no chat (texto ou rolagem): `{ message }`. */
@@ -59,6 +61,10 @@ export class TableEvents {
 
   changed(tableId: number) {
     this.emit(tableId, TABLE_EVENTS.changed, { tableId })
+  }
+
+  sceneChanged(tableId: number, scene: BoardScene, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.sceneChanged, { ...scene, byUserId })
   }
 
   tokenAdded(tableId: number, token: BoardToken, byUserId: number) {

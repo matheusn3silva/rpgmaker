@@ -1,6 +1,8 @@
 import api from './axios.instance'
 import type {
+  BackgroundInput,
   BoardDrawing,
+  BoardScene,
   BoardToken,
   DrawingInput,
   PlaceTokenInput,
@@ -46,6 +48,21 @@ export const tablesApi = {
 
   regenerateInvite(id: number) {
     return api.post<TableDetail>(`/tables/${id}/invite-code`)
+  },
+
+  // ── Mapa de fundo (Mestre) ──
+  uploadBackground(id: number, file: File) {
+    const form = new FormData()
+    form.append('image', file)
+    return api.post<BoardScene>(`/tables/${id}/background`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+
+  updateBackground(id: number, input: BackgroundInput) {
+    return api.patch<BoardScene>(`/tables/${id}/background`, input)
+  },
+
+  removeBackground(id: number) {
+    return api.delete(`/tables/${id}/background`)
   },
 
   // ── Peças ──

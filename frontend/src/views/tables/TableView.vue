@@ -26,7 +26,10 @@
           :is-master="isMaster"
           :can-control="canControl"
           :can-erase="canErase"
+          :background="table.board.background"
+          :show-grid="table.board.showGrid"
           @move="(id, cell) => updateToken(id, cell)"
+          @move-map="moveMap"
           @draw="addDrawing"
           @erase="eraseDrawing"
           @blocked="toast.error('Essa casa já está ocupada')"
@@ -222,9 +225,16 @@
               class="sm:self-center"
               :is-master="isMaster"
               :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
+              :background="table.board.background"
+              :show-grid="table.board.showGrid"
+              :map-busy="busyKey === 'map'"
               @zoom="zoom"
               @fit="fitAll"
               @clear="dialog = 'clear'"
+              @upload="uploadMap"
+              @resize="resizeMap"
+              @toggle-grid="adjustScene({ showGrid: !table.board.showGrid })"
+              @remove-map="dialog = 'map'"
             />
           </div>
 
@@ -269,6 +279,13 @@
           <template #footer>
             <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
             <BaseButton variant="danger" class="flex-1" :loading="busy" @click="clearDrawings">Limpar</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="dialog === 'map'" size="sm" title="Tirar o mapa" description="O mapa de fundo sai do tabuleiro, para todos. As peças e os desenhos continuam onde estão." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="removeMap">Tirar</BaseButton>
           </template>
         </BaseModal>
 
@@ -320,7 +337,9 @@ import {
   ZOOM,
   type Camera,
 } from '@/domain/board'
+import { initialPlacement, mapFileError, patchScene, resizeAround, snapToCells, type MapPlacement } from '@/domain/board-map'
 import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
+import { readImageAspect } from '@/utils/image'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
@@ -330,6 +349,7 @@ import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
   BoardDrawing,
+  BoardScene,
   BoardToken,
   DrawingInput,
   DrawingShape,
@@ -363,7 +383,7 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const busyKey = ref<string | null>(null)
-const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | null>(null)
+const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | null>(null)
 const removeTarget = ref<TableMember | null>(null)
 const panel = ref<Panel | null>(null)
 
@@ -372,7 +392,7 @@ const isMaster = computed(() => table.value?.myRole === 'MESTRE')
 const myId = computed(() => authStore.user?.id)
 
 // ── Tabuleiro: câmera, ferramentas e seleção ────────────────
-const board = useTemplateRef<{ size: { width: number; height: number } }>('board')
+const board = useTemplateRef<{ size: { width: number; height: number }; mapAspect: number }>('board')
 const camera = ref<Camera>({ x: 0, y: 0, scale: ZOOM.default })
 const tool = ref<BoardTool>('move')
 const drawShape = ref<DrawingShape>('free')
@@ -592,6 +612,80 @@ function clearDrawings() {
   }, 'Não foi possível limpar os desenhos.')
 }
 
+// ── Mapa de fundo (Mestre) ──────────────────────────────────
+
+/** Ajustes meus ainda sem resposta: ignora o "eco" deles no tempo real. */
+let scenePending = 0
+
+function setScene(scene: BoardScene) {
+  if (table.value) table.value.board = { ...table.value.board, ...scene }
+}
+
+function currentScene(): BoardScene | null {
+  return table.value ? { background: table.value.board.background, showGrid: table.value.board.showGrid } : null
+}
+
+/** Move/redimensiona o mapa ou liga/desliga a grade: na hora (otimista) e confirma na API. */
+async function adjustScene(change: Partial<MapPlacement> & { showGrid?: boolean }) {
+  const before = currentScene()
+  if (!before) return
+  const next = patchScene(before, change)
+  setScene(next)
+  scenePending++
+  try {
+    const placement = next.background ? { x: next.background.x, y: next.background.y, width: next.background.width } : {}
+    const { data } = await tablesApi.updateBackground(tableId.value, { ...placement, showGrid: next.showGrid })
+    if (scenePending === 1) setScene(data)
+  } catch (err) {
+    setScene(before)
+    toast.error(err instanceof Error ? err.message : 'Não foi possível ajustar o mapa.')
+  } finally {
+    scenePending--
+  }
+}
+
+/** Soltou o mapa: o canto encaixa numa casa (a grade do mapa se alinha com a do tabuleiro). */
+function moveMap(pos: { x: number; y: number }) {
+  const bg = table.value?.board.background
+  if (bg) void adjustScene(snapToCells({ ...pos, width: bg.width }))
+}
+
+/** Novo tamanho mantendo o centro do mapa no lugar. */
+function resizeMap(width: number) {
+  const bg = table.value?.board.background
+  if (bg) void adjustScene(resizeAround(bg, width, board.value?.mapAspect ?? 0))
+}
+
+/** Envia (ou troca) o mapa. O primeiro mapa da mesa aparece no meio da tela. */
+async function uploadMap(file: File) {
+  const problem = mapFileError(file)
+  if (problem) {
+    toast.error(problem)
+    return
+  }
+  const first = !table.value?.board.background
+  busyKey.value = 'map'
+  try {
+    const aspect = first ? await readImageAspect(file) : 0
+    const { data } = await tablesApi.uploadBackground(tableId.value, file)
+    setScene(data)
+    if (first) await adjustScene(initialPlacement(camera.value, viewport(), aspect))
+    toast.success(first ? 'Mapa no tabuleiro! Arraste para posicionar.' : 'Mapa trocado.')
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível enviar o mapa.')
+  } finally {
+    busyKey.value = null
+  }
+}
+
+function removeMap() {
+  return run(async () => {
+    await tablesApi.removeBackground(tableId.value)
+    setScene({ background: null, showGrid: true })
+    dialog.value = null
+  }, 'Não foi possível tirar o mapa.')
+}
+
 // ── Chat e rolagens ─────────────────────────────────────────
 
 const messages = ref<ChatMessage[]>([])
@@ -781,6 +875,10 @@ const { connected, online } = useTableRealtime(tableId, {
   },
   onDrawingsCleared() {
     setDrawings(() => [])
+  },
+  onScene({ byUserId, ...scene }) {
+    if (byUserId === myId.value && scenePending > 0) return
+    setScene(scene)
   },
   onChatMessage: addMessage,
   onSheetChanged({ characterId, byUserId }) {

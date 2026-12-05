@@ -3,6 +3,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger'
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -16,6 +17,7 @@ import {
   ValidateIf,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
+import { BACKGROUND_LIMITS } from '../domain/background-rules'
 import { BOARD_LIMIT } from '../domain/board-rules'
 import { COLOR_PATTERN, DRAWING_LIMITS, DRAWING_SHAPES, type DrawingShape } from '../domain/drawing-rules'
 
@@ -125,6 +127,40 @@ export class UpdateTokenDto {
   @Min(0, { message: 'A Centelha não pode ser negativa' })
   @Max(9999, { message: 'Centelha alta demais' })
   spark?: number
+}
+
+/** Posição do mapa, em casas (pode ser fracionada). */
+const MapCoordinate = () =>
+  applyDecorators(
+    IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'Posição inválida' }),
+    Min(-BACKGROUND_LIMITS.position, { message: 'O mapa está longe demais' }),
+    Max(BACKGROUND_LIMITS.position, { message: 'O mapa está longe demais' }),
+  )
+
+/** (Mestre) Ajusta o mapa de fundo e/ou mostra/esconde a grade (só o que for enviado). */
+export class UpdateBackgroundDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @MapCoordinate()
+  x?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @MapCoordinate()
+  y?: number
+
+  /** Largura em casas; a altura segue a proporção da imagem. */
+  @ApiPropertyOptional({ minimum: BACKGROUND_LIMITS.minWidth, maximum: BACKGROUND_LIMITS.maxWidth })
+  @IsOptional()
+  @IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'Tamanho inválido' })
+  @Min(BACKGROUND_LIMITS.minWidth, { message: `O mapa precisa ter pelo menos ${BACKGROUND_LIMITS.minWidth} casa de largura` })
+  @Max(BACKGROUND_LIMITS.maxWidth, { message: `O mapa pode ter no máximo ${BACKGROUND_LIMITS.maxWidth} casas de largura` })
+  width?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean({ message: 'Escolha se a grade aparece' })
+  showGrid?: boolean
 }
 
 export class CreateDrawingDto {

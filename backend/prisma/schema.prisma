@@ -253,6 +253,15 @@ model GameTable {
   systemId   Int
   system     RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
 
+  /// Imagem de fundo (mapa) por baixo da grade; só o Mestre troca.
+  /// Posição (canto superior esquerdo) e largura em casas; a altura segue a proporção da imagem.
+  backgroundUrl   String?
+  backgroundX     Float   @default(0)
+  backgroundY     Float   @default(0)
+  backgroundWidth Float   @default(20)
+  /// O Mestre pode esconder a grade (ex.: o mapa já tem a sua).
+  showGrid        Boolean @default(true)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

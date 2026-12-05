@@ -1,6 +1,7 @@
 <template>
   <!--
-    Tabuleiro infinito. Duas camadas:
+    Tabuleiro infinito. Três camadas:
+     - mapa de fundo: uma <img> num plano com o mesmo transform das peças (o navegador só reposiciona);
      - <canvas>: a grade e os desenhos (redesenhados só quando algo muda);
      - peças: botões num plano que só recebe UM transform (andar/zoom não re-renderiza as peças).
   -->
@@ -16,6 +17,20 @@
     @wheel.prevent="onWheel"
     @contextmenu.prevent
   >
+    <div v-if="background" class="pointer-events-none absolute top-0 left-0 origin-top-left" :style="layerStyle" aria-hidden="true">
+      <!-- max-w-none: sem ele, o "max-width: 100%" do Tailwind encolhe a imagem (o plano não tem largura) -->
+      <img
+        :src="background.url"
+        alt=""
+        draggable="false"
+        class="absolute h-auto max-w-none"
+        :class="tool === 'map' && 'outline-[6px] outline-offset-0 outline-accent-bg/80 outline-dashed'"
+        :style="mapStyle"
+        @load="onMapLoad"
+        @error="mapAspect = 0"
+      />
+    </div>
+
     <canvas ref="canvas" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
 
     <div class="absolute top-0 left-0 origin-top-left" :style="layerStyle">
@@ -98,17 +113,19 @@ import {
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
-import type { BoardDrawing, BoardToken, DrawingInput, DrawingShape } from '@/types/table.types'
+import type { BoardBackground, BoardDrawing, BoardToken, DrawingInput, DrawingShape } from '@/types/table.types'
 
-export type BoardTool = 'move' | 'draw' | 'erase'
+/** `map`: só o Mestre; arrastar move o mapa de fundo. */
+export type BoardTool = 'move' | 'draw' | 'erase' | 'map'
 
 /**
  * Como usar:
  *  - arrastar o fundo (ou segurar Espaço, ou o botão do meio) anda pela mesa;
  *  - roda do mouse / pinça com dois dedos: zoom;
  *  - peça: arrastar, ou tocar nela e depois na casa; setas do teclado com ela focada;
- *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho.
- * O componente só AVISA (`move`, `draw`, `erase`); quem chama salva e atualiza as listas.
+ *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho;
+ *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo.
+ * O componente só AVISA (`move`, `draw`, `erase`, `move-map`); quem chama salva e atualiza as listas.
  */
 const props = defineProps<{
   tokens: BoardToken[]
@@ -120,6 +137,8 @@ const props = defineProps<{
   isMaster: boolean
   canControl: (token: BoardToken) => boolean
   canErase: (drawing: BoardDrawing) => boolean
+  background: BoardBackground | null
+  showGrid: boolean
 }>()
 
 const emit = defineEmits<{
@@ -127,6 +146,7 @@ const emit = defineEmits<{
   draw: [input: DrawingInput]
   erase: [id: number]
   blocked: []
+  'move-map': [pos: Point]
 }>()
 
 const camera = defineModel<Camera>('camera', { required: true })
@@ -150,8 +170,12 @@ const spaceHeld = ref(false)
 /** Arrastando o fundo agora (para o cursor de "mãozinha fechada"). */
 const panning = ref(false)
 const hoverDrawingId = ref<number | null>(null)
+/** Altura ÷ largura da imagem do mapa (0 = ainda não carregou). */
+const mapAspect = ref(0)
+/** Posição do mapa enquanto o Mestre arrasta (antes de salvar). */
+const mapDraft = ref<Point | null>(null)
 
-defineExpose({ size })
+defineExpose({ size, mapAspect })
 
 // ── Estado dos gestos ───────────────────────────────────────
 
@@ -171,6 +195,7 @@ type Gesture =
   | { kind: 'draw'; points: Point[] }
   | { kind: 'erase'; erased: Set<number> }
   | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
+  | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
 
 const drag = ref<TokenDrag | null>(null)
 const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
@@ -182,9 +207,21 @@ const layerStyle = computed(() => {
   return { transform: `translate(${-x * scale}px, ${-y * scale}px) scale(${scale / UNIT})` }
 })
 
+const mapStyle = computed(() => {
+  const bg = props.background!
+  const pos = mapDraft.value ?? bg
+  return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${bg.width * UNIT}px` }
+})
+
+function onMapLoad(event: Event) {
+  const img = event.target as HTMLImageElement
+  mapAspect.value = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0
+}
+
 const cursorClass = computed(() => {
   if (panning.value) return 'cursor-grabbing'
   if (spaceHeld.value) return 'cursor-grab'
+  if (props.tool === 'map') return props.background ? 'cursor-move' : 'cursor-default'
   if (props.tool === 'draw') return 'cursor-crosshair'
   if (props.tool === 'erase') return hoverDrawingId.value ? 'cursor-pointer' : 'cursor-cell'
   return 'cursor-default'
@@ -277,6 +314,13 @@ function onDown(event: PointerEvent) {
     return
   }
 
+  if (props.tool === 'map') {
+    const bg = props.background
+    // Sem mapa, o gesto só anda pela mesa
+    gesture = bg ? { kind: 'map', grab: worldPoint(event), origin: { x: bg.x, y: bg.y }, startX: p.x, startY: p.y, moved: false } : { ...panGesture, tap: false }
+    return
+  }
+
   const tokenEl = (event.target as HTMLElement).closest<HTMLElement>('[data-token-id]')
   const token = tokenEl ? props.tokens.find((t) => t.id === Number(tokenEl.dataset.tokenId)) : undefined
   if (token) {
@@ -335,6 +379,11 @@ function onMove(event: PointerEvent) {
     }
   } else if (gesture.kind === 'erase') {
     eraseAt(event)
+  } else if (gesture.kind === 'map') {
+    if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
+    gesture.moved = true
+    const w = worldPoint(event)
+    mapDraft.value = { x: gesture.origin.x + w.x - gesture.grab.x, y: gesture.origin.y + w.y - gesture.grab.y }
   }
 }
 
@@ -363,6 +412,11 @@ function onUp(event: PointerEvent) {
     tapEmptyCell(event)
   } else if (g.kind === 'draw') {
     finishDrawing()
+  } else if (g.kind === 'map') {
+    const pos = mapDraft.value
+    // Quem escuta já aplica a posição nova (otimista), então o rascunho pode sair sem "pulo"
+    if (g.moved && pos) emit('move-map', pos)
+    mapDraft.value = null
   }
 }
 
@@ -372,6 +426,7 @@ function onCancel(event: PointerEvent) {
   panning.value = false
   drag.value = null
   draft.value = null
+  mapDraft.value = null
 }
 
 /** Toque numa casa vazia: com uma peça sua selecionada, ela vai até lá; senão, tira a seleção. */
@@ -499,6 +554,16 @@ function render() {
   ctx.clearRect(0, 0, width, height)
 
   const cam = camera.value
+  if (props.showGrid) paintGrid(ctx, cam, width, height)
+
+  for (const d of props.drawings) {
+    paintShape(ctx, d.shape, toPoints(d.points), d.color, d.width, d.id === hoverDrawingId.value)
+  }
+  const current = draft.value
+  if (current) paintShape(ctx, current.shape, current.points, props.drawColor, props.drawWidth, false)
+}
+
+function paintGrid(ctx: CanvasRenderingContext2D, cam: Camera, width: number, height: number) {
   const { x0, y0, x1, y1 } = visibleCells(cam, width, height)
   const minor = cssVar('--grid-line')
   const major = cssVar('--grid-line-strong')
@@ -519,12 +584,6 @@ function render() {
     ctx.lineTo(width, sy)
     ctx.stroke()
   }
-
-  for (const d of props.drawings) {
-    paintShape(ctx, d.shape, toPoints(d.points), d.color, d.width, d.id === hoverDrawingId.value)
-  }
-  const current = draft.value
-  if (current) paintShape(ctx, current.shape, current.points, props.drawColor, props.drawWidth, false)
 }
 
 function paintShape(ctx: CanvasRenderingContext2D, shape: DrawingShape, points: Point[], color: string, width: number, highlight: boolean) {
@@ -564,7 +623,7 @@ function paintShape(ctx: CanvasRenderingContext2D, shape: DrawingShape, points: 
 }
 
 watch(
-  [camera, () => props.drawings, draft, hoverDrawingId, () => themeStore.theme, size, () => props.drawColor, () => props.drawWidth],
+  [camera, () => props.drawings, draft, hoverDrawingId, () => themeStore.theme, size, () => props.drawColor, () => props.drawWidth, () => props.showGrid],
   scheduleRender,
   { deep: false },
 )

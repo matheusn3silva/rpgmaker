@@ -105,6 +105,15 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Por enquanto, as fichas continuam sendo as do RPG Maker, mesmo em outros sistemas.
 - O tutorial ganhou uma página sobre os Sistemas.
 
+**Mapa no tabuleiro**
+- O Mestre agora pode colocar uma **imagem de fundo** (um mapa, um cenário) por baixo da grade. Todos na mesa veem na hora.
+- Na barra de baixo, escolha **Mapa** e toque em **Enviar mapa** (JPG, PNG ou WebP, até 5MB).
+- **Arraste** para mover o mapa e use **−** e **+** (ou digite o número de **casas**) para mudar o tamanho. Ao soltar, o mapa encaixa nas casas.
+- O mapa já tem quadradinhos? Digite quantos ele tem na largura e a grade do tabuleiro se alinha com a dele.
+- O botão **Grade** mostra ou esconde as linhas do tabuleiro.
+- **Trocar** põe outra imagem no mesmo lugar e tamanho, e a lixeira tira o mapa (as peças e os desenhos continuam).
+- O tutorial ganhou uma página sobre o Mapa.
+
 ---
 
 ## Em breve
