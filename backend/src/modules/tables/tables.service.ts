@@ -275,11 +275,15 @@ export class TablesService {
       if (isOccupied(to, others, row.id)) throw new ConflictException('Essa casa já está ocupada')
       Object.assign(data, to)
     }
-    const { maxHp, maxSpark } = tokenMaximums(row)
+    const { maxHp, maxSpark, maxEmbers } = tokenMaximums(row)
     if (dto.hp !== undefined) data.hp = clampResource(dto.hp, maxHp)
     if (dto.spark !== undefined) {
       if (maxSpark === null) throw new BadRequestException('Criaturas não têm Centelha')
       data.spark = clampResource(dto.spark, maxSpark)
+    }
+    if (dto.embers !== undefined) {
+      if (maxEmbers === null) throw new BadRequestException('Criaturas não têm Brasa')
+      data.embers = clampResource(dto.embers, maxEmbers)
     }
     if (dto.pulsesUsed !== undefined || dto.emberPulsesUsed !== undefined) {
       if (!row.creature) throw new BadRequestException('Só criaturas do bestiário têm Pulso')

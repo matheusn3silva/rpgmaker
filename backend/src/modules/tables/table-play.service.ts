@@ -7,7 +7,7 @@ import { parseFormula, rollTerms } from './domain/dice'
 import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
-import { damageApplies, skillDamageFormula, skillTestAttribute, skillUseError } from './domain/skill-use'
+import { damageApplies, skillTestAttribute, skillUseError, skillUseFormula } from './domain/skill-use'
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
@@ -126,12 +126,19 @@ export class TablePlayService {
 
     const board = toBoardToken(token)
     const spark = board.spark ?? 0
-    const problem = skillUseError(skill, spark)
+    const embers = board.embers ?? 0
+    const upgrade = dto.upgrade === true
+    const problem = skillUseError(skill, spark, upgrade, embers)
     if (problem) throw new BadRequestException(problem)
 
-    // A Centelha é gasta mesmo se a habilidade falhar (regra do livro)
-    if (skill.sparkCost > 0) {
-      const updated = await this.prisma.tableToken.update({ where: { id: token.id }, data: { spark: spark - skill.sparkCost }, include: TOKEN_INCLUDE })
+    // A Centelha (e a Brasa, se aprimorada) é gasta mesmo se a habilidade falhar
+    const emberCost = upgrade ? skill.emberCost : 0
+    if (skill.sparkCost > 0 || emberCost > 0) {
+      const updated = await this.prisma.tableToken.update({
+        where: { id: token.id },
+        data: { spark: spark - skill.sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
+        include: TOKEN_INCLUDE,
+      })
       this.events.tokenUpdated(tableId, toBoardToken(updated), userId)
     }
 
@@ -144,19 +151,20 @@ export class TablePlayService {
     const result = rollTerms(parsed.formula, parsed.terms)
     const outcome = testResult(rule, test, result)
 
-    const damageFormula = skillDamageFormula(skill.description)
+    const damageFormula = skillUseFormula(skill, upgrade)
     let damage: ReturnType<typeof rollTerms> | null = null
     if (damageFormula && damageApplies(outcome.outcome)) {
       const parsedDamage = parseFormula(damageFormula)
       if (parsedDamage.ok) damage = rollTerms(parsedDamage.formula, parsedDamage.terms)
     }
 
-    const roll = { ...result, test: outcome, skill: { name: skill.name, sparkCost: skill.sparkCost, damageFormula }, damage }
+    const skillInfo = { name: skill.name, sparkCost: skill.sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
+    const roll = { ...result, test: outcome, skill: skillInfo, damage }
     return this.publish(tableId, {
       tableId,
       authorId: userId,
       characterName: board.name,
-      text: `Usou ${skill.name}`.slice(0, 500),
+      text: `Usou ${skill.name}${upgrade ? ' (aprimorada)' : ''}`.slice(0, 500),
       roll: roll as unknown as Prisma.InputJsonValue,
     })
   }

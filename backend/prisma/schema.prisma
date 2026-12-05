@@ -296,6 +296,8 @@ model TableToken {
   /// Vida e Centelha atuais NA MESA. `null` = cheia (o máximo vem da ficha).
   hp    Int?
   spark Int?
+  /// Brasa atual NA MESA (gasta ao usar uma habilidade aprimorada). `null` = cheia.
+  embers Int?
 
   tableId Int
   table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)

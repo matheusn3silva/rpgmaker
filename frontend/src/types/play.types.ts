@@ -30,7 +30,7 @@ export interface RollResult {
   total: number
   test?: RollTest
   /** Habilidade usada (o teste é do atributo do arquétipo). */
-  skill?: { name: string; sparkCost: number; damageFormula: string | null }
+  skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
   /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
 }
@@ -51,7 +51,7 @@ export type RollInput =
   | { tokenId: number; proficiencyId: number; mode?: TestMode }
   | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
   | { tokenId: number; macroId: number }
-  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; mode?: TestMode }
+  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
 
 export interface SheetSkill {
   id: number

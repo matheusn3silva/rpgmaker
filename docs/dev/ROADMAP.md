@@ -144,6 +144,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
 - [x] NPCs (branch `feat/npcs`): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
 - [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
+- [x] Brasa na mesa (branch `feat/brasa-aprimoramento`): barra de Brasa na peça e na ficha, **Aprimorar** gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória)
 - [ ] Conteúdos: textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
 - [ ] Registro da aventura
 

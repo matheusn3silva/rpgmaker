@@ -185,6 +185,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Muitas tentativas de senha seguidas ficam bloqueadas por um minuto.
 - Os links dos e-mails (confirmar a conta, trocar a senha) ficaram mais seguros. Um link de confirmação enviado antes desta versão deixa de funcionar: peça outro na tela de entrar.
 
+**Brasa na mesa** *(regra provisória, para testar nas sessões)*
+- A peça do personagem ganhou a barra de **Brasa**, ao lado da Vida e da Centelha. Você e o Mestre podem mexer nela com **−** e **+**.
+- Em **Habilidades**, as que têm aprimoramento ganharam o botão **Aprimorar**. Ele gasta a Centelha e também a Brasa do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado, como `2d6+1`).
+- A Brasa é gasta mesmo se o teste falhar, como a Centelha. O chat mostra "Aprimorada · −X Brasa".
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.

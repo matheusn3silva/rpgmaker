@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Brasa na mesa e habilidade aprimorada  (branch `feat/brasa-aprimoramento`)
+- **Onde:**
+  - **Banco:** `TableToken.embers` (Brasa atual na mesa, `null` = cheia). Migration `20261213000000_brasa_na_mesa` (aditiva).
+  - **Backend:** `tables/board.mapper.ts` (`embers`/`maxEmbers` na peça; máximo = `status.embers` da ficha; criaturas `null`), `dto/table-input.dto.ts` + `tables.service.ts` (`PATCH` da peça aceita `embers`), `dto/play-input.dto.ts` (`upgrade`), `domain/skill-use.ts` (`skillUseError` com Brasa, `skillUseFormula`; + spec), `table-play.service.ts` (gasta Centelha + Brasa; `roll.skill.upgraded`/`emberCost`; texto "Usou X (aprimorada)"); e2e em `table-play`.
+  - **Frontend:** `domain/skill-use.ts` (novo, espelho da regra; + teste), `ResourceBar` (`kind: 'embers'`), `SheetPanel`/`TokenCard` (barra de Brasa), `SkillsPanel` (botão **Aprimorar**), `TableView` (`useSkill(skill, upgrade)`), `RollResultView` ("Aprimorada · −X Brasa"; + teste), tipos, tutorial e livro oficial.
+- **O quê:** a Brasa passa a ser gasta na mesa. "Aprimorar" exige texto de aprimoramento e Brasa suficiente, gasta `emberCost` junto com a Centelha (mesmo na falha) e rola o primeiro dado do aprimoramento (ou da descrição, se o aprimoramento não tiver dado).
+- **Por quê:** pedido do autor: "adicione os gastos das brasas, que são upgrades das habilidades". Regra provisória, para ele testar com o irmão junto com as rolagens.
+- **Impacto:** migration aditiva; `POST /tables/:id/rolls` aceita `upgrade`; peças ganham `embers`/`maxEmbers`.
+
 ### fix: e-mails em minúsculas, convite que sobrevive ao cadastro/Google e aviso ao excluir personagem  (branch `fix/ajustes-menores`)
 - **Onde:**
   - **E-mails:** `common/transformers/email.ts` (novo: `normalizeEmail`, `@NormalizeEmail()`; + spec), `auth/dto/auth-input.dto.ts`, `users.service.ts` (`findByEmail`: exato e, se não achar, sem diferenciar maiúsculas; Google salva normalizado), `auth.service.ts` (cadastro confere antes), migration `20261212000000_emails_minusculos`, e2e em `auth`.

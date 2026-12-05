@@ -1,5 +1,5 @@
 <template>
-  <!-- Barra de Vida/Centelha com − / + e o valor editável -->
+  <!-- Barra de Vida/Centelha/Brasa com − / + e o valor editável -->
   <div>
     <div class="mb-1 flex items-baseline justify-between text-sm">
       <span class="font-semibold text-fg">{{ label }}</span>
@@ -56,7 +56,7 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { clampResource, hpTone, resourcePercent } from '@/domain/board'
 
-const props = defineProps<{ label: string; value: number; max: number; kind: 'hp' | 'spark'; editable?: boolean }>()
+const props = defineProps<{ label: string; value: number; max: number; kind: 'hp' | 'spark' | 'embers'; editable?: boolean }>()
 const emit = defineEmits<{ change: [value: number] }>()
 
 const stepButton =
@@ -65,6 +65,7 @@ const stepButton =
 
 const barClass = computed(() => {
   if (props.kind === 'spark') return 'bg-spark'
+  if (props.kind === 'embers') return 'bg-ember'
   return { ok: 'bg-success', hurt: 'bg-ember', critical: 'bg-danger' }[hpTone(props.value, props.max)]
 })
 

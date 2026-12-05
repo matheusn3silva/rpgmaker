@@ -13,7 +13,7 @@ export const TOKEN_INCLUDE = {
       level: true,
       photoUrl: true,
       class: { select: { name: true, archetype: true } },
-      status: { select: { vitality: true, spark: true } },
+      status: { select: { vitality: true, spark: true, embers: true } },
     },
   },
   /** Do bestiário, só o que todos podem ver (a ficha e as notas ficam com o Mestre). */
@@ -28,9 +28,10 @@ export const DEFAULT_CREATURE_HP = 10
 /** Máximos da peça: os da ficha (personagem) ou os da própria peça (criatura). */
 export function tokenMaximums(row: Pick<TokenRow, 'character' | 'maxHp'>) {
   if (row.character) {
-    return { maxHp: row.character.status?.vitality ?? 0, maxSpark: row.character.status?.spark ?? 0 }
+    const status = row.character.status
+    return { maxHp: status?.vitality ?? 0, maxSpark: status?.spark ?? 0, maxEmbers: status?.embers ?? 0 }
   }
-  return { maxHp: row.maxHp ?? DEFAULT_CREATURE_HP, maxSpark: null }
+  return { maxHp: row.maxHp ?? DEFAULT_CREATURE_HP, maxSpark: null, maxEmbers: null }
 }
 
 /**
@@ -38,7 +39,7 @@ export function tokenMaximums(row: Pick<TokenRow, 'character' | 'maxHp'>) {
  * (`null` no banco = cheia). Criaturas não têm Centelha.
  */
 export function toBoardToken(row: TokenRow) {
-  const { maxHp, maxSpark } = tokenMaximums(row)
+  const { maxHp, maxSpark, maxEmbers } = tokenMaximums(row)
   const { status: _status, ...character } = row.character ?? { status: null }
   return {
     id: row.id,
@@ -50,6 +51,9 @@ export function toBoardToken(row: TokenRow) {
     maxHp,
     spark: maxSpark === null ? null : currentResource(row.spark, maxSpark),
     maxSpark,
+    /** Brasa (personagens): gasta para aprimorar habilidades. Criaturas: `null`. */
+    embers: maxEmbers === null ? null : currentResource(row.embers, maxEmbers),
+    maxEmbers,
     character: row.character ? (character as Omit<NonNullable<TokenRow['character']>, 'status'>) : null,
     /** Criatura do bestiário de onde a peça saiu (`null` = personagem ou criatura avulsa). */
     creature: row.creature ? { id: row.creature.id, imageUrl: row.creature.imageUrl } : null,

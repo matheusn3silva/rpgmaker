@@ -356,6 +356,7 @@ import { initialPlacement, mapFileError, patchScene, resizeAround, snapToCells, 
 import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { readImageAspect } from '@/utils/image'
 import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
+import { skillUseProblem } from '@/domain/skill-use'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
@@ -946,17 +947,18 @@ function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
 }
 
 /**
- * Usar habilidade: o servidor gasta a Centelha, rola o teste do atributo do arquétipo
- * e, se der certo, o dano escrito na descrição (regra provisória, ver `skill-use.ts` no backend).
+ * Usar habilidade: o servidor gasta a Centelha (e a Brasa, se aprimorada), rola o teste do
+ * atributo do arquétipo e, se der certo, o dano (regra provisória, ver `skill-use.ts` no backend).
  */
-async function useSkill(skill: SheetSkill) {
+async function useSkill(skill: SheetSkill, upgrade = false) {
   const token = sheetToken.value
   if (!token) return
-  if (skill.sparkCost > (token.spark ?? 0)) {
-    toast.error('Centelha insuficiente.')
+  const problem = skillUseProblem(skill, token, upgrade)
+  if (problem) {
+    toast.error(`${problem}.`)
     return
   }
-  await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin })
+  await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin, ...(upgrade ? { upgrade: true } : {}) })
 }
 
 async function addMacro(input: { name: string; formula: string }) {

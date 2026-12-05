@@ -136,6 +136,13 @@ export class UpdateTokenDto {
   @Max(9999, { message: 'Centelha alta demais' })
   spark?: number
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Brasa inválida' })
+  @Min(0, { message: 'A Brasa não pode ser negativa' })
+  @Max(9999, { message: 'Brasa alta demais' })
+  embers?: number
+
   /** Usos de Pulso (e de Pulso de Brasa) já gastos neste combate (criaturas do bestiário). */
   @ApiPropertyOptional()
   @IsOptional()

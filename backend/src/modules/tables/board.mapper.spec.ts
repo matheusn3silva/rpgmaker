@@ -6,6 +6,7 @@ const base = {
   y: -2,
   hp: null,
   spark: null,
+  embers: null,
   tableId: 9,
   ownerId: 7,
   characterId: null,
@@ -27,7 +28,7 @@ const iris = {
   level: 2,
   photoUrl: null,
   class: { name: 'Lumen', archetype: 'LUMEN' as const },
-  status: { vitality: 20, spark: 6 },
+  status: { vitality: 20, spark: 6, embers: 3 },
 }
 
 describe('toBoardToken', () => {
@@ -86,6 +87,18 @@ describe('toBoardScene', () => {
       background: { url: 'http://x/mapa.png', x: 2, y: -1, width: 30 },
       showGrid: false,
     })
+  })
+})
+
+describe('Brasa na peça', () => {
+  it('personagem: cheia quando nunca mexida, sem passar do máximo da ficha', () => {
+    expect(toBoardToken({ ...base, characterId: 4, character: iris })).toMatchObject({ embers: 3, maxEmbers: 3 })
+    expect(toBoardToken({ ...base, embers: 1, characterId: 4, character: iris })).toMatchObject({ embers: 1 })
+    expect(toBoardToken({ ...base, embers: 9, characterId: 4, character: iris })).toMatchObject({ embers: 3 })
+  })
+
+  it('criatura não tem Brasa', () => {
+    expect(toBoardToken({ ...base, name: 'Lobo', maxHp: 8 })).toMatchObject({ embers: null, maxEmbers: null })
   })
 })
 

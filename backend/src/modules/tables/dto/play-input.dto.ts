@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { DICE_LIMITS } from '../domain/dice'
 import { TEST_MODES, type TestMode } from '../../systems/domain/test-rules'
@@ -109,6 +109,12 @@ export class RollDto {
   @ValidateIf((dto: RollDto) => dto.skillId !== undefined)
   @IsIn(SKILL_ORIGINS as unknown as string[], { message: 'Habilidade inválida' })
   skillOrigin?: SkillOrigin
+
+  /** Usar a habilidade aprimorada: gasta também a Brasa (`emberCost`) e usa o dano do aprimoramento. */
+  @ApiPropertyOptional()
+  @ValidateIf((dto: RollDto) => dto.skillId !== undefined && dto.upgrade !== undefined)
+  @IsBoolean({ message: 'Aprimoramento inválido' })
+  upgrade?: boolean
 }
 
 export class UpdateInventoryDto {

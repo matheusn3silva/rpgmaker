@@ -12,7 +12,7 @@
         </div>
       </div>
 
-      <!-- Vida e Centelha da mesa (editáveis) -->
+      <!-- Vida, Centelha e Brasa da mesa (editáveis) -->
       <div class="space-y-3">
         <ResourceBar label="Vida" kind="hp" :value="token.hp" :max="token.maxHp" editable @change="$emit('update', { hp: $event })" />
         <ResourceBar
@@ -23,6 +23,15 @@
           :max="token.maxSpark"
           editable
           @change="$emit('update', { spark: $event })"
+        />
+        <ResourceBar
+          v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
+          label="Brasa"
+          kind="embers"
+          :value="token.embers"
+          :max="token.maxEmbers"
+          editable
+          @change="$emit('update', { embers: $event })"
         />
       </div>
 

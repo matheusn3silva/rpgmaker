@@ -48,6 +48,9 @@ export interface BoardToken {
   maxHp: number
   spark: number | null
   maxSpark: number | null
+  /** Brasa atual (personagens); gasta ao usar uma habilidade aprimorada. Criaturas: `null`. */
+  embers: number | null
+  maxEmbers: number | null
   character: TableCharacter | null
   /** Criatura do bestiário de onde a peça saiu (imagem). A ficha só o Mestre tem, pelo bestiário. */
   creature: { id: number; imageUrl: string | null } | null
@@ -134,6 +137,7 @@ export interface TokenUpdateInput {
   y?: number
   hp?: number
   spark?: number
+  embers?: number
   pulsesUsed?: number
   emberPulsesUsed?: number
 }

@@ -51,7 +51,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 | Atributos | `CharacterAttributes` | FOR `strength`, DES `dexterity`, CON `constitution`, INT `intelligence`, EDU `education`, PRE `presence`, **TAM `size`** (altura e peso), POD `power`. Padrão 10. Distribuição sugerida: 8, 10, 10, 10, 12, 12, 14, 16 (= 92) |
 | Pontos de Vida / Vitalidade | `status.vitality` | **Calculada**: ⌊(CON + TAM) / 2⌋ |
 | **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades (gasta mesmo na falha). **Calculada**: ⌊(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2⌋ |
-| **Brasa** (PE) | `status.embers`, `emberCost` | Recurso gasto para **aprimorar** uma habilidade (`upgradeDescription`) |
+| **Brasa** (PE) | `status.embers` (máximo), `TableToken.embers` (atual na mesa), `emberCost` | Recurso gasto para **aprimorar** uma habilidade (`upgradeDescription`). Na mesa, "Aprimorar" gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória, `tables/domain/skill-use.ts`) |
 | Alma | `status.soul` | **Calculada**: POD × 12 (definido pelo autor) |
 | Movimento | `status.movement` | **Calculado**: FOR e DES < TAM → 7; FOR e DES > TAM → 9; senão 8 |
 | Iniciativa | `status.initiative` | Digitada (o PDF só diz que DES é usada para a iniciativa) |
