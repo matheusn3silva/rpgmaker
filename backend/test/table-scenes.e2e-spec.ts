@@ -1,0 +1,133 @@
+import type { INestApplication } from '@nestjs/common'
+import request from 'supertest'
+import type { PrismaService } from '../src/prisma/prisma.service'
+import { clearDatabase, createTestApp, ensureClass, loginAs } from './helpers'
+
+let app: INestApplication
+let prisma: PrismaService
+const http = () => request(app.getHttpServer())
+
+beforeAll(async () => {
+  ;({ app, prisma } = await createTestApp())
+})
+beforeEach(() => clearDatabase(prisma))
+afterAll(() => app.close())
+
+/** Mesa com o Mestre e uma jogadora com a peça da Iris na cena 1. */
+async function setup() {
+  const master = await loginAs(app, prisma, 'mestre@test.com')
+  const player = await loginAs(app, prisma, 'jogadora@test.com')
+  const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa' }).expect(201)).body
+  await http().post('/tables/join').set('Cookie', player).send({ code: table.inviteCode }).expect(200)
+  const rpgClass = await ensureClass(prisma)
+  const character = (await http().post('/characters').set('Cookie', player).send({ name: 'Iris', race: 'Humana', classId: rpgClass.id }).expect(201)).body
+  const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', player).send({ characterId: character.id, x: 2, y: 2 }).expect(201)).body
+  return { master, player, tableId: table.id as number, firstSceneId: table.board.sceneId as number, characterId: character.id as number, tokenId: token.id as number }
+}
+
+const get = (cookie: string[], tableId: number) => http().get(`/tables/${tableId}`).set('Cookie', cookie).expect(200)
+
+describe('cenas da mesa', () => {
+  it('mesa nova tem a "Cena 1" ativa; a lista de cenas só vai para o Mestre', async () => {
+    const { master, player, tableId, firstSceneId } = await setup()
+    expect((await get(master, tableId)).body.scenes).toEqual([{ id: firstSceneId, name: 'Cena 1', active: true, tokenCount: 1 }])
+    expect((await get(player, tableId)).body.scenes).toEqual([])
+    await http().get(`/tables/${tableId}/scenes`).set('Cookie', player).expect(403)
+  })
+
+  it('o Mestre prepara outra cena sem os jogadores verem', async () => {
+    const { master, player, tableId } = await setup()
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Cripta' }).expect(201)).body
+    expect(scene).toMatchObject({ name: 'Cripta', active: false })
+
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 0, y: 0, sceneId: scene.id }).expect(201)
+    await http().post(`/tables/${tableId}/drawings`).set('Cookie', master).send({ shape: 'line', color: '#ff0000', width: 0.1, points: [0, 0, 1, 1], sceneId: scene.id }).expect(201)
+
+    const prepared = (await http().get(`/tables/${tableId}/scenes/${scene.id}/board`).set('Cookie', master).expect(200)).body
+    expect(prepared.tokens.map((t: { name: string }) => t.name)).toEqual(['Lobo'])
+    expect(prepared.drawings).toHaveLength(1)
+
+    const seen = (await get(player, tableId)).body.board
+    expect(seen.tokens.map((t: { name: string }) => t.name)).toEqual(['Iris'])
+    expect(seen.drawings).toEqual([])
+
+    // O jogador não mexe em cenas que não são a ativa
+    await http().get(`/tables/${tableId}/scenes/${scene.id}/board`).set('Cookie', player).expect(403)
+    await http().post(`/tables/${tableId}/drawings`).set('Cookie', player).send({ shape: 'line', color: '#ff0000', width: 0.1, points: [0, 0, 1, 1], sceneId: scene.id }).expect(403)
+  })
+
+  it('ativar troca a cena de todos e leva as peças dos personagens', async () => {
+    const { master, player, tableId, firstSceneId, tokenId } = await setup()
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({}).expect(201)).body
+    expect(scene.name).toBe('Cena 2')
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 2, y: 2, sceneId: scene.id }).expect(201)
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Rato', x: 9, y: 9 }).expect(201) // fica na cena 1
+
+    const scenes = (await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).send({}).expect(200)).body
+    expect(scenes.find((s: { active: boolean }) => s.active).id).toBe(scene.id)
+
+    const board = (await get(player, tableId)).body.board
+    expect(board.sceneId).toBe(scene.id)
+    const iris = board.tokens.find((t: { id: number }) => t.id === tokenId)
+    expect(iris).toBeDefined()
+    expect([iris.x, iris.y]).not.toEqual([2, 2]) // a casa estava ocupada pelo Lobo
+    expect(board.tokens.map((t: { name: string }) => t.name).sort()).toEqual(['Iris', 'Lobo'])
+
+    const old = (await http().get(`/tables/${tableId}/scenes/${firstSceneId}/board`).set('Cookie', master).expect(200)).body
+    expect(old.tokens.map((t: { name: string }) => t.name)).toEqual(['Rato'])
+  })
+
+  it('ativar sem levar os personagens: a peça fica para trás e volta ao ser colocada de novo', async () => {
+    const { master, player, tableId, characterId, tokenId } = await setup()
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({}).expect(201)).body
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).send({ bringCharacters: false }).expect(200)
+    expect((await get(player, tableId)).body.board.tokens).toEqual([])
+
+    // A jogadora não controla a peça que ficou na cena antiga…
+    await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ x: 5, y: 5 }).expect(404)
+    // …mas colocar o personagem de novo traz a mesma peça para a cena ativa
+    const moved = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', player).send({ characterId, x: 1, y: 1 }).expect(201)).body
+    expect(moved).toMatchObject({ id: tokenId, sceneId: scene.id, x: 1, y: 1 })
+  })
+
+  it('renomear e apagar; a cena ativa não pode ser apagada', async () => {
+    const { master, player, tableId, firstSceneId } = await setup()
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Rascunho' }).expect(201)).body
+    const renamed = (await http().patch(`/tables/${tableId}/scenes/${scene.id}`).set('Cookie', master).send({ name: ' Ponte ' }).expect(200)).body
+    expect(renamed.map((s: { name: string }) => s.name)).toEqual(['Cena 1', 'Ponte'])
+
+    await http().delete(`/tables/${tableId}/scenes/${firstSceneId}`).set('Cookie', master).expect(409)
+    await http().delete(`/tables/${tableId}/scenes/${scene.id}`).set('Cookie', player).expect(403)
+    await http().delete(`/tables/${tableId}/scenes/${scene.id}`).set('Cookie', master).expect(204)
+    expect((await get(master, tableId)).body.scenes).toHaveLength(1)
+  })
+
+  it('cena de outra mesa: 404', async () => {
+    const { master, tableId } = await setup()
+    const other = (await http().post('/tables').set('Cookie', master).send({ name: 'Outra' }).expect(201)).body
+    await http().get(`/tables/${tableId}/scenes/${other.board.sceneId}/board`).set('Cookie', master).expect(404)
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 0, y: 0, sceneId: other.board.sceneId }).expect(404)
+  })
+})
+
+describe('névoa de guerra', () => {
+  it('o Mestre liga, revela e cobre tudo; todos recebem a névoa da cena ativa', async () => {
+    const { master, player, tableId, firstSceneId } = await setup()
+    const url = `/tables/${tableId}/scenes/${firstSceneId}/fog`
+
+    await http().patch(url).set('Cookie', player).send({ enabled: true }).expect(403)
+    await http().patch(url).set('Cookie', master).send({ enabled: true }).expect(200)
+    const revealed = (await http().patch(url).set('Cookie', master).send({ rect: { x: 4, y: 4, w: -3, h: -3, reveal: true } }).expect(200)).body
+    expect(revealed.fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 3, h: 3, reveal: true }] })
+
+    expect((await get(player, tableId)).body.board.fog).toEqual(revealed.fog)
+
+    const reset = (await http().patch(url).set('Cookie', master).send({ reset: true }).expect(200)).body
+    expect(reset.fog).toEqual({ enabled: true, rects: [] })
+  })
+
+  it('retângulo inválido: 400', async () => {
+    const { master, tableId, firstSceneId } = await setup()
+    await http().patch(`/tables/${tableId}/scenes/${firstSceneId}/fog`).set('Cookie', master).send({ rect: { x: 'a', y: 0, w: 1, h: 1, reveal: true } }).expect(400)
+  })
+})

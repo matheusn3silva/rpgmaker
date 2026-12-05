@@ -115,7 +115,14 @@
       <SectionTitle>Recursos</SectionTitle>
       <ul class="space-y-1.5 text-fg-muted">
         <li><strong class="text-fg">Centelha:</strong> gasta para usar habilidades, mesmo quando a habilidade falha.</li>
-        <li><strong class="text-fg">Brasa:</strong> gasta para aprimorar uma habilidade.</li>
+        <li>
+          <strong class="text-fg">Usar habilidade na mesa</strong> <span class="text-xs">(regra provisória)</span>: gasta a Centelha e faz um teste do atributo do
+          arquétipo (Força no Ashen, Destreza no Shard, Inteligência no Lumen). Se der certo, o dano escrito na descrição (ex.: 1d8) é rolado.
+        </li>
+        <li>
+          <strong class="text-fg">Brasa:</strong> gasta para aprimorar uma habilidade. Na mesa <span class="text-xs">(regra provisória)</span>, <strong class="text-fg">Aprimorar</strong>
+          gasta a Brasa do aprimoramento junto com a Centelha (mesmo se falhar), e o dano vem do texto do aprimoramento, se ele tiver um dado.
+        </li>
         <li><strong class="text-fg">Luminar:</strong> a moeda do mundo.</li>
       </ul>
     </section>

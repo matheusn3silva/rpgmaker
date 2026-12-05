@@ -65,4 +65,35 @@ describe('RollResultView', () => {
     const wrapper = mount(RollResultView, { props: { roll } })
     expect(wrapper.get('[data-testid="test-outcome"]').text()).toBe('Sucesso com custo')
   })
+
+  const skillTest = (natural: number, outcome: 'NORMAL' | 'FRACASSO'): RollResult => ({
+    formula: '1d20',
+    terms: [d20([natural], [true])],
+    total: natural,
+    test: { kind: 'ATRIBUTO', name: 'Força', value: 10, mode: 'NORMAL', natural, outcome, thresholds: { normal: 11, good: 16, extreme: 19 } },
+    skill: { name: 'Golpe', sparkCost: 3, damageFormula: '1d8+2' },
+  })
+
+  test('habilidade que deu certo mostra a Centelha gasta e o dano', () => {
+    const roll: RollResult = {
+      ...skillTest(14, 'NORMAL'),
+      damage: { formula: '1d8+2', total: 7, terms: [{ kind: 'dice', sign: 1, count: 1, sides: 8, rolls: [5], kept: [true], subtotal: 5 }, { kind: 'flat', sign: 1, value: 2, subtotal: 2 }] },
+    }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.text()).toContain('−3 Centelha')
+    expect(wrapper.get('[data-testid="skill-damage"]').text()).toContain('7')
+  })
+
+  test('habilidade que falhou avisa que o dano não foi rolado', () => {
+    const wrapper = mount(RollResultView, { props: { roll: { ...skillTest(4, 'FRACASSO'), damage: null } } })
+    expect(wrapper.find('[data-testid="skill-damage"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Sem dano: a habilidade falhou (1d8+2 não foi rolado)')
+  })
+
+  test('habilidade aprimorada mostra a Brasa gasta', () => {
+    const roll = { ...skillTest(4, 'FRACASSO'), skill: { name: 'Golpe', sparkCost: 3, damageFormula: '2d8', upgraded: true, emberCost: 2 }, damage: null }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.get('[data-testid="skill-upgraded"]').text()).toBe('Aprimorada · −2 Brasa')
+    expect(wrapper.text()).toContain('−3 Centelha')
+  })
 })

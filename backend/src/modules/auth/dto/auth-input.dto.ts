@@ -1,5 +1,6 @@
 import { IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator'
 import { MIN_PASSWORD_LENGTH } from '../../../common/security/password-hasher'
+import { NormalizeEmail } from '../../../common/transformers/email'
 import { Trim } from '../../../common/transformers/trim'
 
 const INVALID_DATA = 'Dados inválidos'
@@ -12,7 +13,7 @@ export class RegisterDto {
   @MaxLength(150, { message: 'O nome deve ter no máximo 150 caracteres' })
   name: string
 
-  @Trim()
+  @NormalizeEmail()
   @IsEmail({}, { message: 'E-mail inválido' })
   @MaxLength(254, { message: 'E-mail inválido' })
   email: string
@@ -24,7 +25,7 @@ export class RegisterDto {
 }
 
 export class LoginDto {
-  @Trim()
+  @NormalizeEmail()
   @IsString({ message: 'Informe e-mail e senha' })
   @IsNotEmpty({ message: 'Informe e-mail e senha' })
   email: string
@@ -35,7 +36,7 @@ export class LoginDto {
 }
 
 export class EmailDto {
-  @Trim()
+  @NormalizeEmail()
   @IsString({ message: INVALID_DATA })
   @IsNotEmpty({ message: INVALID_DATA })
   email: string

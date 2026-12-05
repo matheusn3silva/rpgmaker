@@ -168,3 +168,72 @@ describe('bestiário na mesa', () => {
     expect(res.body).toMatchObject({ name: 'Bandido', creature: null })
   })
 })
+
+describe('fichas do bestiário', () => {
+  const boss = {
+    name: 'Rei Cinzento',
+    kind: 'CHEFE',
+    maxHp: 80,
+    description: 'Senhor da torre',
+    storyRole: 'Vilão do arco 1',
+    defense: 15,
+    movement: 8,
+    pulses: 3,
+    emberPulses: 1,
+    spark: 20,
+    embers: null,
+    attacks: [{ name: 'Garra', damage: '1d8+2', effect: 'Sangramento' }],
+    abilities: [
+      { kind: 'PULSO', name: 'Grito', effect: 'Medo por 2 turnos' },
+      { kind: 'PULSO_BRASA', name: 'Chama Negra', effect: '2d6 de fogo' },
+    ],
+    effects: [{ name: 'Medo', text: 'Alvo foge por 2 turnos, resistido por Psicologia' }],
+    notes: 'Fase 2 com metade da Vida',
+  }
+
+  it('cria um Chefão com a ficha completa', async () => {
+    const cookie = await loginAs(app, prisma, 'mestre@test.com')
+    const created = await createCreature(cookie, boss)
+    expect(created).toMatchObject({ ...boss, embers: null, onBoard: 0 })
+  })
+
+  it('trocar para Mini-chefe ou Monstro descarta o que o tipo não tem', async () => {
+    const cookie = await loginAs(app, prisma, 'mestre@test.com')
+    const created = await createCreature(cookie, boss)
+    const mini = (await http().patch(`/creatures/${created.id}`).set('Cookie', cookie).send({ kind: 'MINI_CHEFE' }).expect(200)).body
+    expect(mini).toMatchObject({ kind: 'MINI_CHEFE', pulses: 1, emberPulses: 0, storyRole: '', spark: null })
+    expect(mini.abilities).toEqual([{ kind: 'PULSO', name: 'Grito', effect: 'Medo por 2 turnos' }])
+    expect(mini.attacks).toHaveLength(1)
+
+    const monster = (await http().patch(`/creatures/${created.id}`).set('Cookie', cookie).send({ kind: 'MONSTRO' }).expect(200)).body
+    expect(monster).toMatchObject({ kind: 'MONSTRO', pulses: 0, abilities: [] })
+    // Sem tipo, a criatura é Monstro comum
+    expect(await createCreature(cookie, { name: 'Rato' })).toMatchObject({ kind: 'MONSTRO', pulses: 0, attacks: [], effects: [] })
+  })
+
+  it('valida tipo, ataques e habilidades', async () => {
+    const cookie = await loginAs(app, prisma, 'mestre@test.com')
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', kind: 'DRAGAO' }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', attacks: [{ name: 'Garra' }] }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', abilities: [{ kind: 'MAGIA', name: 'a', effect: '' }] }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', defense: -1 }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', attacks: 'garra' }).expect(400)
+  })
+
+  it('na mesa, o Mestre marca os Pulsos usados (até o máximo da criatura)', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    const created = await createCreature(master, boss)
+    const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ creatureId: created.id, x: 0, y: 0 }).expect(201)).body
+    expect(token).toMatchObject({ pulses: { used: 0, max: 3 }, emberPulses: { used: 0, max: 1 } })
+    // A ficha (ataques, notas) não vai para o tabuleiro
+    expect(token.creature).toEqual({ id: created.id, imageUrl: null })
+
+    const used = await http().patch(`/tables/${table.id}/tokens/${token.id}`).set('Cookie', master).send({ pulsesUsed: 9, emberPulsesUsed: 1 }).expect(200)
+    expect(used.body).toMatchObject({ pulses: { used: 3, max: 3 }, emberPulses: { used: 1, max: 1 } })
+    await http().patch(`/tables/${table.id}/tokens/${token.id}`).set('Cookie', player).send({ pulsesUsed: 0 }).expect(403)
+
+    const loose = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 2, y: 0 }).expect(201)).body
+    expect(loose.pulses).toBeNull()
+    await http().patch(`/tables/${table.id}/tokens/${loose.id}`).set('Cookie', master).send({ pulsesUsed: 1 }).expect(400)
+  })
+})

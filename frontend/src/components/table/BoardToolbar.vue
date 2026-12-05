@@ -1,6 +1,9 @@
 <template>
   <!-- Barra de ferramentas do tabuleiro (embaixo, no meio) -->
   <div class="pointer-events-auto flex max-w-full flex-col items-center gap-2">
+    <!-- Bandeja de dados -->
+    <DiceTray v-if="dice" :busy="rolling" @roll="(count, sides) => $emit('roll-dice', count, sides)" />
+
     <!-- Opções do desenho -->
     <div
       v-if="tool === 'draw'"
@@ -112,6 +115,42 @@
       </p>
     </div>
 
+    <!-- Névoa de guerra (só o Mestre) -->
+    <div
+      v-if="tool === 'fog'"
+      class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg"
+      role="group"
+      aria-label="Névoa de guerra"
+    >
+      <button
+        type="button"
+        :class="[toolButton, fogEnabled ? toolOn : toolOff]"
+        :aria-pressed="fogEnabled"
+        title="Ligar ou desligar a névoa para os jogadores"
+        @click="$emit('toggle-fog')"
+      >
+        <AppIcon :name="fogEnabled ? 'eye-off' : 'eye'" :size="18" />
+        <span class="text-sm font-semibold">{{ fogEnabled ? 'Névoa ligada' : 'Névoa desligada' }}</span>
+      </button>
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
+      <button type="button" :class="[toolButton, fogReveal ? toolOn : toolOff]" :aria-pressed="fogReveal" title="Arraste para revelar uma área" @click="fogReveal = true">
+        <AppIcon name="eye" :size="18" />
+        <span class="text-sm font-semibold">Revelar</span>
+      </button>
+      <button type="button" :class="[toolButton, !fogReveal ? toolOn : toolOff]" :aria-pressed="!fogReveal" title="Arraste para cobrir de novo" @click="fogReveal = false">
+        <AppIcon name="eye-off" :size="18" />
+        <span class="text-sm font-semibold">Cobrir</span>
+      </button>
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
+      <button type="button" :class="[toolButton, toolOff]" title="Cobrir a cena inteira de novo" @click="$emit('reset-fog')">
+        <AppIcon name="refresh" :size="18" />
+        <span class="text-sm font-semibold">Cobrir tudo</span>
+      </button>
+      <p class="w-full px-1 text-center text-xs text-fg-muted">
+        {{ fogEnabled ? 'Arraste no tabuleiro. Você vê através da névoa; os jogadores não.' : 'Ligue a névoa para os jogadores a verem.' }}
+      </p>
+    </div>
+
     <div class="flex max-w-full items-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg" role="toolbar" aria-label="Ferramentas do tabuleiro">
       <button
         v-for="t in tools"
@@ -125,6 +164,17 @@
       >
         <AppIcon :name="t.icon" :size="18" />
         <span class="hidden text-sm font-semibold md:inline">{{ t.label }}</span>
+      </button>
+      <button
+        type="button"
+        :class="[toolButton, dice ? toolOn : toolOff]"
+        :aria-pressed="dice"
+        title="Rolar dados: escolha quantos e de quantos lados"
+        aria-label="Dados"
+        @click="dice = !dice"
+      >
+        <AppIcon name="dice" :size="18" />
+        <span class="hidden text-sm font-semibold md:inline">Dados</span>
       </button>
       <button v-if="isMaster" type="button" :class="[toolButton, toolOff]" title="Apagar todos os desenhos" aria-label="Limpar desenhos" @click="$emit('clear')">
         <AppIcon name="trash" :size="18" />
@@ -153,6 +203,7 @@ import { MAP_IMAGE, MAP_LIMITS, resizeStep } from '@/domain/board-map'
 import { DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import type { BoardBackground, DrawingShape } from '@/types/table.types'
 import type { BoardTool } from './TableCanvas.vue'
+import DiceTray from './DiceTray.vue'
 
 const props = defineProps<{
   isMaster: boolean
@@ -160,6 +211,9 @@ const props = defineProps<{
   background: BoardBackground | null
   showGrid: boolean
   mapBusy: boolean
+  fogEnabled: boolean
+  /** Uma rolagem a caminho do servidor (a bandeja espera). */
+  rolling: boolean
 }>()
 const emit = defineEmits<{
   zoom: [direction: 1 | -1]
@@ -169,21 +223,29 @@ const emit = defineEmits<{
   resize: [width: number]
   'toggle-grid': []
   'remove-map': []
+  'toggle-fog': []
+  'reset-fog': []
+  'roll-dice': [count: number, sides: number]
 }>()
 
 const tool = defineModel<BoardTool>('tool', { required: true })
 const shape = defineModel<DrawingShape>('shape', { required: true })
 const color = defineModel<string>('color', { required: true })
 const width = defineModel<number>('width', { required: true })
+/** Bandeja de dados aberta. */
+const dice = defineModel<boolean>('dice', { default: false })
+/** Ferramenta névoa: revelar (true) ou cobrir (false). */
+const fogReveal = defineModel<boolean>('fogReveal', { default: true })
 
 const TOOLS: { value: BoardTool; label: string; icon: IconName; hint: string }[] = [
   { value: 'move', label: 'Mover', icon: 'pointer', hint: 'Mover peças e andar pela mesa (arraste o fundo ou segure Espaço)' },
   { value: 'draw', label: 'Desenhar', icon: 'pen', hint: 'Desenhar no tabuleiro' },
   { value: 'erase', label: 'Borracha', icon: 'eraser', hint: 'Apagar desenhos (toque ou arraste por cima)' },
   { value: 'map', label: 'Mapa', icon: 'image', hint: 'Colocar, mover e redimensionar o mapa de fundo' },
+  { value: 'fog', label: 'Névoa', icon: 'cloud', hint: 'Névoa de guerra: esconder a cena e revelar aos poucos' },
 ]
-/** O mapa de fundo é só do Mestre. */
-const tools = computed(() => TOOLS.filter((t) => t.value !== 'map' || props.isMaster))
+/** Mapa de fundo e névoa são só do Mestre. */
+const tools = computed(() => TOOLS.filter((t) => (t.value !== 'map' && t.value !== 'fog') || props.isMaster))
 
 const fileInput = useTemplateRef<HTMLInputElement>('file')
 

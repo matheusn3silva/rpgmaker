@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { copyName, normalizeQuickRolls, SYSTEM_LIMITS, SystemPolicy } from './domain/system-policy'
+import { normalizeSheetFields } from './domain/sheet-template'
 import type { CreateSystemDto, UpdateSystemDto } from './dto/system-input.dto'
 import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from './system.mapper'
 
@@ -44,6 +45,7 @@ export class SystemsService {
         rules: dto.rules ?? '',
         testRule: dto.testRule,
         quickRolls: this.quickRolls(dto.quickRolls ?? []),
+        sheetFields: this.sheetFields(dto.sheetFields ?? []),
         isPublic: dto.isPublic ?? false,
         ownerId: userId,
       },
@@ -62,11 +64,12 @@ export class SystemsService {
         rules: dto.rules,
         testRule: dto.testRule,
         quickRolls: dto.quickRolls ? this.quickRolls(dto.quickRolls) : undefined,
+        sheetFields: dto.sheetFields ? this.sheetFields(dto.sheetFields) : undefined,
         isPublic: dto.isPublic,
       },
       include: SYSTEM_INCLUDE,
     })
-    // As mesas que usam o sistema recarregam (nome, regra de teste, rolagens rápidas)
+    // As mesas que usam o sistema recarregam (nome, regra de teste, rolagens rápidas, campos da ficha)
     const tables = await this.prisma.gameTable.findMany({ where: { systemId: id }, select: { id: true } })
     for (const table of tables) this.events.changed(table.id)
     return toSystemDetail(row, userId)
@@ -80,6 +83,14 @@ export class SystemsService {
         inUse === 1
           ? 'Este sistema está em uso em 1 mesa. Troque o sistema dela antes de excluir.'
           : `Este sistema está em uso em ${inUse} mesas. Troque o sistema delas antes de excluir.`,
+      )
+    }
+    const sheets = await this.prisma.character.count({ where: { systemId: id } })
+    if (sheets) {
+      throw new ConflictException(
+        sheets === 1
+          ? 'Este sistema tem 1 ficha de personagem. Mude o sistema dela antes de excluir.'
+          : `Este sistema tem ${sheets} fichas de personagem. Mude o sistema delas antes de excluir.`,
       )
     }
     await this.prisma.rpgSystem.delete({ where: { id } })
@@ -96,6 +107,7 @@ export class SystemsService {
         rules: source.rules,
         testRule: source.testRule,
         quickRolls: source.quickRolls ?? [],
+        sheetFields: source.sheetFields ?? [],
         isPublic: false,
         ownerId: userId,
       },
@@ -126,6 +138,12 @@ export class SystemsService {
   private async checkQuota(userId: number) {
     const count = await this.prisma.rpgSystem.count({ where: { ownerId: userId } })
     if (count >= SYSTEM_LIMITS.perUser) throw new BadRequestException(`Você pode ter até ${SYSTEM_LIMITS.perUser} sistemas`)
+  }
+
+  private sheetFields(input: { id?: string; label: string; type: string }[]): Prisma.InputJsonValue {
+    const result = normalizeSheetFields(input)
+    if (!result.ok) throw new BadRequestException(result.error)
+    return result.value as unknown as Prisma.InputJsonValue
   }
 
   private quickRolls(input: { name: string; formula: string }[]): Prisma.InputJsonValue {

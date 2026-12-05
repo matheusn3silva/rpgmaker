@@ -40,6 +40,19 @@
       {{ test.name }} {{ test.value }} · {{ describeTest(test.rule, test.value) }}
     </p>
   </div>
+  <!-- Habilidade: Centelha (e Brasa, se aprimorada) gastas e dano (rolado só quando o teste dá certo) -->
+  <div v-if="roll.skill" class="mt-2 space-y-1.5">
+    <p v-if="roll.skill.sparkCost || roll.skill.upgraded" class="flex flex-wrap gap-x-2 text-xs font-semibold">
+      <span v-if="roll.skill.sparkCost" class="text-spark">−{{ roll.skill.sparkCost }} Centelha</span>
+      <span v-if="roll.skill.upgraded" class="text-ember" data-testid="skill-upgraded">Aprimorada<template v-if="roll.skill.emberCost"> · −{{ roll.skill.emberCost }} Brasa</template></span>
+    </p>
+    <div v-if="roll.damage" class="rounded-md border border-line-strong bg-raised px-2.5 py-1.5" data-testid="skill-damage">
+      <p class="mb-1 text-xs font-semibold text-fg-muted">Dano</p>
+      <RollResultView :roll="roll.damage" />
+    </div>
+    <p v-else-if="roll.skill.damageFormula" class="text-xs text-fg-muted">Sem dano: a habilidade falhou ({{ roll.skill.damageFormula }} não foi rolado).</p>
+  </div>
+
   <p v-else-if="natural" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
     {{ natural === 'critical' ? '20 natural!' : '1 natural…' }}
   </p>
