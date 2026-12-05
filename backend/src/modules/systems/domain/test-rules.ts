@@ -1,0 +1,131 @@
+/**
+ * Regras de TESTE (atributo/perícia) que um sistema de RPG pode usar.
+ *
+ * - `D20_TABELA` — o sistema oficial RPG Maker (PDF "Sistemas Importantes"):
+ *   1d20 contra a tabela do valor. Normal = 21 − v; Bom = 21 − ⌊v/2⌋; Extremo = 21 − ⌊v/5⌋
+ *   (acima de 20 o nível é impossível; a tabela vai até 20). 20 natural = Crítico; 1 = Desastre.
+ * - `D20_MAIS_VALOR` — 1d20 + valor; o Mestre compara com a dificuldade. 20 natural = Crítico; 1 = Desastre.
+ * - `D100_ABAIXO` — 1d100 (porcentagem): tirar o valor ou menos é sucesso; a metade é Bom e
+ *   um quinto é Extremo. 1 = Crítico (se houver chance); 100 = Desastre.
+ * - `DADOS_2D6` — 2d6 + valor por faixas: 10+ sucesso, 7–9 sucesso com custo, 6− fracasso.
+ *
+ * Vantagem/Desvantagem: rola um dado a mais e fica com o melhor/pior
+ * (no d100, "melhor" é o MENOR, porque se rola para baixo).
+ */
+export const TEST_RULES = ['D20_TABELA', 'D20_MAIS_VALOR', 'D100_ABAIXO', 'DADOS_2D6'] as const
+export type TestRule = (typeof TEST_RULES)[number]
+
+export const DEFAULT_TEST_RULE: TestRule = 'D20_TABELA'
+
+export const TEST_MODES = ['NORMAL', 'VANTAGEM', 'DESVANTAGEM'] as const
+export type TestMode = (typeof TEST_MODES)[number]
+
+export const TEST_OUTCOMES = ['CRITICO', 'EXTREMO', 'BOM', 'NORMAL', 'SUCESSO', 'PARCIAL', 'FRACASSO', 'DESASTRE'] as const
+export type TestOutcome = (typeof TEST_OUTCOMES)[number]
+
+/** Maior valor da tabela do PDF. */
+export const TEST_TABLE_MAX = 20
+
+/** Maior valor somado numa rolagem (o mesmo limite do motor de dados). */
+const MAX_BONUS = 1000
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(Math.trunc(value), min), max)
+
+/** Fórmula do teste, já com o valor somado quando a regra soma. */
+export function testFormula(rule: TestRule, mode: TestMode, value = 0): string {
+  const bonus = clamp(value, 0, MAX_BONUS)
+  const plus = bonus > 0 ? `+${bonus}` : ''
+  const pick = <T>(normal: T, advantage: T, disadvantage: T) =>
+    mode === 'VANTAGEM' ? advantage : mode === 'DESVANTAGEM' ? disadvantage : normal
+  switch (rule) {
+    case 'D20_TABELA':
+      return pick('1d20', '2d20kh1', '2d20kl1')
+    case 'D20_MAIS_VALOR':
+      return pick('1d20', '2d20kh1', '2d20kl1') + plus
+    case 'D100_ABAIXO':
+      return pick('1d100', '2d100kl1', '2d100kh1')
+    case 'DADOS_2D6':
+      return pick('2d6', '3d6kh2', '3d6kl2') + plus
+  }
+}
+
+/**
+ * Limites de cada nível. Na tabela d20: número MÍNIMO no dado; no d100: número MÁXIMO.
+ * `null` = nível impossível com esse valor. Regras sem níveis devolvem `null`.
+ */
+export interface TestThresholds {
+  normal: number | null
+  good: number | null
+  extreme: number | null
+}
+
+/** Tabela do RPG Maker (d20). */
+export function successThresholds(value: number): TestThresholds {
+  const v = clamp(value, 0, TEST_TABLE_MAX)
+  const at = (divisor: number) => {
+    const minimum = 21 - Math.floor(v / divisor)
+    return minimum <= 20 ? minimum : null
+  }
+  return { normal: at(1), good: at(2), extreme: at(5) }
+}
+
+/** Porcentagem (d100): até quanto é preciso tirar em cada nível. */
+export function percentThresholds(value: number): TestThresholds {
+  const v = clamp(value, 0, 100)
+  const at = (divisor: number) => {
+    const maximum = Math.floor(v / divisor)
+    return maximum >= 1 ? maximum : null
+  }
+  return { normal: at(1), good: at(2), extreme: at(5) }
+}
+
+export function testThresholds(rule: TestRule, value: number): TestThresholds | null {
+  if (rule === 'D20_TABELA') return successThresholds(value)
+  if (rule === 'D100_ABAIXO') return percentThresholds(value)
+  return null
+}
+
+/**
+ * Resultado do teste na tabela do RPG Maker pelo número do d20.
+ * O 1 é sempre Desastre. O 20 é Crítico quando o personagem consegue ter sucesso
+ * (com valor 0 não há sucesso possível: a tabela diz que 1 ponto já dá 5% de chance).
+ */
+export function testOutcome(natural: number, value: number): TestOutcome {
+  if (natural <= 1) return 'DESASTRE'
+  const t = successThresholds(value)
+  if (t.normal === null || natural < t.normal) return 'FRACASSO'
+  if (natural >= 20) return 'CRITICO'
+  if (t.extreme !== null && natural >= t.extreme) return 'EXTREMO'
+  if (t.good !== null && natural >= t.good) return 'BOM'
+  return 'NORMAL'
+}
+
+/**
+ * Nível de sucesso em qualquer regra.
+ * @param natural o dado que valeu (na vantagem/desvantagem, o que ficou; no 2d6, a soma dos dados)
+ * @param total   o total da rolagem (dados + valor)
+ * @returns `null` quando a regra não decide sozinha (d20 + valor: o Mestre compara com a dificuldade)
+ */
+export function evaluateTest(rule: TestRule, value: number, natural: number, total: number): TestOutcome | null {
+  switch (rule) {
+    case 'D20_TABELA':
+      return testOutcome(natural, value)
+    case 'D20_MAIS_VALOR':
+      if (natural >= 20) return 'CRITICO'
+      if (natural <= 1) return 'DESASTRE'
+      return null
+    case 'D100_ABAIXO': {
+      if (natural >= 100) return 'DESASTRE'
+      const t = percentThresholds(value)
+      if (t.normal === null || natural > t.normal) return 'FRACASSO'
+      if (natural === 1) return 'CRITICO'
+      if (t.extreme !== null && natural <= t.extreme) return 'EXTREMO'
+      if (t.good !== null && natural <= t.good) return 'BOM'
+      return 'NORMAL'
+    }
+    case 'DADOS_2D6':
+      if (total >= 10) return 'SUCESSO'
+      if (total >= 7) return 'PARCIAL'
+      return 'FRACASSO'
+  }
+}

@@ -28,6 +28,40 @@ describe('theme store', () => {
     expect(barColor()).toBe(BROWSER_BAR_COLORS.light)
   })
 
+  test('roxo é um tema escuro: mantém .dark e acrescenta .roxo', () => {
+    const store = useThemeStore()
+    store.setTheme('roxo')
+
+    const classes = document.documentElement.classList
+    expect(classes.contains('dark')).toBe(true)
+    expect(classes.contains('roxo')).toBe(true)
+    expect(store.isDark).toBe(true)
+    expect(barColor()).toBe(BROWSER_BAR_COLORS.roxo)
+
+    store.setTheme('dark')
+    expect(classes.contains('roxo')).toBe(false)
+  })
+
+  test('o ícone ☀/☾ alterna entre o claro e o último escuro usado', () => {
+    const store = useThemeStore()
+    store.setTheme('roxo')
+    store.toggle()
+    expect(store.theme).toBe('light')
+    store.toggle()
+    expect(store.theme).toBe('roxo')
+  })
+
+  test('lembra o último escuro entre visitas e ignora valor salvo inválido', () => {
+    localStorage.setItem('theme', 'light')
+    localStorage.setItem('theme-dark', 'roxo')
+    useThemeStore().toggle()
+    expect(document.documentElement.classList.contains('roxo')).toBe(true)
+
+    setActivePinia(createPinia())
+    localStorage.setItem('theme', 'neon')
+    expect(useThemeStore().theme).toBe('dark')
+  })
+
   test('respeita o tema salvo', () => {
     localStorage.setItem('theme', 'light')
     useThemeStore()

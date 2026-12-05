@@ -8,6 +8,7 @@ const base: AttributeValues = {
   intelligence: 10,
   education: 10,
   presence: 10,
+  size: 10,
   power: 10,
 }
 
