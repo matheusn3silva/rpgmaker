@@ -1,22 +1,31 @@
-# docker-compose.prod.yml — PRODUÇÃO (tudo numa máquina só: Oracle Cloud Always Free).
+# docker-compose.prod.yml — PRODUÇÃO (tudo numa máquina só: o seu PC hoje, uma nuvem amanhã).
 #
-#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   bash deploy/update.sh      (ou: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build)
 #
 # Diferente do docker-compose.yaml (ambiente de teste), aqui:
-#   - só o Caddy fica exposto (portas 80 e 443, com HTTPS automático);
-#   - o banco e a API NÃO têm porta aberta para a internet;
+#   - o banco e a API NÃO têm porta aberta;
+#   - a entrada da internet é escolhida em COMPOSE_PROFILES (no .env.prod):
+#       tunnel → Cloudflare Tunnel: nenhuma porta aberta, nem no roteador (PC ou qualquer nuvem);
+#       caddy  → Caddy nas portas 80/443 com HTTPS automático (nuvem com IP público);
 #   - as fotos ficam no disco da máquina (./data/uploads), sem Supabase;
-#   - um backup do banco é feito todo dia (./data/backups, guarda 14 dias).
+#   - um backup do banco é feito todo dia (BACKUP_DIR, padrão ./data/backups; guarda 14 dias);
+#   - cada container tem um teto de memória (mem_limit): somados, ~1,2 GB no pior caso
+#     (em uso normal, ~200 MB). Se um passar do teto, só ele reinicia.
+# Trocar de máquina: deploy/export.sh na antiga, deploy/restore.sh na nova.
 # Passo a passo completo em docs/dev/DEPLOY.md.
 
 name: rpgmaker-prod
 
-x-db-url: &db-url postgresql://${POSTGRES_USER:?defina no .env.prod}:${POSTGRES_PASSWORD:?defina no .env.prod}@db:5432/${POSTGRES_DB:?defina no .env.prod}
+# connection_limit: o Prisma abriria 2 × CPUs + 1 conexões (33 neste PC); cada uma custa memória no Postgres
+x-db-url: &db-url postgresql://${POSTGRES_USER:?defina no .env.prod}:${POSTGRES_PASSWORD:?defina no .env.prod}@db:5432/${POSTGRES_DB:?defina no .env.prod}?connection_limit=10
 
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: 512m
+    # Poucas conexões (a API usa até 10); o resto da configuração é o padrão do Postgres
+    command: postgres -c max_connections=40
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -34,8 +43,11 @@ services:
       context: ./backend
       target: prod
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       NODE_ENV: production
+      # O Node respeita este teto em vez de crescer até o limite do container
+      NODE_OPTIONS: --max-old-space-size=384
       PORT: 3000
       DATABASE_URL: *db-url
       DIRECT_URL: *db-url
@@ -43,6 +55,8 @@ services:
       FRONTEND_URL: https://${DOMAIN:?defina no .env.prod}
       PUBLIC_API_URL: https://api.${DOMAIN}
       COOKIE_DOMAIN: .${DOMAIN}
+      # Um proxy na frente da API (cloudflared ou Caddy): o IP do jogador vem dele (limite de tentativas)
+      TRUST_PROXY: 1
       # Fotos em disco (a pasta é um volume: sobrevive a atualizações do container)
       UPLOAD_DIR: /app/uploads
       SUPABASE_URL: ""
@@ -66,18 +80,36 @@ services:
       args:
         VITE_API_URL: https://api.${DOMAIN}
     restart: unless-stopped
+    mem_limit: 64m
     expose:
       - "80"
     depends_on:
       - backend
 
-  # Porta de entrada: HTTPS automático (Let's Encrypt) para o site e a API, com WebSocket
+  # Entrada "tunnel": Cloudflare Tunnel. O cloudflared liga para a Cloudflare (conexão de saída),
+  # então nenhuma porta fica aberta. Os endereços (DOMAIN → frontend:80, api.DOMAIN → backend:3000)
+  # são configurados no painel da Cloudflare; aqui só vai o token do túnel.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    mem_limit: 128m
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - frontend
+      - backend
+
+  # Entrada "caddy": HTTPS automático (Let's Encrypt) para o site e a API, com WebSocket
   caddy:
     image: caddy:2-alpine
+    profiles: [caddy]
     restart: unless-stopped
+    mem_limit: 128m
     environment:
       DOMAIN: ${DOMAIN}
-      ACME_EMAIL: ${ACME_EMAIL:?defina no .env.prod}
+      ACME_EMAIL: ${ACME_EMAIL:-}
     ports:
       - "80:80"
       - "443:443"
@@ -94,13 +126,14 @@ services:
   backup:
     image: postgres:16-alpine
     restart: unless-stopped
+    mem_limit: 128m
     environment:
       PGHOST: db
       PGUSER: ${POSTGRES_USER}
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
     volumes:
-      - ./data/backups:/backups
+      - ${BACKUP_DIR:-./data/backups}:/backups
     entrypoint: >
       sh -c 'while true; do
         pg_dump --no-owner --no-acl | gzip > /backups/rpgmaker-$$(date +%F).sql.gz &&

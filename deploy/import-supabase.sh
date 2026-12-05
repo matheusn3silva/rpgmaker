@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Traz os dados da produção antiga (Supabase) para a máquina nova: banco + fotos.
-# Rode UMA vez, na VM, na pasta do projeto, com o banco novo ainda vazio:
+# Rode UMA vez, na pasta da produção (PC ou nuvem), com o banco novo ainda vazio:
 #
 #   SUPABASE_DB_URL='postgresql://...' SUPABASE_URL='https://<projeto>.supabase.co' bash deploy/import-supabase.sh
 #
@@ -9,27 +9,17 @@
 # Os valores ficam só nesta execução (não são salvos em arquivo).
 # Se alguma foto falhar, rode de novo só a parte das fotos: ONLY_PHOTOS=1 SUPABASE_URL=... bash deploy/import-supabase.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
-
 [ "${ONLY_PHOTOS:-}" = "1" ] || : "${SUPABASE_DB_URL:?Informe SUPABASE_DB_URL (connection string do Postgres do Supabase)}"
 : "${SUPABASE_URL:?Informe SUPABASE_URL (https://<projeto>.supabase.co)}"
-[ -f .env.prod ] || { echo "Falta o .env.prod (copie de .env.prod.example)"; exit 1; }
-# Lê só o que precisa do .env.prod (ele não é um script: "RPG Maker <...>" quebraria um "source")
-env_get() { grep -E "^$1=" .env.prod | tail -n 1 | cut -d= -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
-DOMAIN=$(env_get DOMAIN)
-POSTGRES_USER=$(env_get POSTGRES_USER)
-POSTGRES_DB=$(env_get POSTGRES_DB)
-: "${DOMAIN:?Defina DOMAIN no .env.prod}" "${POSTGRES_USER:?Defina POSTGRES_USER no .env.prod}" "${POSTGRES_DB:?Defina POSTGRES_DB no .env.prod}"
+source "$(dirname "$0")/lib.sh"
+check_env
+psql_new() { psql_db "$@"; }
 
-COMPOSE="docker compose -f docker-compose.prod.yml --env-file .env.prod"
-psql_new() { $COMPOSE exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=0 "$@"; }
-
-mkdir -p data/uploads data/backups data/import
+mkdir -p data/import
 
 if [ "${ONLY_PHOTOS:-}" != "1" ]; then
 echo "==> Subindo só o banco novo"
-$COMPOSE up -d db
-until $COMPOSE exec -T db pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB" >/dev/null 2>&1; do sleep 2; done
+wait_db
 
 # Proteção: não importa por cima de dados que já existem
 EXISTING=$(psql_new -tAc "SELECT to_regclass('public.\"User\"') IS NOT NULL" | tr -d '[:space:]')
@@ -68,7 +58,8 @@ NEW_PREFIX="https://api.${DOMAIN}/uploads/"
 QUERY="
   SELECT 'Character', 'photoUrl', \"photoUrl\" FROM \"Character\" WHERE \"photoUrl\" LIKE '${OLD_PREFIX}%'
   UNION ALL SELECT 'Creature', 'imageUrl', \"imageUrl\" FROM \"Creature\" WHERE \"imageUrl\" LIKE '${OLD_PREFIX}%'
-  UNION ALL SELECT 'GameTable', 'backgroundUrl', \"backgroundUrl\" FROM \"GameTable\" WHERE \"backgroundUrl\" LIKE '${OLD_PREFIX}%'"
+  UNION ALL SELECT 'TableScene', 'backgroundUrl', \"backgroundUrl\" FROM \"TableScene\" WHERE \"backgroundUrl\" LIKE '${OLD_PREFIX}%'
+  UNION ALL SELECT 'TableContent', 'imageUrl', \"imageUrl\" FROM \"TableContent\" WHERE \"imageUrl\" LIKE '${OLD_PREFIX}%'"
 copied=0; failed=0
 while IFS='|' read -r table column url; do
   [ -n "$url" ] || continue
