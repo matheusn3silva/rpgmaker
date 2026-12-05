@@ -1,9 +1,11 @@
 import { Type } from 'class-transformer'
 import {
   IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -12,6 +14,8 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
+import { CHARACTER_KINDS, type CharacterKind } from '../domain/npc-sheet'
+import { NpcSheetDto } from './npc-input.dto'
 
 /** Mesma mensagem da API antiga (o frontend e os testes dependem dela). */
 export const REQUIRED_FIELDS_MESSAGE = 'Nome, raça e classe são obrigatórios'
@@ -31,7 +35,8 @@ export class CharacterProficiencyInputDto {
  * Ficha completa do personagem (criação e edição).
  * O formato "achatado" (atributos e status no mesmo nível) é o mesmo que o frontend já envia.
  *
- * Observação: `spark` (Centelha) NÃO faz parte do DTO — é calculada no servidor.
+ * Observação: Vida, Centelha, Alma e Movimento NÃO fazem parte do DTO — são calculados
+ * no servidor a partir dos atributos (`domain/derived-stats.ts`). Se vierem, são descartados.
  */
 export class CharacterInputDto {
   // ── Dados gerais ─────────────────────────────────────
@@ -117,24 +122,45 @@ export class CharacterInputDto {
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   presence?: number
 
+  /** Tamanho (TAM) */
+  @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
+  size?: number
+
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   power?: number
 
-  // ── Status manuais ───────────────────────────────────
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  vitality?: number
-
+  // ── Status digitados ─────────────────────────────────
   @IsOptional() @IsInt({ message: 'Status inválido' })
   embers?: number
 
   @IsOptional() @IsInt({ message: 'Status inválido' })
-  soul?: number
-
-  @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
 
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  movement?: number
+  /** Sistema de RPG da ficha. Sem ele: na criação, o oficial; na edição, continua o mesmo. */
+  @IsOptional()
+  @IsInt({ message: 'Sistema de RPG inválido' })
+  @Min(1, { message: 'Sistema de RPG inválido' })
+  systemId?: number
+
+  /**
+   * Valores dos campos próprios do sistema (`{ [campo]: número | texto | { current, max } }`),
+   * conferidos contra os campos do sistema no service. Sem ele, a edição mantém os atuais.
+   */
+  @IsOptional()
+  @IsObject({ message: 'Ficha do sistema inválida' })
+  systemSheet?: Record<string, unknown>
+
+  // ── Tipo: Personagem ou NPC ──────────────────────────
+  /** Padrão: PERSONAGEM. */
+  @IsOptional()
+  @IsIn(CHARACTER_KINDS as unknown as string[], { message: 'Tipo inválido: use Personagem ou NPC' })
+  kind?: CharacterKind
+
+  /** Ficha de NPC; ignorada quando o tipo é Personagem. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NpcSheetDto)
+  npc?: NpcSheetDto | null
 
   // ── Perícias ─────────────────────────────────────────
   @IsOptional()

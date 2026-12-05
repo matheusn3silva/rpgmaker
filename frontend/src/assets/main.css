@@ -1,24 +1,430 @@
 @import "tailwindcss";
+/* Tipografia: Source Sans 3 no texto (letra aberta, ótima leitura no celular),
+   Cinzel nos títulos e Cinzel Decorative só no logotipo. Tudo servido localmente. */
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-400-italic.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+@import "@fontsource/source-sans-3/latin-700.css";
+@import "@fontsource/cinzel/latin-600.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/cinzel-decorative/latin-700.css";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-.dark {
-  --bg-page:     #0f172a;
-  --bg-surface:  #1e293b;
-  --bg-input:    #1e293b;
-  --border:      #334155;
-  --border-hover:#475569;
-  --text-primary:#f1f5f9;
-  --text-muted:  #94a3b8;
-  --text-faint:  #64748b;
+/*
+ * ── Design tokens ─────────────────────────────────────────────
+ * Cada cor existe nos dois temas (claro e escuro). Os componentes usam
+ * SÓ as classes semânticas abaixo (bg-surface, text-fg, border-line,
+ * text-accent…), nunca cores fixas como bg-slate-800. É isso que faz o
+ * tema claro funcionar em todas as telas.
+ *
+ * Identidade "mesa de jogo":
+ *  - o conteúdo fica sobre um TABULEIRO (fundo neutro com grade discreta);
+ *  - o menu lateral é a MADEIRA da borda da mesa (tokens --wood-*);
+ *  - cores de destaque bem dessaturadas (latão envelhecido) para não cansar;
+ *  - contraste MODERADO para sessões longas: sem branco nem preto puros;
+ *    texto principal ≈ 10:1, secundário ≥ 5:1, nunca abaixo de 4,5:1 (WCAG AA);
+ *  - texto sempre sólido: nada de texto "apagado" por opacidade.
+ */
+@theme inline {
+  --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Cinzel', ui-serif, Georgia, serif;
+  --font-decorative: 'Cinzel Decorative', 'Cinzel', ui-serif, Georgia, serif;
+
+  --color-page: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+
+  --color-fg: var(--c-fg);
+  --color-fg-muted: var(--c-fg-muted);
+  --color-fg-faint: var(--c-fg-faint);
+
+  --color-accent: var(--c-accent);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-bg: var(--c-accent-bg);
+  --color-accent-bg-hover: var(--c-accent-bg-hover);
+  --color-on-accent: var(--c-on-accent);
+
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-danger-bg: var(--c-danger-bg);
+  --color-danger-bg-hover: var(--c-danger-bg-hover);
+  --color-on-danger: var(--c-on-danger);
+  --color-success: var(--c-success);
+  --color-success-soft: var(--c-success-soft);
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+
+  /* Recursos do personagem */
+  --color-vitality: var(--c-vitality);
+  --color-spark: var(--c-spark);
+  --color-ember: var(--c-ember);
+  --color-soul: var(--c-soul);
+
+  /* Arquétipos */
+  --color-ashen: var(--c-ashen);
+  --color-shard: var(--c-shard);
+  --color-lumen: var(--c-lumen);
+
+  /* Barras e abas que flutuam sobre o tabuleiro da Mesa (cor própria, para não sumirem no fundo) */
+  --color-hud: var(--c-hud);
+  --color-hud-hover: var(--c-hud-hover);
+
+  /* Madeira (menu lateral / barra do celular) */
+  --color-wood: var(--wood-base);
+  --color-wood-fg: var(--wood-fg);
+  --color-wood-fg-muted: var(--wood-fg-muted);
+  --color-wood-line: var(--wood-line);
+  --color-wood-active: var(--wood-active);
 }
 
-:root:not(.dark) {
-  --bg-page:     #f8fafc;
-  --bg-surface:  #ffffff;
-  --bg-input:    #f1f5f9;
-  --border:      #e2e8f0;
-  --border-hover:#cbd5e1;
-  --text-primary:#0f172a;
-  --text-muted:  #475569;
-  --text-faint:  #94a3b8;
+/* Tema claro: tabuleiro cinza-claro, papel off-white (sem branco puro), madeira de carvalho */
+:root {
+  --c-page: #e3e5e3;
+  --c-surface: #f5f5f2;
+  --c-raised: #ebece9;
+  --c-line: #d4d7d4;
+  --c-line-strong: #babfbc;
+
+  --c-fg: #363b40;
+  --c-fg-muted: #4e555b;
+  --c-fg-faint: #636a70;
+
+  --c-accent: #75633e;
+  --c-accent-soft: #ede7da;
+  --c-accent-bg: #c8b997;
+  --c-accent-bg-hover: #d1c3a5;
+  --c-on-accent: #2a261d;
+
+  --c-danger: #9a4f48;
+  --c-danger-soft: #f1e3e0;
+  --c-danger-bg: #9a4f48;
+  --c-danger-bg-hover: #874540;
+  --c-on-danger: #f5f5f2;
+  --c-success: #52704a;
+  --c-success-soft: #e3eadf;
+  --c-info: #476679;
+  --c-info-soft: #e1e8ec;
+
+  --c-vitality: #95564f;
+  --c-spark: #4a6c82;
+  --c-ember: #866443;
+  --c-soul: #675f85;
+
+  --c-ashen: #8a604a;
+  --c-shard: #655e85;
+  --c-lumen: #4a7480;
+
+  --c-hud: #fbfbf9;
+  --c-hud-hover: #e6e8e5;
+
+  --board-line: rgb(30 40 50 / 0.05);
+  --grid-line: rgb(30 40 50 / 0.11);
+  /* Linha a cada 5 casas no tabuleiro da Mesa */
+  --grid-line-strong: rgb(30 40 50 / 0.22);
+
+  --wood-base: #7a5a3c;
+  --wood-fg: #f6f0e7;
+  --wood-fg-muted: #ecdfcf;
+  --wood-line: rgb(255 255 255 / 0.16);
+  --wood-active: rgb(255 255 255 / 0.16);
+
+  color-scheme: light;
+}
+
+/* Dados da Mesa: rolando (chacoalha) e caindo na mesa (quica e para). Só com movimento permitido (motion-safe). */
+@theme {
+  --animate-dice-roll: dice-roll 0.32s ease-in-out infinite;
+  --animate-dice-land: dice-land 0.45s ease-out;
+
+  @keyframes dice-roll {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-6px) rotate(-16deg); }
+    75% { transform: translateY(3px) rotate(14deg); }
+  }
+  @keyframes dice-land {
+    0% { transform: translateY(-10px) rotate(-25deg) scale(1.08); }
+    55% { transform: translateY(3px) rotate(6deg) scale(0.98); }
+    100% { transform: none; }
+  }
+}
+
+/* Tema escuro: grafite suave (sem preto puro), texto cinza-claro (sem branco puro), madeira de nogueira */
+.dark {
+  --c-page: #1d1f22;
+  --c-surface: #26292d;
+  --c-raised: #2e3136;
+  --c-line: #3b3f45;
+  --c-line-strong: #4d5259;
+
+  --c-fg: #d8dbde;
+  --c-fg-muted: #b5babf;
+  --c-fg-faint: #969ca3;
+
+  --c-accent: #cdbd9b;
+  --c-accent-soft: #322f29;
+  --c-accent-bg: #b6a684;
+  --c-accent-bg-hover: #c2b393;
+  --c-on-accent: #1f1d18;
+
+  --c-danger: #d39d96;
+  --c-danger-soft: #3b2b29;
+  --c-danger-bg: #8d4c45;
+  --c-danger-bg-hover: #9c574f;
+  --c-on-danger: #ece7e4;
+  --c-success: #a7bd9e;
+  --c-success-soft: #29322c;
+  --c-info: #a3b9ca;
+  --c-info-soft: #28323b;
+
+  --c-vitality: #cea39e;
+  --c-spark: #a3bccd;
+  --c-ember: #cdb497;
+  --c-soul: #b5aecb;
+
+  --c-ashen: #cba792;
+  --c-shard: #b2abca;
+  --c-lumen: #a1c0c8;
+
+  --c-hud: #383c43;
+  --c-hud-hover: #454a52;
+
+  --board-line: rgb(255 255 255 / 0.035);
+  --grid-line: rgb(255 255 255 / 0.08);
+  --grid-line-strong: rgb(255 255 255 / 0.17);
+
+  --wood-base: #3b2c20;
+  --wood-fg: #e6ded3;
+  --wood-fg-muted: #cbbfb0;
+  --wood-line: rgb(255 255 255 / 0.1);
+  --wood-active: rgb(255 255 255 / 0.1);
+
+  color-scheme: dark;
+}
+
+/*
+ * Tema roxo: noite arroxeada (inspiração Drácula), com o mesmo contraste do escuro
+ * (texto ≈ 10:1). Usa a classe `.dark` junto, então todo `dark:` continua valendo;
+ * aqui só trocam as cores. Madeira: purpleheart (madeira roxa).
+ */
+.dark.roxo {
+  --c-page: #211e2e;
+  --c-surface: #2a2739;
+  --c-raised: #332f45;
+  --c-line: #403b55;
+  --c-line-strong: #534d6b;
+
+  --c-fg: #ddd9e8;
+  --c-fg-muted: #bab4cc;
+  --c-fg-faint: #9d96b2;
+
+  --c-accent: #c8b4f0;
+  --c-accent-soft: #372f4f;
+  --c-accent-bg: #a690d8;
+  --c-accent-bg-hover: #b3a0df;
+  --c-on-accent: #1e1929;
+
+  --c-danger: #eea7b8;
+  --c-danger-soft: #40293a;
+  --c-danger-bg: #a24f69;
+  --c-danger-bg-hover: #b05b76;
+  --c-on-danger: #f0ebf3;
+  --c-success: #a8d0ad;
+  --c-success-soft: #273428;
+  --c-info: #a2c2e6;
+  --c-info-soft: #29304a;
+
+  --c-vitality: #e2a6b1;
+  --c-spark: #a2c2e6;
+  --c-ember: #e3c394;
+  --c-soul: #c8b4f0;
+
+  --c-ashen: #e0b096;
+  --c-shard: #c6b8ea;
+  --c-lumen: #9fd0d8;
+
+  --c-hud: #3a3552;
+  --c-hud-hover: #474163;
+
+  --board-line: rgb(220 210 255 / 0.04);
+  --grid-line: rgb(220 210 255 / 0.09);
+  --grid-line-strong: rgb(220 210 255 / 0.18);
+
+  --wood-base: #3d2838;
+  --wood-fg: #ece2ea;
+  --wood-fg-muted: #d2c3cf;
+  --wood-line: rgb(255 255 255 / 0.1);
+  --wood-active: rgb(255 255 255 / 0.1);
+}
+
+@layer base {
+  .roxo ::selection {
+    background-color: rgb(166 144 216 / 0.4);
+  }
+
+  body {
+    @apply bg-page text-fg antialiased;
+    font-variant-numeric: lining-nums;
+  }
+
+  h1, h2 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: rgb(194 174 134 / 0.4);
+  }
+}
+
+@layer components {
+  /*
+   * Tabuleiro: fundo da área de conteúdo, com a grade discreta de um mapa de batalha.
+   * (A Mesa da Fase 4 usa a mesma ideia, com a grade de verdade.)
+   */
+  .board {
+    background-color: var(--c-page);
+    background-image:
+      linear-gradient(var(--board-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* Grade de combate da Mesa: quadrados maiores e linhas mais visíveis que o fundo. */
+
+  /*
+   * Madeira: veios verticais desenhados só com CSS/SVG (sem imagem para baixar).
+   * Usada no menu lateral e na barra superior do celular.
+   */
+  .wood {
+    background-color: var(--wood-base);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='480'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
+      linear-gradient(90deg, rgb(0 0 0 / 0.18), transparent 18%, transparent 82%, rgb(0 0 0 / 0.22));
+    background-size: 240px 480px, 100% 100%;
+    color: var(--wood-fg);
+  }
+
+  /* Painel (cards, modais, toasts): peça de jogo com borda e sombra leves */
+  .frame {
+    border: 1px solid var(--c-line);
+    background-color: var(--c-surface);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.06),
+      0 6px 16px -10px rgb(0 0 0 / 0.3);
+  }
+}
+
+/* Markdown renderizado (história do personagem e prévia no formulário) */
+@layer components {
+  .prose-rpg > :first-child {
+    margin-top: 0;
+  }
+  .prose-rpg h1 {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--c-fg);
+    margin: 1.2rem 0 0.5rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--c-line);
+  }
+  .prose-rpg h2 {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--c-fg);
+    margin: 1rem 0 0.4rem;
+  }
+  .prose-rpg h3 {
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--c-fg-muted);
+    margin: 0.8rem 0 0.3rem;
+  }
+  .prose-rpg p {
+    color: var(--c-fg-muted);
+    line-height: 1.7;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+  }
+  /* Letra capitular no primeiro parágrafo, como num livro antigo */
+  .prose-rpg > p:first-of-type::first-letter {
+    float: left;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 2.6em;
+    line-height: 0.85;
+    margin: 0.08em 0.12em 0 0;
+    color: var(--c-accent);
+  }
+  /* Versão compacta (anotações em cartões pequenos): sem capitular e com menos espaço */
+  .prose-rpg.prose-compact > p:first-of-type::first-letter {
+    float: none;
+    font: inherit;
+    margin: 0;
+    color: inherit;
+  }
+  .prose-rpg.prose-compact p,
+  .prose-rpg.prose-compact ul,
+  .prose-rpg.prose-compact ol {
+    font-size: inherit;
+    line-height: 1.5;
+    margin-bottom: 0.4rem;
+  }
+  .prose-rpg.prose-compact h1,
+  .prose-rpg.prose-compact h2,
+  .prose-rpg.prose-compact h3 {
+    font-size: 0.95rem;
+    margin: 0.5rem 0 0.2rem;
+    padding-bottom: 0;
+    border: 0;
+  }
+  .prose-rpg strong {
+    color: var(--c-fg);
+    font-weight: 700;
+  }
+  .prose-rpg em {
+    color: var(--c-fg-muted);
+    font-style: italic;
+  }
+  .prose-rpg ul,
+  .prose-rpg ol {
+    color: var(--c-fg-muted);
+    padding-left: 1.25rem;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+  }
+  .prose-rpg ul {
+    list-style: disc;
+  }
+  .prose-rpg ol {
+    list-style: decimal;
+  }
+  .prose-rpg li::marker {
+    color: var(--c-accent);
+  }
+  .prose-rpg a {
+    color: var(--c-accent);
+    text-decoration: underline;
+  }
+  .prose-rpg li {
+    margin-bottom: 0.25rem;
+    line-height: 1.6;
+  }
+  .prose-rpg blockquote {
+    border-left: 3px solid var(--c-accent-bg);
+    padding-left: 1rem;
+    margin: 0.75rem 0;
+    color: var(--c-fg-faint);
+    font-style: italic;
+  }
+  .prose-rpg hr {
+    border: none;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--c-line-strong), transparent);
+    margin: 1.25rem 0;
+  }
 }

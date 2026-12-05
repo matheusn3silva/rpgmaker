@@ -1,0 +1,211 @@
+import api from './axios.instance'
+import type {
+  BackgroundInput,
+  Board,
+  BoardDrawing,
+  BoardScene,
+  BoardToken,
+  FogInput,
+  SceneSummary,
+  DrawingInput,
+  PlaceTokenInput,
+  TableDetail,
+  TableInput,
+  TableSummary,
+  TokenUpdateInput,
+} from '@/types/table.types'
+import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
+import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
+import type { ResourceValue } from '@/types/system.types'
+
+export const tablesApi = {
+  list() {
+    return api.get<TableSummary[]>('/tables')
+  },
+
+  get(id: number) {
+    return api.get<TableDetail>(`/tables/${id}`)
+  },
+
+  create(input: TableInput) {
+    return api.post<TableDetail>('/tables', input)
+  },
+
+  update(id: number, input: Partial<TableInput>) {
+    return api.patch<TableDetail>(`/tables/${id}`, input)
+  },
+
+  remove(id: number) {
+    return api.delete(`/tables/${id}`)
+  },
+
+  join(code: string) {
+    return api.post<{ id: number }>('/tables/join', { code })
+  },
+
+  leave(id: number) {
+    return api.post(`/tables/${id}/leave`)
+  },
+
+  removeMember(id: number, userId: number) {
+    return api.delete<TableDetail>(`/tables/${id}/members/${userId}`)
+  },
+
+  regenerateInvite(id: number) {
+    return api.post<TableDetail>(`/tables/${id}/invite-code`)
+  },
+
+  // ── Cenas (Mestre) ──
+  scenes(id: number) {
+    return api.get<SceneSummary[]>(`/tables/${id}/scenes`)
+  },
+
+  /** Tabuleiro de qualquer cena (para preparar sem os jogadores verem). */
+  sceneBoard(id: number, sceneId: number) {
+    return api.get<Board>(`/tables/${id}/scenes/${sceneId}/board`)
+  },
+
+  createScene(id: number, name?: string) {
+    return api.post<SceneSummary>(`/tables/${id}/scenes`, name ? { name } : {})
+  },
+
+  renameScene(id: number, sceneId: number, name: string) {
+    return api.patch<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}`, { name })
+  },
+
+  removeScene(id: number, sceneId: number) {
+    return api.delete(`/tables/${id}/scenes/${sceneId}`)
+  },
+
+  /** Mostra a cena para todos (`bringCharacters`: as peças dos personagens vão junto). */
+  activateScene(id: number, sceneId: number, bringCharacters: boolean) {
+    return api.post<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}/activate`, { bringCharacters })
+  },
+
+  updateFog(id: number, sceneId: number, input: FogInput) {
+    return api.patch<BoardScene>(`/tables/${id}/scenes/${sceneId}/fog`, input)
+  },
+
+  // ── Mapa de fundo da cena (Mestre) ──
+  uploadBackground(id: number, sceneId: number, file: File) {
+    const form = new FormData()
+    form.append('image', file)
+    return api.post<BoardScene>(`/tables/${id}/scenes/${sceneId}/background`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+
+  updateBackground(id: number, sceneId: number, input: BackgroundInput) {
+    return api.patch<BoardScene>(`/tables/${id}/scenes/${sceneId}/background`, input)
+  },
+
+  removeBackground(id: number, sceneId: number) {
+    return api.delete(`/tables/${id}/scenes/${sceneId}/background`)
+  },
+
+  // ── Peças ──
+  placeToken(id: number, input: PlaceTokenInput) {
+    return api.post<BoardToken>(`/tables/${id}/tokens`, input)
+  },
+
+  updateToken(id: number, tokenId: number, input: TokenUpdateInput) {
+    return api.patch<BoardToken>(`/tables/${id}/tokens/${tokenId}`, input)
+  },
+
+  removeToken(id: number, tokenId: number) {
+    return api.delete(`/tables/${id}/tokens/${tokenId}`)
+  },
+
+  // ── Desenhos ──
+  addDrawing(id: number, input: DrawingInput) {
+    return api.post<BoardDrawing>(`/tables/${id}/drawings`, input)
+  },
+
+  removeDrawing(id: number, drawingId: number) {
+    return api.delete(`/tables/${id}/drawings/${drawingId}`)
+  },
+
+  clearDrawings(id: number, sceneId: number) {
+    return api.delete(`/tables/${id}/drawings`, { params: { sceneId } })
+  },
+}
+
+/** Chat, rolagens e ficha dentro da mesa. */
+export const tablePlayApi = {
+  messages(id: number, before?: number) {
+    return api.get<ChatMessage[]>(`/tables/${id}/messages`, { params: before ? { before } : undefined })
+  },
+
+  send(id: number, text: string, tokenId?: number) {
+    return api.post<ChatMessage>(`/tables/${id}/messages`, { text, ...(tokenId ? { tokenId } : {}) })
+  },
+
+  roll(id: number, input: RollInput) {
+    return api.post<ChatMessage>(`/tables/${id}/rolls`, input)
+  },
+
+  sheet(id: number, tokenId: number) {
+    return api.get<TableSheet>(`/tables/${id}/tokens/${tokenId}/sheet`)
+  },
+
+  saveInventory(id: number, tokenId: number, inventory: string) {
+    return api.put<{ inventory: string }>(`/tables/${id}/tokens/${tokenId}/inventory`, { inventory })
+  },
+
+  /** Valor atual de um recurso da ficha do sistema (ex.: Sanidade). */
+  updateSheetResource(id: number, tokenId: number, field: string, current: number) {
+    return api.put<{ field: string; value: ResourceValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
+  },
+
+  addMacro(id: number, tokenId: number, input: { name: string; formula: string }) {
+    return api.post<SheetMacro>(`/tables/${id}/tokens/${tokenId}/macros`, input)
+  },
+
+  removeMacro(id: number, tokenId: number, macroId: number) {
+    return api.delete(`/tables/${id}/tokens/${tokenId}/macros/${macroId}`)
+  },
+
+  // ── Conteúdos (painel Campanha) ──
+
+  listContents(id: number) {
+    return api.get<TableContent[]>(`/tables/${id}/contents`)
+  },
+
+  createContent(id: number, input: { title: string; body?: string }) {
+    return api.post<TableContent>(`/tables/${id}/contents`, input)
+  },
+
+  updateContent(id: number, contentId: number, input: ContentUpdateInput) {
+    return api.patch<TableContent>(`/tables/${id}/contents/${contentId}`, input)
+  },
+
+  removeContent(id: number, contentId: number) {
+    return api.delete(`/tables/${id}/contents/${contentId}`)
+  },
+
+  uploadContentImage(id: number, contentId: number, file: File) {
+    const form = new FormData()
+    form.append('image', file)
+    return api.post<TableContent>(`/tables/${id}/contents/${contentId}/image`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+
+  removeContentImage(id: number, contentId: number) {
+    return api.delete<TableContent>(`/tables/${id}/contents/${contentId}/image`)
+  },
+
+  // ── Registro da aventura (painel Campanha) ──
+
+  journal(id: number, before?: number) {
+    return api.get<JournalEntry[]>(`/tables/${id}/journal`, { params: before ? { before } : undefined })
+  },
+
+  addJournalEntry(id: number, input: JournalInput) {
+    return api.post<JournalEntry>(`/tables/${id}/journal`, input)
+  },
+
+  updateJournalEntry(id: number, entryId: number, input: Partial<JournalInput>) {
+    return api.patch<JournalEntry>(`/tables/${id}/journal/${entryId}`, input)
+  },
+
+  removeJournalEntry(id: number, entryId: number) {
+    return api.delete(`/tables/${id}/journal/${entryId}`)
+  },
+}

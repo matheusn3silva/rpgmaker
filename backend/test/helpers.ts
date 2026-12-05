@@ -2,6 +2,8 @@ import type { INestApplication } from '@nestjs/common'
 import { Test } from '@nestjs/testing'
 import type { User } from '@prisma/client'
 import * as bcrypt from 'bcrypt'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import request from 'supertest'
 import { AppModule } from '../src/app.module'
 import { setupApp } from '../src/app.setup'
@@ -10,6 +12,8 @@ import { PrismaService } from '../src/prisma/prisma.service'
 export const TEST_PASSWORD = 'senha123'
 
 process.env.NODE_ENV = 'test'
+// Fotos dos testes vão para uma pasta temporária (sem Supabase, o storage usa o disco)
+process.env.UPLOAD_DIR ??= join(tmpdir(), 'rpgmaker-e2e-uploads')
 
 /** Sobe o app Nest completo (mesma configuração do main.ts). */
 export async function createTestApp(): Promise<{ app: INestApplication; prisma: PrismaService }> {
@@ -19,8 +23,9 @@ export async function createTestApp(): Promise<{ app: INestApplication; prisma: 
   return { app, prisma: app.get(PrismaService) }
 }
 
-/** Limpa as tabelas de usuário/personagem (classes e perícias ficam). */
+/** Limpa as tabelas de usuário/personagem/mesa (classes e perícias ficam). */
 export async function clearDatabase(prisma: PrismaService): Promise<void> {
+  await prisma.gameTable.deleteMany() // membros saem em cascata
   await prisma.characterSkill.deleteMany()
   await prisma.characterProficiency.deleteMany()
   await prisma.characterStatus.deleteMany()
@@ -58,6 +63,11 @@ export async function loginAs(app: INestApplication, prisma: PrismaService, emai
 }
 
 /** Garante uma classe por arquétipo (upsert — `archetype` é único). */
+/** Id do sistema oficial (criado pela migration de Sistemas de RPG; o clearDatabase não apaga). */
+export async function officialSystemId(prisma: PrismaService): Promise<number> {
+  return (await prisma.rpgSystem.findUniqueOrThrow({ where: { key: 'RPGMAKER' }, select: { id: true } })).id
+}
+
 export async function ensureClass(prisma: PrismaService, archetype: 'ASHEN' | 'SHARD' | 'LUMEN' = 'ASHEN') {
   const name = archetype.charAt(0) + archetype.slice(1).toLowerCase()
   return prisma.rPGClass.upsert({
