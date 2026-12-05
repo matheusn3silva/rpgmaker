@@ -169,6 +169,65 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - a **Ficha** de um NPC mostra a ficha de NPC só para você (e o Mestre); toque num ataque para rolar o dano.
 - Exportar e importar levam o tipo e a ficha de NPC. Arquivos antigos continuam abrindo como Personagem.
 
+**Filtro de criaturas na mesa**
+- Em **Peças**, a parte "Do bestiário" ganhou o filtro **Todos / Monstro / Mini-chefe / Chefão**, com quantas criaturas há de cada tipo. Ele aparece quando o bestiário tem mais de um tipo.
+
+**Fichas separadas por sistema de RPG**
+- Cada ficha agora é de um **Sistema de RPG** (escolha em Dados gerais). As fichas que você já tinha ficaram no **RPG Maker**.
+- Na lista, filtre por **Sistema de RPG** (o filtro aparece quando há mais de um sistema). Fichas de sistemas caseiros mostram o nome do sistema no cartão.
+- **Na mesa**, em Peças, só aparecem as fichas do sistema da mesa. Se você tiver fichas de outros sistemas, um aviso diz quantas ficaram de fora. **Criar uma** já abre a ficha nova no sistema da mesa, mesmo que seja o sistema privado do Mestre.
+- Um sistema com fichas não pode ser excluído: mude o sistema delas antes.
+- Por enquanto, todos os sistemas usam a mesma ficha (a do RPG Maker). Fichas com campos próprios de cada sistema vêm depois.
+
+**Segurança e sessão**
+- Você continua conectado por **12 horas** (antes era 1 hora): dá para jogar a sessão inteira sem precisar entrar de novo.
+- Os jogadores não conseguem mais descobrir a Vida das criaturas e dos NPCs: o número agora só chega ao Mestre.
+- Muitas tentativas de senha seguidas ficam bloqueadas por um minuto.
+- Os links dos e-mails (confirmar a conta, trocar a senha) ficaram mais seguros. Um link de confirmação enviado antes desta versão deixa de funcionar: peça outro na tela de entrar.
+
+**Brasa na mesa** *(regra provisória, para testar nas sessões)*
+- A peça do personagem ganhou a barra de **Brasa**, ao lado da Vida e da Centelha. Você e o Mestre podem mexer nela com **−** e **+**.
+- Em **Habilidades**, as que têm aprimoramento ganharam o botão **Aprimorar**. Ele gasta a Centelha e também a Brasa do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado, como `2d6+1`).
+- A Brasa é gasta mesmo se o teste falhar, como a Centelha. O chat mostra "Aprimorada · −X Brasa".
+
+**Conteúdos da campanha**
+- Na mesa, o novo painel **Campanha** (o livro) guarda cartas, pistas, retratos e mapas: um título, um texto (com negrito, listas…) e uma imagem.
+- O Mestre prepara tudo **escondido** e, na hora certa, toca em **Revelar a todos** ou em **Escolher jogadores** para mostrar só a quem ele marcar. Dá para **Esconder** de novo.
+- Quando algo é revelado, o jogador recebe um aviso ("O Mestre revelou: …") e um número aparece no botão Campanha.
+- Cada jogador só vê o que foi revelado para ele.
+
+**Registro da aventura**
+- O painel **Campanha** ganhou a aba **Registro**: o diário da mesa. Qualquer pessoa da mesa toca em **Escrever no registro**, conta o que aconteceu (com negrito, listas…) e toca em **Publicar**.
+- Todos leem na hora, do mais recente ao mais antigo. Quem escreveu pode editar ou apagar a própria entrada; o Mestre pode mexer em todas.
+- As listas nas anotações do bestiário ficaram do mesmo tamanho do resto do texto.
+
+**Cenas e névoa de guerra**
+- A mesa agora pode ter **várias cenas** (a taverna, a cripta, a estrada…). Cada uma guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Trocar de cena não apaga nada da anterior.
+- O Mestre abre o novo painel **Cenas**, cria uma cena e toca em **Preparar** para montá-la sem os jogadores verem. Quando estiver pronta, toca em **Mostrar a todos**: todos vão para a nova cena e recebem o aviso "Nova cena: …". Se quiser, as peças dos personagens dos jogadores vão junto.
+- **Névoa de guerra:** na ferramenta **Névoa**, o Mestre liga a névoa e arrasta no tabuleiro para **Revelar** ou **Cobrir** partes do mapa. **Cobrir tudo** volta a esconder o mapa inteiro. Os jogadores veem só o que foi revelado e um pequeno círculo em volta das próprias peças. O Mestre vê através da névoa, mais clara.
+- Mesas que já existiam viraram a "Cena 1", com o mesmo mapa e as mesmas peças.
+
+**Ficha do sistema**
+- Quem cria um sistema agora pode dar às fichas os **campos do sistema**: em **Ficha do sistema**, toque em **Adicionar campo**, dê um nome e escolha o tipo:
+  - **Atributo** e **Perícia**: números que, na mesa, rolam o teste do sistema;
+  - **Recurso**: atual e máximo, como Sanidade;
+  - **Número**: só para consulta, como Defesa;
+  - **Texto**: um texto curto, como Antecedente.
+- As fichas desse sistema ganham a aba **Ficha do sistema** para preencher esses campos. A ficha do RPG Maker continua igual, e os campos novos vêm junto.
+- Na mesa, eles aparecem no fim do painel **Ficha**: tocar numa perícia do sistema rola o teste, e os recursos têm **−** e **+**.
+- O RPG Maker não muda: ele não tem campos extras.
+
+**Correções**
+- O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
+- Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.
+- Quando alguém exclui um personagem que estava numa mesa, a peça some na hora para todos. Antes, só sumia ao recarregar.
+
+**App mais rápido nas sessões** *(quando a nova versão for lançada)*
+- O site, o servidor e o banco de dados vão ficar juntos, numa máquina só. As ações na mesa e nas fichas respondem mais rápido.
+- As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.
+- Na mudança, cada um precisa **entrar de novo** uma vez. Contas, fichas e mesas continuam as mesmas.
+- No começo, o app vai rodar num computador do Mestre. Se ele estiver desligado, o site fica fora do ar até ser ligado de novo.
+
 ---
 
 ## Em breve

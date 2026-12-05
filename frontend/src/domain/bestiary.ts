@@ -230,6 +230,24 @@ function fold(text: string): string {
 }
 
 /** Busca pelo nome, pela descrição e pelas notas ("veneno" acha a aranha). */
+/** Filtro por tipo de ficha (bestiário e painel Peças da mesa). */
+export type CreatureKindFilter = CreatureKind | 'ALL'
+export const CREATURE_KIND_FILTERS: { value: CreatureKindFilter; label: string }[] = [
+  { value: 'ALL', label: 'Todos' },
+  ...CREATURE_KINDS.map((k) => ({ value: k, label: KIND_INFO[k].short })),
+]
+
+export function filterByCreatureKind<T extends Pick<Creature, 'kind'>>(list: T[], kind: CreatureKindFilter): T[] {
+  return kind === 'ALL' ? list : list.filter((c) => c.kind === kind)
+}
+
+/** Quantas criaturas há de cada tipo (os filtros mostram a contagem). */
+export function countByCreatureKind(list: Pick<Creature, 'kind'>[]): Record<CreatureKindFilter, number> {
+  const counts = { ALL: list.length, MONSTRO: 0, MINI_CHEFE: 0, CHEFE: 0 }
+  for (const c of list) counts[c.kind] += 1
+  return counts
+}
+
 export function searchCreatures<T extends Pick<Creature, 'name' | 'notes'> & Partial<Pick<Creature, 'description'>>>(list: T[], query: string): T[] {
   const q = fold(query)
   if (!q) return list

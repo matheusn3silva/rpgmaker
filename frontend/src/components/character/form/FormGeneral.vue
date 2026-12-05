@@ -13,6 +13,13 @@
     />
 
     <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
+      <BaseSelect
+        v-model="form.systemId"
+        label="Sistema de RPG"
+        :options="systemOptionList"
+        hint="A mesa só aceita fichas do sistema dela. Por enquanto, todos os sistemas usam esta ficha (a do RPG Maker)."
+        class="sm:col-span-2"
+      />
       <BaseInput
         v-model="form.name"
         label="Nome"
@@ -77,7 +84,9 @@ import BaseSelect from '@/components/ui/BaseSelect.vue'
 import ChoiceCards from '@/components/ui/ChoiceCards.vue'
 import { CHARACTER_KINDS, KIND_LABELS } from '@/domain/npc'
 import { LIMITS, type CharacterForm, type FormErrors } from '@/domain/character-form'
-import type { RPGClass } from '@/types/character.types'
+import type { CharacterSystem, RPGClass } from '@/types/character.types'
+import type { SystemSummary } from '@/types/system.types'
+import { systemOptions } from '@/domain/systems'
 import PhotoPicker from './PhotoPicker.vue'
 
 const form = defineModel<CharacterForm>('form', { required: true })
@@ -88,6 +97,9 @@ const props = defineProps<{
   selectedClass: RPGClass | null
   photoSrc: string | null
   photoError?: string
+  /** Sistemas que dá para escolher e o salvo na ficha. */
+  systems: SystemSummary[]
+  currentSystem?: CharacterSystem | null
 }>()
 
 defineEmits<{ showClass: []; selectPhoto: [event: Event] }>()
@@ -97,6 +109,8 @@ const KIND_OPTIONS = CHARACTER_KINDS.map((k) => ({
   label: KIND_LABELS[k].label,
   hint: k === 'NPC' ? `${KIND_LABELS.NPC.hint} Ganha a aba "Ficha de NPC".` : KIND_LABELS[k].hint,
 }))
+
+const systemOptionList = computed(() => systemOptions(props.systems, props.currentSystem))
 
 const classOptions = computed(() => props.classes.map((c) => ({ value: c.id, label: c.name })))
 </script>

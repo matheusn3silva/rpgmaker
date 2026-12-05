@@ -22,8 +22,13 @@
       </li>
     </ul>
     <p v-else class="mb-4 text-sm text-fg-muted">
-      Você ainda não tem personagens.
-      <RouterLink to="/characters/new" class="font-semibold text-accent hover:underline">Criar um</RouterLink>
+      {{ otherSystemCount ? `Você não tem fichas de ${system.name}.` : 'Você ainda não tem personagens.' }}
+      <RouterLink :to="`/characters/new?systemId=${system.id}`" class="font-semibold text-accent hover:underline">Criar uma</RouterLink>
+    </p>
+    <!-- Fichas são separadas por sistema: as de outros sistemas não entram nesta mesa -->
+    <p v-if="otherSystemCount" class="-mt-2 mb-4 text-xs text-fg-muted">
+      {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema e não
+      {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong>.
     </p>
 
     <!-- Bestiário (só o Mestre) -->
@@ -37,6 +42,16 @@
         Vazio por enquanto. Marque <strong class="text-fg">Salvar no bestiário</strong> abaixo para guardar uma criatura.
       </p>
       <template v-else>
+        <!-- Tipos de ficha: só aparece quando há mais de um tipo no bestiário -->
+        <FilterChips
+          v-if="creatureKindsInUse > 1"
+          v-model="creatureKind"
+          class="mb-2"
+          size="sm"
+          label="Tipo de criatura"
+          :options="CREATURE_KIND_FILTERS"
+          :counts="creatureCounts"
+        />
         <input
           v-if="creatures.length > 5"
           v-model="query"
@@ -57,7 +72,9 @@
             </BaseButton>
           </li>
         </ul>
-        <p v-if="!found.length" class="text-sm text-fg-muted">Nenhuma criatura com “{{ query }}”.</p>
+        <p v-if="!found.length" class="text-sm text-fg-muted">
+          {{ query.trim() ? `Nenhuma criatura com “${query}”.` : 'Nenhuma criatura deste tipo.' }}
+        </p>
       </template>
     </section>
 
@@ -105,7 +122,16 @@ import { computed, ref } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
-import { clampHp, searchCreatures, KIND_INFO } from '@/domain/bestiary'
+import {
+  clampHp,
+  countByCreatureKind,
+  CREATURE_KIND_FILTERS,
+  CREATURE_KINDS,
+  filterByCreatureKind,
+  KIND_INFO,
+  searchCreatures,
+  type CreatureKindFilter,
+} from '@/domain/bestiary'
 import { hpVisible } from '@/domain/board'
 import { countByKind, filterByKind, KIND_FILTERS, type KindFilter } from '@/domain/npc'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -119,7 +145,11 @@ import type { BoardToken } from '@/types/table.types'
 
 const props = defineProps<{
   tokens: BoardToken[]
+  /** Só as fichas do sistema da mesa. */
   myCharacters: CharacterSummary[]
+  /** Sistema da mesa e quantas fichas suas ficaram de fora (de outros sistemas). */
+  system: { id: number; name: string }
+  otherSystemCount: number
   /** Quem controla a peça (Mestre ou dono) vê a Vida de criaturas e NPCs. */
   canControl: (token: BoardToken) => boolean
   isMaster: boolean
@@ -142,7 +172,10 @@ const query = ref('')
 const kind = ref<KindFilter>('ALL')
 const kindCounts = computed(() => countByKind(props.myCharacters))
 const shownCharacters = computed(() => filterByKind(props.myCharacters, kind.value))
-const found = computed(() => searchCreatures(props.creatures ?? [], query.value))
+const creatureKind = ref<CreatureKindFilter>('ALL')
+const creatureCounts = computed(() => countByCreatureKind(props.creatures ?? []))
+const creatureKindsInUse = computed(() => CREATURE_KINDS.filter((k) => creatureCounts.value[k] > 0).length)
+const found = computed(() => searchCreatures(filterByCreatureKind(props.creatures ?? [], creatureKind.value), query.value))
 const saveToBestiary = ref(false)
 
 const creatureName = ref<string | number>('')

@@ -4,6 +4,9 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 import { npcOf, type CharacterKind } from './domain/npc-sheet'
+import { systemSheetData, usableSystemId } from '../systems/system-access'
+import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
+import { TableEvents } from '../tables/realtime/table-events'
 
 const DETAIL_INCLUDE = {
   attributes: true,
@@ -11,16 +14,20 @@ const DETAIL_INCLUDE = {
   skills: true,
   proficiencies: { include: { proficiency: true } },
   class: { select: { name: true, archetype: true, sparkFormula: true } },
+  system: { select: { id: true, name: true, key: true, sheetFields: true } },
 } satisfies Prisma.CharacterInclude
 
 export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
 
 @Injectable()
 export class CharactersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tableEvents: TableEvents,
+  ) {}
 
-  async list(userId: number, page: number, limit: number, kind?: CharacterKind) {
-    const where = { userId, ...(kind && { kind }) }
+  async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number } = {}) {
+    const where = { userId, ...(filter.kind && { kind: filter.kind }), ...(filter.systemId && { systemId: filter.systemId }) }
 
     const [total, characters] = await Promise.all([
       this.prisma.character.count({ where }),
@@ -47,9 +54,14 @@ export class CharactersService {
 
     if (!character) throw new NotFoundException(CHARACTER_NOT_FOUND)
 
+    const sheetFields = readSheetFields(character.system.sheetFields)
     // Campos "achatados" da classe mantidos por compatibilidade com o frontend
     return {
       ...character,
+      /** O sistema com os campos próprios da ficha (vazio = só a ficha base). */
+      system: { ...character.system, sheetFields },
+      /** Valores só dos campos que o sistema tem hoje. */
+      systemSheet: readSheetValues(sheetFields, character.systemSheet),
       npc: npcOf(character.kind, character.npc),
       class_name: character.class.name,
       archetype: character.class.archetype,
@@ -59,12 +71,16 @@ export class CharactersService {
 
   async create(userId: number, dto: CharacterInputDto): Promise<{ id: number }> {
     const archetype = await this.getArchetypeOrThrow(dto.classId)
+    const systemId = await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
+    const systemSheet = await systemSheetData(this.prisma, systemId, dto.systemSheet ?? {})
 
     // Uma única operação aninhada = atômica (antes as perícias eram gravadas depois, fora de transação)
     const character = await this.withFriendlyErrors(() =>
       this.prisma.character.create({
         data: {
           userId,
+          systemId,
+          systemSheet,
           ...CharacterMapper.toCharacterData(dto),
           attributes: { create: CharacterMapper.toAttributes(dto) },
           status: { create: CharacterMapper.toStatus(dto, archetype) },
@@ -80,9 +96,14 @@ export class CharactersService {
   }
 
   async update(userId: number, id: number, dto: CharacterInputDto): Promise<void> {
-    await this.assertOwnership(userId, id)
+    const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true } })
+    if (!current) throw new NotFoundException(CHARACTER_NOT_FOUND)
     const archetype = await this.getArchetypeOrThrow(dto.classId)
+    // Trocar de sistema exige um que o usuário possa usar; manter o mesmo sempre vale (mesmo que tenha virado privado)
+    const systemId =
+      dto.systemId === undefined || dto.systemId === current.systemId ? current.systemId : await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
 
+    const systemSheet = dto.systemSheet === undefined ? undefined : await systemSheetData(this.prisma, systemId, dto.systemSheet)
     const attributes = CharacterMapper.toAttributes(dto)
     const status = CharacterMapper.toStatus(dto, archetype)
 
@@ -92,6 +113,8 @@ export class CharactersService {
           where: { id },
           data: {
             ...CharacterMapper.toCharacterData(dto),
+            systemId,
+            systemSheet,
             attributes: { upsert: { create: attributes, update: attributes } },
             status: { upsert: { create: status, update: status } },
           },
@@ -108,8 +131,11 @@ export class CharactersService {
   }
 
   async remove(userId: number, id: number): Promise<void> {
+    // As peças do personagem saem junto (cascade): guarda onde estavam para avisar as mesas abertas
+    const tokens = await this.prisma.tableToken.findMany({ where: { characterId: id, character: { userId } }, select: { id: true, tableId: true } })
     const { count } = await this.prisma.character.deleteMany({ where: { id, userId } })
     if (count === 0) throw new NotFoundException(CHARACTER_NOT_FOUND)
+    for (const [tableId, ids] of groupTokenIdsByTable(tokens)) this.tableEvents.tokensRemoved(tableId, ids, userId)
   }
 
   async updatePhotoUrl(userId: number, id: number, photoUrl: string): Promise<string> {
@@ -151,4 +177,11 @@ export class CharactersService {
       throw error
     }
   }
+}
+
+/** { id, tableId }[] → mesa → ids das peças. */
+export function groupTokenIdsByTable(tokens: { id: number; tableId: number }[]): Map<number, number[]> {
+  const byTable = new Map<number, number[]>()
+  for (const t of tokens) byTable.set(t.tableId, [...(byTable.get(t.tableId) ?? []), t.id])
+  return byTable
 }

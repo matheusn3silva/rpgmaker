@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  charactersOfSystem,
+  systemFilterOptions,
   emptySystemForm,
   groupSystems,
   officialSystemId,
@@ -72,11 +74,21 @@ describe('formulário', () => {
   })
 
   it('carrega de um sistema (cópia das rolagens) e cai na regra padrão se vier desconhecida', () => {
-    const detail: SystemDetail = { ...mine, rules: 'R', quickRolls: [{ name: 'A', formula: '1d6' }], canEdit: true, canUse: true }
+    const detail: SystemDetail = {
+      ...mine,
+      rules: 'R',
+      quickRolls: [{ name: 'A', formula: '1d6' }],
+      sheetFields: [{ id: 'san', label: 'Sanidade', type: 'RECURSO' }],
+      canEdit: true,
+      canUse: true,
+    }
     const form = systemToForm(detail)
     expect(form).toMatchObject({ name: 'Zumbis', rules: 'R', quickRolls: [{ name: 'A', formula: '1d6' }] })
     form.quickRolls[0]!.name = 'B'
     expect(detail.quickRolls[0]!.name).toBe('A')
+    expect(form.sheetFields).toEqual(detail.sheetFields)
+    form.sheetFields[0]!.label = 'Outro'
+    expect(detail.sheetFields[0]!.label).toBe('Sanidade')
     expect(systemToForm({ ...detail, testRule: 'XYZ' as never }).testRule).toBe('D20_TABELA')
   })
 
@@ -101,5 +113,24 @@ describe('formulário', () => {
       quickRolls: [{ name: ' Queda ', formula: '1d6 + 1' }, { name: '', formula: '' }],
     })
     expect(payload).toMatchObject({ name: 'Meu', description: 'd', quickRolls: [{ name: 'Queda', formula: '1d6+1' }] })
+  })
+})
+
+describe('fichas por sistema', () => {
+  const list = [
+    { name: 'Iris', system: { id: 1, key: 'RPGMAKER' } },
+    { name: 'Tomé', system: { id: 5, key: null } },
+    { name: 'Antiga' }, // sem sistema: conta como do oficial
+  ]
+
+  it('a mesa só mostra as fichas do sistema dela', () => {
+    expect(charactersOfSystem(list, { id: 1, key: 'RPGMAKER' }).map((c) => c.name)).toEqual(['Iris', 'Antiga'])
+    expect(charactersOfSystem(list, { id: 5, key: null }).map((c) => c.name)).toEqual(['Tomé'])
+  })
+
+  it('o filtro da lista começa com "Todos os sistemas"', () => {
+    const options = systemFilterOptions([{ id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, isMine: false } as never])
+    expect(options[0]).toEqual({ value: 0, label: 'Todos os sistemas' })
+    expect(options[1]).toMatchObject({ value: 1, label: 'RPG Maker (oficial)' })
   })
 })

@@ -5,6 +5,7 @@ import {
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -134,6 +135,20 @@ export class CharacterInputDto {
 
   @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
+
+  /** Sistema de RPG da ficha. Sem ele: na criação, o oficial; na edição, continua o mesmo. */
+  @IsOptional()
+  @IsInt({ message: 'Sistema de RPG inválido' })
+  @Min(1, { message: 'Sistema de RPG inválido' })
+  systemId?: number
+
+  /**
+   * Valores dos campos próprios do sistema (`{ [campo]: número | texto | { current, max } }`),
+   * conferidos contra os campos do sistema no service. Sem ele, a edição mantém os atuais.
+   */
+  @IsOptional()
+  @IsObject({ message: 'Ficha do sistema inválida' })
+  systemSheet?: Record<string, unknown>
 
   // ── Tipo: Personagem ou NPC ──────────────────────────
   /** Padrão: PERSONAGEM. */

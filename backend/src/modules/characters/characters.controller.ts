@@ -38,7 +38,7 @@ export class CharactersController {
   /** Lista os personagens do usuário logado (paginado, mais recentes primeiro). */
   @Get()
   list(@CurrentUser() user: AuthenticatedUser, @Query() query: ListCharactersQuery) {
-    return this.characters.list(user.id, query.page, query.limit, query.kind)
+    return this.characters.list(user.id, query.page, query.limit, { kind: query.kind, systemId: query.systemId })
   }
 
   /** Ficha completa do personagem. */
