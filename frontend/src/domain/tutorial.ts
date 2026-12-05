@@ -301,18 +301,22 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
   {
     id: 'campaign',
     label: 'Campanha',
-    title: 'Conteúdos da campanha',
+    title: 'Conteúdos e registro da aventura',
     icon: 'book',
     group: 'mesa',
-    summary: 'Cartas, pistas, retratos e mapas que o Mestre mostra na hora certa.',
+    summary: 'Pistas que o Mestre revela na hora certa e o diário da mesa, escrito por todos.',
     steps: [
-      'Abra **Campanha** (o livro).',
+      'Abra **Campanha** (o livro). A aba **Conteúdos** guarda cartas, pistas, retratos e mapas.',
       'Quando o Mestre revela algo, aparece um aviso e um número no botão.',
-      'Toque em **Ler tudo** para ver o texto inteiro.',
+      'Na aba **Registro**, toque em **Escrever no registro** para contar o que aconteceu na sessão e em **Publicar**.',
+      'Você pode editar ou apagar o que escreveu (o lápis e a lixeira).',
     ],
-    tips: ['Você só vê o que foi revelado para você. Outro jogador pode ter recebido uma pista diferente.'],
+    tips: [
+      'Você só vê os conteúdos revelados para você. Outro jogador pode ter recebido uma pista diferente.',
+      'O registro é de todos: um resumo por sessão ajuda quem faltou a se situar.',
+    ],
     master:
-      'Toque em **Novo conteúdo**, escreva e crie: ele nasce escondido. Depois use **Revelar a todos**, **Escolher jogadores** (só para quem você marcar) ou **Esconder** de novo. A imagem entra pelo botão de imagem.',
+      'Toque em **Novo conteúdo**, escreva e crie: ele nasce escondido. Depois use **Revelar a todos**, **Escolher jogadores** (só para quem você marcar) ou **Esconder** de novo. A imagem entra pelo botão de imagem. No Registro, o Mestre também pode editar ou apagar qualquer entrada.',
   },
   {
     id: 'table-settings',

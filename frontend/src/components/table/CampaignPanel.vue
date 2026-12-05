@@ -1,6 +1,23 @@
 <template>
   <FloatingPanel title="Campanha" icon="book" @close="$emit('close')">
+    <BaseTabs v-model="tab" :tabs="TABS" class="-mx-1 mb-4" />
+
+    <JournalTab
+      v-if="tab === 'journal'"
+      :entries="journal"
+      :my-id="myId"
+      :is-master="isMaster"
+      :loading="journalLoading"
+      :has-older="journalHasOlder"
+      :busy="busy"
+      @create="(input) => $emit('journal-create', input)"
+      @update="(id, input) => $emit('journal-update', id, input)"
+      @remove="(id) => $emit('journal-remove', id)"
+      @older="$emit('journal-older')"
+    />
+
     <!-- ── Conteúdos ── -->
+    <div v-else>
     <p class="mb-3 text-sm text-fg-muted">
       <template v-if="isMaster">
         Cartas, pistas, retratos e mapas. Prepare <strong class="text-fg">escondido</strong> e revele para todos ou para jogadores escolhidos na hora certa.
@@ -49,7 +66,7 @@
           <p v-if="!isMaster && c.revealedAt" class="text-xs text-fg-muted">Revelado {{ when(c.revealedAt) }}</p>
 
           <!-- eslint-disable-next-line vue/no-v-html -- passa pelo DOMPurify (renderMarkdown) -->
-          <div v-if="c.body" class="prose-app mt-2 text-sm text-fg" :class="{ 'line-clamp-4': !expanded.has(c.id) }" v-html="renderMarkdown(c.body)" />
+          <div v-if="c.body" class="prose-rpg prose-compact mt-2 text-sm text-fg" :class="{ 'line-clamp-4': !expanded.has(c.id) }" v-html="renderMarkdown(c.body)" />
           <button
             v-if="c.body.length > 180"
             type="button"
@@ -112,6 +129,7 @@
         </div>
       </li>
     </ul>
+    </div>
   </FloatingPanel>
 </template>
 
@@ -121,17 +139,42 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseTabs, { type TabItem } from '@/components/ui/BaseTabs.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import FloatingPanel from './FloatingPanel.vue'
+import JournalTab from './JournalTab.vue'
 import { CONTENT_LIMITS, audienceLabel, toggleShared } from '@/domain/contents'
 import { renderMarkdown } from '@/utils/markdown'
-import type { ContentUpdateInput, TableContent } from '@/types/campaign.types'
+import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import type { TableMember } from '@/types/table.types'
 
-const props = defineProps<{ isMaster: boolean; contents: TableContent[]; members: TableMember[]; loading: boolean; busy: boolean }>()
+export type CampaignTab = 'contents' | 'journal'
+
+const props = defineProps<{
+  isMaster: boolean
+  myId: number | undefined
+  contents: TableContent[]
+  members: TableMember[]
+  loading: boolean
+  busy: boolean
+  /** Conteúdos revelados que o jogador ainda não viu (marca a aba). */
+  unseen?: number
+  journal: JournalEntry[]
+  journalLoading: boolean
+  journalHasOlder: boolean
+}>()
+const tab = defineModel<CampaignTab>('tab', { default: 'contents' })
+const TABS = computed<TabItem<CampaignTab>[]>(() => [
+  { id: 'contents', label: 'Conteúdos', badge: !!props.unseen },
+  { id: 'journal', label: 'Registro' },
+])
 const emit = defineEmits<{
   close: []
+  'journal-create': [input: JournalInput]
+  'journal-update': [entryId: number, input: JournalInput]
+  'journal-remove': [entryId: number]
+  'journal-older': []
   create: [input: { title: string; body: string }]
   update: [contentId: number, input: ContentUpdateInput]
   remove: [contentId: number]

@@ -12,7 +12,7 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
-import type { ContentUpdateInput, TableContent } from '@/types/campaign.types'
+import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 
 export const tablesApi = {
   list() {
@@ -149,5 +149,23 @@ export const tablePlayApi = {
 
   removeContentImage(id: number, contentId: number) {
     return api.delete<TableContent>(`/tables/${id}/contents/${contentId}/image`)
+  },
+
+  // ── Registro da aventura (painel Campanha) ──
+
+  journal(id: number, before?: number) {
+    return api.get<JournalEntry[]>(`/tables/${id}/journal`, { params: before ? { before } : undefined })
+  },
+
+  addJournalEntry(id: number, input: JournalInput) {
+    return api.post<JournalEntry>(`/tables/${id}/journal`, input)
+  },
+
+  updateJournalEntry(id: number, entryId: number, input: Partial<JournalInput>) {
+    return api.patch<JournalEntry>(`/tables/${id}/journal/${entryId}`, input)
+  },
+
+  removeJournalEntry(id: number, entryId: number) {
+    return api.delete(`/tables/${id}/journal/${entryId}`)
   },
 }

@@ -146,7 +146,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
 - [x] Brasa na mesa (branch `feat/brasa-aprimoramento`): barra de Brasa na peça e na ficha, **Aprimorar** gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória)
 - [x] Conteúdos (branch `feat/conteudos`): painel **Campanha** com textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
-- [ ] Registro da aventura
+- [x] Registro da aventura (branch `feat/registro-da-aventura`): aba **Registro** no painel Campanha, escrito por todos; autor ou Mestre editam
 
 ### Fase 5 — Infra
 - [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))

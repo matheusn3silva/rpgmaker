@@ -182,7 +182,13 @@
           />
           <CampaignPanel
             v-else-if="panel === 'campaign'"
+            v-model:tab="campaignTab"
             :is-master="isMaster"
+            :my-id="myId"
+            :unseen="newContents"
+            :journal="journal"
+            :journal-loading="journalLoading"
+            :journal-has-older="journalHasOlder"
             :contents="contents"
             :members="table.members"
             :loading="contentsLoading"
@@ -193,6 +199,10 @@
             @remove="removeContent"
             @upload-image="uploadContentImage"
             @remove-image="removeContentImage"
+            @journal-create="addJournalEntry"
+            @journal-update="updateJournalEntry"
+            @journal-remove="removeJournalEntry"
+            @journal-older="loadOlderJournal"
           />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
@@ -337,7 +347,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import BoardToolbar from '@/components/table/BoardToolbar.vue'
-import CampaignPanel from '@/components/table/CampaignPanel.vue'
+import CampaignPanel, { type CampaignTab } from '@/components/table/CampaignPanel.vue'
 import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
 import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
@@ -380,7 +390,8 @@ import { readImageAspect } from '@/utils/image'
 import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
 import { newlyRevealed } from '@/domain/contents'
-import type { ContentUpdateInput, TableContent } from '@/types/campaign.types'
+import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
+import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
@@ -1049,6 +1060,12 @@ const { connected, online } = useTableRealtime(tableId, {
   onContentsChanged() {
     void loadContents(true)
   },
+  onJournalSaved({ entry }) {
+    journal.value = upsertEntry(journal.value, entry)
+  },
+  onJournalRemoved({ id }) {
+    journal.value = withoutIds(journal.value, [id])
+  },
   onSheetChanged({ characterId, byUserId }) {
     if (byUserId !== myId.value && sheetPanelOpen.value && sheet.value?.characterId === characterId) void loadSheet()
   },
@@ -1088,6 +1105,9 @@ async function load() {
     contents.value = []
     newContents.value = 0
     void loadContents()
+    journal.value = []
+    journalLoaded = false
+    if (panel.value === 'campaign' && campaignTab.value === 'journal') void loadJournal()
     if (table.value.myRole === 'MESTRE') void loadCreatures()
     restoreCamera()
   } catch (err) {
@@ -1127,8 +1147,12 @@ async function loadContents(notify = false) {
   }
 }
 
-watch(panel, (value) => {
-  if (value === 'campaign') newContents.value = 0
+const campaignTab = ref<CampaignTab>('contents')
+
+/** O selo some quando o jogador olha a aba Conteúdos. */
+watch([panel, campaignTab], ([value, tab]) => {
+  if (value === 'campaign' && tab === 'contents') newContents.value = 0
+  if (value === 'campaign' && tab === 'journal' && !journalLoaded) void loadJournal()
 })
 
 /** Troca (ou põe) um conteúdo na lista do Mestre. */
@@ -1170,6 +1194,53 @@ function removeContentImage(contentId: number) {
   return run(async () => {
     putContent((await tablePlayApi.removeContentImage(tableId.value, contentId)).data)
   }, 'Não foi possível tirar a imagem.')
+}
+
+// ── Campanha: registro da aventura ──────────────────────────
+
+const journal = ref<JournalEntry[]>([])
+const journalLoading = ref(false)
+const journalHasOlder = ref(false)
+/** O registro só é buscado quando a aba é aberta pela primeira vez. */
+let journalLoaded = false
+
+async function loadJournal(before?: number) {
+  journalLoading.value = true
+  try {
+    const { data } = await tablePlayApi.journal(tableId.value, before)
+    journal.value = before ? appendOlder(journal.value, data) : data
+    journalHasOlder.value = data.length >= JOURNAL_LIMITS.page
+    journalLoaded = true
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível carregar o registro.')
+  } finally {
+    journalLoading.value = false
+  }
+}
+
+function loadOlderJournal() {
+  const last = journal.value[journal.value.length - 1]
+  if (last) void loadJournal(last.id)
+}
+
+function addJournalEntry(input: JournalInput) {
+  return run(async () => {
+    journal.value = upsertEntry(journal.value, (await tablePlayApi.addJournalEntry(tableId.value, input)).data)
+    toast.success('Publicado no registro.')
+  }, 'Não foi possível publicar.')
+}
+
+function updateJournalEntry(entryId: number, input: JournalInput) {
+  return run(async () => {
+    journal.value = upsertEntry(journal.value, (await tablePlayApi.updateJournalEntry(tableId.value, entryId, input)).data)
+  }, 'Não foi possível salvar a entrada.')
+}
+
+function removeJournalEntry(entryId: number) {
+  return run(async () => {
+    await tablePlayApi.removeJournalEntry(tableId.value, entryId)
+    journal.value = withoutIds(journal.value, [entryId])
+  }, 'Não foi possível apagar a entrada.')
 }
 
 // ── Ações da mesa ───────────────────────────────────────────

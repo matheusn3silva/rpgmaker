@@ -129,6 +129,21 @@ describe('tempo real da Mesa (/tables)', () => {
     expect(await changed).toEqual({ tableId })
   })
 
+  it('registro da aventura: entradas novas e apagadas chegam para todos', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    await next(masterSocket, 'connect')
+    await watch(masterSocket, tableId)
+
+    const saved = next<{ entry: { id: number; title: string } }>(masterSocket, 'journal:saved')
+    const created = await http().post(`/tables/${tableId}/journal`).set('Cookie', player).send({ title: 'Sessão 1', body: 'Começou.' }).expect(201)
+    expect((await saved).entry).toMatchObject({ id: created.body.id, title: 'Sessão 1' })
+
+    const removed = next<{ id: number }>(masterSocket, 'journal:removed')
+    await http().delete(`/tables/${tableId}/journal/${created.body.id}`).set('Cookie', player).expect(204)
+    expect((await removed).id).toBe(created.body.id)
+  })
+
   it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

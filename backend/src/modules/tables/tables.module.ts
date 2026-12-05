@@ -5,6 +5,8 @@ import { TablesGateway } from './realtime/tables.gateway'
 import { TableAccess } from './table-access.service'
 import { TableContentsController } from './table-contents.controller'
 import { TableContentsService } from './table-contents.service'
+import { TableJournalController } from './table-journal.controller'
+import { TableJournalService } from './table-journal.service'
 import { TablePlayController } from './table-play.controller'
 import { TablePlayService } from './table-play.service'
 import { TablesController } from './tables.controller'
@@ -12,8 +14,8 @@ import { TablesService } from './tables.service'
 
 @Module({
   imports: [StorageModule],
-  controllers: [TablesController, TablePlayController, TableContentsController],
-  providers: [TableAccess, TablesService, TablePlayService, TableContentsService, TableEvents, TablesGateway],
+  controllers: [TablesController, TablePlayController, TableContentsController, TableJournalController],
+  providers: [TableAccess, TablesService, TablePlayService, TableContentsService, TableJournalService, TableEvents, TablesGateway],
   exports: [TableEvents],
 })
 export class TablesModule {}

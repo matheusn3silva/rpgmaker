@@ -18,6 +18,16 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: registro da aventura (aba Registro do painel Campanha)  (branch `feat/registro-da-aventura`)
+- **Onde:**
+  - **Banco:** modelo `TableJournalEntry` (título, texto Markdown, `authorId` opcional com `SetNull`, cascata com a mesa, índice `(tableId, id)`). Migration `20261215000000_registro_da_aventura` (aditiva).
+  - **Backend:** `tables/domain/journal-rules.ts` (`JOURNAL_LIMITS`, `canEditJournalEntry`; + spec), `dto/journal-input.dto.ts`, `table-journal.service.ts` + `table-journal.controller.ts`, `realtime/table-events.ts` (`journal:saved { entry, byUserId }`, `journal:removed { id, byUserId }`), e2e `table-journal` e em `tables.realtime`.
+  - **Frontend:** `types/campaign.types.ts` (`JournalEntry`), `domain/journal.ts` (+ teste), `tablePlayApi.journal/addJournalEntry/updateJournalEntry/removeJournalEntry`, `useTableRealtime`, `components/table/JournalTab.vue`, `CampaignPanel` (abas Conteúdos/Registro, `v-model:tab`; + testes), `TableView` (estado do registro, carregado ao abrir a aba), tutorial.
+  - **CSS:** `.prose-rpg.prose-compact` (as regras compactas perdiam para `.prose-rpg ul/ol`, que vinham depois no arquivo) e os painéis da Campanha passam a usar `prose-rpg prose-compact`.
+- **O quê:** todo membro lê e escreve; o autor ou o Mestre editam/apagam (403 para os outros). Lista do mais recente ao mais antigo, 20 por página (`?before=`). Como todos veem tudo, os avisos levam a entrada inteira. Conta excluída deixa a entrada sem autor ("ex-membro"); aí só o Mestre mexe.
+- **Por quê:** item "Registro da aventura" da 4h, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:** migration aditiva; novas rotas `/tables/:id/journal[/:entryId]`; até 1.000 entradas por mesa.
+
 ### feat: conteúdos da mesa (painel Campanha)  (branch `feat/conteudos`)
 - **Onde:**
   - **Banco:** enum `ContentVisibility` (ESCONDIDO, TODOS, ESCOLHIDOS) e modelo `TableContent` (título, texto Markdown, imagem, `visibility`, `sharedWith Int[]`, `revealedAt`; cascata com a mesa). Migration `20261214000000_conteudos` (aditiva).

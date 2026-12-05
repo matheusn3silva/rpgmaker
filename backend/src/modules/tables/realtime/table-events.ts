@@ -29,6 +29,10 @@ export const TABLE_EVENTS = {
   sheetChanged: 'sheet:changed',
   /** Conteúdos mudaram: cada um busca de novo a própria lista (`GET /tables/:id/contents`). */
   contentsChanged: 'contents:changed',
+  /** Entrada do registro da aventura nova ou editada: `{ entry, byUserId }`. */
+  journalSaved: 'journal:saved',
+  /** Entrada do registro apagada: `{ id, byUserId }`. */
+  journalRemoved: 'journal:removed',
   /** A mesa foi excluída ou o usuário foi removido dela. */
   closed: 'table:closed',
   /** Quem está com a mesa aberta agora: `{ userIds }`. */
@@ -117,6 +121,14 @@ export class TableEvents {
 
   contentsChanged(tableId: number) {
     this.emit(tableId, TABLE_EVENTS.contentsChanged, { tableId })
+  }
+
+  journalSaved(tableId: number, entry: object, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.journalSaved, { entry, byUserId })
+  }
+
+  journalRemoved(tableId: number, id: number, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.journalRemoved, { id, byUserId })
   }
 
   sheetChanged(tableId: number, characterId: number, byUserId: number) {

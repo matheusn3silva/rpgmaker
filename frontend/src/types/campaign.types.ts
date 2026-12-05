@@ -21,3 +21,21 @@ export interface ContentUpdateInput {
   visibility?: ContentVisibility
   sharedWith?: number[]
 }
+
+/** Entrada do registro da aventura (diário da mesa, escrito por todos). */
+export interface JournalEntry {
+  id: number
+  title: string
+  /** Markdown. */
+  body: string
+  /** `null` = a conta de quem escreveu foi excluída. */
+  authorId: number | null
+  authorName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface JournalInput {
+  title: string
+  body: string
+}

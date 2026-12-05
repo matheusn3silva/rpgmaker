@@ -54,6 +54,7 @@ model User {
   tableTokens      TableToken[]
   tableDrawings    TableDrawing[]
   tableMessages    TableMessage[]
+  journalEntries   TableJournalEntry[]
   rpgSystems       RpgSystem[]
   creatures        Creature[]
 }
@@ -282,6 +283,7 @@ model GameTable {
   drawings TableDrawing[]
   messages TableMessage[]
   contents TableContent[]
+  journal  TableJournalEntry[]
 
   @@index([systemId])
 }
@@ -468,4 +470,24 @@ model TableContent {
   updatedAt DateTime @updatedAt
 
   @@index([tableId])
+}
+
+/// Registro da aventura: o diário da mesa (Markdown). Todo membro escreve e lê;
+/// o autor ou o Mestre editam e apagam.
+model TableJournalEntry {
+  id    Int    @id @default(autoincrement())
+  title String @db.VarChar(80)
+  body  String
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  /// Quem escreveu. Se a conta for excluída, a entrada fica (sem autor).
+  authorId Int?
+  author   User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId, id])
 }

@@ -196,6 +196,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Quando algo é revelado, o jogador recebe um aviso ("O Mestre revelou: …") e um número aparece no botão Campanha.
 - Cada jogador só vê o que foi revelado para ele.
 
+**Registro da aventura**
+- O painel **Campanha** ganhou a aba **Registro**: o diário da mesa. Qualquer pessoa da mesa toca em **Escrever no registro**, conta o que aconteceu (com negrito, listas…) e toca em **Publicar**.
+- Todos leem na hora, do mais recente ao mais antigo. Quem escreveu pode editar ou apagar a própria entrada; o Mestre pode mexer em todas.
+- As listas nas anotações do bestiário ficaram do mesmo tamanho do resto do texto.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.

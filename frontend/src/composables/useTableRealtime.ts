@@ -3,6 +3,7 @@ import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/api/axios.instance'
 import type { BoardDrawing, BoardScene, BoardToken } from '@/types/table.types'
 import type { ChatMessage } from '@/types/play.types'
+import type { JournalEntry } from '@/types/campaign.types'
 
 /** Cada aviso traz quem fez a mudança (para ignorar o "eco" das suas). */
 interface ByUser {
@@ -24,6 +25,9 @@ export interface TableRealtimeHandlers {
   onSheetChanged: (payload: { characterId: number } & ByUser) => void
   /** Conteúdos mudaram: buscar a lista de novo (o aviso não traz dados). */
   onContentsChanged: () => void
+  /** Entrada do registro da aventura nova ou editada (inclusive as suas). */
+  onJournalSaved: (payload: { entry: JournalEntry } & ByUser) => void
+  onJournalRemoved: (payload: { id: number } & ByUser) => void
   /** Nome, regra ou membros mudaram: recarregue a mesa. Também é chamado ao reconectar. */
   onChanged: () => void
   /** A mesa foi excluída ou você foi removido. */
@@ -69,6 +73,8 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
   socket.on('chat:message', (payload: { message: ChatMessage }) => handlers.onChatMessage(payload.message))
   socket.on('sheet:changed', handlers.onSheetChanged)
   socket.on('contents:changed', () => handlers.onContentsChanged())
+  socket.on('journal:saved', handlers.onJournalSaved)
+  socket.on('journal:removed', handlers.onJournalRemoved)
   socket.on('table:changed', () => handlers.onChanged())
   socket.on('table:closed', (payload: { reason: 'deleted' | 'removed' }) => handlers.onClosed(payload.reason))
 
