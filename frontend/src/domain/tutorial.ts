@@ -13,6 +13,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'board',
   'pieces',
   'drawing',
+  'map',
   'sheet',
   'skills',
   'chat',
@@ -155,6 +156,26 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     master: 'O Mestre apaga qualquer desenho e pode **limpar todos** de uma vez.',
   },
   {
+    id: 'map',
+    label: 'Mapa',
+    title: 'Colocar um mapa no fundo',
+    icon: 'image',
+    group: 'mesa',
+    summary: 'O Mestre põe uma imagem (mapa, cenário) por baixo da grade. Todos veem na hora.',
+    steps: [
+      'Escolha **Mapa** na barra de baixo. Só o Mestre vê essa ferramenta.',
+      'Toque em **Enviar mapa** e escolha uma imagem JPG, PNG ou WebP de até 5MB. Ela aparece no meio da tela.',
+      '**Mover:** arraste o tabuleiro. **Tamanho:** use **−** e **+** ou digite quantas **casas** de largura o mapa ocupa.',
+      'O botão **Grade** mostra ou esconde as linhas do tabuleiro.',
+      'Volte para **Mover** quando terminar: o mapa fica parado e as peças andam por cima.',
+    ],
+    tips: [
+      'O mapa já tem quadradinhos? Conte quantos ele tem na largura e digite esse número. Ao soltar, o mapa encaixa nas casas e as grades se alinham.',
+      '**Trocar** põe outra imagem no mesmo lugar e tamanho (por exemplo, a versão noturna do mapa).',
+    ],
+    master: 'Só o Mestre coloca, ajusta ou tira o mapa. Tirar o mapa não mexe nas peças nem nos desenhos.',
+  },
+  {
     id: 'sheet',
     label: 'Ficha',
     title: 'A ficha na mesa e os testes',
@@ -283,6 +304,7 @@ const PANEL_TOPICS: Record<string, TutorialTopicId> = {
 export function topicForPanel(panel: string | null | undefined, tool?: string): TutorialTopicId {
   if (panel && PANEL_TOPICS[panel]) return PANEL_TOPICS[panel]
   if (tool === 'draw' || tool === 'erase') return 'drawing'
+  if (tool === 'map') return 'map'
   return 'board'
 }
 

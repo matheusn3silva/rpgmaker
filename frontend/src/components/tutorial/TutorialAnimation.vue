@@ -169,6 +169,29 @@
       </g>
     </g>
 
+    <!-- ── Mapa: a imagem é arrastada, cresce e a grade some ── -->
+    <g v-else-if="topic === 'map'" class="scene" style="--d: 8s">
+      <g class="mp-map">
+        <rect x="60" y="30" width="200" height="120" rx="4" stroke-width="1.5" class="fill-raised stroke-line-strong" />
+        <path d="M60 112c40-10 70 14 110 2s60-24 90-14" fill="none" stroke-width="6" class="stroke-info" opacity="0.55" />
+        <path d="M80 45h55v42H80z" stroke-width="2" class="fill-accent-soft stroke-accent" />
+        <path d="M150 50h40v30h-40z" stroke-width="2" class="fill-accent-soft stroke-accent" />
+        <path d="M135 66h15" stroke-width="3" class="stroke-accent" />
+        <circle cx="225" cy="60" r="12" class="fill-success-soft stroke-success" stroke-width="2" />
+        <circle cx="240" cy="78" r="9" class="fill-success-soft stroke-success" stroke-width="2" />
+      </g>
+      <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" class="mp-grid" />
+      <circle cx="108" cy="66" r="9" class="fill-shard" />
+      <circle cx="170" cy="65" r="9" class="fill-danger" />
+      <g transform="translate(160 90)">
+        <g class="cursor mp-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+      <g v-for="(name, i) in ['Mapa', 'Grade']" :key="name" class="cursor" :class="`mp-label${i}`">
+        <rect x="120" y="150" width="80" height="22" rx="11" class="fill-accent-bg" />
+        <text x="160" y="165" text-anchor="middle" font-weight="700" class="fill-on-accent">{{ name }}</text>
+      </g>
+    </g>
+
     <!-- ── Ficha: Vida editável e perícia que rola ── -->
     <g v-else-if="topic === 'sheet'" class="scene" style="--d: 7s">
       <rect x="20" y="12" width="182" height="156" rx="8" class="fill-surface stroke-line-strong" />
@@ -576,6 +599,24 @@ const PLAYERS = [
   80% { transform: translate(210px, 80px); opacity: 1; }
   86%, 100% { transform: translate(210px, 80px); opacity: 0; }
 }
+.mp-map { animation-name: mp-map; }
+@keyframes mp-map {
+  0%, 12% { transform: translate(-60px, 30px) scale(0.75); }
+  42% { transform: translate(0, 0) scale(0.75); }
+  55%, 100% { transform: translate(0, 0) scale(1); }
+}
+.mp-cursor { animation-name: mp-cursor; }
+@keyframes mp-cursor {
+  0%, 12% { transform: translate(-60px, 30px); opacity: 1; }
+  42% { transform: translate(0, 0); opacity: 1; }
+  48%, 100% { transform: translate(0, 0); opacity: 0; }
+}
+.mp-grid { animation-name: mp-grid; }
+@keyframes mp-grid { 0%, 66% { opacity: 1; } 72%, 100% { opacity: 0; } }
+.mp-label0 { animation-name: mp-label0; }
+.mp-label1 { animation-name: mp-label1; }
+@keyframes mp-label0 { 0%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes mp-label1 { 0%, 60% { opacity: 0; } 62%, 100% { opacity: 1; } }
 .dr-label0 { animation-name: dr-label0; }
 .dr-label1 { animation-name: dr-label1; }
 @keyframes dr-label0 { 0%, 60% { opacity: 1; } 62%, 100% { opacity: 0; } }

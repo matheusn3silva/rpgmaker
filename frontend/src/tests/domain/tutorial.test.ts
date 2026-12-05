@@ -55,7 +55,8 @@ describe('topicForPanel', () => {
     expect(topicForPanel('table')).toBe('table-settings')
   })
 
-  it('sem painel: desenho se a ferramenta for de desenho; senão, o tabuleiro', () => {
+  it('sem painel: o tema da ferramenta (desenho, mapa); senão, o tabuleiro', () => {
+    expect(topicForPanel(null, 'map')).toBe('map')
     expect(topicForPanel(null, 'draw')).toBe('drawing')
     expect(topicForPanel(null, 'erase')).toBe('drawing')
     expect(topicForPanel(null, 'move')).toBe('board')

@@ -2,14 +2,23 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma, type TableMember } from '@prisma/client'
 import { ONLY_MASTER, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
-import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
+import { TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardToken, tokenMaximums } from './board.mapper'
+import { normalizePlacement } from './domain/background-rules'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { OFFICIAL_SYSTEM_KEY, readQuickRolls, SystemPolicy } from '../systems/domain/system-policy'
 import { TablePolicy } from './domain/table-policy'
-import type { CreateDrawingDto, CreateTableDto, PlaceTokenDto, UpdateTableDto, UpdateTokenDto } from './dto/table-input.dto'
+import type {
+  CreateDrawingDto,
+  CreateTableDto,
+  PlaceTokenDto,
+  UpdateBackgroundDto,
+  UpdateTableDto,
+  UpdateTokenDto,
+} from './dto/table-input.dto'
 import { TableEvents } from './realtime/table-events'
+import { StorageService, type UploadedImage } from '../storage/storage.service'
 
 export { TABLE_NOT_FOUND } from './table-access.service'
 export const INVALID_INVITE = 'Convite inválido ou expirado'
@@ -20,6 +29,7 @@ export class TablesService {
     private readonly prisma: PrismaService,
     private readonly events: TableEvents,
     private readonly access: TableAccess,
+    private readonly storage: StorageService,
   ) {}
 
   /** Mesas de que o usuário participa (mais recentes primeiro). */
@@ -87,6 +97,7 @@ export class TablesService {
       board: {
         tokens: table.tokens.map(toBoardToken),
         drawings: table.drawings.map(toBoardDrawing),
+        ...toBoardScene(table),
       },
     }
   }
@@ -102,6 +113,51 @@ export class TablesService {
     await this.prisma.gameTable.update({ where: { id: tableId }, data: { name: dto.name, systemId } })
     this.events.changed(tableId)
     return this.findOne(userId, tableId)
+  }
+
+  // ── Mapa de fundo (Mestre) ───────────────────────────────
+
+  /** Envia (ou troca) o mapa. A posição e o tamanho continuam os mesmos: trocar por outra versão do mapa não desalinha. */
+  async uploadBackground(userId: number, tableId: number, file: UploadedImage) {
+    await this.requireMaster(userId, tableId)
+    const url = await this.storage.uploadTableBackground(tableId, file)
+    return this.saveScene(userId, tableId, { backgroundUrl: url })
+  }
+
+  /** Move/redimensiona o mapa e/ou mostra/esconde a grade. */
+  async updateBackground(userId: number, tableId: number, dto: UpdateBackgroundDto) {
+    await this.requireMaster(userId, tableId)
+    const current = await this.prisma.gameTable.findUniqueOrThrow({
+      where: { id: tableId },
+      select: { backgroundX: true, backgroundY: true, backgroundWidth: true },
+    })
+    const placement = normalizePlacement(
+      { x: current.backgroundX, y: current.backgroundY, width: current.backgroundWidth },
+      dto,
+    )
+    return this.saveScene(userId, tableId, {
+      backgroundX: placement.x,
+      backgroundY: placement.y,
+      backgroundWidth: placement.width,
+      showGrid: dto.showGrid,
+    })
+  }
+
+  /** Tira o mapa (a grade volta a aparecer, para a mesa não ficar sem referência). */
+  async removeBackground(userId: number, tableId: number) {
+    await this.requireMaster(userId, tableId)
+    await this.saveScene(userId, tableId, { backgroundUrl: null, showGrid: true })
+  }
+
+  private async saveScene(userId: number, tableId: number, data: Prisma.GameTableUpdateInput) {
+    const row = await this.prisma.gameTable.update({
+      where: { id: tableId },
+      data,
+      select: { backgroundUrl: true, backgroundX: true, backgroundY: true, backgroundWidth: true, showGrid: true },
+    })
+    const scene = toBoardScene(row)
+    this.events.sceneChanged(tableId, scene, userId)
+    return scene
   }
 
   async remove(userId: number, tableId: number) {

@@ -69,3 +69,21 @@ export function toBoardDrawing(row: {
     authorId: row.authorId,
   }
 }
+
+/** Mapa de fundo + grade, como o frontend recebe (`background` nulo = sem mapa). */
+export function toBoardScene(row: {
+  backgroundUrl: string | null
+  backgroundX: number
+  backgroundY: number
+  backgroundWidth: number
+  showGrid: boolean
+}) {
+  return {
+    background: row.backgroundUrl
+      ? { url: row.backgroundUrl, x: row.backgroundX, y: row.backgroundY, width: row.backgroundWidth }
+      : null,
+    showGrid: row.showGrid,
+  }
+}
+
+export type BoardScene = ReturnType<typeof toBoardScene>

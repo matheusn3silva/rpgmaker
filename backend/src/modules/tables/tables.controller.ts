@@ -1,5 +1,19 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common'
-import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-express'
+import { ApiConsumes, ApiCookieAuth, ApiTags } from '@nestjs/swagger'
+import { imageUploadOptions } from '../../common/uploads/image-upload.options'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
@@ -8,6 +22,7 @@ import {
   CreateTableDto,
   JoinTableDto,
   PlaceTokenDto,
+  UpdateBackgroundDto,
   UpdateTableDto,
   UpdateTokenDto,
 } from './dto/table-input.dto'
@@ -54,6 +69,33 @@ export class TablesController {
   @HttpCode(204)
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number) {
     return this.tables.remove(user.id, id)
+  }
+
+  /** (Mestre) Envia ou troca o mapa de fundo (multipart, campo `image`, até 5MB, JPG/PNG/WebP). */
+  @Post(':id/background')
+  @HttpCode(200)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
+  uploadBackground(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Nenhuma imagem enviada')
+    return this.tables.uploadBackground(user.id, id, file)
+  }
+
+  /** (Mestre) Move/redimensiona o mapa e/ou mostra/esconde a grade. */
+  @Patch(':id/background')
+  updateBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: UpdateBackgroundDto) {
+    return this.tables.updateBackground(user.id, id, dto)
+  }
+
+  /** (Mestre) Tira o mapa de fundo. */
+  @Delete(':id/background')
+  @HttpCode(204)
+  removeBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number) {
+    return this.tables.removeBackground(user.id, id)
   }
 
   /** Coloca uma peça perto da casa (x, y): um personagem seu ou (Mestre) uma criatura. */

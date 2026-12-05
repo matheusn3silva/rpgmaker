@@ -18,6 +18,42 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: imagem de fundo no tabuleiro (fase 4g)  (branch `feat/fase-4g-fundo-tabuleiro`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` (`GameTable.backgroundUrl/backgroundX/backgroundY/backgroundWidth/showGrid`) + migration `20261207000000_fundo_do_tabuleiro`.
+  - **Backend:**
+    - regras: `tables/domain/background-rules.ts` (+ spec);
+    - mesas: `tables.controller.ts`, `tables.service.ts`, `board.mapper.ts` (`toBoardScene`), `dto/table-input.dto.ts` (`UpdateBackgroundDto`), `realtime/table-events.ts` (`board:scene`), `tables.module.ts` (importa `StorageModule`);
+    - arquivos: `storage/storage.service.ts` (`uploadTableBackground` + `upload` genérico); `characters/photo-upload.options.ts` virou `common/uploads/image-upload.options.ts` (`imageUploadOptions`, usado pela foto e pelo mapa).
+  - **Backend, testes:** `background-rules.spec.ts`, `board.mapper.spec.ts`, `storage.service.spec.ts` e `test/tables.e2e-spec.ts` (bloco "mapa de fundo").
+  - **Frontend:**
+    - regras: `domain/board-map.ts` (+ teste) e `utils/image.ts` (proporção da imagem antes de enviar);
+    - mesa: `components/table/{TableCanvas,BoardToolbar}.vue`, `views/tables/TableView.vue`, `composables/useTableRealtime.ts`, `api/tables.api.ts`, `types/table.types.ts`;
+    - tutorial: `domain/tutorial.ts` (tema `map`) + cena em `TutorialAnimation.vue`; `AppIcon` ganhou `image`.
+- **O quê:**
+  - **API (só o Mestre):**
+    - `POST /tables/:id/background`: multipart, campo `image`, JPG/PNG/WebP até 5MB. Salva em `tables/<id>/background.<ext>` (disco local ou Supabase). Trocar a imagem mantém a posição e o tamanho.
+    - `PATCH /tables/:id/background`: `{ x?, y?, width?, showGrid? }`. Posição em casas (±10.000) e largura de 1 a 500 casas, arredondadas para centésimos.
+    - `DELETE /tables/:id/background`: tira o mapa e volta a mostrar a grade.
+    - As três devolvem `{ background, showGrid }` e avisam `board:scene { background, showGrid, byUserId }`. Jogador recebe 403; quem não é membro, 404.
+  - **`GET /tables/:id`:** `board` ganhou `background` (`{ url, x, y, width }` ou `null`) e `showGrid`.
+  - **Tabuleiro:**
+    - o mapa é uma `<img>` num plano com o mesmo transform das peças, **por baixo** do canvas da grade (andar e dar zoom não redesenham a imagem);
+    - a altura segue a proporção da imagem;
+    - a grade só é pintada se `showGrid`.
+  - **Ferramenta "Mapa" (só o Mestre):**
+    - arrastar em qualquer lugar move o mapa; ao soltar, o canto encaixa numa casa inteira (`snapToCells`);
+    - **−**/**+** e o campo "casas" mudam a largura mantendo o centro;
+    - botões **Grade**, **Trocar** e **Tirar** (com confirmação);
+    - os ajustes são otimistas, e o eco do próprio ajuste no tempo real é ignorado.
+  - **Primeiro mapa da mesa:** o navegador lê a proporção da imagem e o coloca no meio da tela, ocupando 80% dela.
+- **Por quê:** pedido do autor ("colocar imagem de fundo no tabuleiro"). Encaixar nas casas resolve o caso mais comum: o mapa com grade própria. Com a largura igual ao número de quadrados, as grades se alinham.
+- **Impacto:**
+  - **1 migration** (só colunas novas com padrão; nada é perdido).
+  - **Contrato:** `board` tem 2 campos novos e há 1 evento novo (`board:scene`).
+  - **Arquivos:** o limite é o mesmo da foto (5MB, porque a mensagem do filtro de 413 diz "máximo 5MB"). Trocar de PNG para JPG deixa o arquivo antigo no storage, porque o nome muda de extensão. O mesmo já acontecia com as fotos.
+  - **Testes:** backend 172 unitários e 120 e2e; frontend 204.
+
 ### feat: Sistemas de RPG (fase 6a)  (branch `feat/fase-6a-sistemas`)
 - **Onde:**
   - **Banco:** `backend/prisma/schema.prisma` (model `RpgSystem`; `GameTable.systemId` substitui `ruleset`) + migration `20261206000000_sistemas_rpg`.

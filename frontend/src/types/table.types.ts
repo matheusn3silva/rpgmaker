@@ -61,7 +61,28 @@ export interface BoardDrawing {
   authorId: number
 }
 
-export interface Board {
+/** Mapa de fundo: posição (canto superior esquerdo) e largura em casas; a altura segue a imagem. */
+export interface BoardBackground {
+  url: string
+  x: number
+  y: number
+  width: number
+}
+
+/** Mapa de fundo + grade (o que `PATCH /tables/:id/background` devolve). */
+export interface BoardScene {
+  background: BoardBackground | null
+  showGrid: boolean
+}
+
+export interface BackgroundInput {
+  x?: number
+  y?: number
+  width?: number
+  showGrid?: boolean
+}
+
+export interface Board extends BoardScene {
   tokens: BoardToken[]
   drawings: BoardDrawing[]
 }

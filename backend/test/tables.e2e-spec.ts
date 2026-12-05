@@ -264,7 +264,7 @@ describe('tabuleiro', () => {
   it('mesa nova vem sem peças nem desenhos, com o sistema oficial', async () => {
     const master = await loginAs(app, prisma, 'mestre@test.com')
     const table = (await createTable(master)) as unknown as { board: unknown; system: { key: string } }
-    expect(table.board).toEqual({ tokens: [], drawings: [] })
+    expect(table.board).toEqual({ tokens: [], drawings: [], background: null, showGrid: true })
     expect(table.system.key).toBe('RPGMAKER')
   })
 
@@ -370,6 +370,91 @@ describe('tabuleiro', () => {
     const { player, table } = await boardWithTokens()
     await http().post(`/tables/${table.id}/leave`).set('Cookie', player).expect(204)
     expect(await prisma.tableToken.count({ where: { tableId: table.id } })).toBe(1)
+  })
+})
+
+describe('mapa de fundo', () => {
+  const png = () => Buffer.from('fake-png')
+
+  it('mesa nova: sem mapa e com grade', async () => {
+    const { master, table } = await tableWithPlayer()
+    const res = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(res.body.board).toMatchObject({ background: null, showGrid: true })
+  })
+
+  it('o Mestre envia o mapa; todos o veem e a imagem é servida em /uploads', async () => {
+    const { master, player, table } = await tableWithPlayer()
+
+    const res = await http()
+      .post(`/tables/${table.id}/background`)
+      .set('Cookie', master)
+      .attach('image', png(), { filename: 'mapa.png', contentType: 'image/png' })
+
+    expect(res.status).toBe(200)
+    expect(res.body.background).toMatchObject({ x: 0, y: 0, width: 20 })
+    expect(res.body.background.url).toMatch(new RegExp(`/uploads/tables/${table.id}/background\\.png\\?v=\\d+$`))
+
+    const seen = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(seen.body.board.background.url).toBe(res.body.background.url)
+    await http().get(new URL(res.body.background.url).pathname).expect(200)
+  })
+
+  it('ajusta posição, tamanho e grade (arredonda) e trocar a imagem mantém o ajuste', async () => {
+    const { master, table } = await tableWithPlayer()
+    await http().post(`/tables/${table.id}/background`).set('Cookie', master).attach('image', png(), { filename: 'a.png', contentType: 'image/png' }).expect(200)
+
+    const res = await http()
+      .patch(`/tables/${table.id}/background`)
+      .set('Cookie', master)
+      .send({ x: -4.256, y: 3.5, width: 42.004, showGrid: false })
+    expect(res.status).toBe(200)
+    expect(res.body).toMatchObject({ background: { x: -4.26, y: 3.5, width: 42 }, showGrid: false })
+
+    const swapped = await http()
+      .post(`/tables/${table.id}/background`)
+      .set('Cookie', master)
+      .attach('image', png(), { filename: 'b.webp', contentType: 'image/webp' })
+    expect(swapped.body).toMatchObject({ background: { x: -4.26, y: 3.5, width: 42 }, showGrid: false })
+    expect(swapped.body.background.url).toContain('background.webp')
+  })
+
+  it('tirar o mapa volta a mostrar a grade', async () => {
+    const { master, table } = await tableWithPlayer()
+    await http().post(`/tables/${table.id}/background`).set('Cookie', master).attach('image', png(), { filename: 'a.png', contentType: 'image/png' }).expect(200)
+    await http().patch(`/tables/${table.id}/background`).set('Cookie', master).send({ showGrid: false }).expect(200)
+
+    await http().delete(`/tables/${table.id}/background`).set('Cookie', master).expect(204)
+
+    const res = await http().get(`/tables/${table.id}`).set('Cookie', master).expect(200)
+    expect(res.body.board).toMatchObject({ background: null, showGrid: true })
+  })
+
+  it('valida arquivo, tamanho e posição', async () => {
+    const { master, table } = await tableWithPlayer()
+    const base = `/tables/${table.id}/background`
+
+    const none = await http().post(base).set('Cookie', master)
+    expect(none.status).toBe(400)
+    expect(none.body.message).toBe('Nenhuma imagem enviada')
+
+    const gif = await http().post(base).set('Cookie', master).attach('image', Buffer.from('GIF89a'), { filename: 'a.gif', contentType: 'image/gif' })
+    expect(gif.status).toBe(400)
+
+    expect((await http().patch(base).set('Cookie', master).send({ width: 0 })).status).toBe(400)
+    expect((await http().patch(base).set('Cookie', master).send({ width: 501 })).status).toBe(400)
+    expect((await http().patch(base).set('Cookie', master).send({ x: 'longe' })).status).toBe(400)
+    expect((await http().patch(base).set('Cookie', master).send({ showGrid: 'sim' })).status).toBe(400)
+  })
+
+  it('só o Mestre mexe no mapa (403); quem não é membro recebe 404', async () => {
+    const { player, table } = await tableWithPlayer()
+    const outsider = await loginAs(app, prisma, 'fora@test.com')
+    const base = `/tables/${table.id}/background`
+
+    await http().post(base).set('Cookie', player).attach('image', png(), { filename: 'a.png', contentType: 'image/png' }).expect(403)
+    await http().patch(base).set('Cookie', player).send({ x: 1 }).expect(403)
+    await http().delete(base).set('Cookie', player).expect(403)
+    await http().patch(base).set('Cookie', outsider).send({ x: 1 }).expect(404)
   })
 })
 

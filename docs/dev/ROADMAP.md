@@ -134,7 +134,11 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
 - [ ] Sistema de morte (contagem de rodadas com Vida ≤ 0) — próximo passo
 
-**4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04): o Mestre coloca uma imagem (mapa) por baixo da grade, com posição e escala ajustáveis.
+**4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
+- [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real
+- [x] Ferramenta "Mapa": arrastar move o mapa (encaixa nas casas), −/+ ou número de casas muda o tamanho, trocar mantém o ajuste, tirar com confirmação
+- [x] Grade opcional (o mapa pode ter a sua)
+- [ ] Depois: várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra
 
 **4h — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
 

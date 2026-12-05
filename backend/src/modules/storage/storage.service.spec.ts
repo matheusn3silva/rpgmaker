@@ -37,6 +37,16 @@ describe('StorageService (disco local)', () => {
     await expect(readFile(join(dir, 'characters/7/42/photo.png'))).resolves.toEqual(buffer)
   })
 
+  it('salva o fundo do tabuleiro na pasta da mesa', async () => {
+    const service = makeService({ UPLOAD_DIR: dir, PUBLIC_API_URL: 'http://api.test' })
+    const buffer = Buffer.from('mapa')
+
+    const url = await service.uploadTableBackground(9, { buffer, mimetype: 'image/webp' })
+
+    expect(url).toMatch(/^http:\/\/api\.test\/uploads\/tables\/9\/background\.webp\?v=\d+$/)
+    await expect(readFile(join(dir, 'tables/9/background.webp'))).resolves.toEqual(buffer)
+  })
+
   it('sem PUBLIC_API_URL, monta a URL com localhost e a porta da API', async () => {
     const service = makeService({ UPLOAD_DIR: dir, PORT: '4000' })
 

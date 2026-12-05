@@ -23,7 +23,7 @@ import { CharactersService } from './characters.service'
 import { CharacterInputDto } from './dto/character-input.dto'
 import { ListCharactersQuery } from './dto/list-characters.query'
 import { CreateSkillDto, UpdateSkillDto } from './dto/skill-input.dto'
-import { photoUploadOptions } from './photo-upload.options'
+import { imageUploadOptions } from '../../common/uploads/image-upload.options'
 
 @ApiTags('Personagens')
 @ApiCookieAuth()
@@ -74,7 +74,7 @@ export class CharactersController {
   @Post(':id/photo')
   @HttpCode(200)
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('photo', photoUploadOptions))
+  @UseInterceptors(FileInterceptor('photo', imageUploadOptions))
   async uploadPhoto(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIdPipe) id: number,
