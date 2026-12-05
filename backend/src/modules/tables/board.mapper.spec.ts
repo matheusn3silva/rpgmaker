@@ -1,4 +1,4 @@
-import { DEFAULT_CREATURE_HP, toBoardDrawing, toBoardScene, toBoardToken, type TokenRow } from './board.mapper'
+import { DEFAULT_CREATURE_HP, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer, type TokenRow } from './board.mapper'
 
 const base = {
   id: 1,
@@ -6,6 +6,7 @@ const base = {
   y: -2,
   hp: null,
   spark: null,
+  embers: null,
   tableId: 9,
   ownerId: 7,
   characterId: null,
@@ -18,22 +19,24 @@ const base = {
   creature: null,
   pulsesUsed: 0,
   emberPulsesUsed: 0,
+  sceneId: 7,
 } satisfies TokenRow
 
 const iris = {
   id: 4,
   name: 'Iris',
+  kind: 'PERSONAGEM' as const,
   level: 2,
   photoUrl: null,
   class: { name: 'Lumen', archetype: 'LUMEN' as const },
-  status: { vitality: 20, spark: 6 },
+  status: { vitality: 20, spark: 6, embers: 3 },
 }
 
 describe('toBoardToken', () => {
   it('personagem: máximos da ficha e Vida/Centelha cheias quando nunca mexidas', () => {
     const token = toBoardToken({ ...base, characterId: 4, character: iris })
     expect(token).toMatchObject({ name: 'Iris', hp: 20, maxHp: 20, spark: 6, maxSpark: 6 })
-    expect(token.character).toEqual({ id: 4, name: 'Iris', level: 2, photoUrl: null, class: iris.class })
+    expect(token.character).toEqual({ id: 4, name: 'Iris', kind: 'PERSONAGEM', level: 2, photoUrl: null, class: iris.class })
   })
 
   it('personagem: usa os valores da mesa, sem passar do máximo', () => {
@@ -67,23 +70,68 @@ describe('toBoardToken', () => {
 
 describe('toBoardDrawing', () => {
   it('devolve os pontos como lista (ou vazia se o JSON vier estranho)', () => {
-    const row = { id: 1, shape: 'line', color: '#ff0000', width: 0.1, authorId: 2 }
+    const row = { id: 1, sceneId: 7, shape: 'line', color: '#ff0000', width: 0.1, authorId: 2 }
     expect(toBoardDrawing({ ...row, points: [0, 0, 1, 1] }).points).toEqual([0, 0, 1, 1])
     expect(toBoardDrawing({ ...row, points: { x: 1 } }).points).toEqual([])
   })
 })
 
 describe('toBoardScene', () => {
-  const row = { backgroundUrl: null, backgroundX: 2, backgroundY: -1, backgroundWidth: 30, showGrid: false }
+  const row = {
+    id: 7,
+    name: 'Cripta',
+    backgroundUrl: null,
+    backgroundX: 2,
+    backgroundY: -1,
+    backgroundWidth: 30,
+    showGrid: false,
+    fogEnabled: false,
+    fog: [],
+  }
 
   it('sem imagem, não há mapa (a posição guardada não vai junto)', () => {
-    expect(toBoardScene(row)).toEqual({ background: null, showGrid: false })
+    expect(toBoardScene(row)).toEqual({ sceneId: 7, sceneName: 'Cripta', background: null, showGrid: false, fog: { enabled: false, rects: [] } })
   })
 
   it('com imagem, devolve a URL, a posição e a largura em casas', () => {
-    expect(toBoardScene({ ...row, backgroundUrl: 'http://x/mapa.png' })).toEqual({
-      background: { url: 'http://x/mapa.png', x: 2, y: -1, width: 30 },
-      showGrid: false,
-    })
+    expect(toBoardScene({ ...row, backgroundUrl: 'http://x/mapa.png' }).background).toEqual({ url: 'http://x/mapa.png', x: 2, y: -1, width: 30 })
+  })
+
+  it('névoa: lê os retângulos guardados e descarta o que estiver estragado', () => {
+    const fog = [{ x: 1, y: 1, w: 2, h: 2, reveal: true }, { x: 'x' }]
+    expect(toBoardScene({ ...row, fogEnabled: true, fog }).fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 2, h: 2, reveal: true }] })
+  })
+})
+
+describe('Brasa na peça', () => {
+  it('personagem: cheia quando nunca mexida, sem passar do máximo da ficha', () => {
+    expect(toBoardToken({ ...base, characterId: 4, character: iris })).toMatchObject({ embers: 3, maxEmbers: 3 })
+    expect(toBoardToken({ ...base, embers: 1, characterId: 4, character: iris })).toMatchObject({ embers: 1 })
+    expect(toBoardToken({ ...base, embers: 9, characterId: 4, character: iris })).toMatchObject({ embers: 3 })
+  })
+
+  it('criatura não tem Brasa', () => {
+    expect(toBoardToken({ ...base, name: 'Lobo', maxHp: 8 })).toMatchObject({ embers: null, maxEmbers: null })
+  })
+})
+
+describe('tokenForViewer (Vida secreta de criaturas e NPCs)', () => {
+  const creature = toBoardToken({ ...base, name: 'Lobo', maxHp: 12, hp: 5 })
+  const npc = toBoardToken({ ...base, characterId: 4, character: { ...iris, kind: 'NPC' as const } })
+  const player = toBoardToken({ ...base, characterId: 4, character: iris })
+  const jogador = { userId: 99, isMaster: false }
+
+  it('jogador que não controla a peça não recebe a Vida de criatura nem de NPC', () => {
+    expect(tokenForViewer(creature, jogador)).toMatchObject({ hp: 0, maxHp: 0, name: 'Lobo' })
+    expect(tokenForViewer(npc, jogador)).toMatchObject({ hp: 0, maxHp: 0 })
+  })
+
+  it('o Mestre e quem controla a peça veem tudo', () => {
+    expect(tokenForViewer(creature, { userId: 99, isMaster: true })).toMatchObject({ hp: 5, maxHp: 12 })
+    expect(tokenForViewer(npc, { userId: 7, isMaster: false })).toMatchObject({ hp: 20, maxHp: 20 })
+  })
+
+  it('personagem de jogador: a Vida é de todos', () => {
+    expect(tokenForViewer(player, jogador)).toMatchObject({ hp: 20, maxHp: 20 })
   })
 })

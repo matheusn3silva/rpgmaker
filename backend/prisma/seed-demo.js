@@ -100,6 +100,9 @@ async function seedDemo(prisma) {
   const proficiencies = await prisma.proficiency.findMany()
   const profId = Object.fromEntries(proficiencies.map((p) => [p.name, p.id]))
 
+  // Fichas do sistema oficial (criado na migration de Sistemas de RPG)
+  const official = await prisma.rpgSystem.findUnique({ where: { key: 'RPGMAKER' } })
+
   for (const c of CHARACTERS) {
     const rpgClass = await prisma.rPGClass.findUnique({ where: { archetype: c.archetype } })
     // Mesmas regras de characters/domain/derived-stats.ts
@@ -115,6 +118,7 @@ async function seedDemo(prisma) {
       data: {
         userId: user.id,
         classId: rpgClass.id,
+        systemId: official.id,
         name: c.name,
         race: c.race,
         level: c.level,

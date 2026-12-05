@@ -35,6 +35,11 @@ export const SystemPolicy = {
   /** Escolher para uma mesa (nova ou trocar): oficial, público ou seu. */
   canUse: (s: SystemAccessInfo, userId: number) => s.key !== null || s.isPublic || SystemPolicy.isOwner(s, userId),
   canView: (s: SystemAccessInfo, userId: number, usedInMyTable: boolean) => SystemPolicy.canUse(s, userId) || usedInMyTable,
+  /**
+   * Ficha de personagem: além dos que pode usar, o sistema de uma mesa onde joga
+   * (senão o jogador não faria ficha para a mesa com o sistema privado do Mestre).
+   */
+  canUseForSheet: (s: SystemAccessInfo, userId: number, usedInMyTable: boolean) => SystemPolicy.canUse(s, userId) || usedInMyTable,
 }
 
 /** Nome da cópia ("Cópia de X"), cortado no limite. */

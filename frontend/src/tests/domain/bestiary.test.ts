@@ -3,6 +3,8 @@ import {
   canAddAbility,
   changeKind,
   clampHp,
+  countByCreatureKind,
+  filterByCreatureKind,
   CREATURE_LIMITS,
   creaturePayload,
   creatureToForm,
@@ -122,5 +124,21 @@ describe('notesPreview', () => {
     const text = notesPreview('a'.repeat(200), 20)
     expect(text).toHaveLength(20)
     expect(text.endsWith('…')).toBe(true)
+  })
+})
+
+describe('filtro por tipo de criatura', () => {
+  const list = [
+    { name: 'Lobo', kind: 'MONSTRO' as const },
+    { name: 'Aranha', kind: 'MONSTRO' as const },
+    { name: 'Capitão', kind: 'MINI_CHEFE' as const },
+    { name: 'Rei Cinzento', kind: 'CHEFE' as const },
+  ]
+
+  it('filtra pelo tipo (Todos = a lista inteira) e conta cada um', () => {
+    expect(filterByCreatureKind(list, 'ALL')).toHaveLength(4)
+    expect(filterByCreatureKind(list, 'MONSTRO').map((c) => c.name)).toEqual(['Lobo', 'Aranha'])
+    expect(filterByCreatureKind(list, 'CHEFE').map((c) => c.name)).toEqual(['Rei Cinzento'])
+    expect(countByCreatureKind(list)).toEqual({ ALL: 4, MONSTRO: 2, MINI_CHEFE: 1, CHEFE: 1 })
   })
 })

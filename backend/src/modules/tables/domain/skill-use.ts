@@ -10,6 +10,9 @@ import type { TestOutcome } from '../../systems/domain/test-rules'
  *  2. rola um teste do ATRIBUTO DO ARQUÉTIPO (FOR no Ashen, DES no Shard, INT no Lumen,
  *     o mesmo que entra na fórmula da Centelha) pela regra de teste do sistema da mesa;
  *  3. se deu certo e a descrição traz um dado (ex.: "Dano 1d8"), rola esse dano também.
+ * Aprimorada (também PROVISÓRIO): gasta ainda a Brasa da habilidade (`emberCost`), mesmo se
+ * falhar, como a Centelha; o dano vem do texto do aprimoramento (se ele tiver um dado) ou da
+ * descrição.
  */
 
 /** Atributo testado ao usar uma habilidade. */
@@ -17,11 +20,26 @@ export function skillTestAttribute(archetype: ArchetypeType): AttributeKey {
   return ARCHETYPE_PRIMARY_ATTRIBUTE[archetype]
 }
 
-/** Motivo para não deixar usar, ou `null` se pode. `spark` = Centelha atual da peça. */
-export function skillUseError(skill: { type: string; sparkCost: number }, spark: number): string | null {
+interface UsableSkill {
+  type: string
+  sparkCost: number
+  emberCost?: number
+  upgradeDescription?: string | null
+}
+
+/** Motivo para não deixar usar, ou `null` se pode. `spark`/`embers` = Centelha e Brasa atuais da peça. */
+export function skillUseError(skill: UsableSkill, spark: number, upgrade = false, embers = 0): string | null {
   if (skill.type === 'PASSIVA') return 'Habilidades passivas valem sempre: não precisam ser usadas'
+  if (upgrade && !skill.upgradeDescription?.trim()) return 'Esta habilidade não tem aprimoramento'
   if (skill.sparkCost > spark) return 'Centelha insuficiente'
+  if (upgrade && (skill.emberCost ?? 0) > embers) return 'Brasa insuficiente'
   return null
+}
+
+/** Dano a rolar: o do aprimoramento (se usado e se tiver dado), senão o da descrição. */
+export function skillUseFormula(skill: { description: string; upgradeDescription?: string | null }, upgrade: boolean): string | null {
+  const upgraded = upgrade && skill.upgradeDescription ? skillDamageFormula(skill.upgradeDescription) : null
+  return upgraded ?? skillDamageFormula(skill.description)
 }
 
 /**

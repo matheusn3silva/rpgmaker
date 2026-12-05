@@ -1,4 +1,4 @@
-import { damageApplies, skillDamageFormula, skillTestAttribute, skillUseError } from './skill-use'
+import { damageApplies, skillDamageFormula, skillTestAttribute, skillUseError, skillUseFormula } from './skill-use'
 
 describe('usar habilidade', () => {
   it('testa o atributo do arquétipo (o mesmo da Centelha)', () => {
@@ -12,6 +12,23 @@ describe('usar habilidade', () => {
     expect(skillUseError({ type: 'ATIVA_ACAO', sparkCost: 3 }, 2)).toBe('Centelha insuficiente')
     expect(skillUseError({ type: 'ATIVA_ACAO', sparkCost: 3 }, 3)).toBeNull()
     expect(skillUseError({ type: 'ATIVA_REACAO', sparkCost: 0 }, 0)).toBeNull()
+  })
+
+  it('aprimorada: precisa ter aprimoramento e Brasa suficiente', () => {
+    const skill = { type: 'ATIVA_ACAO', sparkCost: 2, emberCost: 2, upgradeDescription: 'Dano 2d8' }
+    expect(skillUseError(skill, 5, true, 2)).toBeNull()
+    expect(skillUseError(skill, 5, true, 1)).toBe('Brasa insuficiente')
+    expect(skillUseError(skill, 1, true, 5)).toBe('Centelha insuficiente')
+    expect(skillUseError({ ...skill, upgradeDescription: '  ' }, 5, true, 5)).toBe('Esta habilidade não tem aprimoramento')
+    // Sem aprimorar, a Brasa não importa
+    expect(skillUseError(skill, 5, false, 0)).toBeNull()
+  })
+
+  it('aprimorada: o dano vem do aprimoramento (se tiver dado), senão da descrição', () => {
+    const skill = { description: 'Dano 1d8', upgradeDescription: 'Passa a causar 2d8+2' }
+    expect(skillUseFormula(skill, true)).toBe('2d8+2')
+    expect(skillUseFormula(skill, false)).toBe('1d8')
+    expect(skillUseFormula({ description: 'Dano 1d8', upgradeDescription: 'Atinge dois alvos' }, true)).toBe('1d8')
   })
 
   it('acha o dano escrito na descrição', () => {

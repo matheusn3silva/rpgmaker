@@ -16,7 +16,7 @@
       <div class="min-w-0 flex-1">
         <p class="truncate font-semibold text-fg">{{ token.name }}</p>
         <p class="truncate text-sm text-fg-muted">
-          <template v-if="token.character">{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
+          <template v-if="token.character">{{ token.character.kind === 'NPC' ? 'NPC · ' : '' }}{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
           <template v-else>{{ token.creature ? 'Criatura do bestiário' : 'Criatura do Mestre' }}</template>
         </p>
       </div>
@@ -40,6 +40,15 @@
         :max="token.maxSpark"
         :editable="canControl"
         @change="$emit('update', { spark: $event })"
+      />
+      <ResourceBar
+        v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
+        label="Brasa"
+        kind="embers"
+        :value="token.embers"
+        :max="token.maxEmbers"
+        :editable="canControl"
+        @change="$emit('update', { embers: $event })"
       />
     </div>
 

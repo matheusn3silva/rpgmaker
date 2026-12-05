@@ -181,6 +181,33 @@ describe('usar habilidade', () => {
     expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBe(7)
   })
 
+  it('aprimorada: gasta Centelha e Brasa e rola o dano do aprimoramento', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    await prisma.characterStatus.update({ where: { characterId }, data: { embers: 3 } })
+    const skill = (
+      await http()
+        .post(`/characters/${characterId}/skills`)
+        .set('Cookie', player)
+        .send({ name: 'Chama', description: 'Dano 1d6', sparkCost: 2, upgradeDescription: 'Explode: 2d6+1', emberCost: 2 })
+        .expect(201)
+    ).body as { id: number }
+
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(201)
+    expect(res.body.text).toBe('Usou Chama (aprimorada)')
+    expect(res.body.roll.skill).toEqual({ name: 'Chama', sparkCost: 2, damageFormula: '2d6+1', upgraded: true, emberCost: 2 })
+    const token = await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })
+    expect(token).toMatchObject({ spark: 8, embers: 1 })
+
+    // Sobrou 1 de Brasa: aprimorar de novo é recusado e nada é gasto
+    const again = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(400)
+    expect(again.body.message).toBe('Brasa insuficiente')
+    expect(await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).toMatchObject({ spark: 8, embers: 1 })
+
+    // A Brasa da peça também é editável (como a Centelha)
+    const edited = await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ embers: 3 }).expect(200)
+    expect(edited.body).toMatchObject({ embers: 3, maxEmbers: 3 })
+  })
+
   it('sem Centelha suficiente ou passiva: não usa (e não gasta)', async () => {
     const { player, tableId, tokenId, characterId } = await setup()
     const url = `/characters/${characterId}/skills`
@@ -228,6 +255,27 @@ describe('ficha na mesa', () => {
     const code = (await prisma.gameTable.findUniqueOrThrow({ where: { id: tableId } })).inviteCode
     await http().post('/tables/join').set('Cookie', other).send({ code }).expect(200)
     await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', other).expect(403)
+  })
+
+  it('NPC na mesa: a peça diz que é NPC; a ficha de NPC só vai para o dono (Mestre)', async () => {
+    const { master, player, tableId } = await setup()
+    const rpgClass = await ensureClass(prisma)
+    const npc = (
+      await http()
+        .post('/characters')
+        .set('Cookie', master)
+        .send({ name: 'Tomé', race: 'Humano', classId: rpgClass.id, kind: 'NPC', npc: { secrets: ['Trai o grupo'] } })
+        .expect(201)
+    ).body as { id: number }
+    const token = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ characterId: npc.id, x: 5, y: 5 }).expect(201))
+      .body as { id: number; character: { kind: string } }
+    expect(token.character.kind).toBe('NPC')
+
+    const sheet = await http().get(`/tables/${tableId}/tokens/${token.id}/sheet`).set('Cookie', master).expect(200)
+    expect(sheet.body).toMatchObject({ kind: 'NPC', npc: { secrets: ['Trai o grupo'] } })
+    await http().get(`/tables/${tableId}/tokens/${token.id}/sheet`).set('Cookie', player).expect(403)
+    const board = await http().get(`/tables/${tableId}`).set('Cookie', player).expect(200)
+    expect(JSON.stringify(board.body)).not.toContain('Trai o grupo')
   })
 
   it('inventário em texto: salva e volta; limite de tamanho', async () => {

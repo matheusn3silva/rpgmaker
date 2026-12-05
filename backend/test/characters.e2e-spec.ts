@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common'
 import request from 'supertest'
 import type { PrismaService } from '../src/prisma/prisma.service'
-import { clearDatabase, createTestApp, createTestUser, ensureClass, ensureProficiency, loginAs } from './helpers'
+import { clearDatabase, createTestApp, createTestUser, ensureClass, ensureProficiency, loginAs, officialSystemId } from './helpers'
 
 let app: INestApplication
 let prisma: PrismaService
@@ -117,7 +117,7 @@ describe('GET /characters', () => {
     const rpgClass = await ensureClass(prisma)
     const other = await createTestUser(prisma, { email: 'user2@test.com' })
     await prisma.character.create({
-      data: { name: 'Do Outro', race: 'Elfo', classId: rpgClass.id, userId: other.id },
+      data: { name: 'Do Outro', race: 'Elfo', classId: rpgClass.id, userId: other.id, systemId: await officialSystemId(prisma) },
     })
     await createCharacter(cookie, { name: 'Meu personagem' })
 
@@ -134,8 +134,9 @@ describe('GET /characters', () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')
     const rpgClass = await ensureClass(prisma)
     const user = await prisma.user.findUniqueOrThrow({ where: { email: 'char@test.com' } })
+    const systemId = await officialSystemId(prisma)
     await prisma.character.createMany({
-      data: ['P1', 'P2', 'P3'].map((name) => ({ name, race: 'Humano', classId: rpgClass.id, userId: user.id })),
+      data: ['P1', 'P2', 'P3'].map((name) => ({ name, race: 'Humano', classId: rpgClass.id, userId: user.id, systemId })),
     })
 
     const res = await http().get('/characters?page=2&limit=2').set('Cookie', cookie)
@@ -354,5 +355,119 @@ describe('POST /characters/:id/photo', () => {
 
     const character = await http().get(`/characters/${id}`).set('Cookie', cookie)
     expect(character.body.photoUrl).toBe(res.body.photoUrl)
+  })
+})
+
+describe('NPCs', () => {
+  const npc = {
+    importance: 'IMPORTANTE',
+    location: 'Porto Velho',
+    secrets: ['Trabalha para a Ordem', ''],
+    relation: 'DESCONFIADO',
+    connections: [{ name: 'Ordem Cinzenta', nature: 'informante' }],
+    hooks: [{ character: 'Iris', hook: 'conhece o pai dela' }],
+    notes: 'Mente sobre o nome',
+    defense: 12,
+    attacks: [{ name: 'Faca', damage: '1d4', effect: '' }],
+  }
+
+  it('cria NPC com a ficha de NPC; a ficha volta normalizada', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const id = await createCharacter(cookie, { name: 'Velho Tomé', kind: 'NPC', npc })
+    const res = await http().get(`/characters/${id}`).set('Cookie', cookie).expect(200)
+    expect(res.body.kind).toBe('NPC')
+    expect(res.body.npc).toMatchObject({
+      importance: 'IMPORTANTE',
+      secrets: ['Trabalha para a Ordem'],
+      relation: 'DESCONFIADO',
+      connections: [{ name: 'Ordem Cinzenta', nature: 'informante' }],
+      defense: 12,
+    })
+  })
+
+  it('personagem comum não guarda ficha de NPC; virar Personagem apaga a ficha', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const plain = await createCharacter(cookie, { npc })
+    expect((await http().get(`/characters/${plain}`).set('Cookie', cookie)).body).toMatchObject({ kind: 'PERSONAGEM', npc: null })
+
+    const id = await createCharacter(cookie, { kind: 'NPC', npc })
+    await http().put(`/characters/${id}`).set('Cookie', cookie).send({ name: 'Tomé', race: 'Humano', classId: rpgClass.id }).expect(200)
+    const saved = await prisma.character.findUniqueOrThrow({ where: { id } })
+    expect(saved.kind).toBe('PERSONAGEM')
+    expect(saved.npc).toBeNull()
+  })
+
+  it('lista filtrada por tipo; tipo inválido é 400', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    await createCharacter(cookie, { name: 'Iris' })
+    await createCharacter(cookie, { name: 'Tomé', kind: 'NPC' })
+    const all = await http().get('/characters').set('Cookie', cookie).expect(200)
+    expect(all.body.pagination.total).toBe(2)
+    const npcs = await http().get('/characters?kind=NPC').set('Cookie', cookie).expect(200)
+    expect(npcs.body.data.map((c: { name: string; kind: string }) => [c.name, c.kind])).toEqual([['Tomé', 'NPC']])
+    const pcs = await http().get('/characters?kind=PERSONAGEM').set('Cookie', cookie).expect(200)
+    expect(pcs.body.data.map((c: { name: string }) => c.name)).toEqual(['Iris'])
+    await http().get('/characters?kind=MONSTRO').set('Cookie', cookie).expect(400)
+  })
+
+  it('valida a ficha de NPC (relação, segredos demais)', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const base = { name: 'Tomé', race: 'Humano', classId: rpgClass.id, kind: 'NPC' }
+    await http().post('/characters').set('Cookie', cookie).send({ ...base, npc: { relation: 'AMIGO' } }).expect(400)
+    await http().post('/characters').set('Cookie', cookie).send({ ...base, npc: { secrets: Array(6).fill('x') } }).expect(400)
+    await http().post('/characters').set('Cookie', cookie).send({ ...base, kind: 'VILAO' }).expect(400)
+  })
+})
+
+describe('fichas por sistema de RPG', () => {
+  async function homebrew(cookie: string[], body: Record<string, unknown> = {}) {
+    const res = await http().post('/systems').set('Cookie', cookie).send({ name: 'Cthulhu caseiro', ...body }).expect(201)
+    return res.body.id as number
+  }
+
+  it('sem sistema, a ficha é do oficial; com sistema, do escolhido (e volta no detalhe e na lista)', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const official = await officialSystemId(prisma)
+    const mine = await homebrew(cookie)
+    const a = await createCharacter(cookie, { name: 'Iris' })
+    const b = await createCharacter(cookie, { name: 'Tomé', systemId: mine })
+
+    expect((await http().get(`/characters/${a}`).set('Cookie', cookie)).body.system).toEqual({ id: official, name: 'RPG Maker', key: 'RPGMAKER', sheetFields: [] })
+    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, sheetFields: [] })
+
+    const only = await http().get(`/characters?systemId=${mine}`).set('Cookie', cookie).expect(200)
+    expect(only.body.data.map((c: { name: string }) => c.name)).toEqual(['Tomé'])
+    expect(only.body.data[0].system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null })
+  })
+
+  it('não usa o sistema privado de outra pessoa; manter o mesmo na edição sempre vale', async () => {
+    const owner = await loginAs(app, prisma, 'dono@test.com')
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const foreign = await homebrew(owner, { isPublic: true })
+    const id = await createCharacter(cookie, { systemId: foreign })
+
+    // O dono fecha o sistema: a ficha continua nele e pode ser editada
+    await http().patch(`/systems/${foreign}`).set('Cookie', owner).send({ isPublic: false }).expect(200)
+    const body = { name: 'Aragorn', race: 'Humano', classId: rpgClass.id }
+    await http().put(`/characters/${id}`).set('Cookie', cookie).send({ ...body, systemId: foreign }).expect(200)
+    await http().put(`/characters/${id}`).set('Cookie', cookie).send(body).expect(200)
+    expect((await prisma.character.findUniqueOrThrow({ where: { id } })).systemId).toBe(foreign)
+
+    // Mas não dá para escolher um privado alheio para outra ficha
+    await http().post('/characters').set('Cookie', cookie).send({ ...body, systemId: foreign }).expect(400)
+    await http().post('/characters').set('Cookie', cookie).send({ ...body, systemId: 999999 }).expect(400)
+  })
+
+  it('o sistema com fichas não pode ser excluído', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const mine = await homebrew(cookie)
+    const id = await createCharacter(cookie, { systemId: mine })
+    const res = await http().delete(`/systems/${mine}`).set('Cookie', cookie).expect(409)
+    expect(res.body.message).toContain('1 ficha')
+    await http().delete(`/characters/${id}`).set('Cookie', cookie).expect(200)
+    await http().delete(`/systems/${mine}`).set('Cookie', cookie).expect(204)
   })
 })

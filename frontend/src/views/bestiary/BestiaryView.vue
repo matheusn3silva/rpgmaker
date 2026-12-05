@@ -32,20 +32,7 @@
     <template v-else>
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <BaseInput v-model="query" class="w-full max-w-sm" label="Buscar" placeholder="Nome, descrição ou notas" :hint="hint" />
-        <div class="mb-6 flex flex-wrap gap-1" role="radiogroup" aria-label="Tipo de ficha">
-          <button
-            v-for="option in KIND_FILTERS"
-            :key="option.value"
-            type="button"
-            role="radio"
-            :aria-checked="kind === option.value"
-            class="h-9 rounded-full border px-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-            :class="kind === option.value ? 'border-accent-bg bg-accent-bg text-on-accent' : 'border-line text-fg-muted hover:border-line-strong hover:text-fg'"
-            @click="kind = option.value"
-          >
-            {{ option.label }} <span class="tabular-nums">({{ countOf(option.value) }})</span>
-          </button>
-        </div>
+        <FilterChips v-model="kind" class="mb-6" label="Tipo de ficha" :options="KIND_FILTERS" :counts="counts" />
       </div>
 
       <p v-if="!filtered.length" class="text-fg-muted">Nenhuma criatura encontrada{{ query ? ` com “${query}”` : '' }}.</p>
@@ -90,7 +77,17 @@ import BaseBadge, { type BadgeTone } from '@/components/ui/BaseBadge.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { creaturesApi } from '@/api/creatures.api'
-import { CREATURE_KINDS, CREATURE_LIMITS, KIND_INFO, notesPreview, searchCreatures } from '@/domain/bestiary'
+import FilterChips from '@/components/ui/FilterChips.vue'
+import {
+  countByCreatureKind,
+  CREATURE_KIND_FILTERS,
+  CREATURE_LIMITS,
+  filterByCreatureKind,
+  KIND_INFO,
+  notesPreview,
+  searchCreatures,
+  type CreatureKindFilter,
+} from '@/domain/bestiary'
 import type { Creature, CreatureKind } from '@/types/creature.types'
 
 const router = useRouter()
@@ -100,15 +97,14 @@ const loading = ref(true)
 const error = ref('')
 const query = ref<string | number>('')
 
-const kind = ref<CreatureKind | 'ALL'>('ALL')
-
-const KIND_FILTERS = [{ value: 'ALL' as const, label: 'Todos' }, ...CREATURE_KINDS.map((k) => ({ value: k, label: KIND_INFO[k].short }))]
+const kind = ref<CreatureKindFilter>('ALL')
+const KIND_FILTERS = CREATURE_KIND_FILTERS
 const KIND_TONE: Record<CreatureKind, BadgeTone> = { MONSTRO: 'neutral', MINI_CHEFE: 'info', CHEFE: 'danger' }
-const countOf = (value: CreatureKind | 'ALL') => (value === 'ALL' ? creatures.value.length : creatures.value.filter((c) => c.kind === value).length)
+const counts = computed(() => countByCreatureKind(creatures.value))
 
 const filtered = computed(() =>
   searchCreatures(
-    creatures.value.filter((c) => kind.value === 'ALL' || c.kind === kind.value),
+    filterByCreatureKind(creatures.value, kind.value),
     String(query.value),
   ),
 )
