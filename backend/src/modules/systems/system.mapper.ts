@@ -1,5 +1,6 @@
 import type { RpgSystem } from '@prisma/client'
 import { readQuickRolls, SystemPolicy } from './domain/system-policy'
+import { readSheetFields } from './domain/sheet-template'
 
 export type SystemRow = RpgSystem & { owner: { name: string } | null; _count: { tables: number } }
 
@@ -28,6 +29,8 @@ export function toSystemDetail(s: SystemRow, userId: number) {
     ...toSystemSummary(s, userId),
     rules: s.rules,
     quickRolls: readQuickRolls(s.quickRolls),
+    /** Campos próprios da ficha (vazio = só a ficha base do RPG Maker). */
+    sheetFields: readSheetFields(s.sheetFields),
     canEdit: SystemPolicy.canEdit(s, userId),
     /** Escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
     canUse: SystemPolicy.canUse(s, userId),

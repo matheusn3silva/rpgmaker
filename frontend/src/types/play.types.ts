@@ -1,6 +1,7 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
 import type { CharacterAttributes, CharacterKind, NpcSheet, ProficiencyCategory } from './character.types'
+import type { SystemSheet } from './system.types'
 
 /** Um termo da rolagem já rolado (dados ou número somado). */
 export type RolledTerm =
@@ -50,6 +51,8 @@ export type RollInput =
   | { formula: string; label?: string; tokenId?: number }
   | { tokenId: number; proficiencyId: number; mode?: TestMode }
   | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
+  /** Atributo ou perícia da ficha própria do sistema. */
+  | { tokenId: number; sheetField: string; mode?: TestMode }
   | { tokenId: number; macroId: number }
   | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
 
@@ -90,4 +93,6 @@ export interface TableSheet {
   skills: SheetSkill[]
   macros: SheetMacro[]
   inventory: string
+  /** Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base). */
+  systemSheet?: SystemSheet
 }

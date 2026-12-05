@@ -62,6 +62,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Uma aba com bolinha vermelha tem um campo para corrigir.',
       'Use os filtros **Todos**, **Personagens** e **NPCs** no topo da lista.',
       'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
+      'Se o sistema tiver campos próprios, a ficha ganha a aba **Ficha do sistema** para preenchê-los.',
     ],
     master:
       'Para criar um NPC, escolha o **Tipo: NPC** em **Dados gerais** (ou filtre por **NPCs** e toque em **Novo NPC**). Aparece a aba **Ficha de NPC**: escolha **NPC Secundário** ou **NPC Importante** e preencha localização, motivação, segredos, relação com os jogadores, notas e, se quiser, o combate.',
@@ -92,12 +93,13 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Sistemas** no menu. O **RPG Maker** é o oficial, com todas as regras e tabelas.',
       'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
+      'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade), **Número** (como Defesa) e **Texto** (como Antecedente).',
       'Marque **Compartilhar com a comunidade** para que outras pessoas possam ver e usar o seu sistema.',
       'Gostou de um sistema? Toque em **Fazer uma cópia** para adaptar do seu jeito.',
     ],
     tips: [
       'O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre no painel **Mesa**.',
-      'Por enquanto as fichas são as do RPG Maker: os testes usam os atributos e as perícias da ficha com a regra do sistema.',
+      'Os campos do sistema se somam à ficha do RPG Maker: toda ficha desse sistema ganha a aba **Ficha do sistema**.',
       'Um sistema em uso numa mesa não pode ser excluído: troque o sistema da mesa antes.',
     ],
   },
@@ -236,6 +238,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Testes:** toque num atributo ou numa perícia. O app rola os dados pela regra do **sistema da mesa** (no RPG Maker, **1d20** contra o valor: quanto maior o valor, mais fácil).',
       'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
       'Se o Mestre der **Vantagem** (rola um dado a mais e fica com o melhor) ou **Desvantagem** (fica com o pior), escolha antes de tocar.',
+      'Se o sistema da mesa tiver campos próprios, eles aparecem no fim, em **Ficha do sistema**: atributos e perícias também rolam o teste, e os recursos têm **−** e **+**.',
     ],
     tips: [
       'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. No RPG Maker, valor 10: Normal 11+, Bom 16+, Extremo 19+.',

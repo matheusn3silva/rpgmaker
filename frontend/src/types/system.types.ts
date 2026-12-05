@@ -26,6 +26,8 @@ export interface SystemDetail extends SystemSummary {
   /** Livro de regras em Markdown (o oficial é mostrado a partir do código). */
   rules: string
   quickRolls: QuickRoll[]
+  /** Campos próprios da ficha (vazio = só a ficha base do RPG Maker). */
+  sheetFields: SavedSheetField[]
   canEdit: boolean
   /** Pode escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
   canUse: boolean
@@ -37,5 +39,35 @@ export interface SystemInput {
   rules: string
   testRule: TestRule
   quickRolls: QuickRoll[]
+  sheetFields: SheetField[]
   isPublic: boolean
+}
+
+// ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
+
+export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO'
+
+export interface SheetField {
+  /** Sem id = campo novo (o servidor cria um). */
+  id?: string
+  label: string
+  type: SheetFieldType
+}
+
+/** Campo salvo (sempre com id). */
+export type SavedSheetField = SheetField & { id: string }
+
+export interface ResourceValue {
+  current: number
+  max: number
+}
+
+export type SheetValue = number | string | ResourceValue
+/** Valores da ficha: `{ [id do campo]: valor }`. */
+export type SheetValues = Record<string, SheetValue>
+
+/** Ficha do sistema como a mesa recebe. */
+export interface SystemSheet {
+  fields: SavedSheetField[]
+  values: SheetValues
 }

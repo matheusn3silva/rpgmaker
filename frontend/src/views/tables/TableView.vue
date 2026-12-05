@@ -151,6 +151,8 @@
             @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
             @roll-proficiency="rollProficiency"
             @roll-attribute="rollAttribute"
+            @roll-field="rollSheetField"
+            @sheet-resource="updateSheetResource"
             @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
           />
           <SkillsPanel
@@ -1133,6 +1135,31 @@ function rollProficiency(proficiencyId: number, mode: TestMode) {
 
 function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
   if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, attribute, mode })
+}
+
+/** Atributo ou perícia da ficha própria do sistema: o servidor lê o valor e testa pela regra do sistema. */
+function rollSheetField(sheetField: string, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, sheetField, mode })
+}
+
+/** Recurso da ficha do sistema (− / +): muda na hora e desfaz se o servidor recusar. */
+async function updateSheetResource(fieldId: string, current: number) {
+  const token = sheetToken.value
+  const before = sheet.value
+  if (!token || !before?.systemSheet) return
+  const old = before.systemSheet.values[fieldId]
+  const max = old && typeof old === 'object' ? old.max : 0
+  sheet.value = { ...before, systemSheet: { ...before.systemSheet, values: { ...before.systemSheet.values, [fieldId]: { current, max } } } }
+  try {
+    const { data } = await tablePlayApi.updateSheetResource(tableId.value, token.id, fieldId, current)
+    const now = sheet.value
+    if (now?.tokenId === token.id && now.systemSheet) {
+      sheet.value = { ...now, systemSheet: { ...now.systemSheet, values: { ...now.systemSheet.values, [data.field]: data.value } } }
+    }
+  } catch (err) {
+    if (sheet.value?.tokenId === token.id) sheet.value = before
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar o recurso.')
+  }
 }
 
 /**

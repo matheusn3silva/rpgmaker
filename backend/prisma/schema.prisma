@@ -119,6 +119,8 @@ model Character {
   /// Sistema de RPG da ficha (padrão: o oficial). A mesa só aceita fichas do sistema dela.
   systemId Int
   system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  /// Valores dos campos próprios do sistema: { [campo]: número | texto | { current, max } }.
+  systemSheet Json @default("{}")
 
   attributes    CharacterAttributes?
   status        CharacterStatus?
@@ -235,6 +237,8 @@ model RpgSystem {
   testRule    String  @default("D20_TABELA") @db.VarChar(30)
   /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
   quickRolls  Json    @default("[]")
+  /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
+  sheetFields Json    @default("[]")
   /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
   isPublic    Boolean @default(false)
 

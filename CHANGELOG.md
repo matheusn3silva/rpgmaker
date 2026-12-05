@@ -207,6 +207,16 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Névoa de guerra:** na ferramenta **Névoa**, o Mestre liga a névoa e arrasta no tabuleiro para **Revelar** ou **Cobrir** partes do mapa. **Cobrir tudo** volta a esconder o mapa inteiro. Os jogadores veem só o que foi revelado e um pequeno círculo em volta das próprias peças. O Mestre vê através da névoa, mais clara.
 - Mesas que já existiam viraram a "Cena 1", com o mesmo mapa e as mesmas peças.
 
+**Ficha do sistema**
+- Quem cria um sistema agora pode dar às fichas os **campos do sistema**: em **Ficha do sistema**, toque em **Adicionar campo**, dê um nome e escolha o tipo:
+  - **Atributo** e **Perícia**: números que, na mesa, rolam o teste do sistema;
+  - **Recurso**: atual e máximo, como Sanidade;
+  - **Número**: só para consulta, como Defesa;
+  - **Texto**: um texto curto, como Antecedente.
+- As fichas desse sistema ganham a aba **Ficha do sistema** para preencher esses campos. A ficha do RPG Maker continua igual, e os campos novos vêm junto.
+- Na mesa, eles aparecem no fim do painel **Ficha**: tocar numa perícia do sistema rola o teste, e os recursos têm **−** e **+**.
+- O RPG Maker não muda: ele não tem campos extras.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.

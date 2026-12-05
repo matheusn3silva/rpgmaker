@@ -56,7 +56,7 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { clampResource, hpTone, resourcePercent } from '@/domain/board'
 
-const props = defineProps<{ label: string; value: number; max: number; kind: 'hp' | 'spark' | 'embers'; editable?: boolean }>()
+const props = defineProps<{ label: string; value: number; max: number; kind: 'hp' | 'spark' | 'embers' | 'custom'; editable?: boolean }>()
 const emit = defineEmits<{ change: [value: number] }>()
 
 const stepButton =
@@ -66,6 +66,8 @@ const stepButton =
 const barClass = computed(() => {
   if (props.kind === 'spark') return 'bg-spark'
   if (props.kind === 'embers') return 'bg-ember'
+  /** Recurso da ficha do sistema (ex.: Sanidade). */
+  if (props.kind === 'custom') return 'bg-accent-bg'
   return { ok: 'bg-success', hurt: 'bg-ember', critical: 'bg-danger' }[hpTone(props.value, props.max)]
 })
 
