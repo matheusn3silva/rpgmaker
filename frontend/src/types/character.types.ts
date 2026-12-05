@@ -107,6 +107,13 @@ export interface NpcSheet {
     attacks: { name: string; damage: string; effect: string }[]
 }
 
+/** Sistema de RPG da ficha (`key` só no oficial). */
+export interface CharacterSystem {
+    id: number
+    name: string
+    key: string | null
+}
+
 // Versão resumida para exibição em listagem
 export interface CharacterSummary {
     id: number
@@ -118,6 +125,8 @@ export interface CharacterSummary {
     classId: number
     class_name: string
     archetype: 'ASHEN' | 'SHARD' | 'LUMEN'
+    /** Sistema de RPG da ficha (a mesa só aceita fichas do sistema dela). */
+    system?: CharacterSystem
     photoUrl?: string | null
     createdAt: string
     history: string | null

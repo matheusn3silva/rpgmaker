@@ -5,10 +5,10 @@ import type { Character, CharacterKind, PaginatedCharacters } from '@/types/char
 export const CHARACTERS_PER_PAGE = 6
 
 export const charactersApi = {
-    /** `kind`: só personagens ou só NPCs (sem ele, todos). */
-    getAll(page = 1, limit = CHARACTERS_PER_PAGE, kind?: CharacterKind) {
+    /** `kind`: só personagens ou só NPCs; `systemId`: só as fichas de um sistema (sem eles, todos). */
+    getAll(page = 1, limit = CHARACTERS_PER_PAGE, kind?: CharacterKind, systemId?: number) {
         return api.get<PaginatedCharacters>('/characters', {
-            params: { page, limit, kind }
+            params: { page, limit, kind, systemId }
         })
     },
 

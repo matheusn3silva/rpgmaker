@@ -59,6 +59,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Exportar** baixa a ficha num arquivo. **Importar** abre um arquivo desses já preenchido para você conferir e salvar.',
       'Uma aba com bolinha vermelha tem um campo para corrigir.',
       'Use os filtros **Todos**, **Personagens** e **NPCs** no topo da lista.',
+      'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
     ],
     master:
       'Para criar um NPC, escolha o **Tipo: NPC** em **Dados gerais** (ou filtre por **NPCs** e toque em **Novo NPC**). Aparece a aba **Ficha de NPC**: escolha **NPC Secundário** ou **NPC Importante** e preencha localização, motivação, segredos, relação com os jogadores, notas e, se quiser, o combate.',
@@ -162,7 +163,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       'Toque na peça para ver a Vida e a Centelha, centralizar ou tirar do tabuleiro.',
     ],
-    tips: ['Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.'],
+    tips: [
+      'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.',
+      'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
+    ],
     master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
   },
   {

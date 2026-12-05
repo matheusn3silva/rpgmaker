@@ -2,6 +2,9 @@ import { computed, ref } from 'vue'
 import { charactersApi } from '@/api/characters.api'
 import { classesApi } from '@/api/classes.api'
 import { proficienciesApi } from '@/api/proficiencies.api'
+import { systemsApi } from '@/api/systems.api'
+import { officialSystemId } from '@/domain/systems'
+import type { SystemSummary } from '@/types/system.types'
 import {
   emptyForm,
   formFromCharacter,
@@ -16,7 +19,7 @@ import {
 import { fromCharacterFile } from '@/domain/character-transfer'
 import { takePendingImport } from './useCharacterImport'
 import { calculateSpark } from '@/utils/spark'
-import type { CharacterKind, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
+import type { CharacterKind, CharacterSystem, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 
 export type SkillInput = Omit<SkillDraft, 'tempId'>
 
@@ -25,7 +28,12 @@ export type SkillInput = Omit<SkillDraft, 'tempId'>
  * As regras (validação, payload) ficam em domain/character-form.ts; aqui só
  * há o estado reativo e as chamadas à API.
  */
-export function useCharacterForm(characterId: number | null, initialKind: CharacterKind = 'PERSONAGEM') {
+export function useCharacterForm(
+  characterId: number | null,
+  initialKind: CharacterKind = 'PERSONAGEM',
+  /** Sistema já escolhido (ex.: a lista estava filtrada por um sistema). */
+  initialSystemId = 0,
+) {
   const form = ref<CharacterForm>(emptyForm(initialKind))
   const proficiencyValues = ref<Record<number, number>>({})
   const skills = ref<SkillDraft[]>([])
@@ -37,6 +45,9 @@ export function useCharacterForm(characterId: number | null, initialKind: Charac
 
   const classes = ref<RPGClass[]>([])
   const proficiencies = ref<Proficiency[]>([])
+  const systems = ref<SystemSummary[]>([])
+  /** Sistema salvo da ficha (fica no select mesmo se não estiver mais na lista, ex.: virou privado). */
+  const currentSystem = ref<CharacterSystem | null>(null)
 
   const loading = ref(false)
   const loadError = ref('')
@@ -57,13 +68,15 @@ export function useCharacterForm(characterId: number | null, initialKind: Charac
     loading.value = true
     loadError.value = ''
     try {
-      const [classesRes, profRes, characterRes] = await Promise.all([
+      const [classesRes, profRes, systemsRes, characterRes] = await Promise.all([
         classesApi.getAll(),
         proficienciesApi.getAll(),
+        systemsApi.list(),
         characterId ? charactersApi.getById(characterId) : null,
       ])
       classes.value = classesRes.data
       proficiencies.value = profRes.data
+      systems.value = systemsRes.data
       proficiencyValues.value = Object.fromEntries(profRes.data.map((p) => [p.id, 0]))
 
       if (characterRes) {
@@ -72,6 +85,7 @@ export function useCharacterForm(characterId: number | null, initialKind: Charac
         Object.assign(proficiencyValues.value, proficiencyValuesFrom(character))
         skills.value = (character.skills ?? []).map(skillDraftFrom)
         existingPhotoUrl.value = character.photoUrl ?? null
+        currentSystem.value = character.system ?? null
       } else {
         // "Importar personagem" na lista: preenche o formulário com o arquivo lido
         const file = takePendingImport()
@@ -82,6 +96,17 @@ export function useCharacterForm(characterId: number | null, initialKind: Charac
           skills.value = data.skills
           importWarnings.value = data.warnings
           imported.value = true
+        }
+      }
+      // Ficha nova: o sistema escolhido na lista (ou o da mesa), senão o oficial
+      if (!form.value.systemId) form.value.systemId = initialSystemId || officialSystemId(systems.value) || 0
+      // Sistema privado de uma mesa onde joga: não vem na lista, mas pode ser usado na ficha
+      if (initialSystemId && !characterRes && !systems.value.some((s) => s.id === initialSystemId)) {
+        try {
+          const { data } = await systemsApi.get(initialSystemId)
+          currentSystem.value = { id: data.id, name: data.name, key: data.key }
+        } catch {
+          form.value.systemId = officialSystemId(systems.value) || 0
         }
       }
     } catch (err) {
@@ -142,6 +167,8 @@ export function useCharacterForm(characterId: number | null, initialKind: Charac
     importWarnings,
     classes,
     proficiencies,
+    systems,
+    currentSystem,
     loading,
     loadError,
     submitting,

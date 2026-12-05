@@ -21,4 +21,11 @@ export class ListCharactersQuery {
   @IsOptional()
   @IsIn(CHARACTER_KINDS as unknown as string[], { message: 'Tipo inválido' })
   kind?: CharacterKind
+
+  /** Só as fichas de um sistema de RPG. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Sistema de RPG inválido' })
+  @Min(1, { message: 'Sistema de RPG inválido' })
+  systemId?: number
 }

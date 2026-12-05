@@ -22,8 +22,13 @@
       </li>
     </ul>
     <p v-else class="mb-4 text-sm text-fg-muted">
-      Você ainda não tem personagens.
-      <RouterLink to="/characters/new" class="font-semibold text-accent hover:underline">Criar um</RouterLink>
+      {{ otherSystemCount ? `Você não tem fichas de ${system.name}.` : 'Você ainda não tem personagens.' }}
+      <RouterLink :to="`/characters/new?systemId=${system.id}`" class="font-semibold text-accent hover:underline">Criar uma</RouterLink>
+    </p>
+    <!-- Fichas são separadas por sistema: as de outros sistemas não entram nesta mesa -->
+    <p v-if="otherSystemCount" class="-mt-2 mb-4 text-xs text-fg-muted">
+      {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema e não
+      {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong>.
     </p>
 
     <!-- Bestiário (só o Mestre) -->
@@ -119,7 +124,11 @@ import type { BoardToken } from '@/types/table.types'
 
 const props = defineProps<{
   tokens: BoardToken[]
+  /** Só as fichas do sistema da mesa. */
   myCharacters: CharacterSummary[]
+  /** Sistema da mesa e quantas fichas suas ficaram de fora (de outros sistemas). */
+  system: { id: number; name: string }
+  otherSystemCount: number
   /** Quem controla a peça (Mestre ou dono) vê a Vida de criaturas e NPCs. */
   canControl: (token: BoardToken) => boolean
   isMaster: boolean

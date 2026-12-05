@@ -70,6 +70,7 @@ export class CharacterMapper {
 /** O que a listagem carrega: a classe e os recursos (Vida, Centelha, Brasa…) para o card. */
 export const SUMMARY_INCLUDE = {
   class: { select: { name: true, archetype: true } },
+  system: { select: { id: true, name: true, key: true } },
   status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
 } satisfies Prisma.CharacterInclude
 
@@ -85,6 +86,7 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
     classId: c.classId,
     class_name: c.class.name,
     archetype: c.class.archetype,
+    system: c.system,
     photoUrl: c.photoUrl,
     createdAt: c.createdAt,
     history: c.history,

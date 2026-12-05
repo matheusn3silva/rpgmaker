@@ -135,6 +135,12 @@ export class CharacterInputDto {
   @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
 
+  /** Sistema de RPG da ficha. Sem ele: na criação, o oficial; na edição, continua o mesmo. */
+  @IsOptional()
+  @IsInt({ message: 'Sistema de RPG inválido' })
+  @Min(1, { message: 'Sistema de RPG inválido' })
+  systemId?: number
+
   // ── Tipo: Personagem ou NPC ──────────────────────────
   /** Padrão: PERSONAGEM. */
   @IsOptional()

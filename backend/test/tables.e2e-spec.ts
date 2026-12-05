@@ -283,6 +283,31 @@ describe('tabuleiro', () => {
     expect(again.body.message).toBe('Esse personagem já está no tabuleiro')
   })
 
+  it('só aceita fichas do sistema da mesa', async () => {
+    const { player, table } = await tableWithPlayer()
+    const system = (await http().post('/systems').set('Cookie', player).send({ name: 'Outro sistema' }).expect(201)).body as { id: number }
+    const rpgClass = await ensureClass(prisma)
+    const other = (
+      await http().post('/characters').set('Cookie', player).send({ name: 'Forasteira', race: 'Humana', classId: rpgClass.id, systemId: system.id }).expect(201)
+    ).body as { id: number }
+    const res = await place(player, table.id, { characterId: other.id })
+    expect(res.status).toBe(400)
+    expect(res.body.message).toContain('outro sistema de RPG')
+  })
+
+  it('mesa com o sistema privado do Mestre: o jogador faz ficha dele e coloca na mesa', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    const system = (await http().post('/systems').set('Cookie', master).send({ name: 'Caseiro do Mestre' }).expect(201)).body as { id: number }
+    await http().patch(`/tables/${table.id}`).set('Cookie', master).send({ systemId: system.id }).expect(200)
+    const rpgClass = await ensureClass(prisma)
+    const body = { name: 'Iris', race: 'Humana', classId: rpgClass.id, systemId: system.id }
+    const sheet = (await http().post('/characters').set('Cookie', player).send(body).expect(201)).body as { id: number }
+    await place(player, table.id, { characterId: sheet.id }).expect(201)
+    // Quem não joga nessa mesa não usa o sistema privado
+    const outsider = await loginAs(app, prisma, 'fora@test.com')
+    await http().post('/characters').set('Cookie', outsider).send(body).expect(400)
+  })
+
   it('não coloca personagem de outra pessoa', async () => {
     const { master, player, table } = await tableWithPlayer()
     const othersCharacter = await createCharacter(master, 'Do Mestre')

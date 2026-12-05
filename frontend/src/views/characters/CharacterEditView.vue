@@ -32,6 +32,8 @@
             v-model:form="state.form.value"
             :errors="state.errors.value"
             :classes="state.classes.value"
+            :systems="state.systems.value"
+            :current-system="state.currentSystem.value"
             :selected-class="state.selectedClass.value"
             :photo-src="photo.previewUrl.value || state.existingPhotoUrl.value"
             :photo-error="photo.error.value"
@@ -128,7 +130,7 @@ const characterId = route.params.id ? Number(route.params.id) : null
 const isEditing = characterId !== null
 
 // "Novo NPC" na lista abre /characters/new?kind=NPC
-const state = useCharacterForm(characterId, route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM')
+const state = useCharacterForm(characterId, route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM', Number(route.query.systemId) || 0)
 const isNpc = computed(() => state.form.value.kind === 'NPC')
 const noun = computed(() => (isNpc.value ? 'NPC' : 'personagem'))
 const photo = usePhotoUpload()

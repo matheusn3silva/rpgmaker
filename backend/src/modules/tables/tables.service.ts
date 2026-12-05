@@ -7,7 +7,8 @@ import { normalizePlacement } from './domain/background-rules'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
-import { OFFICIAL_SYSTEM_KEY, readQuickRolls, SystemPolicy } from '../systems/domain/system-policy'
+import { readQuickRolls } from '../systems/domain/system-policy'
+import { usableSystemId } from '../systems/system-access'
 import { TablePolicy } from './domain/table-policy'
 import { tokenFromCreature } from '../creatures/domain/creature-rules'
 import { clampUses } from '../creatures/domain/creature-sheet'
@@ -24,6 +25,8 @@ import { StorageService, type UploadedImage } from '../storage/storage.service'
 
 export { TABLE_NOT_FOUND } from './table-access.service'
 export const INVALID_INVITE = 'Convite inválido ou expirado'
+
+export const OTHER_SYSTEM = 'Este personagem é de outro sistema de RPG. A mesa só aceita fichas do sistema dela.'
 
 @Injectable()
 export class TablesService {
@@ -169,15 +172,8 @@ export class TablesService {
   }
 
   /** Sistema que o usuário pode pôr numa mesa; sem id, o oficial. */
-  private async usableSystemId(userId: number, systemId?: number): Promise<number> {
-    if (systemId === undefined) {
-      const official = await this.prisma.rpgSystem.findUnique({ where: { key: OFFICIAL_SYSTEM_KEY }, select: { id: true } })
-      if (!official) throw new Error('Sistema oficial ausente: rode as migrations')
-      return official.id
-    }
-    const system = await this.prisma.rpgSystem.findUnique({ where: { id: systemId } })
-    if (!system || !SystemPolicy.canUse(system, userId)) throw new BadRequestException('Escolha um sistema de RPG que você possa usar')
-    return system.id
+  private usableSystemId(userId: number, systemId?: number): Promise<number> {
+    return usableSystemId(this.prisma, userId, systemId)
   }
 
   /** Entra pelo código do convite. Se já for membro, só devolve a mesa. */
@@ -237,8 +233,11 @@ export class TablesService {
     let data: Prisma.TableTokenUncheckedCreateInput
 
     if (dto.characterId !== undefined) {
-      const owned = await this.prisma.character.count({ where: { id: dto.characterId, userId } })
-      if (!owned) throw new NotFoundException('Personagem não encontrado')
+      const character = await this.prisma.character.findFirst({ where: { id: dto.characterId, userId }, select: { systemId: true } })
+      if (!character) throw new NotFoundException('Personagem não encontrado')
+      // Fichas são separadas por sistema: a mesa só aceita as do sistema dela
+      const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
+      if (character.systemId !== table.systemId) throw new BadRequestException(OTHER_SYSTEM)
       const already = await this.prisma.tableToken.count({ where: { tableId, characterId: dto.characterId } })
       if (already) throw new ConflictException('Esse personagem já está no tabuleiro')
       data = { tableId, ownerId: userId, characterId: dto.characterId, x: 0, y: 0 }

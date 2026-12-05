@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: fichas separadas por sistema de RPG  (branch `feat/fichas-por-sistema`)
+- **Onde:**
+  - **Banco:** `Character.systemId` (FK `RpgSystem`, `onDelete: Restrict`) + índice `(userId, systemId)`. Migration `20261211000000_fichas_por_sistema` (preenche as fichas existentes com o oficial e depois põe `NOT NULL`). `seed-demo.js` usa o oficial.
+  - **Backend:** `systems/system-access.ts` (novo: `usableSystemId`, antes privado em `tables.service.ts`, agora usado por mesas e fichas); `SystemPolicy.canUseForSheet` (+ spec); `characters`: DTO (`systemId`), query (`?systemId=`), service (cria no oficial por padrão; na edição, manter o mesmo sempre vale, trocar exige um usável), mapper (`system: { id, name, key }` no resumo e no detalhe); `tables.service.placeToken` (400 se a ficha é de outro sistema); `systems.service.remove` (409 se houver fichas). e2e em `characters`, `tables` e helper `officialSystemId`.
+  - **Frontend:** `domain/systems.ts` (`charactersOfSystem`, `systemFilterOptions`; + testes); `domain/character-form.ts` (`systemId`); `useCharacterForm` (carrega os sistemas; `?systemId=` da lista ou da mesa; busca o sistema privado da mesa); `FormGeneral` (select "Sistema de RPG"); `BaseSelect` (prop `hint`); `CharacterListView` + store + API (filtro por sistema); `CharacterCard` (nome do sistema caseiro); `PiecesPanel` + `TableView` (só as fichas do sistema da mesa, com aviso); tutorial.
+- **O quê:** toda ficha aponta para um sistema. Para fichas vale o oficial, um público, um seu **ou o de uma mesa onde você joga** (senão o jogador não faria ficha para a mesa com o sistema privado do Mestre). A mesa só aceita fichas do sistema dela. O layout da ficha continua o do RPG Maker para todos os sistemas.
+- **Por quê:** pedido do autor: "as fichas, separe por sistema de RPG".
+- **Impacto:** migration nova (com preenchimento). `POST /characters` sem `systemId` continua criando no oficial. Trocar o sistema de uma mesa não tira as peças que já estão nela. O arquivo de exportação não leva o sistema (a importação abre no oficial; dá para trocar antes de salvar).
+
 ### feat: NPCs (tipo Personagem/NPC e ficha de NPC)  (branch `feat/npcs`)
 - **Onde:**
   - **Banco:** enum `CharacterKind` (PERSONAGEM, NPC); `Character.kind` (padrão PERSONAGEM) e `Character.npc` (JSONB, só em NPC). Migration `20261210000000_npcs` (aditiva).

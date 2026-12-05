@@ -15,10 +15,14 @@ vi.mock('@/api/characters.api', () => ({
 }))
 vi.mock('@/api/classes.api', () => ({ classesApi: { getAll: vi.fn() } }))
 vi.mock('@/api/proficiencies.api', () => ({ proficienciesApi: { getAll: vi.fn() } }))
+vi.mock('@/api/systems.api', () => ({ systemsApi: { list: vi.fn(), get: vi.fn() } }))
 
 import { charactersApi } from '@/api/characters.api'
 import { classesApi } from '@/api/classes.api'
 import { proficienciesApi } from '@/api/proficiencies.api'
+import { systemsApi } from '@/api/systems.api'
+
+const OFFICIAL = { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, isMine: false }
 
 const LUMEN = { id: 3, name: 'Lumen', archetype: 'LUMEN', description: '', sparkFormula: '' }
 
@@ -32,6 +36,30 @@ beforeEach(() => {
     ],
   } as never)
   vi.mocked(charactersApi.create).mockResolvedValue({ data: { id: 42 } } as never)
+  vi.mocked(systemsApi.list).mockResolvedValue({ data: [OFFICIAL] } as never)
+})
+
+describe('useCharacterForm — sistema de RPG', () => {
+  test('ficha nova começa no sistema oficial', async () => {
+    const state = useCharacterForm(null)
+    await state.load()
+    expect(state.form.value.systemId).toBe(1)
+  })
+
+  test('vindo da mesa com o sistema privado do Mestre: busca o sistema e o deixa no formulário', async () => {
+    vi.mocked(systemsApi.get).mockResolvedValue({ data: { id: 9, key: null, name: 'Caseiro do Mestre' } } as never)
+    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    await state.load()
+    expect(state.form.value.systemId).toBe(9)
+    expect(state.currentSystem.value).toEqual({ id: 9, key: null, name: 'Caseiro do Mestre' })
+  })
+
+  test('sistema que não pode ver: volta para o oficial', async () => {
+    vi.mocked(systemsApi.get).mockRejectedValue(new Error('404'))
+    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    await state.load()
+    expect(state.form.value.systemId).toBe(1)
+  })
 })
 
 describe('useCharacterForm — novo personagem', () => {

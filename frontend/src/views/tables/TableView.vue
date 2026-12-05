@@ -99,7 +99,9 @@
           <PiecesPanel
             v-if="panel === 'pieces'"
             :tokens="table.board.tokens"
-            :my-characters="myCharacters"
+            :my-characters="tableCharacters"
+            :system="table.system"
+            :other-system-count="myCharacters.length - tableCharacters.length"
             :can-control="canControl"
             :is-master="isMaster"
             :selected="selectedToken"
@@ -334,6 +336,7 @@ import { charactersApi } from '@/api/characters.api'
 import { creaturesApi } from '@/api/creatures.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
+import { charactersOfSystem } from '@/domain/systems'
 import {
   canControlToken,
   hpVisible,
@@ -394,6 +397,8 @@ const authStore = useAuthStore()
 
 const table = ref<TableDetail | null>(null)
 const myCharacters = ref<CharacterSummary[]>([])
+/** Fichas são separadas por sistema: só as do sistema da mesa entram nela. */
+const tableCharacters = computed(() => (table.value ? charactersOfSystem(myCharacters.value, table.value.system) : []))
 const loading = ref(true)
 const error = ref('')
 const busy = ref(false)

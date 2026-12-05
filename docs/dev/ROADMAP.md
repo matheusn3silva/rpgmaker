@@ -159,7 +159,8 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Criar, editar, excluir (se nenhuma mesa usar) e **fazer uma cópia** de qualquer sistema visível
 - [x] Cada sistema tem descrição, **livro de regras** (Markdown), **regra de teste** (tabela d20, d20 + valor, d100 abaixo do valor, 2d6 por faixas) e **rolagens rápidas** (botões no chat da mesa)
 - [x] O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre; os testes da mesa seguem a regra do sistema
-- [ ] Fichas por sistema (atributos, perícias e status próprios): hoje toda ficha é do RPG Maker → item seguinte
+- [x] Fichas separadas por sistema (branch `feat/fichas-por-sistema`): cada ficha é de um sistema, filtro na lista, a mesa só aceita fichas do sistema dela
+- [ ] Ficha com campos próprios por sistema (atributos, perícias e status): hoje todo sistema usa a ficha do RPG Maker → item seguinte
 
 - **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)

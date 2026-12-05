@@ -115,12 +115,18 @@ model Character {
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id])
 
+  /// Sistema de RPG da ficha (padrão: o oficial). A mesa só aceita fichas do sistema dela.
+  systemId Int
+  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+
   attributes    CharacterAttributes?
   status        CharacterStatus?
   proficiencies CharacterProficiency[]
   skills        CharacterSkill[]
 
   createdAt DateTime @default(now())
+
+  @@index([userId, systemId])
 }
 
 model CharacterAttributes {
@@ -237,7 +243,8 @@ model RpgSystem {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tables GameTable[]
+  tables     GameTable[]
+  characters Character[]
 
   @@index([ownerId])
   @@index([isPublic])

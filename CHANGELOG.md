@@ -169,6 +169,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - a **Ficha** de um NPC mostra a ficha de NPC só para você (e o Mestre); toque num ataque para rolar o dano.
 - Exportar e importar levam o tipo e a ficha de NPC. Arquivos antigos continuam abrindo como Personagem.
 
+**Fichas separadas por sistema de RPG**
+- Cada ficha agora é de um **Sistema de RPG** (escolha em Dados gerais). As fichas que você já tinha ficaram no **RPG Maker**.
+- Na lista, filtre por **Sistema de RPG** (o filtro aparece quando há mais de um sistema). Fichas de sistemas caseiros mostram o nome do sistema no cartão.
+- **Na mesa**, em Peças, só aparecem as fichas do sistema da mesa. Se você tiver fichas de outros sistemas, um aviso diz quantas ficaram de fora. **Criar uma** já abre a ficha nova no sistema da mesa, mesmo que seja o sistema privado do Mestre.
+- Um sistema com fichas não pode ser excluído: mude o sistema delas antes.
+- Por enquanto, todos os sistemas usam a mesma ficha (a do RPG Maker). Fichas com campos próprios de cada sistema vêm depois.
+
 ---
 
 ## Em breve

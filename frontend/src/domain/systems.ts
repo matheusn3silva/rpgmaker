@@ -59,6 +59,22 @@ export function officialSystemId(list: SystemSummary[]): number | null {
   return list.find((s) => s.official)?.id ?? null
 }
 
+/**
+ * Fichas de um sistema (as sem sistema, de antes da separação, contam como do oficial).
+ * A mesa só mostra e aceita as fichas do sistema dela.
+ */
+export function charactersOfSystem<T extends { system?: { id: number; key: string | null } }>(
+  list: T[],
+  system: { id: number; key?: string | null },
+): T[] {
+  return list.filter((c) => (c.system ? c.system.id === system.id : !!system.key))
+}
+
+/** Opções do filtro de sistema da lista de personagens ("Todos os sistemas" = 0). */
+export function systemFilterOptions(list: SystemSummary[]) {
+  return [{ value: 0, label: 'Todos os sistemas' }, ...systemOptions(list)]
+}
+
 // ── Formulário ──────────────────────────────────────────────
 
 export function emptySystemForm(): SystemInput {

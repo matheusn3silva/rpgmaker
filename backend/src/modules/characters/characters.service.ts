@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 import { npcOf, type CharacterKind } from './domain/npc-sheet'
+import { usableSystemId } from '../systems/system-access'
 
 const DETAIL_INCLUDE = {
   attributes: true,
@@ -11,6 +12,7 @@ const DETAIL_INCLUDE = {
   skills: true,
   proficiencies: { include: { proficiency: true } },
   class: { select: { name: true, archetype: true, sparkFormula: true } },
+  system: { select: { id: true, name: true, key: true } },
 } satisfies Prisma.CharacterInclude
 
 export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
@@ -19,8 +21,8 @@ export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
 export class CharactersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(userId: number, page: number, limit: number, kind?: CharacterKind) {
-    const where = { userId, ...(kind && { kind }) }
+  async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number } = {}) {
+    const where = { userId, ...(filter.kind && { kind: filter.kind }), ...(filter.systemId && { systemId: filter.systemId }) }
 
     const [total, characters] = await Promise.all([
       this.prisma.character.count({ where }),
@@ -59,12 +61,14 @@ export class CharactersService {
 
   async create(userId: number, dto: CharacterInputDto): Promise<{ id: number }> {
     const archetype = await this.getArchetypeOrThrow(dto.classId)
+    const systemId = await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
 
     // Uma única operação aninhada = atômica (antes as perícias eram gravadas depois, fora de transação)
     const character = await this.withFriendlyErrors(() =>
       this.prisma.character.create({
         data: {
           userId,
+          systemId,
           ...CharacterMapper.toCharacterData(dto),
           attributes: { create: CharacterMapper.toAttributes(dto) },
           status: { create: CharacterMapper.toStatus(dto, archetype) },
@@ -80,8 +84,12 @@ export class CharactersService {
   }
 
   async update(userId: number, id: number, dto: CharacterInputDto): Promise<void> {
-    await this.assertOwnership(userId, id)
+    const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true } })
+    if (!current) throw new NotFoundException(CHARACTER_NOT_FOUND)
     const archetype = await this.getArchetypeOrThrow(dto.classId)
+    // Trocar de sistema exige um que o usuário possa usar; manter o mesmo sempre vale (mesmo que tenha virado privado)
+    const systemId =
+      dto.systemId === undefined || dto.systemId === current.systemId ? current.systemId : await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
 
     const attributes = CharacterMapper.toAttributes(dto)
     const status = CharacterMapper.toStatus(dto, archetype)
@@ -92,6 +100,7 @@ export class CharactersService {
           where: { id },
           data: {
             ...CharacterMapper.toCharacterData(dto),
+            systemId,
             attributes: { upsert: { create: attributes, update: attributes } },
             status: { upsert: { create: status, update: status } },
           },

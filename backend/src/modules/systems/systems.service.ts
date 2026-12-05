@@ -82,6 +82,14 @@ export class SystemsService {
           : `Este sistema está em uso em ${inUse} mesas. Troque o sistema delas antes de excluir.`,
       )
     }
+    const sheets = await this.prisma.character.count({ where: { systemId: id } })
+    if (sheets) {
+      throw new ConflictException(
+        sheets === 1
+          ? 'Este sistema tem 1 ficha de personagem. Mude o sistema dela antes de excluir.'
+          : `Este sistema tem ${sheets} fichas de personagem. Mude o sistema delas antes de excluir.`,
+      )
+    }
     await this.prisma.rpgSystem.delete({ where: { id } })
   }
 
