@@ -26,7 +26,7 @@ backend/src/
     │   └── character.mapper.ts  # DTO → dados do banco (puro)
     ├── classes/            # arquétipos + habilidades de classe (só leitura)
     ├── tables/             # Mesas: membros (MESTRE/JOGADOR), convite, sistema de RPG, peças, criaturas, desenhos
-    │   ├── domain/         # invite-code, table-policy (o que cada papel pode), board-rules (grade infinita, Vida), drawing-rules, dice
+    │   ├── domain/         # invite-code, table-policy (o que cada papel pode), board-rules (grade infinita, Vida), drawing-rules, dice, skill-use (usar habilidade)
     │   ├── table-access.service.ts # membro / Mestre / peça controlável (usado pelos dois services)
     │   ├── table-play.*    # chat, rolagens, ficha, inventário e rolagens prontas (controller + service)
     │   ├── board.mapper.ts # peça/desenho no formato da API (máximos de Vida/Centelha resolvidos)
@@ -72,6 +72,7 @@ backend/src/
 | Bestiário: só o dono vê/edita (404 para os outros); até 200 por pessoa; nome ≤ 50, Vida 1–9999, anotações ≤ 5.000. Na mesa, só o Mestre coloca, só do próprio bestiário; nome e Vida são copiados para a peça, que recebe só `{ id, imageUrl }` (anotações nunca vão para o tabuleiro) | `creatures/domain/creature-rules.ts`, `creatures.service.ts`, `tables.service.ts` | `creature-rules.spec.ts` + `test/creatures.e2e-spec.ts` |
 | Mapa de fundo: só o Mestre envia/ajusta/tira; JPG/PNG/WebP até 5MB; posição ±10.000 casas e largura de 1 a 500 casas, arredondadas para centésimos; trocar a imagem mantém o ajuste; tirar volta a mostrar a grade | `tables/domain/background-rules.ts`, `tables.service.ts`, `common/uploads/image-upload.options.ts` | `background-rules.spec.ts` + `test/tables.e2e-spec.ts` |
 | Dados: fórmulas `NdX`, `d%`, `kh`/`kl`, `+`/`-`; limites (100 dados, d2–d1000); sorteio com `crypto.randomInt` | `tables/domain/dice.ts` | `dice.spec.ts` + `test/table-play.e2e-spec.ts` |
+| Usar habilidade (provisória): passiva não usa; Centelha suficiente; teste do atributo do arquétipo; dano = 1º dado da descrição, só se o teste não falhar | `tables/domain/skill-use.ts` | `skill-use.spec.ts` + `test/table-play.e2e-spec.ts` |
 | Teste de perícia/atributo pela regra do sistema da mesa (o valor é lido do banco). `D20_TABELA` (RPG Maker): 1d20 contra a tabela, Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋; 20 = Crítico, 1 = Desastre. `D20_MAIS_VALOR`: 1d20+v, só 20/1 decidem. `D100_ABAIXO`: ≤ v, ≤ v/2, ≤ v/5; 1 Crítico, 100 Desastre. `DADOS_2D6`: 2d6+v, 10+ / 7–9 / 6−. Vantagem/desvantagem = um dado a mais, fica o melhor/pior | `systems/domain/test-rules.ts` | `test-rules.spec.ts` (tabela inteira do PDF) + `test/table-play.e2e-spec.ts` |
 
 Vida, Centelha, Alma e Movimento **não são aceitos no payload**: são recalculados em toda criação/edição. O frontend mostra uma prévia com as mesmas fórmulas (`frontend/src/utils/spark.ts` e `frontend/src/domain/derived-stats.ts`), que precisam ficar iguais às do backend.

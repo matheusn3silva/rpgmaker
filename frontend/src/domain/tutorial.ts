@@ -225,10 +225,15 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'As habilidades do arquétipo e as suas, prontas para usar.',
     steps: [
       'Abra **Habilidades** e toque numa habilidade para ler a descrição e o aprimoramento.',
-      'Toque em **Usar**: a Centelha é gasta e o chat avisa a todos.',
+      'Toque em **Usar**: a Centelha é gasta e o app rola um teste do atributo do seu arquétipo (**Força** no Ashen, **Destreza** no Shard, **Inteligência** no Lumen).',
+      'Se o teste der certo e a descrição tiver um dado de dano (como `Dano 1d8`), o dano é rolado junto. Tudo aparece no chat.',
       'Em **Rolagens prontas**, dê um nome e uma fórmula (como `Espada` e `1d20+3`). Depois é só tocar para rolar.',
     ],
-    tips: ['Se faltar Centelha, o app avisa e não usa a habilidade.'],
+    tips: [
+      'Se faltar Centelha, o app avisa e não usa a habilidade.',
+      'A Centelha é gasta mesmo quando o teste falha, como diz o livro.',
+      'Para o app achar o dano, escreva na descrição da habilidade algo como `Dano 1d8+2`.',
+    ],
   },
   {
     id: 'chat',

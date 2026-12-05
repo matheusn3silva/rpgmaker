@@ -29,6 +29,10 @@ export interface RollResult {
   terms: RolledTerm[]
   total: number
   test?: RollTest
+  /** Habilidade usada (o teste é do atributo do arquétipo). */
+  skill?: { name: string; sparkCost: number; damageFormula: string | null }
+  /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
+  damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
 }
 
 /** Mensagem do chat: texto, ou rolagem (`roll`; o `text` é o nome da rolagem). */
@@ -47,6 +51,7 @@ export type RollInput =
   | { tokenId: number; proficiencyId: number; mode?: TestMode }
   | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
   | { tokenId: number; macroId: number }
+  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; mode?: TestMode }
 
 export interface SheetSkill {
   id: number

@@ -6,6 +6,9 @@ import { DICE_LIMITS } from '../domain/dice'
 import { TEST_MODES, type TestMode } from '../../systems/domain/test-rules'
 import { ATTRIBUTE_KEYS, type AttributeKey } from '../../characters/domain/attributes'
 
+export const SKILL_ORIGINS = ['class', 'character'] as const
+export type SkillOrigin = (typeof SKILL_ORIGINS)[number]
+
 export const MESSAGE_MAX = 500
 export const INVENTORY_MAX = 5000
 
@@ -38,11 +41,15 @@ export class ListMessagesQuery {
  *  - `formula` (+ `label`): rolagem livre, opcionalmente em nome de uma peça (`tokenId`);
  *  - `tokenId` + `proficiencyId` ou `attribute` (+ `mode`): teste de perícia/atributo
  *    (1d20 contra a tabela do sistema; o servidor busca o valor na ficha);
- *  - `tokenId` + `macroId`: rolagem pronta do personagem.
+ *  - `tokenId` + `macroId`: rolagem pronta do personagem;
+ *  - `tokenId` + `skillId` + `skillOrigin` (+ `mode`): usar habilidade (gasta a Centelha,
+ *    testa o atributo do arquétipo e rola o dano da descrição; `domain/skill-use.ts`).
  */
 export class RollDto {
   @ApiPropertyOptional({ example: '2d6+3' })
-  @ValidateIf((dto: RollDto) => dto.proficiencyId === undefined && dto.attribute === undefined && dto.macroId === undefined)
+  @ValidateIf(
+    (dto: RollDto) => dto.proficiencyId === undefined && dto.attribute === undefined && dto.macroId === undefined && dto.skillId === undefined,
+  )
   @IsString({ message: 'Digite uma rolagem, como 1d20+3' })
   @IsNotEmpty({ message: 'Digite uma rolagem, como 1d20+3' })
   @MaxLength(DICE_LIMITS.maxLength, { message: 'Rolagem longa demais' })
@@ -58,7 +65,11 @@ export class RollDto {
   @ApiPropertyOptional()
   @ValidateIf(
     (dto: RollDto) =>
-      dto.tokenId !== undefined || dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.macroId !== undefined,
+      dto.tokenId !== undefined ||
+      dto.proficiencyId !== undefined ||
+      dto.attribute !== undefined ||
+      dto.macroId !== undefined ||
+      dto.skillId !== undefined,
   )
   @IsInt({ message: 'Escolha o personagem que rola' })
   @Min(1, { message: 'Peça inválida' })
@@ -86,6 +97,18 @@ export class RollDto {
   @IsInt({ message: 'Rolagem pronta inválida' })
   @Min(1, { message: 'Rolagem pronta inválida' })
   macroId?: number
+
+  /** Habilidade usada: da classe (`class`) ou criada pelo jogador (`character`). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Habilidade inválida' })
+  @Min(1, { message: 'Habilidade inválida' })
+  skillId?: number
+
+  @ApiPropertyOptional({ enum: SKILL_ORIGINS })
+  @ValidateIf((dto: RollDto) => dto.skillId !== undefined)
+  @IsIn(SKILL_ORIGINS as unknown as string[], { message: 'Habilidade inválida' })
+  skillOrigin?: SkillOrigin
 }
 
 export class UpdateInventoryDto {

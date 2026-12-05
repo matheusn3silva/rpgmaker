@@ -825,7 +825,7 @@ onBeforeUnmount(() => clearTimeout(diceTimer))
 async function rollTray(count: number, sides: number) {
   clearTimeout(diceTimer)
   tumbleUntil = Date.now() + (reduceMotion.matches ? 0 : TUMBLE_MS)
-  diceShow.value = { key: ++diceKey, title: 'Você', label: trayFormula(count, sides), faces: pendingFaces(count, sides), total: null, outcome: null, rolling: true }
+  diceShow.value = { key: ++diceKey, title: 'Você', label: trayFormula(count, sides), faces: pendingFaces(count, sides), total: null, outcome: null, damage: null, rolling: true }
   if (!(await roll({ formula: trayFormula(count, sides) })) && diceShow.value?.rolling) hideDice()
 }
 
@@ -843,6 +843,7 @@ function animateRoll(message: ChatMessage) {
     faces,
     total: message.roll.total,
     outcome: message.roll.test?.outcome ?? null,
+    damage: message.roll.damage?.total ?? null,
     rolling: true,
   }
   diceShow.value = show
@@ -902,18 +903,18 @@ function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
   if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, attribute, mode })
 }
 
-/** Usar habilidade: gasta a Centelha na peça e avisa no chat. */
+/**
+ * Usar habilidade: o servidor gasta a Centelha, rola o teste do atributo do arquétipo
+ * e, se der certo, o dano escrito na descrição (regra provisória, ver `skill-use.ts` no backend).
+ */
 async function useSkill(skill: SheetSkill) {
   const token = sheetToken.value
   if (!token) return
-  const spark = token.spark ?? 0
-  if (skill.sparkCost > spark) {
+  if (skill.sparkCost > (token.spark ?? 0)) {
     toast.error('Centelha insuficiente.')
     return
   }
-  if (skill.sparkCost > 0) await updateToken(token.id, { spark: spark - skill.sparkCost })
-  const cost = skill.sparkCost ? ` (−${skill.sparkCost} Centelha)` : ''
-  await sendChat(`usou a habilidade “${skill.name}”${cost}`, token.id)
+  await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin })
 }
 
 async function addMacro(input: { name: string; formula: string }) {

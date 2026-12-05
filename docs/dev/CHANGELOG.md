@@ -18,6 +18,14 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: usar habilidade rola o teste e o dano  (branch `feat/usar-habilidade-rola`)
+- **Onde:**
+  - backend: `tables/domain/skill-use.ts` (+ spec), `tables/table-play.service.ts` (`useSkill`), `tables/dto/play-input.dto.ts` (`skillId`, `skillOrigin`), `test/table-play.e2e-spec.ts` (3 testes);
+  - frontend: `types/play.types.ts` (`RollResult.skill`/`damage`, `RollInput` de habilidade), `views/tables/TableView.vue` (`useSkill` → `roll`), `components/table/{SkillsPanel,RollResultView,DiceRollOverlay}.vue`, `components/system/OfficialRulebook.vue`, `domain/tutorial.ts`, `tests/components/roll-result.test.ts`.
+- **O quê:** `POST /tables/:id/rolls` aceita `{ tokenId, skillId, skillOrigin: 'class' | 'character', mode? }`. O servidor confere a habilidade (da classe do personagem ou dele), recusa passivas e falta de Centelha (400), **gasta a Centelha da peça** (evento `token:updated`), rola o teste do atributo do arquétipo (`ARCHETYPE_PRIMARY_ATTRIBUTE`) pela `testRule` do sistema e, se o resultado não for Fracasso/Desastre, rola o primeiro dado escrito na descrição (`skillDamageFormula`). Publica uma mensagem só: `text = "Usou <nome>"`, `roll = { ...teste, test, skill: { name, sparkCost, damageFormula }, damage }`. Antes, o frontend gastava a Centelha por `PATCH` e mandava um texto no chat.
+- **Por quê:** pedido do autor ("clicar em usar habilidade rola o dado; defina com o que se sabe do sistema"). Regra provisória, montada a partir do livro: Centelha gasta mesmo na falha; o atributo do arquétipo é o que forma a Centelha. O autor vai conferir.
+- **Impacto:** sem migration. Mensagens antigas de habilidade continuam como texto. Aprimorar com Brasa ainda não rola (fica para quando a regra for confirmada).
+
 ### feat: bandeja de dados e animação das rolagens  (branch `feat/rolador-de-dados`)
 - **Onde:**
   - novos: `frontend/src/domain/dice-tray.ts` (+ `tests/domain/dice-tray.test.ts`), `components/table/{DiceTray,DiceRollOverlay,DieFaceView}.vue`;

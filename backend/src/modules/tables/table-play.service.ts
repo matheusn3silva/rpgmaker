@@ -1,12 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
-import { toBoardToken } from './board.mapper'
+import { TOKEN_INCLUDE, toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { parseFormula, rollTerms } from './domain/dice'
 import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
+import { damageApplies, skillDamageFormula, skillTestAttribute, skillUseError } from './domain/skill-use'
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
@@ -50,6 +51,7 @@ export class TablePlayService {
   /** Rola no servidor e publica no chat. */
   async roll(userId: number, tableId: number, dto: RollDto) {
     await this.access.membership(userId, tableId)
+    if (dto.skillId !== undefined) return this.useSkill(userId, tableId, dto)
     let formula = dto.formula ?? ''
     let label = dto.label || null
     let characterName: string | null = null
@@ -99,6 +101,61 @@ export class TablePlayService {
       authorId: userId,
       characterName,
       text: label ?? parsed.formula,
+      roll: roll as unknown as Prisma.InputJsonValue,
+    })
+  }
+
+  /**
+   * Usar habilidade (regra provisória, `domain/skill-use.ts`): gasta a Centelha da peça,
+   * testa o atributo do arquétipo pela regra do sistema e, se der certo, rola o dano escrito
+   * na descrição. Tudo numa mensagem só no chat.
+   */
+  private async useSkill(userId: number, tableId: number, dto: RollDto) {
+    if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
+    const token = await this.access.controllableCharacterToken(userId, tableId, dto.tokenId)
+    const character = await this.prisma.character.findUniqueOrThrow({
+      where: { id: token.characterId },
+      select: { classId: true, class: { select: { archetype: true } }, attributes: true },
+    })
+    const skill =
+      dto.skillOrigin === 'class'
+        ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId } })
+        : await this.prisma.characterSkill.findFirst({ where: { id: dto.skillId, characterId: token.characterId } })
+    if (!skill) throw new NotFoundException('Habilidade não encontrada')
+
+    const board = toBoardToken(token)
+    const spark = board.spark ?? 0
+    const problem = skillUseError(skill, spark)
+    if (problem) throw new BadRequestException(problem)
+
+    // A Centelha é gasta mesmo se a habilidade falhar (regra do livro)
+    if (skill.sparkCost > 0) {
+      const updated = await this.prisma.tableToken.update({ where: { id: token.id }, data: { spark: spark - skill.sparkCost }, include: TOKEN_INCLUDE })
+      this.events.tokenUpdated(tableId, toBoardToken(updated), userId)
+    }
+
+    const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
+    const rule = table.system.testRule as TestRule
+    const key = skillTestAttribute(character.class.archetype)
+    const test = { kind: 'ATRIBUTO' as const, name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, mode: dto.mode ?? 'NORMAL' }
+    const parsed = parseFormula(testFormula(rule, test.mode, test.value))
+    if (!parsed.ok) throw new BadRequestException(parsed.error)
+    const result = rollTerms(parsed.formula, parsed.terms)
+    const outcome = testResult(rule, test, result)
+
+    const damageFormula = skillDamageFormula(skill.description)
+    let damage: ReturnType<typeof rollTerms> | null = null
+    if (damageFormula && damageApplies(outcome.outcome)) {
+      const parsedDamage = parseFormula(damageFormula)
+      if (parsedDamage.ok) damage = rollTerms(parsedDamage.formula, parsedDamage.terms)
+    }
+
+    const roll = { ...result, test: outcome, skill: { name: skill.name, sparkCost: skill.sparkCost, damageFormula }, damage }
+    return this.publish(tableId, {
+      tableId,
+      authorId: userId,
+      characterName: board.name,
+      text: `Usou ${skill.name}`.slice(0, 500),
       roll: roll as unknown as Prisma.InputJsonValue,
     })
   }

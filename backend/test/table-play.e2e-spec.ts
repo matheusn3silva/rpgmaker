@@ -159,6 +159,52 @@ describe('rolagens', () => {
   })
 })
 
+describe('usar habilidade', () => {
+  it('gasta a Centelha, testa o atributo do arquétipo e rola o dano da descrição', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    const skill = (
+      await http()
+        .post(`/characters/${characterId}/skills`)
+        .set('Cookie', player)
+        .send({ name: 'Golpe Brutal', description: 'Golpe com tudo. Dano 1d8+2.', sparkCost: 3 })
+        .expect(201)
+    ).body as { id: number }
+
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character' }).expect(201)
+    // Ashen → Força (10); FOR 10 + POD 10 → Centelha 10, sobra 7
+    expect(res.body).toMatchObject({ text: 'Usou Golpe Brutal', characterName: 'Iris' })
+    expect(res.body.roll.test).toMatchObject({ kind: 'ATRIBUTO', name: 'Força', value: 10 })
+    expect(res.body.roll.skill).toEqual({ name: 'Golpe Brutal', sparkCost: 3, damageFormula: '1d8+2' })
+    const failed = ['FRACASSO', 'DESASTRE'].includes(res.body.roll.test.outcome)
+    if (failed) expect(res.body.roll.damage).toBeNull()
+    else expect(res.body.roll.damage).toMatchObject({ formula: '1d8+2' })
+    expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBe(7)
+  })
+
+  it('sem Centelha suficiente ou passiva: não usa (e não gasta)', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    const url = `/characters/${characterId}/skills`
+    const big = (await http().post(url).set('Cookie', player).send({ name: 'Cataclismo', description: 'Tudo explode', sparkCost: 11 }).expect(201)).body
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: big.id, skillOrigin: 'character' }).expect(400)
+    expect(res.body.message).toBe('Centelha insuficiente')
+    expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBeNull()
+
+    const rpgClass = await prisma.rPGClass.findFirstOrThrow()
+    const passive = await prisma.skill.create({ data: { name: 'Pele Dura', type: 'PASSIVA', description: 'Reduz 2', classId: rpgClass.id } })
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: passive.id, skillOrigin: 'class' }).expect(400)
+  })
+
+  it('habilidade de outro personagem ou de outra classe: 404; criatura não usa', async () => {
+    const { master, player, tableId, tokenId, wolfId } = await setup()
+    const other = await ensureClass(prisma, 'LUMEN')
+    const foreign = await prisma.skill.create({ data: { name: 'Raio', type: 'ATIVA_ACAO', description: 'Dano 1d6', classId: other.id } })
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: foreign.id, skillOrigin: 'class' }).expect(404)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: 999999, skillOrigin: 'character' }).expect(404)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', master).send({ tokenId: wolfId, skillId: foreign.id, skillOrigin: 'class' }).expect(404)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: foreign.id }).expect(400)
+  })
+})
+
 describe('ficha na mesa', () => {
   it('dono e Mestre veem a ficha; outro jogador não; criatura não tem ficha', async () => {
     const { master, player, tableId, tokenId, wolfId } = await setup()

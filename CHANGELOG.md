@@ -137,6 +137,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - O 20 natural no d20 aparece em verde, e o 1, em vermelho. Os dados que não contam (na vantagem e na desvantagem) ficam apagados.
 - Quem deixou o celular sem animações (acessibilidade) vê o resultado direto, sem os dados chacoalhando.
 
+**Usar habilidade rola os dados** *(regra provisória, aguardando a conferência do autor)*
+- Em **Habilidades**, o botão **Usar** agora gasta a Centelha **e rola um teste** do atributo do seu arquétipo: **Força** (Ashen), **Destreza** (Shard) ou **Inteligência** (Lumen), o mesmo que entra na Centelha. O nível de sucesso segue a regra de teste do sistema da mesa.
+- Se o teste der certo e a descrição da habilidade tiver um dado de dano (como "Dano 1d8+2"), o **dano é rolado junto**. Se falhar, o chat avisa que não houve dano.
+- A Centelha é gasta mesmo quando a habilidade falha, como diz o livro. Habilidades passivas não têm botão Usar.
+- O livro do RPG Maker (aba Sistemas) e o tutorial explicam a regra.
+
 ---
 
 ## Em breve

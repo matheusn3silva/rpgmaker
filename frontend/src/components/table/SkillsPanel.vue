@@ -4,8 +4,12 @@
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
     <template v-else-if="sheet && token">
-      <p v-if="token.spark !== null" class="mb-3 text-sm text-fg-muted">
-        Centelha: <strong class="text-fg tabular-nums">{{ token.spark }} / {{ token.maxSpark }}</strong>. Usar uma habilidade gasta o custo dela e avisa no chat.
+      <p v-if="token.spark !== null" class="mb-1 text-sm text-fg-muted">
+        Centelha: <strong class="text-fg tabular-nums">{{ token.spark }} / {{ token.maxSpark }}</strong>
+      </p>
+      <p class="mb-3 text-sm text-fg-muted">
+        <strong class="text-fg">Usar</strong> gasta a Centelha e rola um teste de <strong class="text-fg">{{ testAttribute }}</strong>.
+        Se der certo e a descrição tiver dano (ex.: 1d8), o dano também é rolado.
       </p>
 
       <!-- Habilidades (da classe e do personagem) -->
@@ -24,7 +28,7 @@
               v-if="s.type !== 'PASSIVA'"
               size="sm"
               :disabled="busy || (token.spark ?? 0) < s.sparkCost"
-              :title="(token.spark ?? 0) < s.sparkCost ? 'Centelha insuficiente' : 'Usar (gasta a Centelha e avisa no chat)'"
+              :title="(token.spark ?? 0) < s.sparkCost ? 'Centelha insuficiente' : `Usar: gasta a Centelha e rola ${testAttribute}`"
               @click="$emit('use-skill', s)"
             >
               Usar
@@ -74,7 +78,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -83,12 +87,13 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import SheetPicker from './SheetPicker.vue'
 import { looksLikeFormula } from '@/domain/dice'
-import { skillType } from '@/domain/labels'
+import { ATTRIBUTES, skillType } from '@/domain/labels'
+import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '@/utils/spark'
 import { useToast } from '@/composables/useToast'
 import type { SheetSkill, TableSheet } from '@/types/play.types'
 import type { BoardToken } from '@/types/table.types'
 
-defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
+const props = defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
 const emit = defineEmits<{
   close: []
   'use-skill': [skill: SheetSkill]
@@ -99,6 +104,12 @@ const emit = defineEmits<{
 const tokenId = defineModel<number | null>('tokenId', { required: true })
 
 const toast = useToast()
+
+/** Atributo testado ao usar uma habilidade: o do arquétipo (o mesmo da Centelha). */
+const testAttribute = computed(() => {
+  const key = props.sheet ? ARCHETYPE_PRIMARY_ATTRIBUTE[props.sheet.archetype] : null
+  return ATTRIBUTES.find((a) => a.key === key)?.label ?? 'atributo do arquétipo'
+})
 const open = reactive(new Set<string>())
 const macroName = ref<string | number>('')
 const macroFormula = ref<string | number>('')
