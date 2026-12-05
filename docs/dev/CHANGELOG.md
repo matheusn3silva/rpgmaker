@@ -18,6 +18,63 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### infra: menos memória no Docker  (branch `infra/menos-memoria`)
+- **Onde:** `docker-compose.yaml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `backend/Dockerfile`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - **teste:** os containers perderam o `restart: unless-stopped`; não sobem mais sozinhos quando o Docker abre;
+  - **produção:** teto de memória por container (`mem_limit`: banco e API 512 MB, túnel/Caddy/backup 128 MB, site 64 MB); `NODE_OPTIONS=--max-old-space-size=384`; `connection_limit=10` no Prisma e `max_connections=40` no Postgres;
+  - **imagem da API:** sobe com `sh -c "… && exec node dist/main.js"` em vez de `npm run start:prod` (mesmos passos, sem o npm aberto, e o node recebe o sinal de parada);
+  - **DEPLOY.md:** `.wslconfig` (6 GB, devolve o cache ao Windows) e pasta da produção dentro do usuário.
+- **Por quê:** o autor notou o Docker usando muita memória. A máquina virtual do WSL2 reservava 14,6 GB (metade da RAM) e segurava ~4 GB sem nenhum container; o ambiente de teste (Vite e Nest em modo watch com polling) subia sozinho; o Prisma abriria 33 conexões (2 × 16 CPUs + 1).
+- **Impacto:** quem usa o ambiente de teste precisa rodar `docker compose up -d` depois de abrir o Docker. Na produção, um container que passar do teto reinicia sozinho.
+
+### fix: importação do Supabase com as cenas e regra do idioma  (branch `infra/producao-no-pc`)
+- **Onde:** `deploy/import-supabase.sh`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - a cópia das fotos buscava `GameTable.backgroundUrl`, que saiu nas cenas (#44); agora busca `TableScene.backgroundUrl` e também `TableContent.imageUrl`;
+  - o DEPLOY.md explica como subir uma branch antes da `main` (`BRANCH=`) e como repetir a importação no dia da troca do DNS;
+  - o CLAUDE.md ganhou a regra de sempre falar com o autor em português.
+- **Por quê:** a consulta das fotos falharia inteira (coluna inexistente), e nenhuma foto seria copiada. O autor vai subir a produção no PC antes de mesclar os PRs.
+- **Impacto:** nenhum no app; só nos scripts de produção.
+
+### feat: ficha com campos próprios por sistema  (branch `feat/ficha-por-sistema`)
+- **Onde:**
+  - **Banco:** `RpgSystem.sheetFields` (JSON, `[]`) e `Character.systemSheet` (JSON, `{}`). Migration `20261217000000_ficha_por_sistema` (aditiva).
+  - **Backend:** `systems/domain/sheet-template.ts` (tipos ATRIBUTO, PERICIA, RECURSO, NUMERO, TEXTO; `normalizeSheetFields`, `normalizeSheetValues`, `readSheetFields`, `readSheetValues`, `readResource`; + spec), `dto/system-input.dto.ts` (`SheetFieldDto`), `systems.service.ts` (criar/editar/copiar), `system.mapper.ts` (`sheetFields` no detalhe), `system-access.ts` (`systemSheetData`), `characters.service.ts` + DTO (`systemSheet`), `table-play.service.ts` (ficha da mesa com `systemSheet`, `RollDto.sheetField`, `updateSheetResource`), `table-play.controller.ts` (`PUT /tables/:id/tokens/:tokenId/sheet-resource`); e2e `system-sheets`.
+  - **Frontend:** `types/system.types.ts`, `domain/system-sheet.ts` (+ teste), `domain/systems.ts` (formulário), `SystemEditView` (seção **Ficha do sistema**: adicionar, ordenar, remover), `SystemDetailView`, `useCharacterForm` (busca os campos do sistema escolhido; + testes), `FormSystemSheet.vue` e `TabSystemSheet.vue` (aba **Ficha do sistema**), `SheetPanel` (seção na mesa; + teste), `ResourceBar` (`kind: 'custom'`), `TableView`, `AppIcon` (`chevron-up/down`), tutorial.
+- **O quê:**
+  - O dono do sistema define até 60 campos `{ id, label, type }`. O id é estável: renomear não perde os valores; campos novos ganham `c1`, `c2`… sem repetir.
+  - A ficha guarda `{ [id]: número | texto | { current, max } }`. O servidor confere contra os campos do sistema: descarta campos que ele não tem, limita os números (±9.999; recursos de 0 a 9.999, atual ≤ máximo) e recusa tipo errado com o nome do campo (400).
+  - Na leitura, só saem os valores dos campos que o sistema tem hoje. Remover um campo esconde o valor, e voltar com o mesmo id o traz de volta.
+  - Editar a ficha sem `systemSheet` mantém os valores (clientes antigos, importação).
+  - Na mesa, `sheetField` rola o teste (ATRIBUTO/PERICIA) pela regra do sistema com o valor lido do banco; recursos mudam por `sheet-resource` (dono ou Mestre) e avisam `sheet:changed`.
+  - Os campos **se somam** à ficha base do RPG Maker (classe, atributos, perícias, Vida…), que continua obrigatória para todos.
+- **Por quê:** item "Ficha com campos próprios por sistema" da 6a, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration aditiva;
+  - novas rotas: `PUT /tables/:id/tokens/:tokenId/sheet-resource`; `POST /tables/:id/rolls` aceita `sheetField`;
+  - `GET /characters/:id` devolve `system.sheetFields` e `systemSheet`;
+  - o arquivo de exportar/importar continua sem o sistema e sem a ficha do sistema (é portátil entre contas).
+  - **Próximo passo possível:** deixar o sistema esconder partes da ficha base (hoje ela aparece para todos).
+
+### feat: cenas da mesa e névoa de guerra  (branch `feat/cenas-e-nevoa`)
+- **Onde:**
+  - **Banco:** modelo `TableScene` (nome, mapa de fundo, grade, `fogEnabled`, `fog` JSON); `GameTable.activeSceneId` (único, `SetNull`); `sceneId` obrigatório em `TableToken` e `TableDrawing` (cascata). Os campos `background*`/`showGrid` saíram de `GameTable`. Migration `20261216000000_cenas_e_nevoa` **escrita à mão**: cria uma "Cena 1" por mesa copiando o mapa, aponta as peças e os desenhos para ela e só então apaga as colunas antigas (a gerada pelo Prisma perderia os mapas).
+  - **Backend:** `tables/domain/scene-rules.ts` (`SCENE_LIMITS`, `normalizeFogRect`, `pushFogRect`, `readFog`, `sceneDeleteError`, `nextSceneName`; + spec), `dto/scene-input.dto.ts`, `table-scenes.service.ts` + `table-scenes.controller.ts` (`/tables/:id/scenes`: listar, criar, `:sceneId/board`, renomear, apagar, `activate`, `fog`, `background`), `table-access.service.ts` (`activeSceneId` que se recupera sozinho, `sceneFor`, `audienceOf`), `tables.service.ts` (peças e desenhos por cena; ocupação por cena; `GET /tables/:id` devolve a cena ativa e, para o Mestre, `scenes`), `board.mapper.ts` (`toBoardScene`, `sceneId` em peças e desenhos), `realtime/table-events.ts` (`emitScoped`: avisos de cena em preparo só para o Mestre; novo `scene:activated { sceneId }`; `board:scene` e `drawing:cleared` levam `sceneId`), `storage.service.ts` (`uploadSceneBackground`: `tables/<id>/scenes/<sceneId>/background`); e2e `table-scenes` e em `tables.realtime`.
+  - **Frontend:** `types/table.types.ts` (`BoardScene`, `SceneSummary`, `FogRect`), `api/tables.api.ts` (cenas, névoa; mapa por cena), `domain/fog.ts` (+ teste), `domain/board-map.ts` (`patchScene` genérico), `useTableRealtime` (`onSceneActivated`), `TableCanvas` (camada de névoa em canvas por cima das peças; ferramenta `fog`), `BoardToolbar` (ferramenta **Névoa**), `components/table/ScenesPanel.vue`, `TableView` (painel **Cenas** só do Mestre, faixa "Preparando…", filtro dos avisos por `sceneId`), `AppIcon` (`eye`, `cloud`, `map`), tutorial (tema `scenes` + animação).
+- **O quê:**
+  - A mesa tem uma cena **ativa** (a que todos veem) e o Mestre pode abrir outra para **preparar** (`?sceneId=`). O jogador recebe 403 numa cena que não é a ativa e 404 em peças dela. Os avisos de uma cena em preparo vão só para as conexões do Mestre (`socket.data.isMaster`).
+  - **Ativar** (`POST …/activate`, opcional `bringCharacters`) troca a cena de todos numa transação; com `bringCharacters`, as peças de personagem vão para a nova cena (na casa livre mais perto). Colocar um personagem que já está em outra cena também o traz.
+  - Não dá para apagar a cena ativa (409); apagar uma cena apaga as peças e os desenhos dela. Até 30 cenas por mesa.
+  - **Névoa:** lista ordenada de retângulos `{ x, y, w, h, reveal }`; um retângulo novo descarta os anteriores que ele cobre; até 300. `reset` volta a cobrir tudo.
+  - As rotas antigas `/tables/:id/background` continuam, agindo na cena ativa (ou em `?sceneId=`).
+- **Por quê:** item "várias cenas por mesa e névoa de guerra" da 4g, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration com cópia de dados (testada no banco de desenvolvimento: mapas e peças preservados);
+  - `GET /tables/:id`: `board` ganha `sceneId`, `sceneName` e `fog`; `scenes` novo;
+  - mapas novos são salvos na pasta da cena; os antigos continuam com a URL que já tinham;
+  - **limitação conhecida:** a névoa é só visual. As peças escondidas por ela continuam chegando ao navegador do jogador (quem abrir as ferramentas de desenvolvedor vê). Para segredo de verdade, prepare a criatura em outra cena ou coloque-a só quando aparecer.
+
 ### feat: registro da aventura (aba Registro do painel Campanha)  (branch `feat/registro-da-aventura`)
 - **Onde:**
   - **Banco:** modelo `TableJournalEntry` (título, texto Markdown, `authorId` opcional com `SetNull`, cascata com a mesa, índice `(tableId, id)`). Migration `20261215000000_registro_da_aventura` (aditiva).

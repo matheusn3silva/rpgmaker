@@ -434,8 +434,8 @@ describe('fichas por sistema de RPG', () => {
     const a = await createCharacter(cookie, { name: 'Iris' })
     const b = await createCharacter(cookie, { name: 'Tomé', systemId: mine })
 
-    expect((await http().get(`/characters/${a}`).set('Cookie', cookie)).body.system).toEqual({ id: official, name: 'RPG Maker', key: 'RPGMAKER' })
-    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null })
+    expect((await http().get(`/characters/${a}`).set('Cookie', cookie)).body.system).toEqual({ id: official, name: 'RPG Maker', key: 'RPGMAKER', sheetFields: [] })
+    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, sheetFields: [] })
 
     const only = await http().get(`/characters?systemId=${mine}`).set('Cookie', cookie).expect(200)
     expect(only.body.data.map((c: { name: string }) => c.name)).toEqual(['Tomé'])

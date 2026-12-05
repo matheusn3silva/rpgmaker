@@ -74,11 +74,21 @@ describe('formulário', () => {
   })
 
   it('carrega de um sistema (cópia das rolagens) e cai na regra padrão se vier desconhecida', () => {
-    const detail: SystemDetail = { ...mine, rules: 'R', quickRolls: [{ name: 'A', formula: '1d6' }], canEdit: true, canUse: true }
+    const detail: SystemDetail = {
+      ...mine,
+      rules: 'R',
+      quickRolls: [{ name: 'A', formula: '1d6' }],
+      sheetFields: [{ id: 'san', label: 'Sanidade', type: 'RECURSO' }],
+      canEdit: true,
+      canUse: true,
+    }
     const form = systemToForm(detail)
     expect(form).toMatchObject({ name: 'Zumbis', rules: 'R', quickRolls: [{ name: 'A', formula: '1d6' }] })
     form.quickRolls[0]!.name = 'B'
     expect(detail.quickRolls[0]!.name).toBe('A')
+    expect(form.sheetFields).toEqual(detail.sheetFields)
+    form.sheetFields[0]!.label = 'Outro'
+    expect(detail.sheetFields[0]!.label).toBe('Sanidade')
     expect(systemToForm({ ...detail, testRule: 'XYZ' as never }).testRule).toBe('D20_TABELA')
   })
 

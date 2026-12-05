@@ -1,9 +1,12 @@
 import api from './axios.instance'
 import type {
   BackgroundInput,
+  Board,
   BoardDrawing,
   BoardScene,
   BoardToken,
+  FogInput,
+  SceneSummary,
   DrawingInput,
   PlaceTokenInput,
   TableDetail,
@@ -13,6 +16,7 @@ import type {
 } from '@/types/table.types'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
+import type { ResourceValue } from '@/types/system.types'
 
 export const tablesApi = {
   list() {
@@ -51,19 +55,50 @@ export const tablesApi = {
     return api.post<TableDetail>(`/tables/${id}/invite-code`)
   },
 
-  // ── Mapa de fundo (Mestre) ──
-  uploadBackground(id: number, file: File) {
+  // ── Cenas (Mestre) ──
+  scenes(id: number) {
+    return api.get<SceneSummary[]>(`/tables/${id}/scenes`)
+  },
+
+  /** Tabuleiro de qualquer cena (para preparar sem os jogadores verem). */
+  sceneBoard(id: number, sceneId: number) {
+    return api.get<Board>(`/tables/${id}/scenes/${sceneId}/board`)
+  },
+
+  createScene(id: number, name?: string) {
+    return api.post<SceneSummary>(`/tables/${id}/scenes`, name ? { name } : {})
+  },
+
+  renameScene(id: number, sceneId: number, name: string) {
+    return api.patch<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}`, { name })
+  },
+
+  removeScene(id: number, sceneId: number) {
+    return api.delete(`/tables/${id}/scenes/${sceneId}`)
+  },
+
+  /** Mostra a cena para todos (`bringCharacters`: as peças dos personagens vão junto). */
+  activateScene(id: number, sceneId: number, bringCharacters: boolean) {
+    return api.post<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}/activate`, { bringCharacters })
+  },
+
+  updateFog(id: number, sceneId: number, input: FogInput) {
+    return api.patch<BoardScene>(`/tables/${id}/scenes/${sceneId}/fog`, input)
+  },
+
+  // ── Mapa de fundo da cena (Mestre) ──
+  uploadBackground(id: number, sceneId: number, file: File) {
     const form = new FormData()
     form.append('image', file)
-    return api.post<BoardScene>(`/tables/${id}/background`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+    return api.post<BoardScene>(`/tables/${id}/scenes/${sceneId}/background`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
   },
 
-  updateBackground(id: number, input: BackgroundInput) {
-    return api.patch<BoardScene>(`/tables/${id}/background`, input)
+  updateBackground(id: number, sceneId: number, input: BackgroundInput) {
+    return api.patch<BoardScene>(`/tables/${id}/scenes/${sceneId}/background`, input)
   },
 
-  removeBackground(id: number) {
-    return api.delete(`/tables/${id}/background`)
+  removeBackground(id: number, sceneId: number) {
+    return api.delete(`/tables/${id}/scenes/${sceneId}/background`)
   },
 
   // ── Peças ──
@@ -88,8 +123,8 @@ export const tablesApi = {
     return api.delete(`/tables/${id}/drawings/${drawingId}`)
   },
 
-  clearDrawings(id: number) {
-    return api.delete(`/tables/${id}/drawings`)
+  clearDrawings(id: number, sceneId: number) {
+    return api.delete(`/tables/${id}/drawings`, { params: { sceneId } })
   },
 }
 
@@ -113,6 +148,11 @@ export const tablePlayApi = {
 
   saveInventory(id: number, tokenId: number, inventory: string) {
     return api.put<{ inventory: string }>(`/tables/${id}/tokens/${tokenId}/inventory`, { inventory })
+  },
+
+  /** Valor atual de um recurso da ficha do sistema (ex.: Sanidade). */
+  updateSheetResource(id: number, tokenId: number, field: string, current: number) {
+    return api.put<{ field: string; value: ResourceValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
   },
 
   addMacro(id: number, tokenId: number, input: { name: string; formula: string }) {

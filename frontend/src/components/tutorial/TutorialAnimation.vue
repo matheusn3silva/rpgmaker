@@ -360,6 +360,30 @@
       </g>
     </g>
 
+    <!-- ── Cenas e névoa: o Mestre revela uma área ── -->
+    <g v-else-if="topic === 'scenes'" class="scene" style="--d: 6s">
+      <rect x="40" y="14" width="240" height="152" rx="8" class="fill-success-soft stroke-line-strong" />
+      <rect x="70" y="40" width="70" height="46" rx="3" class="fill-accent-soft" />
+      <rect x="170" y="90" width="80" height="50" rx="3" class="fill-accent-soft" />
+      <path d="M40 120 C 90 110, 140 140, 280 118" fill="none" stroke-width="10" class="stroke-info/60" />
+      <circle cx="105" cy="63" r="10" class="fill-surface stroke-shard" stroke-width="3" />
+      <circle cx="210" cy="115" r="10" class="fill-surface stroke-danger" stroke-width="3" />
+      <!-- névoa: cobre tudo; depois abre um buraco onde o cursor arrastou -->
+      <mask :id="fogMaskId">
+        <rect x="40" y="14" width="240" height="152" fill="white" />
+        <rect x="60" y="30" width="100" height="70" fill="black" class="sc-hole" />
+      </mask>
+      <rect x="40" y="14" width="240" height="152" rx="8" fill="#16181d" :mask="`url(#${fogMaskId})`" class="sc-fog" />
+      <rect x="60" y="30" width="100" height="70" fill="none" stroke-width="2" stroke-dasharray="6 4" class="sc-drag stroke-accent" />
+      <g class="sc-badge">
+        <rect x="186" y="22" width="84" height="18" rx="9" class="fill-surface" />
+        <text x="228" y="35" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Nova cena!</text>
+      </g>
+      <g transform="translate(60 30)">
+        <g class="cursor sc-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Campanha: o Mestre revela um conteúdo ── -->
     <g v-else-if="topic === 'campaign'" class="scene" style="--d: 6s">
       <rect x="50" y="10" width="220" height="160" rx="8" class="fill-surface stroke-line-strong" />
@@ -456,6 +480,7 @@ defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean }>()
 
 /** Ids únicos por instância (o padrão da grade é referenciado por `url(#id)`). */
 const gridId = `tut-grid-${useId().replace(/[^\w-]/g, '')}`
+const fogMaskId = `${gridId}-fog`
 
 /** Seta do mouse com a ponta em (0, 0). */
 const CURSOR = 'M0 0v14l3.6-3.4 2.6 6 2.3-1-2.6-5.8H11z'
@@ -826,6 +851,16 @@ const PLAYERS = [
   42%, 58% { opacity: 1; transform: scaleY(1); }
   62%, 100% { opacity: 0; transform: scaleY(1); }
 }
+.sc-fog { animation-name: sc-fog; }
+@keyframes sc-fog { 0%, 8% { opacity: 0; } 14%, 100% { opacity: 0.92; } }
+.sc-hole { animation-name: sc-hole; transform-origin: 60px 30px; transform-box: view-box; }
+@keyframes sc-hole { 0%, 60% { transform: scale(0); } 66%, 100% { transform: scale(1); } }
+.sc-drag { animation-name: sc-drag; transform-origin: 60px 30px; }
+@keyframes sc-drag { 0%, 20% { opacity: 0; transform: scale(0); } 30% { opacity: 1; transform: scale(0.1); } 60% { opacity: 1; transform: scale(1); } 66%, 100% { opacity: 0; transform: scale(1); } }
+.sc-cursor { animation-name: sc-cursor; }
+@keyframes sc-cursor { 0%, 20% { transform: translate(0, 0); opacity: 0; } 24% { opacity: 1; } 60% { transform: translate(100px, 70px); opacity: 1; } 70%, 100% { transform: translate(100px, 70px); opacity: 0; } }
+.sc-badge { animation-name: sc-badge; }
+@keyframes sc-badge { 0%, 74% { opacity: 0; transform: translateY(-6px); } 80%, 100% { opacity: 1; transform: translateY(0); } }
 .cp-reveal { animation-name: press-70; transform-origin: 114px 114px; }
 .cp-hidden { animation-name: cp-hidden; }
 @keyframes cp-hidden { 0%, 72% { opacity: 1; } 76%, 100% { opacity: 0; } }
