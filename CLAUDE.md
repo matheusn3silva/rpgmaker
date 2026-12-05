@@ -129,7 +129,7 @@ cd frontend && npm run dev
 npm run test:run | npm run type-check | npm run lint | npm run build
 ```
 
-**Ambiente de teste (para o autor validar):** `docker compose up --build -d` na raiz, com o `.env` copiado do `.env.example`. O override liga o Mailpit (:8025), o seed demo (`teste@rpgmaker.local` / `teste123`) e as fotos em disco (`backend/uploads/`). O app fica em http://localhost:5173.
+**Ambiente de teste (para o autor validar):** `docker compose up --build -d` na raiz, com o `.env` copiado do `.env.example`. O override liga o Mailpit (:8025), o seed demo (`teste@rpgmaker.local` / `teste123`) e as fotos em disco (`backend/uploads/`). O app fica em http://localhost:5173. Os containers de teste **não** sobem sozinhos com o Docker (sem `restart`, para poupar memória): `docker compose up -d` para testar, `docker compose stop` ao terminar. A produção deste PC fica em `C:UsersManasipgmaker-prod` (pasta separada, `.env.prod` só lá) e o limite de memória do Docker está em `C:UsersManasi.wslconfig`.
 
 **Ambiente local deste PC (Windows):**
 - O Docker Desktop está instalado. Se `docker` não estiver no PATH, use `export PATH="/c/Program Files/Docker/Docker/resources/bin:$PATH"`.
