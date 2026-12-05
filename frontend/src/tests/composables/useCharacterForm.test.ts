@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { useCharacterForm } from '@/composables/useCharacterForm'
+import { setPendingImport } from '@/composables/useCharacterImport'
+import { parseCharacterFile } from '@/domain/character-transfer'
 
 vi.mock('@/api/characters.api', () => ({
   charactersApi: {
@@ -13,10 +15,14 @@ vi.mock('@/api/characters.api', () => ({
 }))
 vi.mock('@/api/classes.api', () => ({ classesApi: { getAll: vi.fn() } }))
 vi.mock('@/api/proficiencies.api', () => ({ proficienciesApi: { getAll: vi.fn() } }))
+vi.mock('@/api/systems.api', () => ({ systemsApi: { list: vi.fn(), get: vi.fn() } }))
 
 import { charactersApi } from '@/api/characters.api'
 import { classesApi } from '@/api/classes.api'
 import { proficienciesApi } from '@/api/proficiencies.api'
+import { systemsApi } from '@/api/systems.api'
+
+const OFFICIAL = { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, isMine: false }
 
 const LUMEN = { id: 3, name: 'Lumen', archetype: 'LUMEN', description: '', sparkFormula: '' }
 
@@ -30,6 +36,88 @@ beforeEach(() => {
     ],
   } as never)
   vi.mocked(charactersApi.create).mockResolvedValue({ data: { id: 42 } } as never)
+  vi.mocked(systemsApi.list).mockResolvedValue({ data: [OFFICIAL] } as never)
+})
+
+describe('useCharacterForm — sistema de RPG', () => {
+  test('ficha nova começa no sistema oficial', async () => {
+    const state = useCharacterForm(null)
+    await state.load()
+    expect(state.form.value.systemId).toBe(1)
+  })
+
+  test('vindo da mesa com o sistema privado do Mestre: busca o sistema e o deixa no formulário', async () => {
+    vi.mocked(systemsApi.get).mockResolvedValue({ data: { id: 9, key: null, name: 'Caseiro do Mestre' } } as never)
+    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    await state.load()
+    expect(state.form.value.systemId).toBe(9)
+    expect(state.currentSystem.value).toEqual({ id: 9, key: null, name: 'Caseiro do Mestre' })
+  })
+
+  test('sistema que não pode ver: volta para o oficial', async () => {
+    vi.mocked(systemsApi.get).mockRejectedValue(new Error('404'))
+    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    await state.load()
+    expect(state.form.value.systemId).toBe(1)
+  })
+})
+
+describe('useCharacterForm — ficha do sistema', () => {
+  const HORROR = { id: 5, key: null, name: 'Horror', official: false, isMine: true }
+  const FIELDS = [
+    { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+    { id: 'san', label: 'Sanidade', type: 'RECURSO' },
+  ]
+
+  beforeEach(() => {
+    vi.mocked(systemsApi.list).mockResolvedValue({ data: [OFFICIAL, HORROR] } as never)
+  })
+
+  test('o oficial não busca campos; trocar para um sistema com campos carrega os campos dele', async () => {
+    vi.mocked(systemsApi.get).mockResolvedValue({ data: { ...HORROR, sheetFields: FIELDS } } as never)
+    const state = useCharacterForm(null)
+    await state.load()
+    expect(systemsApi.get).not.toHaveBeenCalled()
+    expect(state.sheetFields.value).toEqual([])
+
+    state.form.value.systemId = 5
+    await vi.waitFor(() => expect(state.sheetFields.value).toEqual(FIELDS))
+    expect(systemsApi.get).toHaveBeenCalledWith(5)
+  })
+
+  test('salva os valores limpos junto com a ficha', async () => {
+    vi.mocked(systemsApi.get).mockResolvedValue({ data: { ...HORROR, sheetFields: FIELDS } } as never)
+    const state = useCharacterForm(null, 'PERSONAGEM', 5)
+    await state.load()
+    Object.assign(state.form.value, { name: 'Iris', race: 'Humana', classId: 3 })
+    state.sheetValues.value = { for: 60, san: { current: 70, max: 50 }, sumiu: 1 }
+
+    await state.save()
+    expect(charactersApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ systemId: 5, systemSheet: { for: 60, san: { current: 50, max: 50 } } }),
+    )
+  })
+
+  test('edição: usa os campos que vieram com o personagem; sem conhecer os campos, não manda valores', async () => {
+    vi.mocked(charactersApi.getById).mockResolvedValue({
+      data: {
+        id: 7, name: 'Iris', race: 'Humana', classId: 3, kind: 'PERSONAGEM', skills: [], proficiencies: [],
+        system: { ...HORROR, sheetFields: FIELDS }, systemSheet: { for: 40 },
+      },
+    } as never)
+    const state = useCharacterForm(7)
+    await state.load()
+    expect(systemsApi.get).not.toHaveBeenCalled()
+    expect(state.sheetFields.value).toEqual(FIELDS)
+    expect(state.sheetValues.value).toEqual({ for: 40 })
+
+    // Troca para um sistema que não abre: a ficha não manda valores (o servidor mantém os atuais)
+    vi.mocked(systemsApi.get).mockRejectedValue(new Error('404'))
+    state.form.value.systemId = 8
+    await vi.waitFor(() => expect(systemsApi.get).toHaveBeenCalledWith(8))
+    await state.save()
+    expect(vi.mocked(charactersApi.update).mock.calls[0]![1]).not.toHaveProperty('systemSheet')
+  })
 })
 
 describe('useCharacterForm — novo personagem', () => {
@@ -151,5 +239,62 @@ describe('useCharacterForm — edição', () => {
 
     expect(state.loadError.value).toBe('Personagem não encontrado')
     expect(state.loading.value).toBe(false)
+  })
+})
+
+describe('useCharacterForm — importação de arquivo', () => {
+  const fileFor = (character: Record<string, unknown>) => {
+    const result = parseCharacterFile(JSON.stringify({ format: 'rpgmaker.character', version: 1, character }))
+    if (!result.ok) throw new Error(result.error)
+    return result.file
+  }
+
+  test('um "novo personagem" com importação pendente vem preenchido e com aviso', async () => {
+    setPendingImport(
+      fileFor({
+        name: 'Ômega Lis',
+        race: 'Humana',
+        archetype: 'LUMEN',
+        proficiencies: [{ name: 'Ocultismo', value: 12 }, { name: 'Alquimia', value: 3 }],
+        skills: [{ name: 'Chama Fria', description: 'Gelo.' }],
+      }),
+    )
+
+    const state = useCharacterForm(null)
+    await state.load()
+
+    expect(state.imported.value).toBe(true)
+    expect(state.form.value).toMatchObject({ name: 'Ômega Lis', race: 'Humana', classId: 3 })
+    expect(state.proficiencyValues.value).toEqual({ 1: 12, 2: 0 })
+    expect(state.skills.value.map((s) => s.name)).toEqual(['Chama Fria'])
+    expect(state.importWarnings.value).toEqual([expect.stringContaining('Alquimia')])
+  })
+
+  test('a importação é usada uma vez só e salva como um personagem novo', async () => {
+    setPendingImport(fileFor({ name: 'Ômega Lis', race: 'Humana', archetype: 'LUMEN', skills: [{ name: 'Chama Fria' }] }))
+    const first = useCharacterForm(null)
+    await first.load()
+    await first.save()
+
+    expect(charactersApi.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Ômega Lis', classId: 3 }))
+    expect(charactersApi.createSkill).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Chama Fria' }))
+
+    const second = useCharacterForm(null)
+    await second.load()
+    expect(second.imported.value).toBe(false)
+    expect(second.form.value.name).toBe('')
+  })
+
+  test('editar um personagem existente ignora uma importação pendente', async () => {
+    vi.mocked(charactersApi.getById).mockResolvedValue({
+      data: { id: 5, name: 'Existente', race: 'Elfo', classId: 3, proficiencies: [], skills: [] },
+    } as never)
+    setPendingImport(fileFor({ name: 'Importado' }))
+
+    const state = useCharacterForm(5)
+    await state.load()
+
+    expect(state.imported.value).toBe(false)
+    expect(state.form.value.name).toBe('Existente')
   })
 })

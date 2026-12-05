@@ -1,5 +1,5 @@
 <template>
-  <div role="status" class="flex gap-2.5 rounded-lg border px-3.5 py-3 text-sm" :class="TONES[tone].box">
+  <div role="status" class="flex gap-2.5 rounded-md border px-3.5 py-3 text-sm" :class="TONES[tone].box">
     <AppIcon :name="TONES[tone].icon" :size="16" class="mt-0.5 shrink-0" />
     <div class="min-w-0"><slot /></div>
   </div>

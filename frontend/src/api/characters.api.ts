@@ -1,13 +1,14 @@
 import api from './axios.instance'
-import type { Character, PaginatedCharacters } from '@/types/character.types'
+import type { Character, CharacterKind, PaginatedCharacters } from '@/types/character.types'
 
-/** 5 por página: com o card "Criar novo personagem" a grade de 2 colunas fica completa (6). */
-export const CHARACTERS_PER_PAGE = 5
+/** 6 por página: a grade fica completa com 2 colunas (tablet) ou 3 (computador). */
+export const CHARACTERS_PER_PAGE = 6
 
 export const charactersApi = {
-    getAll(page = 1, limit = CHARACTERS_PER_PAGE) {
+    /** `kind`: só personagens ou só NPCs; `systemId`: só as fichas de um sistema (sem eles, todos). */
+    getAll(page = 1, limit = CHARACTERS_PER_PAGE, kind?: CharacterKind, systemId?: number) {
         return api.get<PaginatedCharacters>('/characters', {
-            params: { page, limit }
+            params: { page, limit, kind, systemId }
         })
     },
 

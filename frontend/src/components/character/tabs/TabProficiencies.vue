@@ -6,7 +6,7 @@
         <li
           v-for="item in group.items"
           :key="item.proficiencyId"
-          class="flex items-center justify-between gap-2 rounded-lg border border-line bg-raised px-3 py-2"
+          class="flex items-center justify-between gap-2 rounded-md border border-line bg-raised px-3 py-2"
         >
           <span class="text-sm text-fg">{{ item.proficiency.name }}</span>
           <span class="text-sm font-bold text-accent">{{ item.value }}</span>

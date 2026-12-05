@@ -2,7 +2,7 @@
   <div class="flex flex-col items-center gap-2">
     <CharacterAvatar :src="src" :name="name || '?'" :archetype="archetype" size="lg" />
     <label
-      class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-fg-muted transition-colors
+      class="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs text-fg-muted transition-colors
              hover:bg-raised hover:text-fg focus-within:ring-2 focus-within:ring-accent/60"
     >
       <AppIcon name="edit" :size="12" />

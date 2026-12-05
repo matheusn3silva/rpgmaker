@@ -22,7 +22,7 @@
       />
       <BaseInput v-model="local.sparkCost" label="Custo de Centelha" type="number" :min="0" />
 
-      <fieldset class="space-y-3 rounded-lg border border-line p-4">
+      <fieldset class="space-y-3 rounded-md border border-line p-4">
         <legend class="flex items-center gap-1 px-1 text-xs font-semibold uppercase tracking-wider text-fg-faint">
           <AppIcon name="flame" :size="12" class="text-ember" /> Aprimoramento com Brasa (opcional)
         </legend>

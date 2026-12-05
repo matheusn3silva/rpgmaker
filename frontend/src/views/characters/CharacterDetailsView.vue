@@ -9,8 +9,7 @@
 
     <template v-else-if="character">
       <!-- Cabeçalho da ficha -->
-      <BaseCard class="relative overflow-hidden">
-        <span class="absolute inset-x-0 top-0 h-1 bg-current" :class="archetype.colorClass" aria-hidden="true" />
+      <BaseCard>
 
         <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
           <CharacterAvatar :src="character.photoUrl" :name="character.name" :archetype="character.archetype" size="lg" class="self-center sm:self-start" />
@@ -18,17 +17,21 @@
           <div class="min-w-0 flex-1 text-center sm:text-left">
             <div class="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div class="min-w-0">
-                <h1 class="font-display text-3xl font-bold text-fg break-words">{{ character.name }}</h1>
+                <h1 class="font-display text-2xl font-bold text-fg break-words sm:text-3xl">{{ character.name }}</h1>
                 <p class="mt-1 text-sm text-fg-muted">
                   {{ character.race }} ·
                   <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
                   <span class="text-fg-faint"> ({{ archetype.focus }})</span>
                 </p>
               </div>
-              <div class="flex shrink-0 items-center gap-2">
+              <div class="flex shrink-0 flex-wrap items-center justify-center gap-2">
+                <BaseBadge v-if="character.kind === 'NPC'" tone="info" class="text-sm">NPC</BaseBadge>
                 <BaseBadge tone="accent" class="text-sm">{{ gradeLabel(character.level) }}</BaseBadge>
                 <BaseButton variant="secondary" size="sm" :to="`/characters/${character.id}/edit`">
                   <AppIcon name="edit" :size="14" /> Editar
+                </BaseButton>
+                <BaseButton variant="secondary" size="sm" title="Baixar o personagem num arquivo .json" @click="exportCharacter">
+                  <AppIcon name="download" :size="14" /> Exportar
                 </BaseButton>
               </div>
             </div>
@@ -51,10 +54,11 @@
         </div>
       </BaseCard>
 
-      <BaseTabs v-model="activeTab" :tabs="TABS" class="mt-6 mb-5" />
+      <BaseTabs v-model="activeTab" :tabs="tabs" class="mt-6 mb-5" />
 
       <BaseCard>
         <TabGeneralData v-if="activeTab === 'general'" :character="character" />
+        <NpcSheetView v-else-if="activeTab === 'npc' && character.npc" :npc="character.npc" />
         <TabAttributes v-else-if="activeTab === 'attributes'" :character="character" />
         <TabProficiencies v-else-if="activeTab === 'proficiencies'" :proficiencies="character.proficiencies" />
         <TabSkills
@@ -62,6 +66,12 @@
           :character-id="character.id"
           :class-id="character.classId"
           :character-skills="character.skills ?? []"
+        />
+        <TabSystemSheet
+          v-else-if="activeTab === 'system' && character.system?.sheetFields?.length"
+          :fields="character.system.sheetFields"
+          :values="character.systemSheet ?? {}"
+          :system-name="character.system.name"
         />
         <TabHistory v-else-if="activeTab === 'history'" :character="character" />
       </BaseCard>
@@ -86,16 +96,22 @@ import TabGeneralData from '@/components/character/tabs/TabGeneralData.vue'
 import TabHistory from '@/components/character/tabs/TabHistory.vue'
 import TabProficiencies from '@/components/character/tabs/TabProficiencies.vue'
 import TabSkills from '@/components/character/tabs/TabSkills.vue'
+import TabSystemSheet from '@/components/character/tabs/TabSystemSheet.vue'
+import NpcSheetView from '@/components/character/NpcSheetView.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
+import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
+import { downloadJson } from '@/utils/download'
 import { SPARK_FORMULA_LABEL } from '@/utils/spark'
 import { useCharacterStore } from '@/stores/character.store'
 
-type TabId = 'general' | 'attributes' | 'proficiencies' | 'skills' | 'history'
+type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
 const TABS: { id: TabId; label: string }[] = [
   { id: 'general', label: 'Dados gerais' },
+  { id: 'npc', label: 'Ficha de NPC' },
   { id: 'attributes', label: 'Atributos' },
   { id: 'proficiencies', label: 'Perícias' },
   { id: 'skills', label: 'Habilidades' },
+  { id: 'system', label: 'Ficha do sistema' },
   { id: 'history', label: 'História' },
 ]
 
@@ -105,9 +121,21 @@ const activeTab = ref<TabId>('general')
 
 const character = computed(() => store.currentCharacter)
 const archetype = computed(() => ARCHETYPES[character.value?.archetype ?? 'ASHEN'])
+/** A aba "Ficha de NPC" só aparece em NPCs; a "Ficha do sistema", só se o sistema tiver campos próprios. */
+const tabs = computed(() =>
+  TABS.filter(
+    (t) => (t.id !== 'npc' || character.value?.kind === 'NPC') && (t.id !== 'system' || !!character.value?.system?.sheetFields?.length),
+  ),
+)
 
 onMounted(() => {
   const id = Number(route.params.id)
   if (!Number.isNaN(id)) store.fetchCharacterById(id)
 })
+
+/** Baixa o personagem num .json portátil (pode ser importado em outra conta). */
+function exportCharacter() {
+  if (!character.value) return
+  downloadJson(characterFileName(character.value.name), toCharacterFile(character.value))
+}
 </script>

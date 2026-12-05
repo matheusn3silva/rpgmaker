@@ -1,8 +1,8 @@
 <template>
-  <div class="relative min-h-screen flex items-center justify-center px-4 py-10 bg-page text-fg overflow-hidden">
-    <!-- Brilho âmbar sutil atrás do cartão: a "centelha" no escuro -->
+  <div class="board relative min-h-screen flex items-center justify-center px-4 py-10 text-fg overflow-hidden">
+    <!-- Luz de vela suave atrás do cartão -->
     <div
-      class="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 size-[36rem] rounded-full
+      class="pointer-events-none absolute left-1/2 top-1/3 -translate-x-1/2 -translate-y-1/2 size-[32rem] rounded-full
              bg-accent-bg/10 blur-3xl"
       aria-hidden="true"
     />
@@ -12,13 +12,14 @@
     </div>
 
     <div class="relative w-full max-w-md">
-      <header class="text-center mb-8">
+      <header class="mb-6 text-center">
         <AppWordmark size="lg" />
-        <p class="mt-2 text-sm text-fg-faint">Forje sua lenda</p>
+        <p class="mt-2 font-display text-xs uppercase tracking-[0.3em] text-fg-faint">Forje sua lenda</p>
+        <OrnamentDivider class="mx-auto mt-4 max-w-56" />
       </header>
 
-      <BaseCard class="shadow-xl sm:p-8">
-        <h1 v-if="title" class="text-xl font-semibold text-fg">{{ title }}</h1>
+      <BaseCard class="sm:p-8">
+        <h1 v-if="title" class="font-display text-xl font-bold text-fg">{{ title }}</h1>
         <p v-if="subtitle" class="mt-1 text-sm text-fg-muted">{{ subtitle }}</p>
         <div :class="(title || subtitle) && 'mt-6'">
           <slot />
@@ -35,6 +36,7 @@
 <script setup lang="ts">
 import AppWordmark from '@/components/ui/AppWordmark.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
+import OrnamentDivider from '@/components/ui/OrnamentDivider.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 
 defineProps<{ title?: string; subtitle?: string }>()

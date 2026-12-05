@@ -1,5 +1,5 @@
 <template>
-  <article class="rounded-lg border border-line bg-raised p-4">
+  <article class="rounded-md border border-line bg-raised p-4">
     <header class="mb-1.5 flex items-start justify-between gap-3">
       <h4 class="text-sm font-semibold text-fg">{{ skill.name }}</h4>
       <BaseBadge :tone="type.tone" class="shrink-0">{{ type.label }}</BaseBadge>
