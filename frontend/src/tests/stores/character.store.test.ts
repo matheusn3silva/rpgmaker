@@ -33,7 +33,7 @@ describe('character store — deleteCharacter', () => {
     await deletion
 
     expect(charactersApi.delete).toHaveBeenCalledWith(2)
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined)
     expect(store.characters.map((c) => c.id)).toEqual([1, 3, 4, 5, 6, 7])
     expect(store.pagination!.total).toBe(7)
   })
@@ -46,7 +46,20 @@ describe('character store — deleteCharacter', () => {
     vi.mocked(charactersApi.getAll).mockResolvedValueOnce(page([1, 2, 3, 4, 5, 6], 1, 6) as never)
     await store.deleteCharacter(7)
 
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined)
     expect(store.pagination!.page).toBe(1)
+  })
+})
+
+describe('character store — filtro Personagem / NPC', () => {
+  test('pede ao servidor só o tipo escolhido (Todos = sem filtro)', async () => {
+    const store = useCharacterStore()
+    vi.mocked(charactersApi.getAll).mockResolvedValue(page([1], 1, 1) as never)
+    store.kind = 'NPC'
+    await store.fetchCharacters(1)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, 'NPC')
+    store.kind = 'ALL'
+    await store.fetchCharacters(2)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(2, undefined, undefined)
   })
 })

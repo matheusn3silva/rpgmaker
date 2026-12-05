@@ -32,23 +32,7 @@
         </div>
 
         <!-- Tipo de ficha -->
-        <fieldset>
-          <legend class="mb-2 text-sm font-semibold text-fg">Tipo de ficha</legend>
-          <div class="grid gap-2 sm:grid-cols-3">
-            <label
-              v-for="k in CREATURE_KINDS"
-              :key="k"
-              class="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-accent/60"
-              :class="form.kind === k ? 'border-accent-bg bg-accent-soft' : 'border-line hover:border-line-strong'"
-            >
-              <span class="flex items-center gap-2 font-semibold text-fg">
-                <input type="radio" name="kind" class="size-4 accent-accent-bg" :value="k" :checked="form.kind === k" @change="form = changeKind(form, k)" />
-                {{ KIND_INFO[k].label }}
-              </span>
-              <span class="text-xs text-fg-muted">{{ KIND_INFO[k].hint }}</span>
-            </label>
-          </div>
-        </fieldset>
+        <ChoiceCards legend="Tipo de ficha" name="kind" :options="KIND_OPTIONS" :model-value="form.kind" @update:model-value="(k) => (form = changeKind(form, k))" />
 
         <BaseInput v-model="name" label="Nome" required :maxlength="CREATURE_LIMITS.name" placeholder="Ex.: Lobo Cinzento" :error="errors.name" />
         <BaseTextarea v-model="form.description" label="Descrição" :rows="2" :maxlength="SHEET_LIMITS.description" placeholder="Como é, onde vive, o que quer…" />
@@ -129,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import ChoiceCards from '@/components/ui/ChoiceCards.vue'
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -169,6 +154,7 @@ import type { AbilityKind, CreatureInput } from '@/types/creature.types'
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const KIND_OPTIONS = CREATURE_KINDS.map((k) => ({ value: k, label: KIND_INFO[k].label, hint: KIND_INFO[k].hint }))
 
 const NOTES_PLACEHOLDER = `## Comportamento
 Ataca em bando e foge com metade da Vitalidade.

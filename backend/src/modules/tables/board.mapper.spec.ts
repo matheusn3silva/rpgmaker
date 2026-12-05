@@ -23,6 +23,7 @@ const base = {
 const iris = {
   id: 4,
   name: 'Iris',
+  kind: 'PERSONAGEM' as const,
   level: 2,
   photoUrl: null,
   class: { name: 'Lumen', archetype: 'LUMEN' as const },
@@ -33,7 +34,7 @@ describe('toBoardToken', () => {
   it('personagem: máximos da ficha e Vida/Centelha cheias quando nunca mexidas', () => {
     const token = toBoardToken({ ...base, characterId: 4, character: iris })
     expect(token).toMatchObject({ name: 'Iris', hp: 20, maxHp: 20, spark: 6, maxSpark: 6 })
-    expect(token.character).toEqual({ id: 4, name: 'Iris', level: 2, photoUrl: null, class: iris.class })
+    expect(token.character).toEqual({ id: 4, name: 'Iris', kind: 'PERSONAGEM', level: 2, photoUrl: null, class: iris.class })
   })
 
   it('personagem: usa os valores da mesa, sem passar do máximo', () => {

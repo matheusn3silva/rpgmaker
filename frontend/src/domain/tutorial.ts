@@ -47,7 +47,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Criar e cuidar dos seus personagens',
     icon: 'users',
     group: 'app',
-    summary: 'Aqui ficam as fichas de todos os seus personagens.',
+    summary: 'Aqui ficam as fichas de todos os seus personagens e NPCs.',
     steps: [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
@@ -58,7 +58,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       '**Exportar** baixa a ficha num arquivo. **Importar** abre um arquivo desses já preenchido para você conferir e salvar.',
       'Uma aba com bolinha vermelha tem um campo para corrigir.',
+      'Use os filtros **Todos**, **Personagens** e **NPCs** no topo da lista.',
     ],
+    master:
+      'Para criar um NPC, escolha o **Tipo: NPC** em **Dados gerais** (ou filtre por **NPCs** e toque em **Novo NPC**). Aparece a aba **Ficha de NPC**: escolha **NPC Secundário** ou **NPC Importante** e preencha localização, motivação, segredos, relação com os jogadores, notas e, se quiser, o combate.',
   },
   {
     id: 'tables',
@@ -160,7 +163,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque na peça para ver a Vida e a Centelha, centralizar ou tirar do tabuleiro.',
     ],
     tips: ['Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.'],
-    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas só aparece para o Mestre.',
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
   },
   {
     id: 'drawing',

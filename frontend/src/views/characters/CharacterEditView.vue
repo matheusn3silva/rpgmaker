@@ -9,7 +9,7 @@
       </RouterLink>
 
       <h1 class="mb-6 font-display text-2xl font-bold text-fg">
-        {{ isEditing ? 'Editar personagem' : state.imported.value ? 'Importar personagem' : 'Novo personagem' }}
+        {{ isEditing ? `Editar ${noun}` : state.imported.value ? 'Importar personagem' : `Novo ${noun}` }}
       </h1>
 
       <!-- Veio de um arquivo: nada foi salvo ainda -->
@@ -57,6 +57,7 @@
             @remove="state.removeSkill"
           />
           <FormHistory v-else-if="activeTab === 'history'" v-model="state.form.value.history" />
+          <FormNpc v-else-if="activeTab === 'npc'" v-model="state.form.value.npc" />
         </BaseCard>
       </template>
     </div>
@@ -79,7 +80,7 @@
           <template v-if="state.submitting.value">Salvando...</template>
           <!-- Rótulo curto no celular para caber numa linha -->
           <template v-else-if="isEditing">Salvar<span class="hidden sm:inline">&nbsp;alterações</span></template>
-          <template v-else>Criar<span class="hidden sm:inline">&nbsp;personagem</span></template>
+          <template v-else>Criar<span class="hidden sm:inline">&nbsp;{{ noun }}</span></template>
         </BaseButton>
       </div>
     </div>
@@ -110,13 +111,14 @@ import FormGeneral from '@/components/character/form/FormGeneral.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
 import FormProficiencies from '@/components/character/form/FormProficiencies.vue'
 import FormSkills from '@/components/character/form/FormSkills.vue'
+import FormNpc from '@/components/character/form/FormNpc.vue'
 import { useCharacterForm, type SkillInput } from '@/composables/useCharacterForm'
 import { usePhotoUpload } from '@/composables/usePhotoUpload'
 import { useToast } from '@/composables/useToast'
 import type { SkillDraft } from '@/types/character.types'
 
-type TabId = 'general' | 'attributes' | 'proficiencies' | 'skills' | 'history'
-const TAB_IDS: TabId[] = ['general', 'attributes', 'proficiencies', 'skills', 'history']
+type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'history'
+const TAB_IDS: TabId[] = ['general', 'npc', 'attributes', 'proficiencies', 'skills', 'history']
 
 const route = useRoute()
 const router = useRouter()
@@ -125,7 +127,10 @@ const toast = useToast()
 const characterId = route.params.id ? Number(route.params.id) : null
 const isEditing = characterId !== null
 
-const state = useCharacterForm(characterId)
+// "Novo NPC" na lista abre /characters/new?kind=NPC
+const state = useCharacterForm(characterId, route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM')
+const isNpc = computed(() => state.form.value.kind === 'NPC')
+const noun = computed(() => (isNpc.value ? 'NPC' : 'personagem'))
 const photo = usePhotoUpload()
 
 // Abre direto numa aba com ?tab=skills (links "Criar habilidade" da ficha)
@@ -136,6 +141,7 @@ const hasErrors = computed(() => Object.keys(state.errors.value).length > 0)
 
 const tabs = computed(() => [
   { id: 'general' as const, label: 'Dados gerais', badge: hasErrors.value },
+  ...(isNpc.value ? [{ id: 'npc' as const, label: 'Ficha de NPC' }] : []),
   { id: 'attributes' as const, label: 'Atributos e status' },
   { id: 'proficiencies' as const, label: 'Perícias' },
   { id: 'skills' as const, label: `Habilidades${state.skills.value.length ? ` (${state.skills.value.length})` : ''}` },
@@ -172,7 +178,7 @@ async function handleSubmit() {
       return
     }
 
-    toast.success(isEditing ? 'Personagem atualizado!' : 'Personagem criado!')
+    toast.success(isNpc.value ? (isEditing ? 'NPC atualizado!' : 'NPC criado!') : isEditing ? 'Personagem atualizado!' : 'Personagem criado!')
     router.push(`/characters/${id}`)
   } catch (err) {
     toast.error((err as Error).message || 'Erro ao salvar personagem.')

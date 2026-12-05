@@ -11,6 +11,7 @@ import { damageApplies, skillDamageFormula, skillTestAttribute, skillUseError } 
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
+import { npcOf } from '../characters/domain/npc-sheet'
 
 /** Mensagens por página do chat. */
 export const MESSAGES_PAGE = 50
@@ -188,6 +189,9 @@ export class TablePlayService {
       tokenId: token.id,
       characterId: character.id,
       name: character.name,
+      kind: character.kind,
+      /** Ficha de NPC (segredos, notas…): esta rota só responde ao dono e ao Mestre. */
+      npc: npcOf(character.kind, character.npc),
       level: character.level,
       photoUrl: character.photoUrl,
       className: character.class.name,

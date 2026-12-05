@@ -100,6 +100,7 @@
             v-if="panel === 'pieces'"
             :tokens="table.board.tokens"
             :my-characters="myCharacters"
+            :can-control="canControl"
             :is-master="isMaster"
             :selected="selectedToken"
             :busy-key="busyKey"
@@ -123,6 +124,7 @@
             @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
             @roll-proficiency="rollProficiency"
             @roll-attribute="rollAttribute"
+            @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
           />
           <SkillsPanel
             v-else-if="panel === 'skills'"
@@ -210,7 +212,7 @@
               :owner-name="ownerName(selected.ownerId)"
               :is-mine="selected.ownerId === authStore.user?.id"
               :can-control="canControl(selected)"
-              :show-hp="selected.character !== null || isMaster"
+              :show-hp="hpVisible(selected, canControl(selected))"
               :creature="selectedCreature"
               :busy="rolling"
               @close="selectedToken = null"
@@ -334,6 +336,7 @@ import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
 import {
   canControlToken,
+  hpVisible,
   cellAt,
   nextCreatureName,
   centerOn,
@@ -648,6 +651,7 @@ const selectedCreature = computed(() => {
 })
 
 /** Ataque da ficha: se o dano é um dado, rola; senão, avisa no chat. */
+/** Ataque de criatura ou de NPC: rola o dano se for uma fórmula; senão, avisa no chat. */
 async function creatureAttack(token: BoardToken, attack: CreatureAttack) {
   const formula = formulaIn(attack.damage)
   if (formula) await roll({ formula, label: attack.name.slice(0, 60), tokenId: token.id })

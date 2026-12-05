@@ -101,6 +101,7 @@ import {
   arrowStep,
   cellAt,
   hpTone,
+  hpVisible,
   isOccupied,
   panBy,
   resourcePercent,
@@ -249,14 +250,14 @@ function ringClass(token: BoardToken) {
 }
 
 function showHp(token: BoardToken) {
-  return token.maxHp > 0 && (token.character !== null || props.isMaster)
+  return hpVisible(token, props.canControl(token))
 }
 
 function tokenLabel(token: BoardToken) {
   const where = `coluna ${token.x}, linha ${token.y}`
   const life = showHp(token) ? `, Vida ${token.hp} de ${token.maxHp}` : ''
   const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
-  return `${token.name}${token.character ? '' : ' (criatura)'}, ${where}${life}${hint}`
+  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}, ${where}${life}${hint}`
 }
 
 // ── Coordenadas ─────────────────────────────────────────────

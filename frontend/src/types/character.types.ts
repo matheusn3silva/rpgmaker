@@ -82,10 +82,37 @@ export interface CharacterProficiency {
     proficiency: Proficiency
 }
 
+/** Personagem de jogador ou NPC (do Mestre). */
+export type CharacterKind = 'PERSONAGEM' | 'NPC'
+export type NpcImportance = 'SECUNDARIO' | 'IMPORTANTE'
+export type NpcRelation = 'DESCONHECIDA' | 'NEUTRO' | 'ALIADO' | 'DESCONFIADO' | 'HOSTIL'
+
+/** Ficha de NPC (fichas do sistema: NPC Secundário e NPC Importante). Regras em domain/npc.ts. */
+export interface NpcSheet {
+    importance: NpcImportance
+    location: string
+    appearance: string
+    motivation: string
+    /** Secundário: 1 (o "Segredo"). Importante: até 5. */
+    secrets: string[]
+    relation: NpcRelation
+    storyRole: string
+    background: string
+    connections: { name: string; nature: string }[]
+    hooks: { character: string; hook: string }[]
+    arc: string
+    notes: string
+    /** Combate opcional. */
+    defense: number | null
+    attacks: { name: string; damage: string; effect: string }[]
+}
+
 // Versão resumida para exibição em listagem
 export interface CharacterSummary {
     id: number
     name: string
+    kind: CharacterKind
+    occupation?: string | null
     race: string
     level: number
     classId: number
@@ -112,6 +139,8 @@ export interface Character extends CharacterSummary {
     proficiencies: CharacterProficiency[]
     skills: CharacterSkill[]
     sparkFormula: string | null
+    /** Só em NPCs. */
+    npc: NpcSheet | null
 }
 
 export interface PaginatedCharacters {

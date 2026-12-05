@@ -99,6 +99,10 @@ model Character {
   photoUrl    String? @db.VarChar(500)
   /// Inventário em texto livre (editado na Mesa).
   inventory   String?
+  /// Personagem de jogador ou NPC (do Mestre).
+  kind        CharacterKind @default(PERSONAGEM)
+  /// Ficha de NPC (Secundário ou Importante); só quando kind = NPC. Formato em characters/domain/npc-sheet.ts.
+  npc         Json?
 
   level Int @default(0)
 
@@ -317,6 +321,11 @@ model TableToken {
 }
 
 /// Tipo de ficha do bestiário (fichas do sistema RPG Maker; creatures/domain/creature-sheet.ts).
+enum CharacterKind {
+  PERSONAGEM
+  NPC
+}
+
 enum CreatureKind {
   MONSTRO
   MINI_CHEFE

@@ -1,6 +1,7 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestRule } from '@/domain/test-rules'
 import type { QuickRoll } from './system.types'
+import type { CharacterKind } from './character.types'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
@@ -8,6 +9,8 @@ export type TableRole = 'MESTRE' | 'JOGADOR'
 export interface TableCharacter {
   id: number
   name: string
+  /** NPC: só o Mestre (e o dono) vê a Vida, como nas criaturas. */
+  kind: CharacterKind
   level: number
   photoUrl: string | null
   class: { name: string; archetype: Archetype }

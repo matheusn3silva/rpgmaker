@@ -1,13 +1,17 @@
 <template>
   <FloatingPanel title="Peças" icon="users" @close="$emit('close')">
     <!-- Seus personagens -->
-    <h3 class="mb-2 text-sm font-semibold text-fg-muted">Seus personagens</h3>
-    <ul v-if="myCharacters.length" class="mb-4 space-y-1.5">
-      <li v-for="c in myCharacters" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold text-fg-muted">Seus personagens</h3>
+      <!-- Personagens de jogador e NPCs: o filtro só aparece quando há NPCs -->
+      <FilterChips v-if="kindCounts.NPC > 0" v-model="kind" size="sm" label="Mostrar" :options="KIND_FILTERS" :counts="kindCounts" />
+    </div>
+    <ul v-if="shownCharacters.length" class="mb-4 space-y-1.5">
+      <li v-for="c in shownCharacters" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
         <CharacterAvatar :src="c.photoUrl" :name="c.name" :archetype="c.archetype" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="truncate font-semibold text-fg">{{ c.name }}</p>
-          <p class="truncate text-sm text-fg-muted">{{ c.class_name }} · Grau {{ c.level }}</p>
+          <p class="truncate text-sm text-fg-muted">{{ c.kind === 'NPC' ? 'NPC · ' : '' }}{{ c.class_name }} · Grau {{ c.level }}</p>
         </div>
         <BaseButton v-if="tokenOf(c.id)" variant="secondary" size="sm" title="Mostrar no tabuleiro" @click="$emit('focus', tokenOf(c.id)!.id)">
           <AppIcon name="locate" :size="14" /> Ver
@@ -88,7 +92,7 @@
           <CreatureImage v-if="t.creature?.imageUrl" :src="t.creature.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
           <AppIcon v-else :name="t.character ? 'user' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : 'text-danger'" />
           <span class="min-w-0 flex-1 truncate font-semibold text-fg">{{ t.name }}</span>
-          <span v-if="t.character || isMaster" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
+          <span v-if="hpVisible(t, canControl(t))" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
         </button>
       </li>
     </ul>
@@ -102,6 +106,9 @@ import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
 import { clampHp, searchCreatures, KIND_INFO } from '@/domain/bestiary'
+import { hpVisible } from '@/domain/board'
+import { countByKind, filterByKind, KIND_FILTERS, type KindFilter } from '@/domain/npc'
+import FilterChips from '@/components/ui/FilterChips.vue'
 import type { Creature } from '@/types/creature.types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -113,6 +120,8 @@ import type { BoardToken } from '@/types/table.types'
 const props = defineProps<{
   tokens: BoardToken[]
   myCharacters: CharacterSummary[]
+  /** Quem controla a peça (Mestre ou dono) vê a Vida de criaturas e NPCs. */
+  canControl: (token: BoardToken) => boolean
   isMaster: boolean
   selected: number | null
   /** Ação em andamento (`c<id>` = colocando personagem; `b<id>` = do bestiário; `creature`). */
@@ -129,6 +138,10 @@ const emit = defineEmits<{
 }>()
 
 const query = ref('')
+
+const kind = ref<KindFilter>('ALL')
+const kindCounts = computed(() => countByKind(props.myCharacters))
+const shownCharacters = computed(() => filterByKind(props.myCharacters, kind.value))
 const found = computed(() => searchCreatures(props.creatures ?? [], query.value))
 const saveToBestiary = ref(false)
 

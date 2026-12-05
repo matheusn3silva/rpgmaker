@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: NPCs (tipo Personagem/NPC e ficha de NPC)  (branch `feat/npcs`)
+- **Onde:**
+  - **Banco:** enum `CharacterKind` (PERSONAGEM, NPC); `Character.kind` (padrão PERSONAGEM) e `Character.npc` (JSONB, só em NPC). Migration `20261210000000_npcs` (aditiva).
+  - **Backend:** `characters/domain/npc-sheet.ts` (+ spec: `normalizeNpc`, `npcOf`, limites); `dto/npc-input.dto.ts` (novo, DTOs aninhados); `dto/character-input.dto.ts` (`kind`, `npc`); `dto/list-characters.query.ts` (`?kind=`); `character.mapper.ts` (`toNpcData`; resumo com `kind` e `occupation`); `characters.service.ts` (filtro e `npc` normalizado no detalhe); `tables/board.mapper.ts` (`character.kind` na peça); `tables/table-play.service.ts` (`kind`/`npc` na ficha da mesa). e2e em `characters.e2e-spec.ts` e `table-play.e2e-spec.ts`.
+  - **Frontend:** `domain/npc.ts` (rótulos, `emptyNpc`, `npcPayload`, `npcFromUnknown`, `filterByKind`, `countByKind`; + testes); `domain/character-form.ts` (`kind`/`npc` no formulário); `domain/character-transfer.ts` (formato **v3**; v1/v2 abrem como Personagem); `domain/board.ts` (`hpVisible`: a regra de quem vê a Vida, antes repetida em 3 lugares); `components/ui/{FilterChips,ChoiceCards}.vue` (novos, também usados no bestiário); `components/character/{NpcSheetView,form/FormNpc,form/RemoveButton}.vue` (novos); `FormGeneral`, `CharacterCard`, `CharacterEditView`, `CharacterDetailsView`, `CharacterListView`, store e API de personagens; `PiecesPanel`, `SheetPanel`, `TokenCard`, `TableCanvas`, `TableView`; ícones `eye-off` e `map-pin`; tutorial.
+- **O quê:** NPC = personagem com `kind = NPC` + ficha de NPC das fichas do sistema (Secundário/Importante). O servidor normaliza (Secundário fica com 1 segredo e sem os campos do Importante; Personagem nunca guarda `npc`). `GET /characters?kind=NPC|PERSONAGEM` filtra. Na mesa, a peça leva só `kind`; a ficha de NPC (segredos, notas) só sai em `/sheet`, que já é restrita ao dono e ao Mestre. A Vida do NPC fica escondida de quem não controla a peça (só na interface, como a das criaturas).
+- **Por quê:** pedido do autor: "os NPCs ficam na criação de personagem, com o campo Tipo; filtro na lista e na mesa".
+- **Impacto:** migration nova (aditiva). Arquivo de exportação sobe para v3. Payload de `POST/PUT /characters` aceita `kind` e `npc` (opcionais).
+
 ### feat: fichas do bestiário (Monstro comum, Mini-chefe, Chefão)  (branch `feat/fichas-do-bestiario`)
 - **Onde:**
   - **Banco:** enum `CreatureKind`; `Creature` ganha `kind`, `description`, `storyRole`, `defense`, `movement`, `pulses`, `emberPulses`, `spark`, `embers`, `attacks`/`abilities`/`effects` (JSON); `TableToken` ganha `pulsesUsed`/`emberPulsesUsed`. Migration `20261209000000_fichas_do_bestiario` (só colunas com padrão: criaturas antigas viram MONSTRO).

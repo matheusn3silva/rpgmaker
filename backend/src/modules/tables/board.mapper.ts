@@ -8,6 +8,8 @@ export const TOKEN_INCLUDE = {
     select: {
       id: true,
       name: true,
+      /** PERSONAGEM ou NPC (a ficha de NPC só sai em /sheet, para o dono e o Mestre). */
+      kind: true,
       level: true,
       photoUrl: true,
       class: { select: { name: true, archetype: true } },

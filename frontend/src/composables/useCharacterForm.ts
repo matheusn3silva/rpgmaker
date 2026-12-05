@@ -16,7 +16,7 @@ import {
 import { fromCharacterFile } from '@/domain/character-transfer'
 import { takePendingImport } from './useCharacterImport'
 import { calculateSpark } from '@/utils/spark'
-import type { Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
+import type { CharacterKind, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 
 export type SkillInput = Omit<SkillDraft, 'tempId'>
 
@@ -25,8 +25,8 @@ export type SkillInput = Omit<SkillDraft, 'tempId'>
  * As regras (validação, payload) ficam em domain/character-form.ts; aqui só
  * há o estado reativo e as chamadas à API.
  */
-export function useCharacterForm(characterId: number | null) {
-  const form = ref<CharacterForm>(emptyForm())
+export function useCharacterForm(characterId: number | null, initialKind: CharacterKind = 'PERSONAGEM') {
+  const form = ref<CharacterForm>(emptyForm(initialKind))
   const proficiencyValues = ref<Record<number, number>>({})
   const skills = ref<SkillDraft[]>([])
   const removedSkillIds = ref<number[]>([])

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
+import { npcOf, type CharacterKind } from './domain/npc-sheet'
 
 const DETAIL_INCLUDE = {
   attributes: true,
@@ -18,8 +19,8 @@ export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
 export class CharactersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(userId: number, page: number, limit: number) {
-    const where = { userId }
+  async list(userId: number, page: number, limit: number, kind?: CharacterKind) {
+    const where = { userId, ...(kind && { kind }) }
 
     const [total, characters] = await Promise.all([
       this.prisma.character.count({ where }),
@@ -49,6 +50,7 @@ export class CharactersService {
     // Campos "achatados" da classe mantidos por compatibilidade com o frontend
     return {
       ...character,
+      npc: npcOf(character.kind, character.npc),
       class_name: character.class.name,
       archetype: character.class.archetype,
       sparkFormula: character.class.sparkFormula,

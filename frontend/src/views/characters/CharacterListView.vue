@@ -5,9 +5,7 @@
     <header class="mb-6 flex items-center justify-between gap-4">
       <div class="min-w-0">
         <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Meus personagens</h1>
-        <p v-if="store.pagination" class="mt-0.5 text-sm text-fg-faint">
-          {{ store.pagination.total }} {{ store.pagination.total === 1 ? 'personagem' : 'personagens' }}
-        </p>
+        <p v-if="store.pagination" class="mt-0.5 text-sm text-fg-faint">{{ totalLabel }}</p>
       </div>
       <div class="flex shrink-0 gap-2">
         <!-- Importar: lê um .json exportado e abre o formulário de novo personagem preenchido -->
@@ -16,11 +14,14 @@
           <span class="sr-only sm:hidden">Importar personagem</span>
         </BaseButton>
         <input ref="fileInput" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" @change="onImportFile" />
-        <BaseButton to="/characters/new">
-          <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Novo personagem</span><span class="sm:hidden">Novo</span>
+        <BaseButton :to="store.kind === 'NPC' ? '/characters/new?kind=NPC' : '/characters/new'">
+          <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">{{ store.kind === 'NPC' ? 'Novo NPC' : 'Novo personagem' }}</span><span class="sm:hidden">Novo</span>
         </BaseButton>
       </div>
     </header>
+
+    <!-- Personagens de jogador e NPCs (do Mestre) -->
+    <FilterChips :model-value="store.kind" class="mb-5" label="Tipo" :options="KIND_FILTERS" @update:model-value="changeKind" />
 
     <StateMessage v-if="store.loading" tone="loading">Carregando personagens...</StateMessage>
 
@@ -32,9 +33,10 @@
     </StateMessage>
 
     <StateMessage v-else-if="store.characters.length === 0" icon="users">
-      Nenhum personagem criado ainda.
+      {{ store.kind === 'NPC' ? 'Nenhum NPC criado ainda.' : 'Nenhum personagem criado ainda.' }}
       <template #action>
-        <BaseButton to="/characters/new">Criar meu primeiro personagem</BaseButton>
+        <BaseButton v-if="store.kind === 'NPC'" to="/characters/new?kind=NPC">Criar um NPC</BaseButton>
+        <BaseButton v-else to="/characters/new">Criar meu primeiro personagem</BaseButton>
       </template>
     </StateMessage>
 
@@ -94,6 +96,8 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
+import FilterChips from '@/components/ui/FilterChips.vue'
+import { KIND_FILTERS, type KindFilter } from '@/domain/npc'
 import { useCharacterStore } from '@/stores/character.store'
 import { useToast } from '@/composables/useToast'
 import { readCharacterFile, setPendingImport } from '@/composables/useCharacterImport'
@@ -106,6 +110,17 @@ const deleting = ref(false)
 
 const deleteTarget = computed(() => store.characters.find((c) => c.id === deleteTargetId.value) ?? null)
 const currentPage = computed(() => store.pagination?.page ?? 1)
+
+const totalLabel = computed(() => {
+  const total = store.pagination?.total ?? 0
+  if (store.kind === 'NPC') return `${total} ${total === 1 ? 'NPC' : 'NPCs'}`
+  return `${total} ${total === 1 ? 'personagem' : 'personagens'}`
+})
+
+function changeKind(kind: KindFilter) {
+  store.kind = kind
+  store.fetchCharacters(1)
+}
 
 const router = useRouter()
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput')

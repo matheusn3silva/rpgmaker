@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer'
 import {
   IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -12,6 +13,8 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
+import { CHARACTER_KINDS, type CharacterKind } from '../domain/npc-sheet'
+import { NpcSheetDto } from './npc-input.dto'
 
 /** Mesma mensagem da API antiga (o frontend e os testes dependem dela). */
 export const REQUIRED_FIELDS_MESSAGE = 'Nome, raça e classe são obrigatórios'
@@ -131,6 +134,18 @@ export class CharacterInputDto {
 
   @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
+
+  // ── Tipo: Personagem ou NPC ──────────────────────────
+  /** Padrão: PERSONAGEM. */
+  @IsOptional()
+  @IsIn(CHARACTER_KINDS as unknown as string[], { message: 'Tipo inválido: use Personagem ou NPC' })
+  kind?: CharacterKind
+
+  /** Ficha de NPC; ignorada quando o tipo é Personagem. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NpcSheetDto)
+  npc?: NpcSheetDto | null
 
   // ── Perícias ─────────────────────────────────────────
   @IsOptional()

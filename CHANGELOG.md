@@ -157,6 +157,18 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
   - se o efeito de uma habilidade tiver um dado, ele é rolado.
 - Criaturas antigas viraram **Monstro comum**, com as anotações guardadas em Notas do Mestre.
 
+**NPCs**
+- Cada ficha agora tem um **Tipo**: **Personagem** ou **NPC** (em Dados gerais). Os NPCs usam a ficha completa (atributos, perícias, habilidades), mais a aba **Ficha de NPC**:
+  - **NPC Secundário:** localização, aparência, motivação, um segredo, relação com os jogadores (Neutro, Aliado, Desconfiado, Hostil ou Desconhecida) e Notas do Mestre;
+  - **NPC Importante:** tudo isso e mais segredos, papel na história, histórico relevante, conexões (NPC ou facção), ganchos com os jogadores e o arco previsto;
+  - **Combate (opcional):** Defesa e ataques. Vitalidade e Movimento vêm dos atributos.
+- Na lista de personagens, filtre por **Todos**, **Personagens** ou **NPCs**. Com o filtro em NPCs, o botão vira **Novo NPC**.
+- **Na mesa:**
+  - em **Peças**, filtre entre Personagens e NPCs para colocar no tabuleiro;
+  - a Vida dos NPCs fica escondida dos jogadores, como a das criaturas;
+  - a **Ficha** de um NPC mostra a ficha de NPC só para você (e o Mestre); toque num ataque para rolar o dano.
+- Exportar e importar levam o tipo e a ficha de NPC. Arquivos antigos continuam abrindo como Personagem.
+
 ---
 
 ## Em breve

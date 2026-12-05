@@ -356,3 +356,66 @@ describe('POST /characters/:id/photo', () => {
     expect(character.body.photoUrl).toBe(res.body.photoUrl)
   })
 })
+
+describe('NPCs', () => {
+  const npc = {
+    importance: 'IMPORTANTE',
+    location: 'Porto Velho',
+    secrets: ['Trabalha para a Ordem', ''],
+    relation: 'DESCONFIADO',
+    connections: [{ name: 'Ordem Cinzenta', nature: 'informante' }],
+    hooks: [{ character: 'Iris', hook: 'conhece o pai dela' }],
+    notes: 'Mente sobre o nome',
+    defense: 12,
+    attacks: [{ name: 'Faca', damage: '1d4', effect: '' }],
+  }
+
+  it('cria NPC com a ficha de NPC; a ficha volta normalizada', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const id = await createCharacter(cookie, { name: 'Velho Tomé', kind: 'NPC', npc })
+    const res = await http().get(`/characters/${id}`).set('Cookie', cookie).expect(200)
+    expect(res.body.kind).toBe('NPC')
+    expect(res.body.npc).toMatchObject({
+      importance: 'IMPORTANTE',
+      secrets: ['Trabalha para a Ordem'],
+      relation: 'DESCONFIADO',
+      connections: [{ name: 'Ordem Cinzenta', nature: 'informante' }],
+      defense: 12,
+    })
+  })
+
+  it('personagem comum não guarda ficha de NPC; virar Personagem apaga a ficha', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const plain = await createCharacter(cookie, { npc })
+    expect((await http().get(`/characters/${plain}`).set('Cookie', cookie)).body).toMatchObject({ kind: 'PERSONAGEM', npc: null })
+
+    const id = await createCharacter(cookie, { kind: 'NPC', npc })
+    await http().put(`/characters/${id}`).set('Cookie', cookie).send({ name: 'Tomé', race: 'Humano', classId: rpgClass.id }).expect(200)
+    const saved = await prisma.character.findUniqueOrThrow({ where: { id } })
+    expect(saved.kind).toBe('PERSONAGEM')
+    expect(saved.npc).toBeNull()
+  })
+
+  it('lista filtrada por tipo; tipo inválido é 400', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    await createCharacter(cookie, { name: 'Iris' })
+    await createCharacter(cookie, { name: 'Tomé', kind: 'NPC' })
+    const all = await http().get('/characters').set('Cookie', cookie).expect(200)
+    expect(all.body.pagination.total).toBe(2)
+    const npcs = await http().get('/characters?kind=NPC').set('Cookie', cookie).expect(200)
+    expect(npcs.body.data.map((c: { name: string; kind: string }) => [c.name, c.kind])).toEqual([['Tomé', 'NPC']])
+    const pcs = await http().get('/characters?kind=PERSONAGEM').set('Cookie', cookie).expect(200)
+    expect(pcs.body.data.map((c: { name: string }) => c.name)).toEqual(['Iris'])
+    await http().get('/characters?kind=MONSTRO').set('Cookie', cookie).expect(400)
+  })
+
+  it('valida a ficha de NPC (relação, segredos demais)', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const base = { name: 'Tomé', race: 'Humano', classId: rpgClass.id, kind: 'NPC' }
+    await http().post('/characters').set('Cookie', cookie).send({ ...base, npc: { relation: 'AMIGO' } }).expect(400)
+    await http().post('/characters').set('Cookie', cookie).send({ ...base, npc: { secrets: Array(6).fill('x') } }).expect(400)
+    await http().post('/characters').set('Cookie', cookie).send({ ...base, kind: 'VILAO' }).expect(400)
+  })
+})

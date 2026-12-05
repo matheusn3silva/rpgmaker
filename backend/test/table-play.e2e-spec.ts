@@ -230,6 +230,27 @@ describe('ficha na mesa', () => {
     await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', other).expect(403)
   })
 
+  it('NPC na mesa: a peça diz que é NPC; a ficha de NPC só vai para o dono (Mestre)', async () => {
+    const { master, player, tableId } = await setup()
+    const rpgClass = await ensureClass(prisma)
+    const npc = (
+      await http()
+        .post('/characters')
+        .set('Cookie', master)
+        .send({ name: 'Tomé', race: 'Humano', classId: rpgClass.id, kind: 'NPC', npc: { secrets: ['Trai o grupo'] } })
+        .expect(201)
+    ).body as { id: number }
+    const token = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ characterId: npc.id, x: 5, y: 5 }).expect(201))
+      .body as { id: number; character: { kind: string } }
+    expect(token.character.kind).toBe('NPC')
+
+    const sheet = await http().get(`/tables/${tableId}/tokens/${token.id}/sheet`).set('Cookie', master).expect(200)
+    expect(sheet.body).toMatchObject({ kind: 'NPC', npc: { secrets: ['Trai o grupo'] } })
+    await http().get(`/tables/${tableId}/tokens/${token.id}/sheet`).set('Cookie', player).expect(403)
+    const board = await http().get(`/tables/${tableId}`).set('Cookie', player).expect(200)
+    expect(JSON.stringify(board.body)).not.toContain('Trai o grupo')
+  })
+
   it('inventário em texto: salva e volta; limite de tamanho', async () => {
     const { player, tableId, tokenId, characterId } = await setup()
     const url = `/tables/${tableId}/tokens/${tokenId}/inventory`
