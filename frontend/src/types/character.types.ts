@@ -1,3 +1,4 @@
+import type { SavedSheetField, SheetValues } from '@/types/system.types'
 export interface RPGClass {
     id: number,
     name: string,
@@ -82,15 +83,53 @@ export interface CharacterProficiency {
     proficiency: Proficiency
 }
 
+/** Personagem de jogador ou NPC (do Mestre). */
+export type CharacterKind = 'PERSONAGEM' | 'NPC'
+export type NpcImportance = 'SECUNDARIO' | 'IMPORTANTE'
+export type NpcRelation = 'DESCONHECIDA' | 'NEUTRO' | 'ALIADO' | 'DESCONFIADO' | 'HOSTIL'
+
+/** Ficha de NPC (fichas do sistema: NPC Secundário e NPC Importante). Regras em domain/npc.ts. */
+export interface NpcSheet {
+    importance: NpcImportance
+    location: string
+    appearance: string
+    motivation: string
+    /** Secundário: 1 (o "Segredo"). Importante: até 5. */
+    secrets: string[]
+    relation: NpcRelation
+    storyRole: string
+    background: string
+    connections: { name: string; nature: string }[]
+    hooks: { character: string; hook: string }[]
+    arc: string
+    notes: string
+    /** Combate opcional. */
+    defense: number | null
+    attacks: { name: string; damage: string; effect: string }[]
+}
+
+/** Sistema de RPG da ficha (`key` só no oficial). */
+export interface CharacterSystem {
+    id: number
+    name: string
+    key: string | null
+    /** Campos próprios da ficha do sistema (só no detalhe do personagem). */
+    sheetFields?: SavedSheetField[]
+}
+
 // Versão resumida para exibição em listagem
 export interface CharacterSummary {
     id: number
     name: string
+    kind: CharacterKind
+    occupation?: string | null
     race: string
     level: number
     classId: number
     class_name: string
     archetype: 'ASHEN' | 'SHARD' | 'LUMEN'
+    /** Sistema de RPG da ficha (a mesa só aceita fichas do sistema dela). */
+    system?: CharacterSystem
     photoUrl?: string | null
     createdAt: string
     history: string | null
@@ -112,6 +151,10 @@ export interface Character extends CharacterSummary {
     proficiencies: CharacterProficiency[]
     skills: CharacterSkill[]
     sparkFormula: string | null
+    /** Só em NPCs. */
+    npc: NpcSheet | null
+    /** Valores da ficha própria do sistema (`{}` quando o sistema não tem campos). */
+    systemSheet?: SheetValues
 }
 
 export interface PaginatedCharacters {

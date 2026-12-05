@@ -114,6 +114,15 @@ export function canControlToken(role: TableRole, token: Pick<BoardToken, 'ownerI
   return role === 'MESTRE' || token.ownerId === userId
 }
 
+/**
+ * Quem vê a Vida da peça: quem a controla (Mestre ou dono) sempre; os outros,
+ * só a de personagens de jogador. Criaturas e NPCs escondem a Vida da mesa.
+ */
+export function hpVisible(token: Pick<BoardToken, 'character' | 'maxHp'>, viewerControls: boolean): boolean {
+  if (token.maxHp <= 0) return false
+  return viewerControls || (token.character !== null && token.character.kind !== 'NPC')
+}
+
 // ── Listas de peças (imutáveis: sempre devolvem uma lista nova) ──
 
 export function patchToken<T extends { id: number }>(tokens: T[], id: number, patch: Partial<T>): T[] {

@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
+import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { TableEvents } from '../tables/realtime/table-events'
-import { CREATURE_INCLUDE, toCreature } from './creature.mapper'
+import { CREATURE_INCLUDE, sheetOf, toCreature } from './creature.mapper'
 import { CREATURE_LIMITS, DEFAULT_CREATURE_MAX_HP } from './domain/creature-rules'
+import { emptySheet, normalizeSheet, type CreatureSheet } from './domain/creature-sheet'
 import type { CreateCreatureDto, UpdateCreatureDto } from './dto/creature-input.dto'
 
 export const CREATURE_NOT_FOUND = 'Criatura não encontrada no seu bestiário'
@@ -37,19 +39,25 @@ export class CreaturesService {
     if (count >= CREATURE_LIMITS.perUser) {
       throw new BadRequestException(`Você pode ter até ${CREATURE_LIMITS.perUser} criaturas no bestiário`)
     }
+    const sheet = { ...emptySheet(dto.kind), ...sheetFields(dto) }
     const row = await this.prisma.creature.create({
-      data: { ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP, notes: dto.notes ?? '' },
+      data: { ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP, notes: dto.notes ?? '', ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)
   }
 
-  /** As peças já colocadas ficam como estão (nome e Vida foram copiados). */
+  /**
+   * As peças já colocadas ficam como estão (nome e Vitalidade foram copiados).
+   * Trocar o tipo descarta o que o novo tipo não tem (`normalizeSheet`).
+   */
   async update(userId: number, id: number, dto: UpdateCreatureDto) {
-    await this.owned(userId, id)
+    const current = await this.prisma.creature.findFirst({ where: { id, ownerId: userId } })
+    if (!current) throw new NotFoundException(CREATURE_NOT_FOUND)
+    const sheet = { ...sheetOf(current), ...sheetFields(dto) }
     const row = await this.prisma.creature.update({
       where: { id },
-      data: { name: dto.name, maxHp: dto.maxHp, notes: dto.notes },
+      data: { name: dto.name, maxHp: dto.maxHp, notes: dto.notes, ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)
@@ -89,5 +97,22 @@ export class CreaturesService {
   private async owned(userId: number, id: number) {
     const found = await this.prisma.creature.count({ where: { id, ownerId: userId } })
     if (!found) throw new NotFoundException(CREATURE_NOT_FOUND)
+  }
+}
+
+/** Só os campos da ficha que vieram no pedido (os outros ficam como estão). */
+function sheetFields(dto: UpdateCreatureDto): Partial<CreatureSheet> {
+  const keys = ['kind', 'description', 'storyRole', 'defense', 'movement', 'pulses', 'emberPulses', 'spark', 'embers', 'attacks', 'abilities', 'effects'] as const
+  return Object.fromEntries(keys.filter((k) => dto[k] !== undefined).map((k) => [k, dto[k]])) as Partial<CreatureSheet>
+}
+
+/** Ficha coerente com o tipo, pronta para o banco. */
+function sheetData(sheet: CreatureSheet) {
+  const s = normalizeSheet(sheet)
+  return {
+    ...s,
+    attacks: s.attacks as unknown as Prisma.InputJsonValue,
+    abilities: s.abilities as unknown as Prisma.InputJsonValue,
+    effects: s.effects as unknown as Prisma.InputJsonValue,
   }
 }

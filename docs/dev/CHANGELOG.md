@@ -18,6 +18,181 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### infra: menos memória no Docker  (branch `infra/menos-memoria`)
+- **Onde:** `docker-compose.yaml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `backend/Dockerfile`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - **teste:** os containers perderam o `restart: unless-stopped`; não sobem mais sozinhos quando o Docker abre;
+  - **produção:** teto de memória por container (`mem_limit`: banco e API 512 MB, túnel/Caddy/backup 128 MB, site 64 MB); `NODE_OPTIONS=--max-old-space-size=384`; `connection_limit=10` no Prisma e `max_connections=40` no Postgres;
+  - **imagem da API:** sobe com `sh -c "… && exec node dist/main.js"` em vez de `npm run start:prod` (mesmos passos, sem o npm aberto, e o node recebe o sinal de parada);
+  - **DEPLOY.md:** `.wslconfig` (6 GB, devolve o cache ao Windows) e pasta da produção dentro do usuário.
+- **Por quê:** o autor notou o Docker usando muita memória. A máquina virtual do WSL2 reservava 14,6 GB (metade da RAM) e segurava ~4 GB sem nenhum container; o ambiente de teste (Vite e Nest em modo watch com polling) subia sozinho; o Prisma abriria 33 conexões (2 × 16 CPUs + 1).
+- **Impacto:** quem usa o ambiente de teste precisa rodar `docker compose up -d` depois de abrir o Docker. Na produção, um container que passar do teto reinicia sozinho.
+
+### fix: importação do Supabase com as cenas e regra do idioma  (branch `infra/producao-no-pc`)
+- **Onde:** `deploy/import-supabase.sh`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - a cópia das fotos buscava `GameTable.backgroundUrl`, que saiu nas cenas (#44); agora busca `TableScene.backgroundUrl` e também `TableContent.imageUrl`;
+  - o DEPLOY.md explica como subir uma branch antes da `main` (`BRANCH=`) e como repetir a importação no dia da troca do DNS;
+  - o CLAUDE.md ganhou a regra de sempre falar com o autor em português.
+- **Por quê:** a consulta das fotos falharia inteira (coluna inexistente), e nenhuma foto seria copiada. O autor vai subir a produção no PC antes de mesclar os PRs.
+- **Impacto:** nenhum no app; só nos scripts de produção.
+
+### feat: ficha com campos próprios por sistema  (branch `feat/ficha-por-sistema`)
+- **Onde:**
+  - **Banco:** `RpgSystem.sheetFields` (JSON, `[]`) e `Character.systemSheet` (JSON, `{}`). Migration `20261217000000_ficha_por_sistema` (aditiva).
+  - **Backend:** `systems/domain/sheet-template.ts` (tipos ATRIBUTO, PERICIA, RECURSO, NUMERO, TEXTO; `normalizeSheetFields`, `normalizeSheetValues`, `readSheetFields`, `readSheetValues`, `readResource`; + spec), `dto/system-input.dto.ts` (`SheetFieldDto`), `systems.service.ts` (criar/editar/copiar), `system.mapper.ts` (`sheetFields` no detalhe), `system-access.ts` (`systemSheetData`), `characters.service.ts` + DTO (`systemSheet`), `table-play.service.ts` (ficha da mesa com `systemSheet`, `RollDto.sheetField`, `updateSheetResource`), `table-play.controller.ts` (`PUT /tables/:id/tokens/:tokenId/sheet-resource`); e2e `system-sheets`.
+  - **Frontend:** `types/system.types.ts`, `domain/system-sheet.ts` (+ teste), `domain/systems.ts` (formulário), `SystemEditView` (seção **Ficha do sistema**: adicionar, ordenar, remover), `SystemDetailView`, `useCharacterForm` (busca os campos do sistema escolhido; + testes), `FormSystemSheet.vue` e `TabSystemSheet.vue` (aba **Ficha do sistema**), `SheetPanel` (seção na mesa; + teste), `ResourceBar` (`kind: 'custom'`), `TableView`, `AppIcon` (`chevron-up/down`), tutorial.
+- **O quê:**
+  - O dono do sistema define até 60 campos `{ id, label, type }`. O id é estável: renomear não perde os valores; campos novos ganham `c1`, `c2`… sem repetir.
+  - A ficha guarda `{ [id]: número | texto | { current, max } }`. O servidor confere contra os campos do sistema: descarta campos que ele não tem, limita os números (±9.999; recursos de 0 a 9.999, atual ≤ máximo) e recusa tipo errado com o nome do campo (400).
+  - Na leitura, só saem os valores dos campos que o sistema tem hoje. Remover um campo esconde o valor, e voltar com o mesmo id o traz de volta.
+  - Editar a ficha sem `systemSheet` mantém os valores (clientes antigos, importação).
+  - Na mesa, `sheetField` rola o teste (ATRIBUTO/PERICIA) pela regra do sistema com o valor lido do banco; recursos mudam por `sheet-resource` (dono ou Mestre) e avisam `sheet:changed`.
+  - Os campos **se somam** à ficha base do RPG Maker (classe, atributos, perícias, Vida…), que continua obrigatória para todos.
+- **Por quê:** item "Ficha com campos próprios por sistema" da 6a, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration aditiva;
+  - novas rotas: `PUT /tables/:id/tokens/:tokenId/sheet-resource`; `POST /tables/:id/rolls` aceita `sheetField`;
+  - `GET /characters/:id` devolve `system.sheetFields` e `systemSheet`;
+  - o arquivo de exportar/importar continua sem o sistema e sem a ficha do sistema (é portátil entre contas).
+  - **Próximo passo possível:** deixar o sistema esconder partes da ficha base (hoje ela aparece para todos).
+
+### feat: cenas da mesa e névoa de guerra  (branch `feat/cenas-e-nevoa`)
+- **Onde:**
+  - **Banco:** modelo `TableScene` (nome, mapa de fundo, grade, `fogEnabled`, `fog` JSON); `GameTable.activeSceneId` (único, `SetNull`); `sceneId` obrigatório em `TableToken` e `TableDrawing` (cascata). Os campos `background*`/`showGrid` saíram de `GameTable`. Migration `20261216000000_cenas_e_nevoa` **escrita à mão**: cria uma "Cena 1" por mesa copiando o mapa, aponta as peças e os desenhos para ela e só então apaga as colunas antigas (a gerada pelo Prisma perderia os mapas).
+  - **Backend:** `tables/domain/scene-rules.ts` (`SCENE_LIMITS`, `normalizeFogRect`, `pushFogRect`, `readFog`, `sceneDeleteError`, `nextSceneName`; + spec), `dto/scene-input.dto.ts`, `table-scenes.service.ts` + `table-scenes.controller.ts` (`/tables/:id/scenes`: listar, criar, `:sceneId/board`, renomear, apagar, `activate`, `fog`, `background`), `table-access.service.ts` (`activeSceneId` que se recupera sozinho, `sceneFor`, `audienceOf`), `tables.service.ts` (peças e desenhos por cena; ocupação por cena; `GET /tables/:id` devolve a cena ativa e, para o Mestre, `scenes`), `board.mapper.ts` (`toBoardScene`, `sceneId` em peças e desenhos), `realtime/table-events.ts` (`emitScoped`: avisos de cena em preparo só para o Mestre; novo `scene:activated { sceneId }`; `board:scene` e `drawing:cleared` levam `sceneId`), `storage.service.ts` (`uploadSceneBackground`: `tables/<id>/scenes/<sceneId>/background`); e2e `table-scenes` e em `tables.realtime`.
+  - **Frontend:** `types/table.types.ts` (`BoardScene`, `SceneSummary`, `FogRect`), `api/tables.api.ts` (cenas, névoa; mapa por cena), `domain/fog.ts` (+ teste), `domain/board-map.ts` (`patchScene` genérico), `useTableRealtime` (`onSceneActivated`), `TableCanvas` (camada de névoa em canvas por cima das peças; ferramenta `fog`), `BoardToolbar` (ferramenta **Névoa**), `components/table/ScenesPanel.vue`, `TableView` (painel **Cenas** só do Mestre, faixa "Preparando…", filtro dos avisos por `sceneId`), `AppIcon` (`eye`, `cloud`, `map`), tutorial (tema `scenes` + animação).
+- **O quê:**
+  - A mesa tem uma cena **ativa** (a que todos veem) e o Mestre pode abrir outra para **preparar** (`?sceneId=`). O jogador recebe 403 numa cena que não é a ativa e 404 em peças dela. Os avisos de uma cena em preparo vão só para as conexões do Mestre (`socket.data.isMaster`).
+  - **Ativar** (`POST …/activate`, opcional `bringCharacters`) troca a cena de todos numa transação; com `bringCharacters`, as peças de personagem vão para a nova cena (na casa livre mais perto). Colocar um personagem que já está em outra cena também o traz.
+  - Não dá para apagar a cena ativa (409); apagar uma cena apaga as peças e os desenhos dela. Até 30 cenas por mesa.
+  - **Névoa:** lista ordenada de retângulos `{ x, y, w, h, reveal }`; um retângulo novo descarta os anteriores que ele cobre; até 300. `reset` volta a cobrir tudo.
+  - As rotas antigas `/tables/:id/background` continuam, agindo na cena ativa (ou em `?sceneId=`).
+- **Por quê:** item "várias cenas por mesa e névoa de guerra" da 4g, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration com cópia de dados (testada no banco de desenvolvimento: mapas e peças preservados);
+  - `GET /tables/:id`: `board` ganha `sceneId`, `sceneName` e `fog`; `scenes` novo;
+  - mapas novos são salvos na pasta da cena; os antigos continuam com a URL que já tinham;
+  - **limitação conhecida:** a névoa é só visual. As peças escondidas por ela continuam chegando ao navegador do jogador (quem abrir as ferramentas de desenvolvedor vê). Para segredo de verdade, prepare a criatura em outra cena ou coloque-a só quando aparecer.
+
+### feat: registro da aventura (aba Registro do painel Campanha)  (branch `feat/registro-da-aventura`)
+- **Onde:**
+  - **Banco:** modelo `TableJournalEntry` (título, texto Markdown, `authorId` opcional com `SetNull`, cascata com a mesa, índice `(tableId, id)`). Migration `20261215000000_registro_da_aventura` (aditiva).
+  - **Backend:** `tables/domain/journal-rules.ts` (`JOURNAL_LIMITS`, `canEditJournalEntry`; + spec), `dto/journal-input.dto.ts`, `table-journal.service.ts` + `table-journal.controller.ts`, `realtime/table-events.ts` (`journal:saved { entry, byUserId }`, `journal:removed { id, byUserId }`), e2e `table-journal` e em `tables.realtime`.
+  - **Frontend:** `types/campaign.types.ts` (`JournalEntry`), `domain/journal.ts` (+ teste), `tablePlayApi.journal/addJournalEntry/updateJournalEntry/removeJournalEntry`, `useTableRealtime`, `components/table/JournalTab.vue`, `CampaignPanel` (abas Conteúdos/Registro, `v-model:tab`; + testes), `TableView` (estado do registro, carregado ao abrir a aba), tutorial.
+  - **CSS:** `.prose-rpg.prose-compact` (as regras compactas perdiam para `.prose-rpg ul/ol`, que vinham depois no arquivo) e os painéis da Campanha passam a usar `prose-rpg prose-compact`.
+- **O quê:** todo membro lê e escreve; o autor ou o Mestre editam/apagam (403 para os outros). Lista do mais recente ao mais antigo, 20 por página (`?before=`). Como todos veem tudo, os avisos levam a entrada inteira. Conta excluída deixa a entrada sem autor ("ex-membro"); aí só o Mestre mexe.
+- **Por quê:** item "Registro da aventura" da 4h, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:** migration aditiva; novas rotas `/tables/:id/journal[/:entryId]`; até 1.000 entradas por mesa.
+
+### feat: conteúdos da mesa (painel Campanha)  (branch `feat/conteudos`)
+- **Onde:**
+  - **Banco:** enum `ContentVisibility` (ESCONDIDO, TODOS, ESCOLHIDOS) e modelo `TableContent` (título, texto Markdown, imagem, `visibility`, `sharedWith Int[]`, `revealedAt`; cascata com a mesa). Migration `20261214000000_conteudos` (aditiva).
+  - **Backend:** `tables/domain/content-rules.ts` (limites, `canSeeContent`, `normalizeSharedWith`, `nextRevealedAt`; + spec), `dto/content-input.dto.ts`, `table-contents.service.ts` + `table-contents.controller.ts` (CRUD + imagem), `storage.service.ts` (`uploadTableContentImage`), `realtime/table-events.ts` (`contents:changed`), e2e `table-contents` e em `tables.realtime`.
+  - **Frontend:** `types/campaign.types.ts`, `domain/contents.ts` (+ teste), `api/tables.api.ts` (`tablePlayApi.*Content*`), `useTableRealtime` (`onContentsChanged`), `components/table/CampaignPanel.vue` (+ teste), `TableView` (painel **Campanha**, aviso e selo no botão), tutorial (tema `campaign` + animação).
+- **O quê:** o Mestre cria conteúdos (sempre escondidos), põe imagem, revela a todos ou a jogadores escolhidos e esconde de novo. O jogador vê só o que pode, do mais recente revelado ao mais antigo; `visibility` e `sharedWith` não saem para ele. O aviso `contents:changed { tableId }` não leva o conteúdo: cada cliente busca a sua lista (o filtro é do servidor). `revealedAt` muda quando o conteúdo passa a ser visto por mais gente, para o aviso "O Mestre revelou".
+- **Por quê:** item pendente da 4h ("faltam os conteúdos revelados"), pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:** migration aditiva; novas rotas `/tables/:id/contents[/:contentId][/image]`; imagens em `tables/<id>/contents/<contentId>` no storage. Até 200 conteúdos por mesa.
+
+### feat: Brasa na mesa e habilidade aprimorada  (branch `feat/brasa-aprimoramento`)
+- **Onde:**
+  - **Banco:** `TableToken.embers` (Brasa atual na mesa, `null` = cheia). Migration `20261213000000_brasa_na_mesa` (aditiva).
+  - **Backend:** `tables/board.mapper.ts` (`embers`/`maxEmbers` na peça; máximo = `status.embers` da ficha; criaturas `null`), `dto/table-input.dto.ts` + `tables.service.ts` (`PATCH` da peça aceita `embers`), `dto/play-input.dto.ts` (`upgrade`), `domain/skill-use.ts` (`skillUseError` com Brasa, `skillUseFormula`; + spec), `table-play.service.ts` (gasta Centelha + Brasa; `roll.skill.upgraded`/`emberCost`; texto "Usou X (aprimorada)"); e2e em `table-play`.
+  - **Frontend:** `domain/skill-use.ts` (novo, espelho da regra; + teste), `ResourceBar` (`kind: 'embers'`), `SheetPanel`/`TokenCard` (barra de Brasa), `SkillsPanel` (botão **Aprimorar**), `TableView` (`useSkill(skill, upgrade)`), `RollResultView` ("Aprimorada · −X Brasa"; + teste), tipos, tutorial e livro oficial.
+- **O quê:** a Brasa passa a ser gasta na mesa. "Aprimorar" exige texto de aprimoramento e Brasa suficiente, gasta `emberCost` junto com a Centelha (mesmo na falha) e rola o primeiro dado do aprimoramento (ou da descrição, se o aprimoramento não tiver dado).
+- **Por quê:** pedido do autor: "adicione os gastos das brasas, que são upgrades das habilidades". Regra provisória, para ele testar com o irmão junto com as rolagens.
+- **Impacto:** migration aditiva; `POST /tables/:id/rolls` aceita `upgrade`; peças ganham `embers`/`maxEmbers`.
+
+### fix: e-mails em minúsculas, convite que sobrevive ao cadastro/Google e aviso ao excluir personagem  (branch `fix/ajustes-menores`)
+- **Onde:**
+  - **E-mails:** `common/transformers/email.ts` (novo: `normalizeEmail`, `@NormalizeEmail()`; + spec), `auth/dto/auth-input.dto.ts`, `users.service.ts` (`findByEmail`: exato e, se não achar, sem diferenciar maiúsculas; Google salva normalizado), `auth.service.ts` (cadastro confere antes), migration `20261212000000_emails_minusculos`, e2e em `auth`.
+  - **Convite:** `frontend/src/domain/pending-redirect.ts` (novo; + teste), `router/index.ts`, tutorial.
+  - **Excluir personagem:** `characters.service.ts` (`remove` avisa `token:removed` por mesa; `groupTokenIdsByTable` + spec), `characters.module.ts` (importa `TablesModule`), e2e em `tables.realtime`.
+- **O quê / Por quê:** três dívidas conhecidas do CLAUDE.md, pedidas pelo autor ("faça todos os pontos mencionados"):
+  1. `Ana@x.com` ≠ `ana@x.com` criava contas duplicadas e impedia o login com outra caixa;
+  2. o convite se perdia no cadastro (o e-mail abre outra aba) e no Google (que volta para `/characters`); agora a página pedida fica guardada por 2h e o router leva até ela depois do login;
+  3. a peça de um personagem excluído só sumia para os outros ao recarregar.
+- **Impacto:**
+  - a migration converte os e-mails existentes para minúsculas, menos os que conflitam (o mesmo e-mail em duas contas, em caixas diferentes); esses continuam entrando, pela conta mais antiga;
+  - o redirect guardado só aceita caminhos internos (`/…`, nunca `//`).
+
+### security: sessão de 12h, códigos de e-mail com hash, Vida secreta no servidor, limite de pedidos e helmet  (branch `fix/seguranca-sessao`)
+- **Onde:**
+  - **Sessão:** `common/auth/session.ts` (novo), `app.module.ts` (JWT), `auth-cookie.service.ts` (cookie).
+  - **Códigos de e-mail:** `common/security/email-token.ts` (novo; + spec), `auth.service.ts`, `test/auth.e2e-spec.ts`.
+  - **Vida secreta:** `tables/board.mapper.ts` (`hpVisibleTo`, `hpPublic`, `tokenForViewer`; + spec), `tables.service.ts` (`GET /tables/:id`), `realtime/table-events.ts` (aviso por conexão), `realtime/tables.gateway.ts` (`isMaster` na conexão); e2e em `tables` e `tables.realtime`.
+  - **Limite de pedidos e helmet:** `common/security/rate-limit.ts` (novo), `app.module.ts` (`ThrottlerModule` + `HttpRateLimitGuard` global antes do login), `auth.controller.ts` e `users.controller.ts` (limites próprios), `app.setup.ts` (`helmet`, `trust proxy`), `app-config.service.ts` (`TRUST_PROXY`, `THROTTLE_IN_TESTS`), `test/rate-limit.e2e-spec.ts` (novo), `docker-compose.prod.yml` (`TRUST_PROXY: 1`).
+  - **Site:** `frontend/nginx.conf` (nosniff, sem iframe, Referrer-Policy, Permissions-Policy).
+- **O quê / Por quê:**
+  - sessão de 1h → **12h**, pedido do autor para não cair no meio da sessão;
+  - o banco guarda o SHA-256 dos códigos dos links (um backup vazado não permite confirmar contas nem trocar senhas); o reenvio da verificação gera um código novo;
+  - a Vida de criaturas e NPCs era escondida só na tela; agora o servidor manda `0/0` para quem não é o Mestre nem controla a peça;
+  - limite por IP: 600/min no geral, 10/min nas tentativas de senha, 5/min no que manda e-mail; resposta 429 em PT-BR;
+  - `helmet` nos cabeçalhos da API.
+- **Impacto:**
+  - novas dependências: `@nestjs/throttler` e `helmet` (o container de desenvolvimento precisa de `docker compose up --build`);
+  - os links de verificação já enviados deixam de valer (o usuário pede outro); trocas de senha pendentes também (valiam só 30 min);
+  - variáveis `TRUST_PROXY` (produção: 1) e `THROTTLE_IN_TESTS` (só testes); sem migration.
+
+### infra: produção no PC (Cloudflare Tunnel), pronta para ir para a nuvem  (branch `infra/hospedagem-pc`)
+- **Onde:** `docker-compose.prod.yml` (entradas por perfil: `tunnel` = cloudflared, `caddy` = Caddy; `BACKUP_DIR` configurável), `.env.prod.example` (`COMPOSE_PROFILES`, `CLOUDFLARE_TUNNEL_TOKEN`, `BACKUP_DIR`), `deploy/lib.sh` (novo: funções comuns e conferência do `.env.prod`), `deploy/export.sh` e `deploy/restore.sh` (novos), `deploy/update.sh` (`BRANCH`, recusa pasta com alterações), `deploy/import-supabase.sh` (usa o `lib.sh`), `docs/dev/DEPLOY.md` (reescrito: PC, nuvem e mudança).
+- **O quê:**
+  - a produção roda no PC do autor (Docker Desktop) com **Cloudflare Tunnel**: nenhuma porta aberta, HTTPS pela Cloudflare;
+  - a mesma configuração sobe numa nuvem com `tunnel` ou `caddy`;
+  - o "pacote de mudança" (`export.sh`: dump + `uploads.tar.gz`) e o `restore.sh` (recusa banco com dados sem `FORCE=1`; também restaura um backup diário) levam tudo de uma máquina para outra, sem reescrever URLs (o domínio é o mesmo).
+- **Por quê:** o autor perdeu o acesso à conta da Oracle e pediu "hospedagem no meu PC, mas preparada para migração futura em cloud".
+- **Impacto:**
+  - `ACME_EMAIL` deixou de ser obrigatório (só na entrada `caddy`); o `lib.sh` confere o que cada entrada exige;
+  - testado localmente: perfis `tunnel`/`caddy` lidos do `.env.prod`, export → `down -v` → restore (0 erros, foto restaurada), proteção sem `FORCE`, restauração de backup diário com `FORCE=1` e `BACKUP_DIR` com caminho do Windows.
+
+### infra: produção numa máquina só (Oracle Cloud) com Docker, Caddy e backup  (branch `infra/producao-oracle`)
+- **Onde:** `docker-compose.prod.yml` (novo), `deploy/Caddyfile`, `deploy/setup-vm.sh`, `deploy/update.sh`, `deploy/import-supabase.sh` (novos), `.env.prod.example` (novo), `.gitattributes` (novo: `.sh`, Caddyfile e compose sempre com LF), `.gitignore` (`.env.prod`, `/data/`), `docs/dev/DEPLOY.md` (novo: passo a passo).
+- **O quê:**
+  - stack de produção para uma VM só: `db` (Postgres 16, sem porta exposta), `backend` (target `prod`), `frontend` (nginx) e `caddy` (HTTPS automático: `DOMAIN` → site, `www` → redireciona, `api.DOMAIN` → API e WebSocket);
+  - `backup`: `pg_dump` diário em `data/backups`, guarda 14 dias;
+  - fotos em disco (`UPLOAD_DIR`, volume `data/uploads`), sem Supabase;
+  - `import-supabase.sh` copia o schema `public` do Supabase (pg_dump 17), recusa importar se o banco novo já tem dados (`FORCE=1` força), baixa as fotos e mapas e reescreve `photoUrl`/`imageUrl`/`backgroundUrl` para `https://api.DOMAIN/uploads/...` (só as que baixaram; `ONLY_PHOTOS=1` repete só essa parte).
+- **Por quê:** o autor sentia demora nas sessões com o frontend na Vercel, a API em outro host e o banco no Supabase (cada requisição atravessava provedores). Pedido: "tudo em um lugar só", com Docker e de graça. A escolha foi Oracle Cloud Always Free (ARM, até 4 OCPU / 24 GB), com região no Brasil.
+- **Impacto:**
+  - nenhuma mudança de código do app: o backend já lia `UPLOAD_DIR`, `PUBLIC_API_URL`, `COOKIE_DOMAIN` e `FRONTEND_URL`;
+  - o cookie continua `sameSite: lax` em `.DOMAIN` (site e `api.` são o mesmo site);
+  - `JWT_SECRET` novo derruba as sessões abertas uma vez;
+  - nada é publicado por este PR: o deploy segue `docs/dev/DEPLOY.md` quando o autor decidir;
+  - validado localmente com um domínio falso e certificados locais do Caddy: login, ficha com foto, mesa "Ao vivo", redirect do `www`, backup, importação de um banco de teste (0 erros, 27/27 migrations) e migração de fotos.
+
+### feat: filtro por tipo de criatura no painel Peças  (branch `feat/pecas-filtro-monstros`)
+- **Onde:** `frontend/src/domain/bestiary.ts` (`CREATURE_KIND_FILTERS`, `filterByCreatureKind`, `countByCreatureKind`; + teste); `components/table/PiecesPanel.vue` (chips na seção "Do bestiário"); `views/bestiary/BestiaryView.vue` (passa a usar as mesmas funções em vez da lógica local); tutorial.
+- **O quê:** o Mestre filtra o bestiário na mesa por Monstro, Mini-chefe ou Chefão. O filtro se combina com a busca e só aparece quando há mais de um tipo.
+- **Por quê:** pedido do autor: "nas abas das peças do tabuleiro, também filtrar os tipos de monstros".
+- **Impacto:** só frontend; sem mudança de API.
+
+### feat: fichas separadas por sistema de RPG  (branch `feat/fichas-por-sistema`)
+- **Onde:**
+  - **Banco:** `Character.systemId` (FK `RpgSystem`, `onDelete: Restrict`) + índice `(userId, systemId)`. Migration `20261211000000_fichas_por_sistema` (preenche as fichas existentes com o oficial e depois põe `NOT NULL`). `seed-demo.js` usa o oficial.
+  - **Backend:** `systems/system-access.ts` (novo: `usableSystemId`, antes privado em `tables.service.ts`, agora usado por mesas e fichas); `SystemPolicy.canUseForSheet` (+ spec); `characters`: DTO (`systemId`), query (`?systemId=`), service (cria no oficial por padrão; na edição, manter o mesmo sempre vale, trocar exige um usável), mapper (`system: { id, name, key }` no resumo e no detalhe); `tables.service.placeToken` (400 se a ficha é de outro sistema); `systems.service.remove` (409 se houver fichas). e2e em `characters`, `tables` e helper `officialSystemId`.
+  - **Frontend:** `domain/systems.ts` (`charactersOfSystem`, `systemFilterOptions`; + testes); `domain/character-form.ts` (`systemId`); `useCharacterForm` (carrega os sistemas; `?systemId=` da lista ou da mesa; busca o sistema privado da mesa); `FormGeneral` (select "Sistema de RPG"); `BaseSelect` (prop `hint`); `CharacterListView` + store + API (filtro por sistema); `CharacterCard` (nome do sistema caseiro); `PiecesPanel` + `TableView` (só as fichas do sistema da mesa, com aviso); tutorial.
+- **O quê:** toda ficha aponta para um sistema. Para fichas vale o oficial, um público, um seu **ou o de uma mesa onde você joga** (senão o jogador não faria ficha para a mesa com o sistema privado do Mestre). A mesa só aceita fichas do sistema dela. O layout da ficha continua o do RPG Maker para todos os sistemas.
+- **Por quê:** pedido do autor: "as fichas, separe por sistema de RPG".
+- **Impacto:** migration nova (com preenchimento). `POST /characters` sem `systemId` continua criando no oficial. Trocar o sistema de uma mesa não tira as peças que já estão nela. O arquivo de exportação não leva o sistema (a importação abre no oficial; dá para trocar antes de salvar).
+
+### feat: NPCs (tipo Personagem/NPC e ficha de NPC)  (branch `feat/npcs`)
+- **Onde:**
+  - **Banco:** enum `CharacterKind` (PERSONAGEM, NPC); `Character.kind` (padrão PERSONAGEM) e `Character.npc` (JSONB, só em NPC). Migration `20261210000000_npcs` (aditiva).
+  - **Backend:** `characters/domain/npc-sheet.ts` (+ spec: `normalizeNpc`, `npcOf`, limites); `dto/npc-input.dto.ts` (novo, DTOs aninhados); `dto/character-input.dto.ts` (`kind`, `npc`); `dto/list-characters.query.ts` (`?kind=`); `character.mapper.ts` (`toNpcData`; resumo com `kind` e `occupation`); `characters.service.ts` (filtro e `npc` normalizado no detalhe); `tables/board.mapper.ts` (`character.kind` na peça); `tables/table-play.service.ts` (`kind`/`npc` na ficha da mesa). e2e em `characters.e2e-spec.ts` e `table-play.e2e-spec.ts`.
+  - **Frontend:** `domain/npc.ts` (rótulos, `emptyNpc`, `npcPayload`, `npcFromUnknown`, `filterByKind`, `countByKind`; + testes); `domain/character-form.ts` (`kind`/`npc` no formulário); `domain/character-transfer.ts` (formato **v3**; v1/v2 abrem como Personagem); `domain/board.ts` (`hpVisible`: a regra de quem vê a Vida, antes repetida em 3 lugares); `components/ui/{FilterChips,ChoiceCards}.vue` (novos, também usados no bestiário); `components/character/{NpcSheetView,form/FormNpc,form/RemoveButton}.vue` (novos); `FormGeneral`, `CharacterCard`, `CharacterEditView`, `CharacterDetailsView`, `CharacterListView`, store e API de personagens; `PiecesPanel`, `SheetPanel`, `TokenCard`, `TableCanvas`, `TableView`; ícones `eye-off` e `map-pin`; tutorial.
+- **O quê:** NPC = personagem com `kind = NPC` + ficha de NPC das fichas do sistema (Secundário/Importante). O servidor normaliza (Secundário fica com 1 segredo e sem os campos do Importante; Personagem nunca guarda `npc`). `GET /characters?kind=NPC|PERSONAGEM` filtra. Na mesa, a peça leva só `kind`; a ficha de NPC (segredos, notas) só sai em `/sheet`, que já é restrita ao dono e ao Mestre. A Vida do NPC fica escondida de quem não controla a peça (só na interface, como a das criaturas).
+- **Por quê:** pedido do autor: "os NPCs ficam na criação de personagem, com o campo Tipo; filtro na lista e na mesa".
+- **Impacto:** migration nova (aditiva). Arquivo de exportação sobe para v3. Payload de `POST/PUT /characters` aceita `kind` e `npc` (opcionais).
+
+### feat: fichas do bestiário (Monstro comum, Mini-chefe, Chefão)  (branch `feat/fichas-do-bestiario`)
+- **Onde:**
+  - **Banco:** enum `CreatureKind`; `Creature` ganha `kind`, `description`, `storyRole`, `defense`, `movement`, `pulses`, `emberPulses`, `spark`, `embers`, `attacks`/`abilities`/`effects` (JSON); `TableToken` ganha `pulsesUsed`/`emberPulsesUsed`. Migration `20261209000000_fichas_do_bestiario` (só colunas com padrão: criaturas antigas viram MONSTRO).
+  - **Backend:** `creatures/domain/creature-sheet.ts` (+ spec: `KIND_RULES`, `normalizeSheet`, `clampUses`); `dto/creature-input.dto.ts` (DTOs aninhados com `ValidateNested`); `creature.mapper.ts` (`sheetOf`); `creatures.service.ts` (cria/edita normalizando pelo tipo); `tables/board.mapper.ts` (`pulses`/`emberPulses` na peça); `tables/dto/table-input.dto.ts` + `tables.service.ts` (`pulsesUsed`/`emberPulsesUsed` no PATCH da peça); e2e em `test/creatures.e2e-spec.ts`.
+  - **Frontend:** `domain/bestiary.ts` (tipos, regras, `SPECIAL_EFFECTS`, `changeKind`, `formulaIn`; + testes); `components/bestiary/{AttackListEditor,AbilityListEditor,EffectPicker}.vue`; `views/bestiary/{CreatureEditView,BestiaryView}.vue`; `components/table/CreatureSheetView.vue` (novo), `TokenCard.vue`, `PiecesPanel.vue`; `views/tables/TableView.vue` (`creatureAttack`, `creatureAbility`); tipos; tutorial (texto e animação).
+- **O quê:** a ficha segue os PDFs do autor (Monstros, Mini-Chefes, Chefões/Inteligentes). O servidor normaliza pelo tipo (Pulsos na faixa, só as habilidades do tipo, papel na história e energia só no Chefão; sem Pulso de Brasa, as habilidades de Pulso de Brasa saem). A peça recebe só `{ used, max }` dos Pulsos; a ficha continua só com o Mestre (vem do bestiário dele). Na mesa, ataque com dano em fórmula → `roll`; habilidade de Pulso → `PATCH pulsesUsed + 1` e rola o dado do efeito (se houver) ou avisa no chat.
+- **Por quê:** pedido do autor: "faça as fichas de monstros no bestiário".
+- **Impacto:** migration nova (aditiva). `notes` continua (agora "Notas do Mestre"). NPCs saem do bestiário e vão para os personagens (próximo PR).
+
 ### feat: usar habilidade rola o teste e o dano  (branch `feat/usar-habilidade-rola`)
 - **Onde:**
   - backend: `tables/domain/skill-use.ts` (+ spec), `tables/table-play.service.ts` (`useSkill`), `tables/dto/play-input.dto.ts` (`skillId`, `skillOrigin`), `test/table-play.e2e-spec.ts` (3 testes);
