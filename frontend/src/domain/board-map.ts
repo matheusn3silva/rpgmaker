@@ -67,9 +67,10 @@ export function resizeAround(current: MapPlacement, width: number, aspect: numbe
 }
 
 /** Aplica um ajuste local na cena (resposta otimista antes do servidor). */
-export function patchScene(scene: BoardScene, change: Partial<MapPlacement> & { showGrid?: boolean }): BoardScene {
+export function patchScene<T extends Pick<BoardScene, 'background' | 'showGrid'>>(scene: T, change: Partial<MapPlacement> & { showGrid?: boolean }): T {
   const { showGrid, ...placement } = change
   return {
+    ...scene,
     showGrid: showGrid ?? scene.showGrid,
     background: scene.background ? { ...scene.background, ...normalizePlacement(scene.background, placement) } : null,
   }

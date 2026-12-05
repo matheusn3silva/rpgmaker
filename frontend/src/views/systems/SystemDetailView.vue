@@ -61,6 +61,19 @@
           </p>
         </BaseCard>
 
+        <BaseCard v-if="system.sheetFields?.length">
+          <SectionTitle>Ficha do sistema</SectionTitle>
+          <p class="mb-3 text-sm text-fg-muted">Campos que toda ficha deste sistema ganha, além da ficha base.</p>
+          <dl class="space-y-2">
+            <div v-for="group in groupSheetFields(system.sheetFields)" :key="group.info.type">
+              <dt class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</dt>
+              <dd class="mt-1 flex flex-wrap gap-1.5">
+                <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">{{ field.label }}</span>
+              </dd>
+            </div>
+          </dl>
+        </BaseCard>
+
         <BaseCard v-if="system.quickRolls.length">
           <SectionTitle>Rolagens rápidas</SectionTitle>
           <p class="mb-3 text-sm text-fg-muted">Aparecem como botões no chat de todas as mesas que usam este sistema.</p>
@@ -112,6 +125,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { systemBadge } from '@/domain/systems'
+import { groupSheetFields } from '@/domain/system-sheet'
 import { TEST_MODE_LABELS, TEST_MODES, testRuleInfo } from '@/domain/test-rules'
 import { renderMarkdown } from '@/utils/markdown'
 import type { SystemDetail } from '@/types/system.types'

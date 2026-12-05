@@ -89,4 +89,11 @@ describe('RollResultView', () => {
     expect(wrapper.find('[data-testid="skill-damage"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Sem dano: a habilidade falhou (1d8+2 não foi rolado)')
   })
+
+  test('habilidade aprimorada mostra a Brasa gasta', () => {
+    const roll = { ...skillTest(4, 'FRACASSO'), skill: { name: 'Golpe', sparkCost: 3, damageFormula: '2d8', upgraded: true, emberCost: 2 }, damage: null }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.get('[data-testid="skill-upgraded"]').text()).toBe('Aprimorada · −2 Brasa')
+    expect(wrapper.text()).toContain('−3 Centelha')
+  })
 })

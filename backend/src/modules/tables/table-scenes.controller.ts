@@ -1,0 +1,107 @@
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
+import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
+import { CurrentUser } from '../../common/auth/current-user.decorator'
+import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
+import { imageUploadOptions } from '../../common/uploads/image-upload.options'
+import { FileInterceptor } from '@nestjs/platform-express'
+import { ApiConsumes } from '@nestjs/swagger'
+import { ActivateSceneDto, CreateSceneDto, RenameSceneDto, UpdateFogDto } from './dto/scene-input.dto'
+import { UpdateBackgroundDto } from './dto/table-input.dto'
+import { TableScenesService } from './table-scenes.service'
+
+/** (Mestre) Cenas da mesa: preparar, trocar a que todos veem, mapa e névoa de cada uma. */
+@ApiTags('Mesas')
+@ApiCookieAuth()
+@Controller('tables/:id/scenes')
+export class TableScenesController {
+  constructor(private readonly scenes: TableScenesService) {}
+
+  @Get()
+  list(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number) {
+    return this.scenes.list(user.id, id)
+  }
+
+  /** Nova cena vazia (sem nome: "Cena 2", "Cena 3"…). */
+  @Post()
+  create(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: CreateSceneDto) {
+    return this.scenes.create(user.id, id, dto)
+  }
+
+  /** Tabuleiro de uma cena (para preparar sem os jogadores verem). */
+  @Get(':sceneId/board')
+  board(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Param('sceneId', ParseIdPipe) sceneId: number) {
+    return this.scenes.boardFor(user.id, id, sceneId)
+  }
+
+  @Patch(':sceneId')
+  rename(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Body() dto: RenameSceneDto,
+  ) {
+    return this.scenes.rename(user.id, id, sceneId, dto)
+  }
+
+  /** Apaga a cena com as peças e os desenhos dela (a ativa não). */
+  @Delete(':sceneId')
+  @HttpCode(204)
+  remove(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Param('sceneId', ParseIdPipe) sceneId: number) {
+    return this.scenes.remove(user.id, id, sceneId)
+  }
+
+  /** Mostra esta cena para todos (as peças dos personagens vão junto, se \`bringCharacters\`). */
+  @Post(':sceneId/activate')
+  @HttpCode(200)
+  activate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Body() dto: ActivateSceneDto,
+  ) {
+    return this.scenes.activate(user.id, id, sceneId, dto)
+  }
+
+  /** Névoa de guerra: ligar/desligar, revelar/cobrir um retângulo, cobrir tudo. */
+  @Patch(':sceneId/fog')
+  fog(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Body() dto: UpdateFogDto,
+  ) {
+    return this.scenes.updateFog(user.id, id, sceneId, dto)
+  }
+
+  /** Mapa de fundo da cena (multipart, campo `image`, até 5MB, JPG/PNG/WebP). */
+  @Post(':sceneId/background')
+  @HttpCode(200)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
+  uploadBackground(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (!file) throw new BadRequestException('Nenhuma imagem enviada')
+    return this.scenes.uploadBackground(user.id, id, sceneId, file)
+  }
+
+  @Patch(':sceneId/background')
+  updateBackground(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Body() dto: UpdateBackgroundDto,
+  ) {
+    return this.scenes.updateBackground(user.id, id, sceneId, dto)
+  }
+
+  @Delete(':sceneId/background')
+  @HttpCode(204)
+  removeBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Param('sceneId', ParseIdPipe) sceneId: number) {
+    return this.scenes.removeBackground(user.id, id, sceneId)
+  }
+}

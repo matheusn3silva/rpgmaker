@@ -108,6 +108,13 @@ export class PlaceTokenDto {
 
   @Coordinate()
   y: number
+
+  /** Cena onde colocar (padrão: a ativa; outra, só o Mestre, que está preparando). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Cena inválida' })
+  @Min(1, { message: 'Cena inválida' })
+  sceneId?: number
 }
 
 /** Muda a posição e/ou a Vida/Centelha atuais da peça (só o que for enviado). */
@@ -135,6 +142,13 @@ export class UpdateTokenDto {
   @Min(0, { message: 'A Centelha não pode ser negativa' })
   @Max(9999, { message: 'Centelha alta demais' })
   spark?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Brasa inválida' })
+  @Min(0, { message: 'A Brasa não pode ser negativa' })
+  @Max(9999, { message: 'Brasa alta demais' })
+  embers?: number
 
   /** Usos de Pulso (e de Pulso de Brasa) já gastos neste combate (criaturas do bestiário). */
   @ApiPropertyOptional()
@@ -202,4 +216,11 @@ export class CreateDrawingDto {
   @ArrayMaxSize(DRAWING_LIMITS.maxPoints * 2, { message: 'Desenho muito longo: faça em partes' })
   @IsNumber({}, { each: true, message: 'Desenho inválido' })
   points: number[]
+
+  /** Cena (padrão: a ativa; outra, só o Mestre). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Cena inválida' })
+  @Min(1, { message: 'Cena inválida' })
+  sceneId?: number
 }
