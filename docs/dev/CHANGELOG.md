@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### infra: produção numa máquina só (Oracle Cloud) com Docker, Caddy e backup  (branch `infra/producao-oracle`)
+- **Onde:** `docker-compose.prod.yml` (novo), `deploy/Caddyfile`, `deploy/setup-vm.sh`, `deploy/update.sh`, `deploy/import-supabase.sh` (novos), `.env.prod.example` (novo), `.gitattributes` (novo: `.sh`, Caddyfile e compose sempre com LF), `.gitignore` (`.env.prod`, `/data/`), `docs/dev/DEPLOY.md` (novo: passo a passo).
+- **O quê:**
+  - stack de produção para uma VM só: `db` (Postgres 16, sem porta exposta), `backend` (target `prod`), `frontend` (nginx) e `caddy` (HTTPS automático: `DOMAIN` → site, `www` → redireciona, `api.DOMAIN` → API e WebSocket);
+  - `backup`: `pg_dump` diário em `data/backups`, guarda 14 dias;
+  - fotos em disco (`UPLOAD_DIR`, volume `data/uploads`), sem Supabase;
+  - `import-supabase.sh` copia o schema `public` do Supabase (pg_dump 17), recusa importar se o banco novo já tem dados (`FORCE=1` força), baixa as fotos e mapas e reescreve `photoUrl`/`imageUrl`/`backgroundUrl` para `https://api.DOMAIN/uploads/...` (só as que baixaram; `ONLY_PHOTOS=1` repete só essa parte).
+- **Por quê:** o autor sentia demora nas sessões com o frontend na Vercel, a API em outro host e o banco no Supabase (cada requisição atravessava provedores). Pedido: "tudo em um lugar só", com Docker e de graça. A escolha foi Oracle Cloud Always Free (ARM, até 4 OCPU / 24 GB), com região no Brasil.
+- **Impacto:**
+  - nenhuma mudança de código do app: o backend já lia `UPLOAD_DIR`, `PUBLIC_API_URL`, `COOKIE_DOMAIN` e `FRONTEND_URL`;
+  - o cookie continua `sameSite: lax` em `.DOMAIN` (site e `api.` são o mesmo site);
+  - `JWT_SECRET` novo derruba as sessões abertas uma vez;
+  - nada é publicado por este PR: o deploy segue `docs/dev/DEPLOY.md` quando o autor decidir;
+  - validado localmente com um domínio falso e certificados locais do Caddy: login, ficha com foto, mesa "Ao vivo", redirect do `www`, backup, importação de um banco de teste (0 erros, 27/27 migrations) e migração de fotos.
+
 ### feat: filtro por tipo de criatura no painel Peças  (branch `feat/pecas-filtro-monstros`)
 - **Onde:** `frontend/src/domain/bestiary.ts` (`CREATURE_KIND_FILTERS`, `filterByCreatureKind`, `countByCreatureKind`; + teste); `components/table/PiecesPanel.vue` (chips na seção "Do bestiário"); `views/bestiary/BestiaryView.vue` (passa a usar as mesmas funções em vez da lógica local); tutorial.
 - **O quê:** o Mestre filtra o bestiário na mesa por Monstro, Mini-chefe ou Chefão. O filtro se combina com a busca e só aparece quando há mais de um tipo.

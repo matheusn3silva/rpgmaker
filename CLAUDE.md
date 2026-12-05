@@ -26,10 +26,10 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 - **Imagem de fundo no tabuleiro** (Fase 4g, feita): o Mestre põe um mapa por baixo da grade e o ajusta com a ferramenta "Mapa"; a grade pode ser escondida.
 - Fazer um redesign com tema claro e escuro (feito; há também o tema **roxo**, estilo Drácula).
 - Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
-- Hospedagem: os jogadores acessam **só por link**, sem VPN. Onde o banco fica ainda será decidido.
+- Hospedagem: os jogadores acessam **só por link**, sem VPN. Decidido (2026-12-05): **tudo numa VM só** da Oracle Cloud Always Free (ver Produção).
 - No futuro: **fichas customizáveis pela tela** e **mundos separados**.
 
-- Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). O frontend fica na Vercel (`frontend/vercel.json`). Banco e storage ficam no Supabase (Postgres com `directUrl` + bucket `rpg-assets`). O backend roda em produção, mas não em Docker, porque o autor não quer pagar VM. Há uma avaliação de on-premise com VPN (ver ROADMAP, decisão D2).
+- Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). **Hoje** (até o autor lançar a nova): frontend na Vercel (`frontend/vercel.json`), banco e fotos no Supabase (bucket `rpg-assets`), backend em outro host. **Próxima** (preparada, ainda não publicada): uma VM da Oracle Cloud Always Free com `docker-compose.prod.yml` (Caddy com HTTPS → site em `DOMAIN` e API/WebSocket em `api.DOMAIN`; Postgres sem porta exposta; fotos em disco `data/uploads`; backup diário `data/backups`). Segredos em `.env.prod`, só na VM. Passo a passo, importação do Supabase e restauração em [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md).
 - Repositório: `github.com/matheusn3silva/rpgmaker`. Versão atual: v1.9.1.
 - Idioma: **interface, mensagens de erro e commits em PT-BR**; identificadores de código em inglês (com alguns comentários em PT).
 

@@ -1,0 +1,118 @@
+# docker-compose.prod.yml — PRODUÇÃO (tudo numa máquina só: Oracle Cloud Always Free).
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Diferente do docker-compose.yaml (ambiente de teste), aqui:
+#   - só o Caddy fica exposto (portas 80 e 443, com HTTPS automático);
+#   - o banco e a API NÃO têm porta aberta para a internet;
+#   - as fotos ficam no disco da máquina (./data/uploads), sem Supabase;
+#   - um backup do banco é feito todo dia (./data/backups, guarda 14 dias).
+# Passo a passo completo em docs/dev/DEPLOY.md.
+
+name: rpgmaker-prod
+
+x-db-url: &db-url postgresql://${POSTGRES_USER:?defina no .env.prod}:${POSTGRES_PASSWORD:?defina no .env.prod}@db:5432/${POSTGRES_DB:?defina no .env.prod}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: prod
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: *db-url
+      DIRECT_URL: *db-url
+      JWT_SECRET: ${JWT_SECRET:?defina no .env.prod}
+      FRONTEND_URL: https://${DOMAIN:?defina no .env.prod}
+      PUBLIC_API_URL: https://api.${DOMAIN}
+      COOKIE_DOMAIN: .${DOMAIN}
+      # Fotos em disco (a pasta é um volume: sobrevive a atualizações do container)
+      UPLOAD_DIR: /app/uploads
+      SUPABASE_URL: ""
+      SUPABASE_SERVICE_ROLE_KEY: ""
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-RPG Maker <noreply@rpgmaker.net.br>}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_URL: https://api.${DOMAIN}/auth/google/callback
+    volumes:
+      - ./data/uploads:/app/uploads
+    expose:
+      - "3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: https://api.${DOMAIN}
+    restart: unless-stopped
+    expose:
+      - "80"
+    depends_on:
+      - backend
+
+  # Porta de entrada: HTTPS automático (Let's Encrypt) para o site e a API, com WebSocket
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?defina no .env.prod}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
+  # Backup diário do banco (pg_dump compactado); apaga os com mais de 14 dias
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+    volumes:
+      - ./data/backups:/backups
+    entrypoint: >
+      sh -c 'while true; do
+        pg_dump --no-owner --no-acl | gzip > /backups/rpgmaker-$$(date +%F).sql.gz &&
+        find /backups -name "rpgmaker-*.sql.gz" -mtime +14 -delete &&
+        echo "backup ok: $$(date)";
+        sleep 86400;
+      done'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

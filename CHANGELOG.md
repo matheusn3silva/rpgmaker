@@ -179,6 +179,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Um sistema com fichas não pode ser excluído: mude o sistema delas antes.
 - Por enquanto, todos os sistemas usam a mesma ficha (a do RPG Maker). Fichas com campos próprios de cada sistema vêm depois.
 
+**App mais rápido nas sessões** *(quando a nova versão for lançada)*
+- O site, o servidor e o banco de dados vão ficar juntos, numa máquina só. As ações na mesa e nas fichas respondem mais rápido.
+- As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.
+- Na mudança, cada um precisa **entrar de novo** uma vez. Contas, fichas e mesas continuam as mesmas.
+
 ---
 
 ## Em breve

@@ -15,7 +15,7 @@
 |---|---|---|---|
 | D1 | Linguagem do backend | **TypeScript + NestJS**, mantendo o Prisma | ✅ decidido (2026-12-04) |
 | D2 | Acesso dos jogadores | **Somente por link**, sem VPN para os jogadores (Cloudflare Tunnel ou equivalente) | ✅ decidido |
-| D2b | Hospedagem do banco | Docker Compose "self-hostable" | pendente |
+| D2b | Hospedagem | **Tudo numa VM só** (Oracle Cloud Always Free, região Brasil) com `docker-compose.prod.yml`: Caddy (HTTPS), frontend, API, Postgres, fotos em disco e backup diário. Passo a passo em [DEPLOY.md](./DEPLOY.md) | ✅ decidido (2026-12-05) |
 | D3 | Mecânica de rolagem das perícias | Teste = 1d20 contra a tabela do valor (Normal/Bom/Extremo; 20 Crítico, 1 Desastre), com vantagem/desvantagem. PDF "Sistemas Importantes" (`systems/domain/test-rules.ts`) | ✅ decidido (2026-12-04) |
 | D4 | Significado da **Alma** | **Alma = POD × 12** | ✅ decidido (2026-12-04) |
 | D5 | Arredondamento da Centelha | **para baixo** (`Math.floor`) | ✅ decidido |
@@ -148,9 +148,10 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [ ] Registro da aventura
 
 ### Fase 5 — Infra
-- `docker compose` de produção (o backend sem nodemon; seed separado)
+- [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))
 - Setup inicial: o primeiro acesso cria o Admin
-- Acesso dos jogadores **só por link** (túnel, ex.: Cloudflare Tunnel; D2), backups do Postgres, storage local de imagens (substituindo o Supabase). Hospedagem do banco: D2b
+- Acesso dos jogadores **só por link** (D2): o domínio aponta direto para a VM (D2b), sem túnel
+- [ ] Rate limiting e helmet (agora que o proxy é conhecido: Caddy)
 
 ### Fase 6 — Sistemas de RPG e futuro
 
