@@ -4,7 +4,7 @@
     <!-- Opções do desenho -->
     <div
       v-if="tool === 'draw'"
-      class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+      class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg"
       role="group"
       aria-label="Opções do desenho"
     >
@@ -20,20 +20,20 @@
       >
         <AppIcon :name="option.icon" :size="18" />
       </button>
-      <span class="mx-1 h-6 w-px bg-line" aria-hidden="true" />
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
       <button
         v-for="c in DRAW_COLORS"
         :key="c.value"
         type="button"
         class="size-7 rounded-full border-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-        :class="color === c.value ? 'border-fg ring-2 ring-accent-bg ring-offset-1 ring-offset-surface' : 'border-black/20'"
+        :class="color === c.value ? 'border-fg ring-2 ring-accent-bg ring-offset-1 ring-offset-hud' : 'border-black/20'"
         :style="{ backgroundColor: c.value }"
         :aria-pressed="color === c.value"
         :title="c.label"
         :aria-label="`Cor: ${c.label}`"
         @click="color = c.value"
       />
-      <span class="mx-1 h-6 w-px bg-line" aria-hidden="true" />
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
       <button
         v-for="w in DRAW_WIDTHS"
         :key="w.value"
@@ -51,7 +51,7 @@
     <!-- Opções do mapa de fundo (só o Mestre) -->
     <div
       v-if="tool === 'map'"
-      class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg"
+      class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg"
       role="group"
       aria-label="Mapa de fundo"
     >
@@ -69,7 +69,7 @@
       </button>
 
       <template v-if="background">
-        <span class="mx-1 h-6 w-px bg-line" aria-hidden="true" />
+        <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
         <button type="button" :class="[toolButton, toolOff]" title="Diminuir o mapa" aria-label="Diminuir o mapa" @click="$emit('resize', resizeStep(background.width, -1))">
           <AppIcon name="minus" :size="18" />
         </button>
@@ -93,7 +93,7 @@
         </button>
       </template>
 
-      <span class="mx-1 h-6 w-px bg-line" aria-hidden="true" />
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
       <button
         type="button"
         :class="[toolButton, showGrid ? toolOn : toolOff]"
@@ -112,7 +112,7 @@
       </p>
     </div>
 
-    <div class="flex max-w-full items-center gap-1 rounded-xl border border-line bg-surface p-1.5 shadow-lg" role="toolbar" aria-label="Ferramentas do tabuleiro">
+    <div class="flex max-w-full items-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg" role="toolbar" aria-label="Ferramentas do tabuleiro">
       <button
         v-for="t in tools"
         :key="t.value"
@@ -130,7 +130,7 @@
         <AppIcon name="trash" :size="18" />
       </button>
 
-      <span class="mx-1 h-6 w-px bg-line" aria-hidden="true" />
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
 
       <button type="button" :class="[toolButton, toolOff]" title="Afastar" aria-label="Afastar" @click="$emit('zoom', -1)">
         <AppIcon name="minus" :size="18" />
@@ -215,5 +215,5 @@ const SHAPES: { value: DrawingShape; label: string; icon: IconName }[] = [
 const toolButton =
   'flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 const toolOn = 'bg-accent-bg text-on-accent'
-const toolOff = 'text-fg-muted hover:bg-raised hover:text-fg'
+const toolOff = 'text-fg-muted hover:bg-hud-hover hover:text-fg'
 </script>

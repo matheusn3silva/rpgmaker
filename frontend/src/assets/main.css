@@ -68,6 +68,10 @@
   --color-shard: var(--c-shard);
   --color-lumen: var(--c-lumen);
 
+  /* Barras e abas que flutuam sobre o tabuleiro da Mesa (cor própria, para não sumirem no fundo) */
+  --color-hud: var(--c-hud);
+  --color-hud-hover: var(--c-hud-hover);
+
   /* Madeira (menu lateral / barra do celular) */
   --color-wood: var(--wood-base);
   --color-wood-fg: var(--wood-fg);
@@ -112,6 +116,9 @@
   --c-ashen: #8a604a;
   --c-shard: #655e85;
   --c-lumen: #4a7480;
+
+  --c-hud: #fbfbf9;
+  --c-hud-hover: #e6e8e5;
 
   --board-line: rgb(30 40 50 / 0.05);
   --grid-line: rgb(30 40 50 / 0.11);
@@ -163,6 +170,9 @@
   --c-ashen: #cba792;
   --c-shard: #b2abca;
   --c-lumen: #a1c0c8;
+
+  --c-hud: #383c43;
+  --c-hud-hover: #454a52;
 
   --board-line: rgb(255 255 255 / 0.035);
   --grid-line: rgb(255 255 255 / 0.08);
@@ -217,6 +227,9 @@
   --c-ashen: #e0b096;
   --c-shard: #c6b8ea;
   --c-lumen: #9fd0d8;
+
+  --c-hud: #3a3552;
+  --c-hud-hover: #474163;
 
   --board-line: rgb(220 210 255 / 0.04);
   --grid-line: rgb(220 210 255 / 0.09);

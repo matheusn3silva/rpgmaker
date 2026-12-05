@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: chat no canto inferior esquerdo e cor própria nas barras da mesa  (branch `style/mesa-chat-e-abas`)
+- **Onde:** `frontend/src/assets/main.css` (tokens `--c-hud`/`--c-hud-hover` → `bg-hud`/`bg-hud-hover` nos três temas); `components/table/FloatingPanel.vue` (prop `dock`, cabeçalho `bg-hud`); `ChatPanel.vue` (`dock="bottom-left"`); `BoardToolbar.vue`; `views/tables/TableView.vue`; `domain/tutorial.ts`.
+- **O quê:**
+  - `FloatingPanel` ganhou `dock: 'right' | 'bottom-left'` (padrão: direita, como antes). O chat usa `bottom-left` no computador; no celular continua a gaveta de baixo.
+  - Com o chat aberto, a área de baixo (cartão da peça + ferramentas) ganha `sm:pl-[22.75rem]` e fica à direita dele. O antigo `shiftClass` (que empurrava os painéis da direita quando o chat ficava lá) saiu.
+  - Cor `hud` (clara no tema claro, grafite mais claro no escuro, roxo mais claro no roxo) nas abas, no nome da mesa, na barra de ferramentas e no cabeçalho dos painéis, com borda `line-strong`. Contraste do texto secundário sobre o `hud`: ≈ 5,8:1 no escuro.
+- **Por quê:** pedido do autor: o chat no canto inferior esquerdo e as abas com destaque (antes tinham a mesma cor do fundo do tabuleiro e se perdiam).
+- **Impacto:** só visual; sem mudança de API. Tutorial do chat atualizado.
+
 ### feat: bestiário (fase 4h, parte 1)  (branch `feat/fase-4h-bestiario`)
 - **Onde:**
   - **Banco:** `backend/prisma/schema.prisma` (model `Creature`; `TableToken.creatureId` com `onDelete: SetNull`) + migration `20261208000000_bestiario`.

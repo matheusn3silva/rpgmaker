@@ -246,6 +246,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
       'O 20 natural aparece em verde, e o 1, em vermelho.',
+      'No computador, o chat abre no canto inferior esquerdo e pode ficar aberto junto com outro painel.',
       'Com o chat fechado, as rolagens aparecem num aviso no canto, e o botão mostra as mensagens novas.',
     ],
   },

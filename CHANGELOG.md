@@ -127,6 +127,10 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Editar uma criatura não muda as peças que já estão na mesa. Excluir tira a criatura do bestiário, mas as peças continuam lá, só sem a imagem.
 - O tutorial ganhou uma página sobre o Bestiário.
 
+**Mesa mais fácil de enxergar**
+- No computador, o **chat** agora abre no **canto inferior esquerdo**. O tabuleiro do meio fica livre, e a peça escolhida e as ferramentas vão para o lado do chat.
+- As **abas da mesa** (Peças, Ficha, Chat…), a barra de ferramentas, o nome da mesa e o topo dos painéis ganharam uma **cor própria**, mais clara que o fundo do tabuleiro, para não se perderem nele. Vale para os três temas.
+
 ---
 
 ## Em breve

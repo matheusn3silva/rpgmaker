@@ -48,7 +48,7 @@
             >
               <AppIcon name="menu" :size="20" />
             </button>
-            <div class="min-w-0 rounded-lg border border-line bg-surface/95 px-3 py-1.5 shadow-lg">
+            <div class="min-w-0 rounded-lg border border-line-strong bg-hud px-3 py-1.5 shadow-lg">
               <h1 class="truncate font-display text-base font-bold text-fg sm:text-lg">{{ table.name }}</h1>
               <p class="flex items-center gap-2 text-xs text-fg-muted">
                 <span>{{ TABLE_ROLES[table.myRole].label }}</span>
@@ -63,7 +63,7 @@
 
           <!-- Canto superior direito: painéis (celular: 2 colunas, para não ficar embaixo do painel aberto) -->
           <nav
-            class="pointer-events-auto absolute top-3 right-3 grid grid-cols-2 gap-1 rounded-xl border border-line bg-surface/95 p-1 shadow-lg sm:flex"
+            class="pointer-events-auto absolute top-3 right-3 grid grid-cols-2 gap-1 rounded-xl border border-line-strong bg-hud p-1 shadow-lg sm:flex"
             aria-label="Painéis da mesa"
           >
             <button
@@ -71,7 +71,7 @@
               :key="p.value"
               type="button"
               class="relative flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-              :class="isOpen(p.value) ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:bg-raised hover:text-fg'"
+              :class="isOpen(p.value) ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:bg-hud-hover hover:text-fg'"
               :aria-pressed="isOpen(p.value)"
               :title="p.label"
               @click="togglePanel(p.value)"
@@ -98,7 +98,6 @@
           <!-- Painéis (um por vez) -->
           <PiecesPanel
             v-if="panel === 'pieces'"
-            :class="shiftClass"
             :tokens="table.board.tokens"
             :my-characters="myCharacters"
             :is-master="isMaster"
@@ -114,7 +113,6 @@
           <SheetPanel
             v-else-if="panel === 'sheet'"
             v-model:token-id="sheetTokenId"
-            :class="shiftClass"
             :options="sheetOptions"
             :token="sheetToken"
             :sheet="sheet"
@@ -129,7 +127,6 @@
           <SkillsPanel
             v-else-if="panel === 'skills'"
             v-model:token-id="sheetTokenId"
-            :class="shiftClass"
             :options="sheetOptions"
             :token="sheetToken"
             :sheet="sheet"
@@ -144,7 +141,6 @@
           <InventoryPanel
             v-else-if="panel === 'inventory'"
             v-model:token-id="sheetTokenId"
-            :class="shiftClass"
             :options="sheetOptions"
             :sheet="sheet"
             :loading="sheetLoading"
@@ -153,7 +149,6 @@
           />
           <PlayersPanel
             v-else-if="panel === 'players'"
-            :class="shiftClass"
             :members="table.members"
             :tokens="table.board.tokens"
             :online="online"
@@ -166,7 +161,6 @@
           />
           <TableSettingsPanel
             v-else-if="panel === 'table'"
-            :class="shiftClass"
             :table="table"
             :is-master="isMaster"
             :saving="busy"
@@ -175,9 +169,9 @@
             @delete="dialog = 'delete'"
             @leave="dialog = 'leave'"
           />
-          <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" :class="shiftClass" @close="panel = null" />
+          <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
-          <!-- Chat: no computador grande, fica aberto junto com outro painel -->
+          <!-- Chat (canto inferior esquerdo): no computador grande, fica aberto junto com outro painel -->
           <ChatPanel
             v-if="chatOpen"
             :messages="messages"
@@ -204,7 +198,8 @@
           </ol>
 
           <!-- Embaixo: peça selecionada + ferramentas -->
-          <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
+          <!-- Com o chat aberto (canto inferior esquerdo), a peça e as ferramentas vão para a direita dele -->
+          <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch" :class="chatOpen && 'sm:pl-[22.75rem]'">
             <TokenCard
               v-if="selected"
               class="sm:self-start"
@@ -462,8 +457,6 @@ wide.addEventListener('change', onWideChange)
 onBeforeUnmount(() => wide.removeEventListener('change', onWideChange))
 
 const chatOpen = ref(false)
-/** Com o chat aberto ao lado, os outros painéis andam para a esquerda. */
-const shiftClass = computed(() => (chatOpen.value ? 'lg:right-[24rem]' : ''))
 
 function isOpen(value: Panel | 'chat') {
   return value === 'chat' ? chatOpen.value : panel.value === value
