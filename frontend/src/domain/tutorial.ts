@@ -9,16 +9,19 @@ export const TUTORIAL_TOPIC_IDS = [
   'characters',
   'tables',
   'systems',
+  'bestiary',
   'account',
   'board',
   'pieces',
   'drawing',
   'map',
+  'scenes',
   'sheet',
   'skills',
   'chat',
   'inventory',
   'players',
+  'campaign',
   'table-settings',
 ] as const
 
@@ -46,7 +49,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Criar e cuidar dos seus personagens',
     icon: 'users',
     group: 'app',
-    summary: 'Aqui ficam as fichas de todos os seus personagens.',
+    summary: 'Aqui ficam as fichas de todos os seus personagens e NPCs.',
     steps: [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
@@ -57,7 +60,12 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       '**Exportar** baixa a ficha num arquivo. **Importar** abre um arquivo desses já preenchido para você conferir e salvar.',
       'Uma aba com bolinha vermelha tem um campo para corrigir.',
+      'Use os filtros **Todos**, **Personagens** e **NPCs** no topo da lista.',
+      'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
+      'Se o sistema tiver campos próprios, a ficha ganha a aba **Ficha do sistema** para preenchê-los.',
     ],
+    master:
+      'Para criar um NPC, escolha o **Tipo: NPC** em **Dados gerais** (ou filtre por **NPCs** e toque em **Novo NPC**). Aparece a aba **Ficha de NPC**: escolha **NPC Secundário** ou **NPC Importante** e preencha localização, motivação, segredos, relação com os jogadores, notas e, se quiser, o combate.',
   },
   {
     id: 'tables',
@@ -72,7 +80,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Mande o link para o grupo. Quem abrir o link entra como **Jogador**.',
       'Também dá para entrar digitando o código em **Mesas → Entrar com código**.',
     ],
-    tips: ['Se o jogador ainda não tem conta, ele cria a conta e depois abre o link de novo.'],
+    tips: ['Se o jogador ainda não tem conta, ele cria a conta (ou entra com o Google) e o app volta sozinho para o convite.'],
   },
   {
     id: 'systems',
@@ -85,13 +93,37 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Sistemas** no menu. O **RPG Maker** é o oficial, com todas as regras e tabelas.',
       'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
+      'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade), **Número** (como Defesa) e **Texto** (como Antecedente).',
       'Marque **Compartilhar com a comunidade** para que outras pessoas possam ver e usar o seu sistema.',
       'Gostou de um sistema? Toque em **Fazer uma cópia** para adaptar do seu jeito.',
     ],
     tips: [
       'O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre no painel **Mesa**.',
-      'Por enquanto as fichas são as do RPG Maker: os testes usam os atributos e as perícias da ficha com a regra do sistema.',
+      'Os campos do sistema se somam à ficha do RPG Maker: toda ficha desse sistema ganha a aba **Ficha do sistema**.',
       'Um sistema em uso numa mesa não pode ser excluído: troque o sistema da mesa antes.',
+    ],
+  },
+  {
+    id: 'bestiary',
+    label: 'Bestiário',
+    title: 'Bestiário: criaturas prontas para a mesa',
+    icon: 'skull',
+    group: 'app',
+    summary: 'Salve monstros, mini-chefes e chefões uma vez e coloque em qualquer mesa sua, quantas vezes quiser.',
+    steps: [
+      'Abra **Bestiário** no menu e toque em **Nova criatura**.',
+      'Escolha o **tipo de ficha**: **Monstro comum** (sem habilidades), **Mini-chefe** (1 habilidade, 1 Pulso por combate) ou **Chefão** (2 a 3 Pulsos; pode ter Pulso de Brasa, Centelha e Brasa).',
+      'Preencha **Vitalidade**, **Defesa** e **Movimento**, os **ataques** (nome, dano e efeito) e as **habilidades**. Em **Efeitos especiais**, marque os da referência e troque o X pelo número.',
+      'As **Notas do Mestre** (comportamento, fraquezas, fase 2) e a ficha inteira só você vê.',
+      'Na mesa, abra **Peças**: em **Do bestiário**, toque em **Colocar**. Cada nova peça ganha um número ("Lobo 2").',
+      'Toque na peça para ver a **Ficha**: toque num ataque para rolar o dano e em **Usar** numa habilidade para gastar um Pulso.',
+    ],
+    tips: [
+      'Se o dano for uma rolagem (como `1d6+2`), o toque no ataque já rola. Se o efeito de uma habilidade tiver um dado, ele é rolado também.',
+      'Os Pulsos acabam no combate. Em **Recuperar**, todos voltam para o próximo combate.',
+      'Criando uma criatura direto na mesa? Marque **Salvar no bestiário** para guardá-la também.',
+      'Editar a criatura não muda o nome e a Vitalidade das peças que já estão na mesa. Excluir deixa as peças lá, só sem a imagem e a ficha.',
+      'NPCs (com ocupação, motivação, segredos…) ficam em **Personagens**.',
     ],
   },
   {
@@ -104,7 +136,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Configurações** no menu.',
       'Troque o **nome** que aparece para a mesa ou a **senha**.',
-      'Em **Aparência**, escolha o tema **claro** ou **escuro**. O ícone de sol e lua no menu também troca o tema.',
+      'Em **Aparência**, escolha o tema **Escuro**, **Claro** ou **Roxo**. O ícone de sol e lua no menu alterna entre o claro e o último escuro que você usou.',
     ],
     tips: ['Não lembra a senha? Na tela de entrar, toque em **Esqueceu a senha?**.'],
   },
@@ -133,10 +165,13 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Peças** e toque num dos seus personagens. Ele aparece no meio da tela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
-      'Toque na peça para ver a Vida e a Centelha, centralizar ou tirar do tabuleiro.',
+      'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
     ],
-    tips: ['Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.'],
-    master: 'O Mestre cria **criaturas** (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas só aparece para o Mestre.',
+    tips: [
+      'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.',
+      'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
+    ],
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
   },
   {
     id: 'drawing',
@@ -176,6 +211,21 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     master: 'Só o Mestre coloca, ajusta ou tira o mapa. Tirar o mapa não mexe nas peças nem nos desenhos.',
   },
   {
+    id: 'scenes',
+    label: 'Cenas e névoa',
+    title: 'Cenas e névoa de guerra',
+    icon: 'map',
+    group: 'mesa',
+    summary: 'Várias cenas por mesa (taverna, cripta, floresta…) e uma névoa que esconde o mapa até o Mestre revelar.',
+    steps: [
+      'Quando o Mestre troca de cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. O seu personagem vai junto.',
+      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou. A sua peça sempre aparece.',
+    ],
+    tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
+    master:
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando no tabuleiro e **Cobrir tudo**. Você vê através da névoa; os jogadores não.',
+  },
+  {
     id: 'sheet',
     label: 'Ficha',
     title: 'A ficha na mesa e os testes',
@@ -184,10 +234,11 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'Vida, Centelha, atributos e perícias sem sair do tabuleiro.',
     steps: [
       'Abra **Ficha**. Se tiver mais de um personagem na mesa, escolha qual.',
-      '**Vida e Centelha:** use **−** e **+** ou digite o valor. Todos veem a barra mudar.',
+      '**Vida, Centelha e Brasa:** use **−** e **+** ou digite o valor. Todos veem a barra mudar.',
       '**Testes:** toque num atributo ou numa perícia. O app rola os dados pela regra do **sistema da mesa** (no RPG Maker, **1d20** contra o valor: quanto maior o valor, mais fácil).',
       'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
       'Se o Mestre der **Vantagem** (rola um dado a mais e fica com o melhor) ou **Desvantagem** (fica com o pior), escolha antes de tocar.',
+      'Se o sistema da mesa tiver campos próprios, eles aparecem no fim, em **Ficha do sistema**: atributos e perícias também rolam o teste, e os recursos têm **−** e **+**.',
     ],
     tips: [
       'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. No RPG Maker, valor 10: Normal 11+, Bom 16+, Extremo 19+.',
@@ -205,10 +256,16 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'As habilidades do arquétipo e as suas, prontas para usar.',
     steps: [
       'Abra **Habilidades** e toque numa habilidade para ler a descrição e o aprimoramento.',
-      'Toque em **Usar**: a Centelha é gasta e o chat avisa a todos.',
+      'Toque em **Usar**: a Centelha é gasta e o app rola um teste do atributo do seu arquétipo (**Força** no Ashen, **Destreza** no Shard, **Inteligência** no Lumen).',
+      'Se o teste der certo e a descrição tiver um dado de dano (como `Dano 1d8`), o dano é rolado junto. Tudo aparece no chat.',
+      'Se a habilidade tiver aprimoramento, toque em **Aprimorar**: além da Centelha, gasta a **Brasa** do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado).',
       'Em **Rolagens prontas**, dê um nome e uma fórmula (como `Espada` e `1d20+3`). Depois é só tocar para rolar.',
     ],
-    tips: ['Se faltar Centelha, o app avisa e não usa a habilidade.'],
+    tips: [
+      'Se faltar Centelha (ou Brasa, para aprimorar), o app avisa e não usa a habilidade.',
+      'A Centelha e a Brasa são gastas mesmo quando o teste falha.',
+      'Para o app achar o dano, escreva na descrição da habilidade algo como `Dano 1d8+2`.',
+    ],
   },
   {
     id: 'chat',
@@ -219,13 +276,16 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'O chat guarda a conversa e todas as rolagens da mesa.',
     steps: [
       'Escreva e aperte **Enter** (ou toque em enviar).',
-      'Para rolar, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
+      'O jeito mais rápido de rolar: toque em **Dados** na barra de baixo, escolha **quantos dados** (− e +) e **de quantos lados** (d4 a d100) e toque em **Rolar**.',
+      'No chat, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
       'No seletor ao lado dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
       'Os botões abaixo dos dados são as **rolagens rápidas** do sistema da mesa (quando o sistema tiver).',
     ],
     tips: [
       '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
+      'Toda rolagem (sua ou de outra pessoa) aparece com os dados rolando no meio da mesa. Toque nela para fechar antes.',
       'O 20 natural aparece em verde, e o 1, em vermelho.',
+      'No computador, o chat abre no canto inferior esquerdo e pode ficar aberto junto com outro painel.',
       'Com o chat fechado, as rolagens aparecem num aviso no canto, e o botão mostra as mensagens novas.',
     ],
   },
@@ -256,6 +316,26 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Embaixo de cada nome aparecem as peças da pessoa no tabuleiro.',
     ],
     master: 'Só o Mestre vê o convite: **Copiar link** para chamar mais gente e **Novo código** para trocar o convite (o link antigo para de funcionar). Ele também pode **remover** jogadores; as peças de quem sai também saem.',
+  },
+  {
+    id: 'campaign',
+    label: 'Campanha',
+    title: 'Conteúdos e registro da aventura',
+    icon: 'book',
+    group: 'mesa',
+    summary: 'Pistas que o Mestre revela na hora certa e o diário da mesa, escrito por todos.',
+    steps: [
+      'Abra **Campanha** (o livro). A aba **Conteúdos** guarda cartas, pistas, retratos e mapas.',
+      'Quando o Mestre revela algo, aparece um aviso e um número no botão.',
+      'Na aba **Registro**, toque em **Escrever no registro** para contar o que aconteceu na sessão e em **Publicar**.',
+      'Você pode editar ou apagar o que escreveu (o lápis e a lixeira).',
+    ],
+    tips: [
+      'Você só vê os conteúdos revelados para você. Outro jogador pode ter recebido uma pista diferente.',
+      'O registro é de todos: um resumo por sessão ajuda quem faltou a se situar.',
+    ],
+    master:
+      'Toque em **Novo conteúdo**, escreva e crie: ele nasce escondido. Depois use **Revelar a todos**, **Escolher jogadores** (só para quem você marcar) ou **Esconder** de novo. A imagem entra pelo botão de imagem. No Registro, o Mestre também pode editar ou apagar qualquer entrada.',
   },
   {
     id: 'table-settings',
@@ -298,6 +378,8 @@ const PANEL_TOPICS: Record<string, TutorialTopicId> = {
   inventory: 'inventory',
   chat: 'chat',
   players: 'players',
+  campaign: 'campaign',
+  scenes: 'scenes',
   table: 'table-settings',
 }
 
@@ -305,6 +387,7 @@ export function topicForPanel(panel: string | null | undefined, tool?: string): 
   if (panel && PANEL_TOPICS[panel]) return PANEL_TOPICS[panel]
   if (tool === 'draw' || tool === 'erase') return 'drawing'
   if (tool === 'map') return 'map'
+  if (tool === 'fog') return 'scenes'
   return 'board'
 }
 

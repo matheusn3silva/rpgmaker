@@ -2,8 +2,9 @@
  * Regras do formulário de personagem (criar/editar), sem Vue: fáceis de testar.
  * A tela só liga estes dados aos componentes; o que é enviado ao backend sai daqui.
  */
-import type { Character, CharacterSkill, SkillDraft } from '@/types/character.types'
+import type { Character, CharacterKind, CharacterSkill, NpcSheet, SkillDraft } from '@/types/character.types'
 import { ATTRIBUTES } from './labels'
+import { emptyNpc, npcPayload, npcToForm } from './npc'
 
 /** Limites do backend (CharacterInputDto), repetidos aqui para avisar antes de salvar. */
 export const LIMITS = { name: 50, race: 30, personality: 50, occupation: 50, skillName: 100 } as const
@@ -12,6 +13,12 @@ export const LIMITS = { name: 50, race: 30, personality: 50, occupation: 50, ski
 export const RECOMMENDED_PROFICIENCY_MAX = 18
 
 export interface CharacterForm {
+  /** Personagem de jogador ou NPC. */
+  kind: CharacterKind
+  /** Ficha de NPC (fica no formulário mesmo em Personagem, mas só é enviada em NPC). */
+  npc: NpcSheet
+  /** Sistema de RPG da ficha (0 = ainda não escolhido: o servidor usa o oficial). */
+  systemId: number
   name: string
   race: string
   classId: number
@@ -37,8 +44,11 @@ export interface CharacterForm {
 }
 
 /** Valores iniciais de um personagem novo (iguais aos padrões do backend). */
-export function emptyForm(): CharacterForm {
+export function emptyForm(kind: CharacterKind = 'PERSONAGEM'): CharacterForm {
   return {
+    kind,
+    npc: emptyNpc(),
+    systemId: 0,
     name: '',
     race: '',
     classId: 0,
@@ -68,6 +78,9 @@ export function formFromCharacter(character: Character): CharacterForm {
   const base = emptyForm()
   return {
     ...base,
+    kind: character.kind ?? 'PERSONAGEM',
+    npc: npcToForm(character.npc),
+    systemId: character.system?.id ?? 0,
     name: character.name,
     race: character.race,
     classId: character.classId,
@@ -120,6 +133,9 @@ export function toCharacterPayload(form: CharacterForm, proficiencyValues: Recor
     personality: form.personality.trim() || undefined,
     occupation: form.occupation.trim() || undefined,
     history: form.history.trim() ? form.history : undefined,
+    // Personagem não guarda ficha de NPC (o servidor também descarta)
+    npc: form.kind === 'NPC' ? npcPayload(form.npc) : null,
+    systemId: form.systemId || undefined,
     proficiencies: Object.entries(proficiencyValues).map(([id, value]) => ({
       proficiencyId: Number(id),
       value: Math.max(0, Math.trunc(Number(value) || 0)),

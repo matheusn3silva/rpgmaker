@@ -1,9 +1,10 @@
 <template>
   <!--
-    Tabuleiro infinito. Três camadas:
+    Tabuleiro infinito. Quatro camadas:
      - mapa de fundo: uma <img> num plano com o mesmo transform das peças (o navegador só reposiciona);
      - <canvas>: a grade e os desenhos (redesenhados só quando algo muda);
-     - peças: botões num plano que só recebe UM transform (andar/zoom não re-renderiza as peças).
+     - peças: botões num plano que só recebe UM transform (andar/zoom não re-renderiza as peças);
+     - névoa de guerra: outro <canvas> por cima de tudo (o Mestre a vê translúcida).
   -->
   <div
     ref="root"
@@ -70,6 +71,7 @@
           <span v-else-if="token.character" class="font-display text-[26px] font-bold" :class="LETTER[token.character.class.archetype]">
             {{ token.name.charAt(0) }}
           </span>
+          <img v-else-if="token.creature?.imageUrl" :src="token.creature.imageUrl" alt="" class="size-full object-cover" draggable="false" />
           <AppIcon v-else name="skull" :size="28" class="text-danger" />
         </span>
 
@@ -90,6 +92,15 @@
         </span>
       </button>
     </div>
+
+    <canvas
+      v-show="fogVisible"
+      ref="fogCanvas"
+      class="pointer-events-none absolute inset-0 size-full"
+      :class="isMaster ? 'opacity-55' : ''"
+      aria-hidden="true"
+      data-testid="fog"
+    />
   </div>
 </template>
 
@@ -100,6 +111,7 @@ import {
   arrowStep,
   cellAt,
   hpTone,
+  hpVisible,
   isOccupied,
   panBy,
   resourcePercent,
@@ -111,12 +123,13 @@ import {
   type Point,
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
+import { fogRectFromDrag } from '@/domain/fog'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
-import type { BoardBackground, BoardDrawing, BoardToken, DrawingInput, DrawingShape } from '@/types/table.types'
+import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogRect } from '@/types/table.types'
 
-/** `map`: só o Mestre; arrastar move o mapa de fundo. */
-export type BoardTool = 'move' | 'draw' | 'erase' | 'map'
+/** `map` e `fog`: só o Mestre; arrastar move o mapa de fundo / revela ou cobre a névoa. */
+export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog'
 
 /**
  * Como usar:
@@ -124,8 +137,9 @@ export type BoardTool = 'move' | 'draw' | 'erase' | 'map'
  *  - roda do mouse / pinça com dois dedos: zoom;
  *  - peça: arrastar, ou tocar nela e depois na casa; setas do teclado com ela focada;
  *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho;
- *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo.
- * O componente só AVISA (`move`, `draw`, `erase`, `move-map`); quem chama salva e atualiza as listas.
+ *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo;
+ *  - ferramenta "névoa" (Mestre): arrastar marca um retângulo para revelar (ou cobrir de novo).
+ * O componente só AVISA (`move`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
  */
 const props = defineProps<{
   tokens: BoardToken[]
@@ -139,6 +153,9 @@ const props = defineProps<{
   canErase: (drawing: BoardDrawing) => boolean
   background: BoardBackground | null
   showGrid: boolean
+  fog: BoardFog
+  /** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
+  fogReveal: boolean
 }>()
 
 const emit = defineEmits<{
@@ -147,6 +164,7 @@ const emit = defineEmits<{
   erase: [id: number]
   blocked: []
   'move-map': [pos: Point]
+  fog: [rect: FogRect]
 }>()
 
 const camera = defineModel<Camera>('camera', { required: true })
@@ -163,6 +181,7 @@ const HP_BAR = { ok: 'bg-success', hurt: 'bg-ember', critical: 'bg-danger' } as 
 
 const root = useTemplateRef<HTMLDivElement>('root')
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const fogCanvas = useTemplateRef<HTMLCanvasElement>('fogCanvas')
 const themeStore = useThemeStore()
 
 const size = ref({ width: 0, height: 0 })
@@ -196,9 +215,14 @@ type Gesture =
   | { kind: 'erase'; erased: Set<number> }
   | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
   | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
+  | { kind: 'fog'; start: Point }
 
 const drag = ref<TokenDrag | null>(null)
 const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
+/** Retângulo da névoa enquanto o Mestre arrasta (já em casas inteiras). */
+const fogDraft = shallowRef<FogRect | null>(null)
+/** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
+const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
 let gesture: Gesture | null = null
 const pointers = new Map<number, Point>()
 
@@ -222,6 +246,7 @@ const cursorClass = computed(() => {
   if (panning.value) return 'cursor-grabbing'
   if (spaceHeld.value) return 'cursor-grab'
   if (props.tool === 'map') return props.background ? 'cursor-move' : 'cursor-default'
+  if (props.tool === 'fog') return 'cursor-crosshair'
   if (props.tool === 'draw') return 'cursor-crosshair'
   if (props.tool === 'erase') return hoverDrawingId.value ? 'cursor-pointer' : 'cursor-cell'
   return 'cursor-default'
@@ -248,14 +273,14 @@ function ringClass(token: BoardToken) {
 }
 
 function showHp(token: BoardToken) {
-  return token.maxHp > 0 && (token.character !== null || props.isMaster)
+  return hpVisible(token, props.canControl(token))
 }
 
 function tokenLabel(token: BoardToken) {
   const where = `coluna ${token.x}, linha ${token.y}`
   const life = showHp(token) ? `, Vida ${token.hp} de ${token.maxHp}` : ''
   const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
-  return `${token.name}${token.character ? '' : ' (criatura)'}, ${where}${life}${hint}`
+  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}, ${where}${life}${hint}`
 }
 
 // ── Coordenadas ─────────────────────────────────────────────
@@ -321,6 +346,13 @@ function onDown(event: PointerEvent) {
     return
   }
 
+  if (props.tool === 'fog') {
+    const w = worldPoint(event)
+    gesture = { kind: 'fog', start: w }
+    fogDraft.value = fogRectFromDrag(w, w, props.fogReveal)
+    return
+  }
+
   const tokenEl = (event.target as HTMLElement).closest<HTMLElement>('[data-token-id]')
   const token = tokenEl ? props.tokens.find((t) => t.id === Number(tokenEl.dataset.tokenId)) : undefined
   if (token) {
@@ -379,6 +411,8 @@ function onMove(event: PointerEvent) {
     }
   } else if (gesture.kind === 'erase') {
     eraseAt(event)
+  } else if (gesture.kind === 'fog') {
+    fogDraft.value = fogRectFromDrag(gesture.start, worldPoint(event), props.fogReveal)
   } else if (gesture.kind === 'map') {
     if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
     gesture.moved = true
@@ -412,6 +446,10 @@ function onUp(event: PointerEvent) {
     tapEmptyCell(event)
   } else if (g.kind === 'draw') {
     finishDrawing()
+  } else if (g.kind === 'fog') {
+    const rect = fogDraft.value
+    fogDraft.value = null
+    if (rect) emit('fog', rect)
   } else if (g.kind === 'map') {
     const pos = mapDraft.value
     // Quem escuta já aplica a posição nova (otimista), então o rascunho pode sair sem "pulo"
@@ -427,6 +465,7 @@ function onCancel(event: PointerEvent) {
   drag.value = null
   draft.value = null
   mapDraft.value = null
+  fogDraft.value = null
 }
 
 /** Toque numa casa vazia: com uma peça sua selecionada, ela vai até lá; senão, tira a seleção. */
@@ -561,6 +600,62 @@ function render() {
   }
   const current = draft.value
   if (current) paintShape(ctx, current.shape, current.points, props.drawColor, props.drawWidth, false)
+
+  renderFog(width, height, dpr)
+}
+
+/** Cor da névoa: igual em todos os temas (é "escuridão", não fundo de tela). */
+const FOG_COLOR = '#16181d'
+
+/**
+ * Névoa: pinta a tela inteira e, em ordem, recorta (revelar) ou pinta de novo (cobrir).
+ * Para os jogadores, as peças deles ficam sempre visíveis (um círculo em volta).
+ */
+function renderFog(width: number, height: number, dpr: number) {
+  const el = fogCanvas.value
+  if (!el) return
+  if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
+    el.width = Math.round(width * dpr)
+    el.height = Math.round(height * dpr)
+  }
+  const ctx = el.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  if (!fogVisible.value) return
+
+  const cam = camera.value
+  const toScreen = (r: FogRect) => [(r.x - cam.x) * cam.scale, (r.y - cam.y) * cam.scale, r.w * cam.scale, r.h * cam.scale] as const
+  ctx.fillStyle = FOG_COLOR
+  ctx.fillRect(0, 0, width, height)
+  for (const r of props.fog.rects) {
+    ctx.globalCompositeOperation = r.reveal ? 'destination-out' : 'source-over'
+    ctx.fillRect(...toScreen(r))
+  }
+  ctx.globalCompositeOperation = 'destination-out'
+  if (!props.isMaster) {
+    for (const t of props.tokens) {
+      if (!props.canControl(t)) continue
+      ctx.beginPath()
+      ctx.arc((t.x + 0.5 - cam.x) * cam.scale, (t.y + 0.5 - cam.y) * cam.scale, cam.scale * 0.75, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over'
+
+  const pending = fogDraft.value
+  if (pending) {
+    const [x, y, w, h] = toScreen(pending)
+    ctx.save()
+    ctx.globalCompositeOperation = pending.reveal ? 'destination-out' : 'source-over'
+    ctx.fillRect(x, y, w, h)
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.setLineDash([8, 6])
+    ctx.lineWidth = 3
+    ctx.strokeStyle = cssVar('--c-accent')
+    ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
+    ctx.restore()
+  }
 }
 
 function paintGrid(ctx: CanvasRenderingContext2D, cam: Camera, width: number, height: number) {
@@ -623,7 +718,21 @@ function paintShape(ctx: CanvasRenderingContext2D, shape: DrawingShape, points: 
 }
 
 watch(
-  [camera, () => props.drawings, draft, hoverDrawingId, () => themeStore.theme, size, () => props.drawColor, () => props.drawWidth, () => props.showGrid],
+  [
+    camera,
+    () => props.drawings,
+    draft,
+    hoverDrawingId,
+    () => themeStore.theme,
+    size,
+    () => props.drawColor,
+    () => props.drawWidth,
+    () => props.showGrid,
+    () => props.fog,
+    fogDraft,
+    fogVisible,
+    () => props.tokens,
+  ],
   scheduleRender,
   { deep: false },
 )
@@ -632,6 +741,7 @@ watch(
   () => {
     hoverDrawingId.value = null
     draft.value = null
+    fogDraft.value = null
   },
 )
 

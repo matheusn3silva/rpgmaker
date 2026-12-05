@@ -45,9 +45,9 @@
 
       <BaseCard v-else-if="activeTab === 'theme'">
         <h2 class="font-semibold text-fg">Aparência</h2>
-        <p class="mt-0.5 mb-4 text-sm text-fg-muted">Também dá para trocar pelo ícone no topo da tela.</p>
+        <p class="mt-0.5 mb-4 text-sm text-fg-muted">O ícone ☀/☾ no menu alterna entre o claro e o último escuro (Escuro ou Roxo).</p>
 
-        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Tema">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Tema">
           <button
             v-for="option in THEMES"
             :key="option.id"
@@ -101,6 +101,7 @@ const TABS: { id: TabId; label: string }[] = [
 const THEMES = [
   { id: 'dark', label: 'Escuro', icon: 'moon', page: '#1d1f22', surface: '#26292d', line: '#3b3f45', accent: '#b6a684' },
   { id: 'light', label: 'Claro', icon: 'sun', page: '#e3e5e3', surface: '#f5f5f2', line: '#d4d7d4', accent: '#c8b997' },
+  { id: 'roxo', label: 'Roxo', icon: 'moon', page: '#211e2e', surface: '#2a2739', line: '#403b55', accent: '#a690d8' },
 ] as const
 
 const nameForm = ref({ name: '' })
