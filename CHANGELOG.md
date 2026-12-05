@@ -131,6 +131,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - No computador, o **chat** agora abre no **canto inferior esquerdo**. O tabuleiro do meio fica livre, e a peça escolhida e as ferramentas vão para o lado do chat.
 - As **abas da mesa** (Peças, Ficha, Chat…), a barra de ferramentas, o nome da mesa e o topo dos painéis ganharam uma **cor própria**, mais clara que o fundo do tabuleiro, para não se perderem nele. Vale para os três temas.
 
+**Dados rolando na mesa**
+- Novo botão **Dados** na barra de baixo do tabuleiro: escolha **quantos dados** (de 1 a 20, com − e +) e **de quantos lados** (d4, d6, d8, d10, d12, d20 ou d100) e toque em **Rolar**. A última escolha fica guardada.
+- **Toda rolagem aparece com os dados rolando no meio da mesa**, para todos: os da bandeja, os do chat, os testes da ficha e as rolagens prontas. Os dados param no resultado e mostram o total (e, nos testes, o nível de sucesso). Toque para fechar antes.
+- O 20 natural no d20 aparece em verde, e o 1, em vermelho. Os dados que não contam (na vantagem e na desvantagem) ficam apagados.
+- Quem deixou o celular sem animações (acessibilidade) vê o resultado direto, sem os dados chacoalhando.
+
 ---
 
 ## Em breve

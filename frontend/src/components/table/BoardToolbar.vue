@@ -1,6 +1,9 @@
 <template>
   <!-- Barra de ferramentas do tabuleiro (embaixo, no meio) -->
   <div class="pointer-events-auto flex max-w-full flex-col items-center gap-2">
+    <!-- Bandeja de dados -->
+    <DiceTray v-if="dice" :busy="rolling" @roll="(count, sides) => $emit('roll-dice', count, sides)" />
+
     <!-- Opções do desenho -->
     <div
       v-if="tool === 'draw'"
@@ -126,6 +129,17 @@
         <AppIcon :name="t.icon" :size="18" />
         <span class="hidden text-sm font-semibold md:inline">{{ t.label }}</span>
       </button>
+      <button
+        type="button"
+        :class="[toolButton, dice ? toolOn : toolOff]"
+        :aria-pressed="dice"
+        title="Rolar dados: escolha quantos e de quantos lados"
+        aria-label="Dados"
+        @click="dice = !dice"
+      >
+        <AppIcon name="dice" :size="18" />
+        <span class="hidden text-sm font-semibold md:inline">Dados</span>
+      </button>
       <button v-if="isMaster" type="button" :class="[toolButton, toolOff]" title="Apagar todos os desenhos" aria-label="Limpar desenhos" @click="$emit('clear')">
         <AppIcon name="trash" :size="18" />
       </button>
@@ -153,6 +167,7 @@ import { MAP_IMAGE, MAP_LIMITS, resizeStep } from '@/domain/board-map'
 import { DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import type { BoardBackground, DrawingShape } from '@/types/table.types'
 import type { BoardTool } from './TableCanvas.vue'
+import DiceTray from './DiceTray.vue'
 
 const props = defineProps<{
   isMaster: boolean
@@ -160,6 +175,8 @@ const props = defineProps<{
   background: BoardBackground | null
   showGrid: boolean
   mapBusy: boolean
+  /** Uma rolagem a caminho do servidor (a bandeja espera). */
+  rolling: boolean
 }>()
 const emit = defineEmits<{
   zoom: [direction: 1 | -1]
@@ -169,12 +186,15 @@ const emit = defineEmits<{
   resize: [width: number]
   'toggle-grid': []
   'remove-map': []
+  'roll-dice': [count: number, sides: number]
 }>()
 
 const tool = defineModel<BoardTool>('tool', { required: true })
 const shape = defineModel<DrawingShape>('shape', { required: true })
 const color = defineModel<string>('color', { required: true })
 const width = defineModel<number>('width', { required: true })
+/** Bandeja de dados aberta. */
+const dice = defineModel<boolean>('dice', { default: false })
 
 const TOOLS: { value: BoardTool; label: string; icon: IconName; hint: string }[] = [
   { value: 'move', label: 'Mover', icon: 'pointer', hint: 'Mover peças e andar pela mesa (arraste o fundo ou segure Espaço)' },

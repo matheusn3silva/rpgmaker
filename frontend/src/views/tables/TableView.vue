@@ -187,8 +187,11 @@
             @roll="roll"
           />
 
+          <!-- Dados rolando no meio da mesa (de qualquer pessoa) -->
+          <DiceRollOverlay v-if="diceShow" :show="diceShow" @close="hideDice" />
+
           <!-- Rolagens que chegam com o chat fechado -->
-          <ol v-if="!chatOpen && popups.length" class="absolute right-3 bottom-24 flex w-72 flex-col gap-2" aria-live="polite">
+          <ol v-if="!chatOpen && popups.length" class="absolute right-3 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
             <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
               <p class="mb-1 truncate text-xs text-fg-muted">
                 <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
@@ -220,12 +223,15 @@
               v-model:shape="drawShape"
               v-model:color="drawColor"
               v-model:width="drawWidth"
+              v-model:dice="diceOpen"
               class="sm:self-center"
               :is-master="isMaster"
               :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
               :background="table.board.background"
               :show-grid="table.board.showGrid"
               :map-busy="busyKey === 'map'"
+              :rolling="rolling"
+              @roll-dice="rollTray"
               @zoom="zoom"
               @fit="fitAll"
               @clear="dialog = 'clear'"
@@ -305,6 +311,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import BoardToolbar from '@/components/table/BoardToolbar.vue'
 import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
+import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
 import InventoryPanel from '@/components/table/InventoryPanel.vue'
 import RollResultView from '@/components/table/RollResultView.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
@@ -339,6 +346,7 @@ import {
 import { initialPlacement, mapFileError, patchScene, resizeAround, snapToCells, type MapPlacement } from '@/domain/board-map'
 import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { readImageAspect } from '@/utils/image'
+import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
@@ -745,6 +753,7 @@ watch(chatOpen, (open) => {
 function addMessage(message: ChatMessage) {
   if (messages.value.some((m) => m.id === message.id)) return
   messages.value = [...messages.value, message]
+  animateRoll(message)
   if (chatOpen.value) return
   if (message.authorId !== myId.value) unread.value++
   if (message.roll) {
@@ -783,15 +792,65 @@ async function sendChat(text: string, tokenId?: number) {
 }
 
 /** O servidor rola e publica; a resposta já entra no chat (o eco é ignorado pelo id). */
-async function roll(input: RollInput) {
+async function roll(input: RollInput): Promise<boolean> {
   rolling.value = true
   try {
     addMessage((await tablePlayApi.roll(tableId.value, input)).data)
+    return true
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'Não foi possível rolar.')
+    return false
   } finally {
     rolling.value = false
   }
+}
+
+// ── Dados rolando (animação) ────────────────────────────────
+
+const diceOpen = ref(false)
+const diceShow = ref<DiceShow | null>(null)
+let diceKey = 0
+/** Até quando os dados da bandeja ficam rolando, no mínimo (mesmo que o servidor responda antes). */
+let tumbleUntil = 0
+let diceTimer = 0
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+function hideDice() {
+  clearTimeout(diceTimer)
+  diceShow.value = null
+}
+onBeforeUnmount(() => clearTimeout(diceTimer))
+
+/** Bandeja: os dados já começam a rolar enquanto o servidor sorteia. */
+async function rollTray(count: number, sides: number) {
+  clearTimeout(diceTimer)
+  tumbleUntil = Date.now() + (reduceMotion.matches ? 0 : TUMBLE_MS)
+  diceShow.value = { key: ++diceKey, title: 'Você', label: trayFormula(count, sides), faces: pendingFaces(count, sides), total: null, outcome: null, rolling: true }
+  if (!(await roll({ formula: trayFormula(count, sides) })) && diceShow.value?.rolling) hideDice()
+}
+
+/** Toda rolagem nova (minha ou de outra pessoa) passa rolando pelo meio da mesa e para no resultado. */
+function animateRoll(message: ChatMessage) {
+  if (!message.roll) return
+  const faces = rollFaces(message.roll)
+  if (!faces.length) return
+  const alreadyRolling = diceShow.value?.rolling === true
+  const wait = reduceMotion.matches ? 0 : alreadyRolling ? Math.max(0, tumbleUntil - Date.now()) : TUMBLE_MS * 0.7
+  const show: DiceShow = {
+    key: alreadyRolling ? diceShow.value!.key : ++diceKey,
+    title: message.characterName ?? message.authorName,
+    label: message.text,
+    faces,
+    total: message.roll.total,
+    outcome: message.roll.test?.outcome ?? null,
+    rolling: true,
+  }
+  diceShow.value = show
+  clearTimeout(diceTimer)
+  diceTimer = window.setTimeout(() => {
+    diceShow.value = { ...show, rolling: false }
+    diceTimer = window.setTimeout(hideDice, RESULT_MS)
+  }, wait)
 }
 
 // ── Ficha, habilidades e inventário ─────────────────────────

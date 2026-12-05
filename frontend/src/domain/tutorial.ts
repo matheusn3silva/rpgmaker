@@ -239,12 +239,14 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'O chat guarda a conversa e todas as rolagens da mesa.',
     steps: [
       'Escreva e aperte **Enter** (ou toque em enviar).',
-      'Para rolar, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
+      'O jeito mais rápido de rolar: toque em **Dados** na barra de baixo, escolha **quantos dados** (− e +) e **de quantos lados** (d4 a d100) e toque em **Rolar**.',
+      'No chat, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
       'No seletor ao lado dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
       'Os botões abaixo dos dados são as **rolagens rápidas** do sistema da mesa (quando o sistema tiver).',
     ],
     tips: [
       '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
+      'Toda rolagem (sua ou de outra pessoa) aparece com os dados rolando no meio da mesa. Toque nela para fechar antes.',
       'O 20 natural aparece em verde, e o 1, em vermelho.',
       'No computador, o chat abre no canto inferior esquerdo e pode ficar aberto junto com outro painel.',
       'Com o chat fechado, as rolagens aparecem num aviso no canto, e o botão mostra as mensagens novas.',

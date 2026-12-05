@@ -134,6 +134,23 @@
   color-scheme: light;
 }
 
+/* Dados da Mesa: rolando (chacoalha) e caindo na mesa (quica e para). Só com movimento permitido (motion-safe). */
+@theme {
+  --animate-dice-roll: dice-roll 0.32s ease-in-out infinite;
+  --animate-dice-land: dice-land 0.45s ease-out;
+
+  @keyframes dice-roll {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-6px) rotate(-16deg); }
+    75% { transform: translateY(3px) rotate(14deg); }
+  }
+  @keyframes dice-land {
+    0% { transform: translateY(-10px) rotate(-25deg) scale(1.08); }
+    55% { transform: translateY(3px) rotate(6deg) scale(0.98); }
+    100% { transform: none; }
+  }
+}
+
 /* Tema escuro: grafite suave (sem preto puro), texto cinza-claro (sem branco puro), madeira de nogueira */
 .dark {
   --c-page: #1d1f22;

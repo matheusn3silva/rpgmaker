@@ -18,6 +18,17 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: bandeja de dados e animação das rolagens  (branch `feat/rolador-de-dados`)
+- **Onde:**
+  - novos: `frontend/src/domain/dice-tray.ts` (+ `tests/domain/dice-tray.test.ts`), `components/table/{DiceTray,DiceRollOverlay,DieFaceView}.vue`;
+  - alterados: `components/table/BoardToolbar.vue` (botão **Dados** + `v-model:dice`, evento `roll-dice`), `views/tables/TableView.vue` (`rollTray`, `animateRoll`, `roll()` agora devolve `boolean`), `assets/main.css` (`animate-dice-roll` / `animate-dice-land` no `@theme`), `domain/tutorial.ts`.
+- **O quê:**
+  - Bandeja: quantidade (1–20, `clampDiceCount`) e lados (`ROLL_DICE`); manda `NdS` para a rota de rolagem que já existia. A escolha fica no `localStorage` (`dice-tray`).
+  - Animação: toda mensagem nova com `roll` (minha ou de outro, via `addMessage`) mostra os dados no meio da mesa. Enquanto "rolam", os números trocam a cada 80 ms (`randomFace`, só enfeite); depois param nos valores do servidor (`rollFaces`). Na bandeja, os dados começam a rolar antes da resposta e rolam no mínimo `TUMBLE_MS`. O resultado fica `RESULT_MS` na tela. Com `prefers-reduced-motion`, sem chacoalhar (`motion-safe:`) e sem espera.
+  - Formato do dado por lados (`dieShape`: triângulo no d4, quadrado no d6, losango no d8, pipa no d10, pentágono no d12, hexágono no d20, círculo no resto); 20/1 natural destacados (`faceTone`); dados descartados apagados.
+- **Por quê:** pedido do autor: animação de dados rolando, clicando no dado e escolhendo quantidade e lados.
+- **Impacto:** só frontend; o sorteio continua no servidor. Histórico carregado (`loadMessages`) não anima, só mensagens novas.
+
 ### style: chat no canto inferior esquerdo e cor própria nas barras da mesa  (branch `style/mesa-chat-e-abas`)
 - **Onde:** `frontend/src/assets/main.css` (tokens `--c-hud`/`--c-hud-hover` → `bg-hud`/`bg-hud-hover` nos três temas); `components/table/FloatingPanel.vue` (prop `dock`, cabeçalho `bg-hud`); `ChatPanel.vue` (`dock="bottom-left"`); `BoardToolbar.vue`; `views/tables/TableView.vue`; `domain/tutorial.ts`.
 - **O quê:**
