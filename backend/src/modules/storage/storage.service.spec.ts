@@ -37,6 +37,14 @@ describe('StorageService (disco local)', () => {
     await expect(readFile(join(dir, 'characters/7/42/photo.png'))).resolves.toEqual(buffer)
   })
 
+  it('salva a imagem da criatura na pasta do dono', async () => {
+    const service = makeService({ UPLOAD_DIR: dir, PUBLIC_API_URL: 'http://api.test' })
+
+    const url = await service.uploadCreatureImage(3, 11, { buffer: Buffer.from('lobo'), mimetype: 'image/png' })
+
+    expect(url).toMatch(/^http:\/\/api\.test\/uploads\/creatures\/3\/11\/image\.png\?v=\d+$/)
+  })
+
   it('salva o fundo do tabuleiro na pasta da mesa', async () => {
     const service = makeService({ UPLOAD_DIR: dir, PUBLIC_API_URL: 'http://api.test' })
     const buffer = Buffer.from('mapa')

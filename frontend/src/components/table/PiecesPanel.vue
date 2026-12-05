@@ -22,7 +22,42 @@
       <RouterLink to="/characters/new" class="font-semibold text-accent hover:underline">Criar um</RouterLink>
     </p>
 
-    <!-- Criaturas (só o Mestre) -->
+    <!-- Bestiário (só o Mestre) -->
+    <section v-if="isMaster" class="mb-4">
+      <h3 class="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-fg-muted">
+        <span class="flex items-center gap-1.5"><AppIcon name="skull" :size="15" /> Do bestiário</span>
+        <RouterLink to="/bestiary" target="_blank" class="font-semibold text-accent hover:underline">Abrir o bestiário</RouterLink>
+      </h3>
+      <p v-if="creatures === null" class="text-sm text-fg-muted">Carregando...</p>
+      <p v-else-if="!creatures.length" class="text-sm text-fg-muted">
+        Vazio por enquanto. Marque <strong class="text-fg">Salvar no bestiário</strong> abaixo para guardar uma criatura.
+      </p>
+      <template v-else>
+        <input
+          v-if="creatures.length > 5"
+          v-model="query"
+          type="search"
+          aria-label="Buscar no bestiário"
+          placeholder="Buscar no bestiário"
+          :class="[fieldClasses, 'mb-2 border-line']"
+        />
+        <ul class="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+          <li v-for="c in found" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+            <CreatureImage :src="c.imageUrl" :name="c.name" :icon-size="18" class="size-10 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-semibold text-fg">{{ c.name }}</p>
+              <p class="text-sm text-fg-muted">Vida {{ c.maxHp }}</p>
+            </div>
+            <BaseButton size="sm" :loading="busyKey === `b${c.id}`" @click="$emit('place-from-bestiary', c)">
+              <AppIcon name="plus" :size="14" /> Colocar
+            </BaseButton>
+          </li>
+        </ul>
+        <p v-if="!found.length" class="text-sm text-fg-muted">Nenhuma criatura com “{{ query }}”.</p>
+      </template>
+    </section>
+
+    <!-- Criatura avulsa (só o Mestre) -->
     <form v-if="isMaster" class="mb-4 rounded-lg border border-dashed border-line-strong p-3" @submit.prevent="addCreature">
       <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-fg-muted">
         <AppIcon name="skull" :size="15" /> Criatura ou NPC
@@ -31,10 +66,13 @@
         <BaseInput v-model="creatureName" label="Nome" :maxlength="50" placeholder="Ex.: Lobo Cinzento" :error="creatureError" />
         <BaseInput v-model="creatureHp" type="number" label="Vida" :min="1" :max="9999" />
       </div>
+      <label class="mt-2 flex cursor-pointer items-center gap-2 text-sm text-fg">
+        <input v-model="saveToBestiary" type="checkbox" class="size-4 accent-(--c-accent-bg)" />
+        Salvar no bestiário
+      </label>
       <BaseButton type="submit" size="sm" class="mt-2 w-full" :loading="busyKey === 'creature'">
         <AppIcon name="plus" :size="14" /> Colocar no meio da tela
       </BaseButton>
-      <p class="mt-2 text-xs text-fg-muted">O bestiário (criaturas salvas para usar de novo) chega numa próxima versão.</p>
     </form>
 
     <!-- Tudo o que está no tabuleiro -->
@@ -47,7 +85,8 @@
           :class="selected === t.id && 'bg-raised'"
           @click="$emit('focus', t.id)"
         >
-          <AppIcon :name="t.character ? 'user' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : 'text-danger'" />
+          <CreatureImage v-if="t.creature?.imageUrl" :src="t.creature.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
+          <AppIcon v-else :name="t.character ? 'user' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : 'text-danger'" />
           <span class="min-w-0 flex-1 truncate font-semibold text-fg">{{ t.name }}</span>
           <span v-if="t.character || isMaster" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
         </button>
@@ -58,8 +97,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
+import { fieldClasses } from '@/components/ui/field-classes'
+import { clampHp, searchCreatures } from '@/domain/bestiary'
+import type { Creature } from '@/types/creature.types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -72,15 +115,22 @@ const props = defineProps<{
   myCharacters: CharacterSummary[]
   isMaster: boolean
   selected: number | null
-  /** Ação em andamento (`c<id>` = colocando personagem; `creature`). */
+  /** Ação em andamento (`c<id>` = colocando personagem; `b<id>` = do bestiário; `creature`). */
   busyKey: string | null
+  /** Bestiário do Mestre (`null` = carregando). */
+  creatures: Creature[] | null
 }>()
 const emit = defineEmits<{
   close: []
   focus: [tokenId: number]
   'place-character': [characterId: number]
-  'place-creature': [input: { name: string; maxHp: number }]
+  'place-creature': [input: { name: string; maxHp: number }, save: boolean]
+  'place-from-bestiary': [creature: Creature]
 }>()
+
+const query = ref('')
+const found = computed(() => searchCreatures(props.creatures ?? [], query.value))
+const saveToBestiary = ref(false)
 
 const creatureName = ref<string | number>('')
 const creatureHp = ref<string | number>(10)
@@ -97,6 +147,6 @@ function addCreature() {
     return
   }
   creatureError.value = ''
-  emit('place-creature', { name, maxHp: Math.min(Math.max(Math.round(Number(creatureHp.value)) || 1, 1), 9999) })
+  emit('place-creature', { name, maxHp: clampHp(creatureHp.value) }, saveToBestiary.value)
 }
 </script>

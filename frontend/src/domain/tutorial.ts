@@ -9,6 +9,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'characters',
   'tables',
   'systems',
+  'bestiary',
   'account',
   'board',
   'pieces',
@@ -95,6 +96,25 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
   },
   {
+    id: 'bestiary',
+    label: 'Bestiário',
+    title: 'Bestiário: criaturas prontas para a mesa',
+    icon: 'skull',
+    group: 'app',
+    summary: 'Salve criaturas e NPCs uma vez e coloque em qualquer mesa sua, quantas vezes quiser.',
+    steps: [
+      'Abra **Bestiário** no menu e toque em **Nova criatura**.',
+      'Dê um **nome** e a **Vida**. Se quiser, escolha uma **imagem**: ela aparece na peça, no tabuleiro.',
+      'Em **Anotações**, escreva ataques, defesa e comportamento. Só você vê.',
+      'Na mesa, abra **Peças**: em **Do bestiário**, toque em **Colocar**. Cada nova peça ganha um número ("Lobo 2").',
+    ],
+    tips: [
+      'Criando uma criatura direto na mesa? Marque **Salvar no bestiário** para guardá-la também.',
+      'Na mesa, toque na peça e abra **Anotações** para consultar os ataques sem sair do tabuleiro.',
+      'Editar a criatura não muda as peças que já estão na mesa. Excluir deixa as peças lá, só sem a imagem.',
+    ],
+  },
+  {
     id: 'account',
     label: 'Conta',
     title: 'Sua conta e a aparência',
@@ -136,7 +156,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque na peça para ver a Vida e a Centelha, centralizar ou tirar do tabuleiro.',
     ],
     tips: ['Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.'],
-    master: 'O Mestre cria **criaturas** (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas só aparece para o Mestre.',
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas só aparece para o Mestre.',
   },
   {
     id: 'drawing',

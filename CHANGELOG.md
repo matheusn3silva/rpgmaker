@@ -118,10 +118,18 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Novo tema **Roxo**: fundo de noite arroxeada, com destaques em lilás e o menu em madeira roxa. Ele é tão confortável para os olhos quanto o tema escuro.
 - Escolha em **Configurações → Tema**. O ícone ☀/☾ do menu alterna entre o claro e o último tema escuro que você usou (Escuro ou Roxo).
 
+**Bestiário**
+- **Nova aba Bestiário** no menu: o Mestre salva criaturas e NPCs uma vez e usa em qualquer mesa dele.
+- Cada criatura tem **nome**, **Vida**, uma **imagem** (que aparece na peça, no tabuleiro) e **anotações** (ataques, defesa, comportamento). Só você vê as anotações.
+- Na mesa, abra **Peças** e, em **Do bestiário**, toque em **Colocar**. As peças ganham número sozinhas ("Lobo 2", "Lobo 3").
+- Criando uma criatura na hora? Marque **Salvar no bestiário** para guardá-la também.
+- Toque numa peça do bestiário e abra **Anotações** para consultar os ataques sem sair do tabuleiro.
+- Editar uma criatura não muda as peças que já estão na mesa. Excluir tira a criatura do bestiário, mas as peças continuam lá, só sem a imagem.
+- O tutorial ganhou uma página sobre o Bestiário.
+
 ---
 
 ## Em breve
-- **Bestiário:** criaturas salvas para usar de novo.
 - **Conteúdos:** textos e imagens revelados na hora certa.
 
 ---

@@ -140,7 +140,10 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Grade opcional (o mapa pode ter a sua)
 - [ ] Depois: várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra
 
-**4h — conteúdos de jogo e bestiário:** textos e imagens que o Mestre revela para todos ou para jogadores escolhidos; registro da aventura; criaturas salvas (bestiário).
+**4h — conteúdos de jogo e bestiário**
+- [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
+- [ ] Conteúdos: textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
+- [ ] Registro da aventura
 
 ### Fase 5 — Infra
 - `docker compose` de produção (o backend sem nodemon; seed separado)

@@ -14,6 +14,8 @@ const base = {
   createdAt: new Date(),
   updatedAt: new Date(),
   character: null,
+  creatureId: null,
+  creature: null,
 } satisfies TokenRow
 
 const iris = {
@@ -40,6 +42,12 @@ describe('toBoardToken', () => {
   it('criatura: nome e Vida da própria peça, sem Centelha', () => {
     const token = toBoardToken({ ...base, name: 'Lobo Cinzento', maxHp: 14, hp: 9 })
     expect(token).toMatchObject({ name: 'Lobo Cinzento', hp: 9, maxHp: 14, spark: null, maxSpark: null, character: null })
+  })
+
+  it('criatura do bestiário leva o id e a imagem (sem as anotações)', () => {
+    const token = toBoardToken({ ...base, name: 'Lobo', maxHp: 14, creatureId: 5, creature: { id: 5, imageUrl: 'http://x/lobo.png' } })
+    expect(token.creature).toEqual({ id: 5, imageUrl: 'http://x/lobo.png' })
+    expect(toBoardToken(base).creature).toBeNull()
   })
 
   it('criatura sem Vida informada usa o padrão', () => {

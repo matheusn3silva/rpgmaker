@@ -55,6 +55,7 @@ model User {
   tableDrawings    TableDrawing[]
   tableMessages    TableMessage[]
   rpgSystems       RpgSystem[]
+  creatures        Creature[]
 }
 
 model RPGClass {
@@ -299,12 +300,38 @@ model TableToken {
   /// Só para criaturas.
   name  String? @db.VarChar(50)
   maxHp Int?
+  /// Criatura do bestiário de onde a peça saiu (imagem e anotações). Apagar a
+  /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
+  creatureId Int?
+  creature   Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([tableId, characterId])
   @@index([tableId])
+  @@index([creatureId])
+}
+
+/// Bestiário: criaturas/NPCs salvos pelo Mestre para usar em qualquer mesa dele.
+/// As anotações só o dono vê (o tabuleiro recebe só o id e a imagem).
+model Creature {
+  id       Int     @id @default(autoincrement())
+  name     String  @db.VarChar(50)
+  maxHp    Int     @default(10)
+  /// Markdown: ataques, defesa, comportamento…
+  notes    String  @default("")
+  imageUrl String?
+
+  ownerId Int
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tokens TableToken[]
+
+  @@index([ownerId])
 }
 
 /// Desenho no tabuleiro (traço livre, linha, retângulo ou círculo).

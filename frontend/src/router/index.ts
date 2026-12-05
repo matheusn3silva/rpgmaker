@@ -105,6 +105,24 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/bestiary',
+      name: 'bestiary',
+      component: () => import('@/views/bestiary/BestiaryView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bestiary/new',
+      name: 'creature-new',
+      component: () => import('@/views/bestiary/CreatureEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bestiary/:id',
+      name: 'creature-edit',
+      component: () => import('@/views/bestiary/CreatureEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/tutorial',
       name: 'tutorial',
       component: () => import('@/views/TutorialView.vue'),

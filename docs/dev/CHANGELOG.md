@@ -18,6 +18,52 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: bestiário (fase 4h, parte 1)  (branch `feat/fase-4h-bestiario`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` (model `Creature`; `TableToken.creatureId` com `onDelete: SetNull`) + migration `20261208000000_bestiario`.
+  - **Backend, módulo novo `modules/creatures/`:**
+    - controller, service, mapper e DTO;
+    - `domain/creature-rules.ts` (+ spec): limites e `tokenFromCreature`.
+  - **Backend, alterados:**
+    - `tables/board.mapper.ts` (`creature` na peça);
+    - `tables/tables.service.ts` e `dto/table-input.dto.ts` (`creatureId` ao colocar a peça);
+    - `storage/storage.service.ts` (`uploadCreatureImage`);
+    - `app.module.ts`.
+  - **Backend, testes:** e2e novo `test/creatures.e2e-spec.ts`; `board.mapper.spec.ts` e `storage.service.spec.ts`.
+  - **Frontend, novos:**
+    - telas: `views/bestiary/{BestiaryView,CreatureEditView}.vue`, `components/bestiary/CreatureImage.vue`;
+    - dados: `api/creatures.api.ts`, `types/creature.types.ts`, `domain/bestiary.ts` (+ teste).
+  - **Frontend, alterados:**
+    - mesa: `components/table/{PiecesPanel,TokenCard,TableCanvas}.vue`, `views/tables/TableView.vue`, `types/table.types.ts`;
+    - app: `router`, `AppLayout` (menu "Bestiário");
+    - `utils/image.ts` (`imageFileError` compartilhado com o mapa);
+    - `assets/main.css` (`.prose-compact`);
+    - tutorial (tema `bestiary` + cena).
+- **O quê:**
+  - **`Creature`:** `name` (50), `maxHp` (1–9999, padrão 10), `notes` (Markdown, 5.000), `imageUrl` e `ownerId` (cascata). Limite de 200 por pessoa.
+  - **API, só o dono (os outros recebem 404):**
+    - `GET/POST /creatures` e `GET/PATCH/DELETE /creatures/:id`;
+    - `POST/DELETE /creatures/:id/image` (multipart `image`, mesmas regras da foto).
+  - **Imagem e exclusão:** trocar a imagem ou excluir a criatura emite `table:changed` para as mesas com peças dela.
+  - **Peças:**
+    - `POST /tables/:id/tokens` aceita `creatureId`, só do próprio bestiário e só para o Mestre;
+    - o nome e a Vida são **copiados**, e `name`/`maxHp` opcionais trocam os da criatura;
+    - a peça leva `creature: { id, imageUrl }`, **sem as anotações** (o tabuleiro vai para todos);
+    - excluir a criatura deixa a peça com `creature: null`.
+  - **Mesa:**
+    - o Mestre carrega o próprio bestiário;
+    - o painel Peças ganhou "Do bestiário" (com busca a partir de 6 criaturas) e "Salvar no bestiário" na criatura avulsa;
+    - a peça mostra a imagem;
+    - o cartão da peça mostra as anotações (`<details>`) só para o Mestre;
+    - "Duplicar" mantém a ligação com o bestiário.
+- **Por quê:** item 4h do ROADMAP. Mestres repetem as mesmas criaturas entre sessões, e as anotações evitam consultar outro lugar no meio do combate.
+  - Escolhi não ligar a criatura a um sistema por enquanto: as fichas ainda são todas do RPG Maker.
+  - O sistema de morte (4f) ficou para depois porque a regra (quantas rodadas, se há teste) ainda não foi definida pelo autor.
+- **Impacto:**
+  - **1 migration**, só acréscimos.
+  - **Contrato:** `BoardToken` ganhou `creature`; `PlaceTokenDto` ganhou `creatureId`.
+  - **Testes:** backend 177 unitários e 129 e2e; frontend 217.
+
 ### style: tema roxo  (branch `style/tema-roxo`)
 - **Onde:** `frontend/src/assets/main.css` (bloco `.dark.roxo`), `stores/theme.store.ts`, `components/ui/ThemeToggle.vue`, `layouts/AppLayout.vue`, `views/settings/AccountSettingsView.vue`, `domain/tutorial.ts` (texto de Conta) e `tests/stores/theme.store.test.ts`.
 - **O quê:**

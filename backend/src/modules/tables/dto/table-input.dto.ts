@@ -71,17 +71,25 @@ const Coordinate = () =>
 
 /**
  * Coloca uma peça perto da casa (x, y): um personagem SEU (`characterId`) ou,
- * só o Mestre, uma criatura (`name` + `maxHp`).
+ * só o Mestre, uma criatura avulsa (`name` + `maxHp`) ou do bestiário
+ * (`creatureId`; `name` e `maxHp` opcionais trocam os da criatura).
  */
 export class PlaceTokenDto {
   @ApiPropertyOptional()
-  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined)
+  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined && dto.creatureId === undefined)
   @IsInt({ message: 'Escolha um personagem ou dê um nome à criatura' })
   @Min(1, { message: 'Personagem inválido' })
   characterId?: number
 
+  /** Criatura do SEU bestiário (só o Mestre). */
   @ApiPropertyOptional()
-  @ValidateIf((dto: PlaceTokenDto) => dto.characterId === undefined)
+  @IsOptional()
+  @IsInt({ message: 'Criatura inválida' })
+  @Min(1, { message: 'Criatura inválida' })
+  creatureId?: number
+
+  @ApiPropertyOptional()
+  @ValidateIf((dto: PlaceTokenDto) => dto.name !== undefined || (dto.characterId === undefined && dto.creatureId === undefined))
   @Trim()
   @IsString({ message: 'Dê um nome à criatura' })
   @IsNotEmpty({ message: 'Dê um nome à criatura' })

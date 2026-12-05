@@ -13,6 +13,8 @@ export const TOKEN_INCLUDE = {
       status: { select: { vitality: true, spark: true } },
     },
   },
+  /** Do bestiário, só o que todos podem ver (as anotações ficam com o Mestre). */
+  creature: { select: { id: true, imageUrl: true } },
 } satisfies Prisma.TableTokenInclude
 
 export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLUDE }>
@@ -46,6 +48,8 @@ export function toBoardToken(row: TokenRow) {
     spark: maxSpark === null ? null : currentResource(row.spark, maxSpark),
     maxSpark,
     character: row.character ? (character as Omit<NonNullable<TokenRow['character']>, 'status'>) : null,
+    /** Criatura do bestiário de onde a peça saiu (`null` = personagem ou criatura avulsa). */
+    creature: row.creature ?? null,
   }
 }
 

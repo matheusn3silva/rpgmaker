@@ -46,6 +46,8 @@ export interface BoardToken {
   spark: number | null
   maxSpark: number | null
   character: TableCharacter | null
+  /** Criatura do bestiário de onde a peça saiu (imagem). As anotações só o Mestre tem, pelo bestiário. */
+  creature: { id: number; imageUrl: string | null } | null
 }
 
 export type DrawingShape = 'free' | 'line' | 'rect' | 'circle'
@@ -115,7 +117,11 @@ export interface TableInput {
 }
 
 /** Colocar peça: um personagem seu, ou (Mestre) uma criatura. */
-export type PlaceTokenInput = { x: number; y: number } & ({ characterId: number } | { name: string; maxHp?: number })
+export type PlaceTokenInput = { x: number; y: number } & (
+  | { characterId: number }
+  | { name: string; maxHp?: number }
+  | { creatureId: number; name?: string; maxHp?: number }
+)
 
 export interface TokenUpdateInput {
   x?: number

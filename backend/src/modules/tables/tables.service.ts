@@ -9,6 +9,7 @@ import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/dr
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { OFFICIAL_SYSTEM_KEY, readQuickRolls, SystemPolicy } from '../systems/domain/system-policy'
 import { TablePolicy } from './domain/table-policy'
+import { tokenFromCreature } from '../creatures/domain/creature-rules'
 import type {
   CreateDrawingDto,
   CreateTableDto,
@@ -242,7 +243,14 @@ export class TablesService {
       data = { tableId, ownerId: userId, characterId: dto.characterId, x: 0, y: 0 }
     } else {
       if (!TablePolicy.canAddCreature(me.role)) throw new ForbiddenException('Só o Mestre coloca criaturas')
-      data = { tableId, ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? null, x: 0, y: 0 }
+      if (dto.creatureId !== undefined) {
+        // Só do próprio bestiário (o de outra pessoa nem "existe" para quem pede)
+        const creature = await this.prisma.creature.findFirst({ where: { id: dto.creatureId, ownerId: userId } })
+        if (!creature) throw new NotFoundException('Criatura não encontrada no seu bestiário')
+        data = { tableId, ownerId: userId, ...tokenFromCreature(creature, dto), x: 0, y: 0 }
+      } else {
+        data = { tableId, ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? null, x: 0, y: 0 }
+      }
     }
 
     const taken = await this.prisma.tableToken.findMany({ where: { tableId }, select: { x: true, y: true } })

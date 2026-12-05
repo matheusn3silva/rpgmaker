@@ -70,6 +70,7 @@
           <span v-else-if="token.character" class="font-display text-[26px] font-bold" :class="LETTER[token.character.class.archetype]">
             {{ token.name.charAt(0) }}
           </span>
+          <img v-else-if="token.creature?.imageUrl" :src="token.creature.imageUrl" alt="" class="size-full object-cover" draggable="false" />
           <AppIcon v-else name="skull" :size="28" class="text-danger" />
         </span>
 

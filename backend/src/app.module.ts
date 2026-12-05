@@ -10,6 +10,7 @@ import { CharactersModule } from './modules/characters/characters.module'
 import { ClassesModule } from './modules/classes/classes.module'
 import { ProficienciesModule } from './modules/proficiencies/proficiencies.module'
 import { SystemsModule } from './modules/systems/systems.module'
+import { CreaturesModule } from './modules/creatures/creatures.module'
 import { TablesModule } from './modules/tables/tables.module'
 import { UsersModule } from './modules/users/users.module'
 import { PrismaModule } from './prisma/prisma.module'
@@ -33,6 +34,7 @@ import { PrismaModule } from './prisma/prisma.module'
     ProficienciesModule,
     TablesModule,
     SystemsModule,
+    CreaturesModule,
   ],
   providers: [
     // Toda rota exige login, exceto as marcadas com @Public()

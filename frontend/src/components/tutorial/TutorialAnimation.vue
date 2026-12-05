@@ -89,6 +89,32 @@
       </g>
     </g>
 
+    <!-- ── Bestiário: "Colocar" e a criatura aparece no tabuleiro ── -->
+    <g v-else-if="topic === 'bestiary'" class="scene" style="--d: 7s">
+      <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
+      <text x="26" y="36" font-weight="700" class="fill-fg">Do bestiário</text>
+      <g v-for="(c, i) in [{ n: 'Lobo', hp: 14 }, { n: 'Aranha', hp: 8 }, { n: 'Bandido', hp: 10 }]" :key="c.n">
+        <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
+        <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-danger" />
+        <text x="54" :y="60 + i * 38" font-size="10" font-weight="700" class="fill-fg">{{ c.n }}</text>
+        <text x="54" :y="72 + i * 38" font-size="9" class="fill-fg-muted">Vida {{ c.hp }}</text>
+        <rect x="112" :y="53 + i * 38" width="36" height="18" rx="5" :class="i === 0 ? 'bs-button' : 'fill-accent-bg'" />
+        <text x="130" :y="65.5 + i * 38" text-anchor="middle" font-size="9" font-weight="700" class="fill-on-accent">+</text>
+      </g>
+      <rect x="176" y="16" width="130" height="148" rx="8" :fill="`url(#${gridId})`" class="stroke-line-strong" />
+      <g class="bs-token1">
+        <circle cx="226" cy="76" r="15" stroke-width="4" class="fill-raised stroke-danger" />
+        <text x="226" y="80" text-anchor="middle" font-size="11" font-weight="700" class="fill-danger">L</text>
+      </g>
+      <g class="bs-token2">
+        <circle cx="262" cy="112" r="15" stroke-width="4" class="fill-raised stroke-danger" />
+        <text x="262" y="116" text-anchor="middle" font-size="11" font-weight="700" class="fill-danger">L2</text>
+      </g>
+      <g transform="translate(134 66)">
+        <g class="cursor bs-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Tabuleiro: arrastar para andar, pinça/rodinha para zoom ── -->
     <g v-else-if="topic === 'board'" class="scene" style="--d: 8s">
       <g class="bd-world">
@@ -730,6 +756,18 @@ const PLAYERS = [
 @keyframes pl-new { 0%, 36% { transform: translateX(-20px); opacity: 0; } 46%, 100% { transform: translateX(0); opacity: 1; } }
 
 /* Sistemas */
+.bs-button { fill: var(--c-accent-bg); animation-name: bs-button; }
+@keyframes bs-button { 0%, 28%, 36%, 58%, 66%, 100% { fill: var(--c-accent-bg); } 30%, 34%, 60%, 64% { fill: var(--c-accent); } }
+.bs-token1 { animation-name: bs-token1; }
+@keyframes bs-token1 { 0%, 32% { transform: scale(0); } 38% { transform: scale(1.15); } 42%, 100% { transform: scale(1); } }
+.bs-token2 { animation-name: bs-token2; }
+@keyframes bs-token2 { 0%, 62% { transform: scale(0); } 68% { transform: scale(1.15); } 72%, 100% { transform: scale(1); } }
+.bs-cursor { animation-name: bs-cursor; }
+@keyframes bs-cursor {
+  0% { transform: translate(60px, 70px); opacity: 0; }
+  10% { opacity: 1; }
+  26%, 100% { transform: translate(0, 0); opacity: 1; }
+}
 .sy-new { animation-name: sy-new; }
 @keyframes sy-new { 0%, 12% { opacity: 0; transform: translateY(12px); } 24%, 100% { opacity: 1; transform: translateY(0); } }
 .sy-chip { animation-name: sy-chip; }

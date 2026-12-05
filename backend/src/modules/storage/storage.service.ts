@@ -40,6 +40,11 @@ export class StorageService {
     return this.upload(`characters/${userId}/${characterId}/photo`, file, 'Erro ao enviar foto')
   }
 
+  /** Imagem de uma criatura do bestiário (aparece na peça). */
+  uploadCreatureImage(userId: number, creatureId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`creatures/${userId}/${creatureId}/image`, file, 'Erro ao enviar a imagem')
+  }
+
   /** Imagem de fundo (mapa) do tabuleiro de uma mesa. */
   uploadTableBackground(tableId: number, file: UploadedImage): Promise<string> {
     return this.upload(`tables/${tableId}/background`, file, 'Erro ao enviar a imagem')

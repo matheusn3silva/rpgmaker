@@ -104,10 +104,12 @@
             :is-master="isMaster"
             :selected="selectedToken"
             :busy-key="busyKey"
+            :creatures="creatures"
             @close="panel = null"
             @focus="focusToken"
             @place-character="(characterId) => placeToken({ characterId }, `c${characterId}`)"
-            @place-creature="(input) => placeToken(input, 'creature')"
+            @place-creature="placeCreature"
+            @place-from-bestiary="(c) => placeToken({ creatureId: c.id, name: c.name }, `b${c.id}`)"
           />
           <SheetPanel
             v-else-if="panel === 'sheet'"
@@ -211,6 +213,7 @@
               :is-mine="selected.ownerId === authStore.user?.id"
               :can-control="canControl(selected)"
               :show-hp="selected.character !== null || isMaster"
+              :notes="creatureNotes"
               @close="selectedToken = null"
               @center="centerOnToken(selected)"
               @update="(input) => updateToken(selected!.id, input)"
@@ -321,6 +324,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { charactersApi } from '@/api/characters.api'
+import { creaturesApi } from '@/api/creatures.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
 import {
@@ -345,6 +349,7 @@ import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
+import type { Creature } from '@/types/creature.types'
 import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
@@ -518,7 +523,10 @@ function markPending(id: number, delta: 1 | -1) {
 }
 
 /** Coloca a peça no meio da tela (ou na casa livre mais perto). */
-async function placeToken(input: { characterId: number } | { name: string; maxHp: number }, key: string) {
+async function placeToken(
+  input: { characterId: number } | { name: string; maxHp: number } | { creatureId: number; name: string },
+  key: string,
+) {
   const { width, height } = viewport()
   const cell = cellAt(screenToWorld(camera.value, width / 2, height / 2))
   // Criaturas com o mesmo nome ganham número ("Lobo 2"), para o Mestre diferenciar
@@ -557,7 +565,8 @@ async function duplicateCreature(token: BoardToken) {
   busyKey.value = 'duplicate'
   try {
     const name = nextCreatureName(token.name, table.value?.board.tokens ?? [])
-    const { data } = await tablesApi.placeToken(tableId.value, { name, maxHp: token.maxHp, x: token.x + 1, y: token.y })
+    const creatureId = token.creature?.id
+    const { data } = await tablesApi.placeToken(tableId.value, { name, maxHp: token.maxHp, x: token.x + 1, y: token.y, ...(creatureId ? { creatureId } : {}) })
     setTokens((tokens) => upsertById(tokens, data))
     selectedToken.value = data.id
   } catch (err) {
@@ -610,6 +619,40 @@ function clearDrawings() {
     setDrawings(() => [])
     dialog.value = null
   }, 'Não foi possível limpar os desenhos.')
+}
+
+// ── Bestiário (Mestre) ──────────────────────────────────────
+
+/** Bestiário do Mestre (`null` = carregando ou não é Mestre). */
+const creatures = ref<Creature[] | null>(null)
+
+async function loadCreatures() {
+  try {
+    creatures.value = (await creaturesApi.list()).data
+  } catch {
+    creatures.value = []
+    toast.error('Não foi possível abrir o bestiário.')
+  }
+}
+
+/** Anotações da criatura selecionada (vêm do bestiário, que só o Mestre carrega). */
+const creatureNotes = computed(() => {
+  const id = selected.value?.creature?.id
+  return id ? (creatures.value?.find((c) => c.id === id)?.notes ?? null) : null
+})
+
+/** Criatura avulsa; com "Salvar no bestiário", guarda primeiro e coloca a partir dele. */
+async function placeCreature(input: { name: string; maxHp: number }, save: boolean) {
+  if (!save) return placeToken(input, 'creature')
+  busyKey.value = 'creature'
+  try {
+    const { data } = await creaturesApi.create({ ...input, notes: '' })
+    creatures.value = [...(creatures.value ?? []), data].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    await placeToken({ creatureId: data.id, name: data.name }, 'creature')
+  } catch (err) {
+    busyKey.value = null
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar no bestiário.')
+  }
 }
 
 // ── Mapa de fundo (Mestre) ──────────────────────────────────
@@ -917,6 +960,7 @@ async function load() {
     selectedToken.value = null
     chatOpen.value = isWide.value
     void loadMessages().catch(() => toast.error('Não foi possível carregar o chat.'))
+    if (table.value.myRole === 'MESTRE') void loadCreatures()
     restoreCamera()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Não foi possível abrir a mesa.'

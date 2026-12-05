@@ -6,15 +6,12 @@
  */
 import { screenToWorld, type Camera } from './board'
 import type { BoardBackground, BoardScene } from '@/types/table.types'
+import { IMAGE_UPLOAD, imageFileError } from '@/utils/image'
 
 export const MAP_LIMITS = { minWidth: 1, maxWidth: 500, position: 10_000 } as const
 
 /** Mesmo limite do upload da foto do personagem (o servidor recusa acima disso). */
-export const MAP_IMAGE = {
-  types: ['image/jpeg', 'image/png', 'image/webp'],
-  maxBytes: 5 * 1024 * 1024,
-  accept: 'image/jpeg,image/png,image/webp',
-} as const
+export const MAP_IMAGE = IMAGE_UPLOAD
 
 export type MapPlacement = Pick<BoardBackground, 'x' | 'y' | 'width'>
 
@@ -23,11 +20,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 const round2 = (value: number) => Math.round(value * 100) / 100 + 0
 
 /** Motivo para recusar o arquivo antes de enviar, ou `null` se estiver tudo certo. */
-export function mapFileError(file: { type: string; size: number }): string | null {
-  if (!(MAP_IMAGE.types as readonly string[]).includes(file.type)) return 'Formato de imagem não suportado. Use JPG, PNG ou WebP.'
-  if (file.size > MAP_IMAGE.maxBytes) return 'Imagem muito grande (máximo 5MB). Tente salvar em JPG ou WebP.'
-  return null
-}
+export const mapFileError = imageFileError
 
 /** Junta a mudança com a posição atual, arredonda e mantém dentro dos limites. */
 export function normalizePlacement(current: MapPlacement, change: Partial<MapPlacement>): MapPlacement {
