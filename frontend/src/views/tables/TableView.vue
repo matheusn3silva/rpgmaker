@@ -1,219 +1,1294 @@
 <template>
-  <AppLayout wide>
-    <StateMessage v-if="loading" tone="loading">Abrindo a mesa...</StateMessage>
-
-    <StateMessage v-else-if="error || !table" tone="error">
-      {{ error || 'Mesa não encontrada' }}
-      <template #action>
-        <BaseButton variant="secondary" size="sm" to="/tables">Voltar para as mesas</BaseButton>
-      </template>
-    </StateMessage>
-
-    <template v-else>
-      <header class="mb-5">
-        <RouterLink to="/tables" class="mb-2 inline-flex items-center gap-1 rounded-md text-sm text-fg-muted hover:text-accent">
-          <AppIcon name="chevron-left" :size="14" /> Mesas
-        </RouterLink>
-        <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="break-words font-display text-2xl font-bold text-fg sm:text-3xl">{{ table.name }}</h1>
-              <BaseBadge :tone="TABLE_ROLES[table.myRole].tone">{{ TABLE_ROLES[table.myRole].label }}</BaseBadge>
-            </div>
-            <p v-if="table.description" class="mt-1 max-w-3xl whitespace-pre-line text-fg-muted">{{ table.description }}</p>
-          </div>
-          <div class="flex shrink-0 gap-2">
-            <template v-if="isMaster">
-              <BaseButton variant="secondary" size="sm" @click="dialog = 'edit'"><AppIcon name="edit" :size="14" /> Editar</BaseButton>
-              <BaseButton variant="danger-ghost" size="sm" @click="dialog = 'delete'"><AppIcon name="trash" :size="14" /> Excluir</BaseButton>
-            </template>
-            <BaseButton v-else variant="danger-ghost" size="sm" @click="dialog = 'leave'"><AppIcon name="logout" :size="14" /> Sair da mesa</BaseButton>
-          </div>
-        </div>
-      </header>
-
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <!-- Tabuleiro (a grade de combate com tokens chega na Fase 4b) -->
-        <section
-          class="battle-grid order-2 flex min-h-72 flex-col items-center justify-center gap-6 rounded-md border border-line p-6 text-center lg:order-1 lg:min-h-[calc(100dvh-13rem)]"
-          aria-label="Tabuleiro"
-        >
-          <ul v-if="tokens.length" class="flex flex-wrap justify-center gap-4" aria-label="Personagens na mesa">
-            <li v-for="m in tokens" :key="m.userId" class="flex w-32 flex-col items-center gap-1.5">
-              <CharacterAvatar :src="m.character!.photoUrl" :name="m.character!.name" :archetype="m.character!.class.archetype" />
-              <span class="w-full truncate rounded bg-surface px-1.5 text-sm font-semibold text-fg">{{ m.character!.name }}</span>
-            </li>
-          </ul>
-          <div class="max-w-md rounded-md border border-line bg-surface/90 px-4 py-3">
-            <p class="font-display font-semibold text-fg">O tabuleiro está sendo preparado</p>
-            <p class="mt-1 text-sm text-fg-muted">
-              Em breve: grade de combate com tokens, desenhos do Mestre, chat e rolagens de dados direto da ficha.
-            </p>
-          </div>
-        </section>
-
-        <aside class="order-1 space-y-4 lg:order-2">
-          <!-- Seu personagem nesta mesa -->
-          <BaseCard>
-            <SectionTitle>Seu personagem</SectionTitle>
-            <div v-if="me?.character" class="mb-3 flex items-center gap-3">
-              <CharacterAvatar :src="me.character.photoUrl" :name="me.character.name" :archetype="me.character.class.archetype" size="sm" />
-              <div class="min-w-0">
-                <RouterLink :to="`/characters/${me.character.id}`" class="block truncate font-semibold text-fg hover:text-accent">
-                  {{ me.character.name }}
-                </RouterLink>
-                <p class="truncate text-sm text-fg-faint">{{ me.character.class.name }} · Grau {{ me.character.level }}</p>
-              </div>
-            </div>
-            <BaseSelect
-              v-if="characterOptions.length > 1"
-              :model-value="me?.character?.id ?? 0"
-              :options="characterOptions"
-              :label="me?.character ? 'Trocar personagem' : 'Escolha quem você leva para a mesa'"
-              @update:model-value="selectCharacter"
-            />
-            <p v-else class="text-sm text-fg-muted">
-              Você ainda não tem personagens.
-              <RouterLink to="/characters/new" class="font-semibold text-accent hover:underline">Criar um</RouterLink>
-            </p>
-          </BaseCard>
-
-          <!-- Convite (só o Mestre vê) -->
-          <BaseCard v-if="isMaster && table.inviteCode">
-            <SectionTitle>Convite</SectionTitle>
-            <p class="text-sm text-fg-muted">Mande o link (ou o código) para os jogadores entrarem.</p>
-            <p class="my-3 rounded-md border border-dashed border-line-strong bg-raised py-2 text-center font-display text-2xl font-bold tracking-[0.2em] text-accent">
-              {{ formatInviteCode(table.inviteCode) }}
-            </p>
-            <div class="grid grid-cols-2 gap-2">
-              <BaseButton size="sm" class="whitespace-nowrap" @click="copyInvite"><AppIcon name="copy" :size="14" class="shrink-0" /> Copiar link</BaseButton>
-              <BaseButton variant="secondary" size="sm" class="whitespace-nowrap" title="Gerar um código novo (o link antigo para de funcionar)" @click="dialog = 'regenerate'">
-                <AppIcon name="refresh" :size="14" class="shrink-0" /> Novo código
-              </BaseButton>
-            </div>
-          </BaseCard>
-
-          <!-- Membros -->
-          <BaseCard>
-            <SectionTitle>Membros ({{ table.members.length }})</SectionTitle>
-            <ul class="divide-y divide-line">
-              <li v-for="m in table.members" :key="m.userId" class="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                <CharacterAvatar
-                  v-if="m.character"
-                  :src="m.character.photoUrl"
-                  :name="m.character.name"
-                  :archetype="m.character.class.archetype"
-                  size="sm"
-                />
-                <span v-else class="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-raised text-fg-faint">
-                  <AppIcon :name="m.role === 'MESTRE' ? 'crown' : 'user'" :size="18" />
-                </span>
-                <div class="min-w-0 flex-1">
-                  <p class="truncate font-semibold text-fg">
-                    {{ m.name }}<span v-if="m.isMe" class="font-normal text-fg-faint"> (você)</span>
-                  </p>
-                  <p class="truncate text-sm text-fg-faint">
-                    {{ m.character ? m.character.name : m.role === 'MESTRE' ? 'Mestre da mesa' : 'Sem personagem' }}
-                  </p>
-                </div>
-                <BaseBadge v-if="m.role === 'MESTRE'" tone="accent">Mestre</BaseBadge>
-                <BaseButton
-                  v-else-if="isMaster"
-                  variant="danger-ghost"
-                  size="icon"
-                  :aria-label="`Remover ${m.name} da mesa`"
-                  :title="`Remover ${m.name}`"
-                  @click="removeTarget = m"
-                >
-                  <AppIcon name="x" :size="16" />
-                </BaseButton>
-              </li>
-            </ul>
-            <p v-if="isMaster && table.members.length === 1" class="mt-3 text-sm text-fg-faint">
-              Ninguém entrou ainda. Copie o link do convite e mande para o grupo.
-            </p>
-          </BaseCard>
-        </aside>
+  <AppLayout immersive>
+    <template #default="{ openMenu }">
+      <div v-if="loading || error || !table" class="board flex h-full items-center justify-center p-4">
+        <StateMessage v-if="loading" tone="loading">Abrindo a mesa...</StateMessage>
+        <StateMessage v-else tone="error">
+          {{ error || 'Mesa não encontrada' }}
+          <template #action>
+            <BaseButton variant="secondary" size="sm" to="/tables">Voltar para as mesas</BaseButton>
+          </template>
+        </StateMessage>
       </div>
 
-      <!-- Janelas -->
-      <TableFormModal v-if="dialog === 'edit'" :table="table" :saving="busy" @close="dialog = null" @submit="updateTable" />
+      <div v-else class="relative h-full">
+        <!-- A tela inteira é o tabuleiro -->
+        <TableCanvas
+          ref="board"
+          v-model:camera="camera"
+          v-model:selected="selectedToken"
+          :tokens="table.board.tokens"
+          :drawings="table.board.drawings"
+          :tool="tool"
+          :draw-shape="drawShape"
+          :draw-color="drawColor"
+          :draw-width="drawWidth"
+          :is-master="isMaster"
+          :can-control="canControl"
+          :can-erase="canErase"
+          :background="table.board.background"
+          :show-grid="table.board.showGrid"
+          :fog="table.board.fog"
+          :fog-reveal="fogReveal"
+          @move="(id, cell) => updateToken(id, cell)"
+          @move-map="moveMap"
+          @fog="(rect) => updateFog({ rect })"
+          @draw="addDrawing"
+          @erase="eraseDrawing"
+          @blocked="toast.error('Essa casa já está ocupada')"
+        />
 
-      <BaseModal v-if="dialog === 'delete'" size="sm" title="Excluir mesa" :description="`A mesa “${table.name}” será apagada para todos os membros. Os personagens não são apagados.`" @close="dialog = null">
-        <template #footer>
-          <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
-          <BaseButton variant="danger" class="flex-1" :loading="busy" @click="deleteTable">Excluir</BaseButton>
-        </template>
-      </BaseModal>
+        <!-- Tudo abaixo flutua sobre o tabuleiro (cliques passam pelos espaços vazios) -->
+        <div class="pointer-events-none absolute inset-0">
+          <!-- Canto superior esquerdo: menu + nome da mesa -->
+          <div class="pointer-events-auto absolute top-3 left-3 flex max-w-[calc(100%-7.5rem)] items-center gap-2 sm:max-w-[50%]">
+            <button
+              type="button"
+              class="wood flex size-10 shrink-0 items-center justify-center rounded-lg text-wood-fg shadow-lg focus-visible:ring-2 focus-visible:ring-accent-bg focus-visible:outline-none"
+              aria-label="Abrir menu"
+              title="Menu"
+              @click="openMenu"
+            >
+              <AppIcon name="menu" :size="20" />
+            </button>
+            <div class="min-w-0 rounded-lg border border-line-strong bg-hud px-3 py-1.5 shadow-lg">
+              <h1 class="truncate font-display text-base font-bold text-fg sm:text-lg">{{ table.name }}</h1>
+              <p class="flex items-center gap-2 text-xs text-fg-muted">
+                <span>{{ TABLE_ROLES[table.myRole].label }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="flex items-center gap-1" :class="connected ? 'text-success' : ''" role="status">
+                  <span class="size-1.5 rounded-full" :class="connected ? 'bg-success' : 'animate-pulse bg-fg-muted'" aria-hidden="true" />
+                  {{ connected ? 'Ao vivo' : 'Conectando…' }}
+                </span>
+              </p>
+            </div>
+          </div>
 
-      <BaseModal v-if="dialog === 'leave'" size="sm" title="Sair da mesa" description="Para voltar, você vai precisar de um novo convite do Mestre." @close="dialog = null">
-        <template #footer>
-          <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
-          <BaseButton variant="danger" class="flex-1" :loading="busy" @click="leaveTable">Sair</BaseButton>
-        </template>
-      </BaseModal>
+          <!-- Canto superior direito: painéis (celular: 2 colunas, para não ficar embaixo do painel aberto) -->
+          <nav
+            class="pointer-events-auto absolute top-3 right-3 grid grid-cols-2 gap-1 rounded-xl border border-line-strong bg-hud p-1 shadow-lg sm:flex"
+            aria-label="Painéis da mesa"
+          >
+            <button
+              v-for="p in visiblePanels"
+              :key="p.value"
+              type="button"
+              class="relative flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+              :class="isOpen(p.value) ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:bg-hud-hover hover:text-fg'"
+              :aria-pressed="isOpen(p.value)"
+              :title="p.label"
+              @click="togglePanel(p.value)"
+            >
+              <AppIcon :name="p.icon" :size="18" />
+              <span class="hidden text-sm font-semibold lg:inline">{{ p.label }}</span>
+              <span
+                v-if="p.value === 'chat' && unread > 0"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-bg px-1 text-[10px] font-bold text-on-danger"
+                :aria-label="`${unread} mensagens novas`"
+              >
+                {{ unread > 9 ? '9+' : unread }}
+              </span>
+              <span
+                v-else-if="p.value === 'campaign' && newContents > 0"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-bg px-1 text-[10px] font-bold text-on-accent"
+                :aria-label="`${newContents} conteúdos revelados`"
+              >
+                {{ newContents > 9 ? '9+' : newContents }}
+              </span>
+              <span
+                v-else-if="p.value === 'players' && online.length > 1"
+                class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success-soft text-[10px] font-bold text-success ring-1 ring-success/60"
+                :aria-label="`${online.length} pessoas na mesa agora`"
+              >
+                {{ online.length }}
+              </span>
+            </button>
+          </nav>
 
-      <BaseModal v-if="dialog === 'regenerate'" size="sm" title="Gerar novo código" description="O link atual para de funcionar. Quem já entrou continua na mesa." @close="dialog = null">
-        <template #footer>
-          <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
-          <BaseButton class="flex-1" :loading="busy" @click="regenerateInvite">Gerar</BaseButton>
-        </template>
-      </BaseModal>
+          <!-- Mestre preparando outra cena: os jogadores continuam na ativa -->
+          <div
+            v-if="previewing"
+            class="pointer-events-auto absolute top-16 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
+            role="status"
+            data-testid="scene-preview"
+          >
+            <AppIcon name="map" :size="16" class="text-accent" />
+            <span class="min-w-0 flex-1">
+              Preparando <strong>{{ table.board.sceneName }}</strong>. Os jogadores estão em <strong>{{ activeScene?.name }}</strong>.
+            </span>
+            <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId, true)">Mostrar a todos</BaseButton>
+            <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar</BaseButton>
+          </div>
 
-      <BaseModal v-if="removeTarget" size="sm" title="Remover jogador" :description="`${removeTarget.name} sai da mesa. Para voltar, vai precisar do convite.`" @close="removeTarget = null">
-        <template #footer>
-          <BaseButton variant="secondary" class="flex-1" @click="removeTarget = null">Cancelar</BaseButton>
-          <BaseButton variant="danger" class="flex-1" :loading="busy" @click="removeMember">Remover</BaseButton>
-        </template>
-      </BaseModal>
+          <!-- Painéis (um por vez) -->
+          <PiecesPanel
+            v-if="panel === 'pieces'"
+            :tokens="table.board.tokens"
+            :my-characters="tableCharacters"
+            :system="table.system"
+            :other-system-count="myCharacters.length - tableCharacters.length"
+            :can-control="canControl"
+            :is-master="isMaster"
+            :selected="selectedToken"
+            :busy-key="busyKey"
+            :creatures="creatures"
+            @close="panel = null"
+            @focus="focusToken"
+            @place-character="(characterId) => placeToken({ characterId }, `c${characterId}`)"
+            @place-creature="placeCreature"
+            @place-from-bestiary="(c) => placeToken({ creatureId: c.id, name: c.name }, `b${c.id}`)"
+          />
+          <SheetPanel
+            v-else-if="panel === 'sheet'"
+            v-model:token-id="sheetTokenId"
+            :options="sheetOptions"
+            :token="sheetToken"
+            :sheet="sheet"
+            :loading="sheetLoading"
+            :rolling="rolling"
+            :test-rule="table.system.testRule"
+            @close="panel = null"
+            @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
+            @roll-proficiency="rollProficiency"
+            @roll-attribute="rollAttribute"
+            @roll-field="rollSheetField"
+            @sheet-resource="updateSheetResource"
+            @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
+          />
+          <SkillsPanel
+            v-else-if="panel === 'skills'"
+            v-model:token-id="sheetTokenId"
+            :options="sheetOptions"
+            :token="sheetToken"
+            :sheet="sheet"
+            :loading="sheetLoading"
+            :busy="rolling"
+            @close="panel = null"
+            @use-skill="useSkill"
+            @roll-macro="(macroId) => sheetToken && roll({ tokenId: sheetToken.id, macroId })"
+            @add-macro="addMacro"
+            @remove-macro="removeMacro"
+          />
+          <InventoryPanel
+            v-else-if="panel === 'inventory'"
+            v-model:token-id="sheetTokenId"
+            :options="sheetOptions"
+            :sheet="sheet"
+            :loading="sheetLoading"
+            @close="panel = null"
+            @save="saveInventory"
+          />
+          <PlayersPanel
+            v-else-if="panel === 'players'"
+            :members="table.members"
+            :tokens="table.board.tokens"
+            :online="online"
+            :is-master="isMaster"
+            :invite-code="table.inviteCode"
+            @close="panel = null"
+            @copy-invite="copyInvite"
+            @regenerate="dialog = 'regenerate'"
+            @remove="(m) => (removeTarget = m)"
+          />
+          <TableSettingsPanel
+            v-else-if="panel === 'table'"
+            :table="table"
+            :is-master="isMaster"
+            :saving="busy"
+            @close="panel = null"
+            @save="updateTable"
+            @delete="dialog = 'delete'"
+            @leave="dialog = 'leave'"
+          />
+          <CampaignPanel
+            v-else-if="panel === 'campaign'"
+            v-model:tab="campaignTab"
+            :is-master="isMaster"
+            :my-id="myId"
+            :unseen="newContents"
+            :journal="journal"
+            :journal-loading="journalLoading"
+            :journal-has-older="journalHasOlder"
+            :contents="contents"
+            :members="table.members"
+            :loading="contentsLoading"
+            :busy="busy"
+            @close="panel = null"
+            @create="createContent"
+            @update="updateContent"
+            @remove="removeContent"
+            @upload-image="uploadContentImage"
+            @remove-image="removeContentImage"
+            @journal-create="addJournalEntry"
+            @journal-update="updateJournalEntry"
+            @journal-remove="removeJournalEntry"
+            @journal-older="loadOlderJournal"
+          />
+          <ScenesPanel
+            v-else-if="panel === 'scenes' && isMaster"
+            :scenes="table.scenes"
+            :viewing-id="table.board.sceneId"
+            :busy="busy"
+            @close="panel = null"
+            @view="viewScene"
+            @activate="activateScene"
+            @create="createScene"
+            @rename="renameScene"
+            @remove="removeScene"
+          />
+          <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
+
+          <!-- Chat (canto inferior esquerdo): no computador grande, fica aberto junto com outro painel -->
+          <ChatPanel
+            v-if="chatOpen"
+            :messages="messages"
+            :my-id="myId"
+            :rollers="rollers"
+            :has-older="hasOlder"
+            :loading-older="loadingOlder"
+            :sending="rolling"
+            :quick-rolls="table.system.quickRolls"
+            @close="chatOpen = false"
+            @load-older="loadOlder"
+            @send="sendChat"
+            @roll="roll"
+          />
+
+          <!-- Dados rolando no meio da mesa (de qualquer pessoa) -->
+          <DiceRollOverlay v-if="diceShow" :show="diceShow" @close="hideDice" />
+
+          <!-- Rolagens que chegam com o chat fechado -->
+          <ol v-if="!chatOpen && popups.length" class="absolute right-3 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
+            <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
+              <p class="mb-1 truncate text-xs text-fg-muted">
+                <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
+              </p>
+              <RollResultView v-if="m.roll" :roll="m.roll" />
+            </li>
+          </ol>
+
+          <!-- Embaixo: peça selecionada + ferramentas -->
+          <!-- Com o chat aberto (canto inferior esquerdo), a peça e as ferramentas vão para a direita dele -->
+          <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch" :class="chatOpen && 'sm:pl-[22.75rem]'">
+            <TokenCard
+              v-if="selected"
+              class="sm:self-start"
+              :token="selected"
+              :owner-name="ownerName(selected.ownerId)"
+              :is-mine="selected.ownerId === authStore.user?.id"
+              :can-control="canControl(selected)"
+              :show-hp="hpVisible(selected, canControl(selected))"
+              :creature="selectedCreature"
+              :busy="rolling"
+              @close="selectedToken = null"
+              @center="centerOnToken(selected)"
+              @update="(input) => updateToken(selected!.id, input)"
+              @remove="removeToken(selected)"
+              @duplicate="duplicateCreature(selected)"
+              @attack="(a) => creatureAttack(selected!, a)"
+              @ability="(a) => creatureAbility(selected!, a)"
+            />
+            <BoardToolbar
+              v-model:tool="tool"
+              v-model:shape="drawShape"
+              v-model:color="drawColor"
+              v-model:width="drawWidth"
+              v-model:dice="diceOpen"
+              v-model:fog-reveal="fogReveal"
+              class="sm:self-center"
+              :is-master="isMaster"
+              :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
+              :background="table.board.background"
+              :show-grid="table.board.showGrid"
+              :map-busy="busyKey === 'map'"
+              :fog-enabled="table.board.fog.enabled"
+              :rolling="rolling"
+              @roll-dice="rollTray"
+              @zoom="zoom"
+              @fit="fitAll"
+              @clear="dialog = 'clear'"
+              @upload="uploadMap"
+              @resize="resizeMap"
+              @toggle-grid="adjustScene({ showGrid: !table.board.showGrid })"
+              @remove-map="dialog = 'map'"
+              @toggle-fog="updateFog({ enabled: !table.board.fog.enabled })"
+              @reset-fog="dialog = 'fog'"
+            />
+          </div>
+
+          <!-- Dica para quem chega sem peças -->
+          <p
+            v-if="table.board.tokens.length === 0 && !panel"
+            class="pointer-events-auto absolute top-48 left-1/2 sm:top-20 w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-line bg-surface/95 px-4 py-3 text-center text-sm text-fg shadow-lg"
+          >
+            A mesa está vazia. Abra <button type="button" class="font-semibold text-accent underline" @click="panel = 'pieces'">Peças</button>
+            para colocar o seu personagem{{ isMaster ? ' ou uma criatura' : '' }}.
+            <span class="mt-1 block text-fg-muted">
+              Primeira vez? Veja a <button type="button" class="font-semibold text-accent underline" @click="togglePanel('help')">Ajuda</button>.
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Janelas de confirmação -->
+      <template v-if="table">
+        <BaseModal v-if="dialog === 'delete'" size="sm" title="Excluir mesa" :description="`A mesa “${table.name}” será apagada para todos os membros. Os personagens não são apagados.`" @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="deleteTable">Excluir</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="dialog === 'leave'" size="sm" title="Sair da mesa" description="As suas peças saem do tabuleiro. Para voltar, você vai precisar de um novo convite do Mestre." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="leaveTable">Sair</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="dialog === 'regenerate'" size="sm" title="Gerar novo código" description="O link atual para de funcionar. Quem já entrou continua na mesa." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton class="flex-1" :loading="busy" @click="regenerateInvite">Gerar</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="dialog === 'clear'" size="sm" title="Limpar desenhos" description="Todos os desenhos do tabuleiro serão apagados, para todos." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="clearDrawings">Limpar</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="dialog === 'map'" size="sm" title="Tirar o mapa" description="O mapa de fundo sai do tabuleiro, para todos. As peças e os desenhos continuam onde estão." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="removeMap">Tirar</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="dialog === 'fog'" size="sm" title="Cobrir tudo" description="A névoa volta a cobrir a cena inteira. O que foi revelado fica escondido de novo." @close="dialog = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="resetFog">Cobrir tudo</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal v-if="removeTarget" size="sm" title="Remover jogador" :description="`${removeTarget.name} sai da mesa, com as peças dele. Para voltar, vai precisar do convite.`" @close="removeTarget = null">
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="removeTarget = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="removeMember">Remover</BaseButton>
+          </template>
+        </BaseModal>
+      </template>
     </template>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
-import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
-import TableFormModal from '@/components/table/TableFormModal.vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
-import BaseBadge from '@/components/ui/BaseBadge.vue'
+import BoardToolbar from '@/components/table/BoardToolbar.vue'
+import CampaignPanel, { type CampaignTab } from '@/components/table/CampaignPanel.vue'
+import ChatPanel from '@/components/table/ChatPanel.vue'
+import HelpPanel from '@/components/table/HelpPanel.vue'
+import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
+import InventoryPanel from '@/components/table/InventoryPanel.vue'
+import RollResultView from '@/components/table/RollResultView.vue'
+import SheetPanel from '@/components/table/SheetPanel.vue'
+import SkillsPanel from '@/components/table/SkillsPanel.vue'
+import PiecesPanel from '@/components/table/PiecesPanel.vue'
+import PlayersPanel from '@/components/table/PlayersPanel.vue'
+import ScenesPanel from '@/components/table/ScenesPanel.vue'
+import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
+import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
+import TokenCard from '@/components/table/TokenCard.vue'
+import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
-import SectionTitle from '@/components/ui/SectionTitle.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { charactersApi } from '@/api/characters.api'
-import { tablesApi } from '@/api/tables.api'
-import { formatInviteCode, inviteLink, TABLE_ROLES } from '@/domain/table'
+import { creaturesApi } from '@/api/creatures.api'
+import { tablePlayApi, tablesApi } from '@/api/tables.api'
+import { inviteLink, TABLE_ROLES } from '@/domain/table'
+import { charactersOfSystem } from '@/domain/systems'
+import {
+  canControlToken,
+  hpVisible,
+  cellAt,
+  nextCreatureName,
+  centerOn,
+  fitTokens,
+  patchToken,
+  screenToWorld,
+  upsertById,
+  withoutIds,
+  zoomStep,
+  ZOOM,
+  type Camera,
+} from '@/domain/board'
+import { initialPlacement, mapFileError, patchScene, resizeAround, snapToCells, type MapPlacement } from '@/domain/board-map'
+import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
+import { readImageAspect } from '@/utils/image'
+import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
+import { skillUseProblem } from '@/domain/skill-use'
+import { pushFogRect } from '@/domain/fog'
+import { newlyRevealed } from '@/domain/contents'
+import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
+import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
+import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
+import { useTableRealtime } from '@/composables/useTableRealtime'
+import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
-import type { CharacterSummary } from '@/types/character.types'
-import type { TableDetail, TableInput, TableMember } from '@/types/table.types'
+import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
+import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
+import { ABILITY_INFO, formulaIn } from '@/domain/bestiary'
+import type { TestMode } from '@/domain/test-rules'
+import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
+import type {
+  FogInput,
+  BoardDrawing,
+  BoardScene,
+  BoardToken,
+  DrawingInput,
+  DrawingShape,
+  PlaceTokenInput,
+  TableDetail,
+  TableInput,
+  TableMember,
+  TokenUpdateInput,
+} from '@/types/table.types'
+
+type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'campaign' | 'scenes' | 'table' | 'help'
+const PANELS: { value: Panel | 'chat'; label: string; icon: IconName; masterOnly?: boolean }[] = [
+  { value: 'pieces', label: 'Peças', icon: 'layers' },
+  { value: 'sheet', label: 'Ficha', icon: 'scroll' },
+  { value: 'skills', label: 'Habilidades', icon: 'sparkles' },
+  { value: 'inventory', label: 'Inventário', icon: 'backpack' },
+  { value: 'chat', label: 'Chat', icon: 'message' },
+  { value: 'players', label: 'Jogadores', icon: 'users' },
+  { value: 'campaign', label: 'Campanha', icon: 'book' },
+  { value: 'scenes', label: 'Cenas', icon: 'map', masterOnly: true },
+  { value: 'table', label: 'Mesa', icon: 'settings' },
+  { value: 'help', label: 'Ajuda', icon: 'help' },
+]
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const authStore = useAuthStore()
 
 const table = ref<TableDetail | null>(null)
 const myCharacters = ref<CharacterSummary[]>([])
+/** Fichas são separadas por sistema: só as do sistema da mesa entram nela. */
+const tableCharacters = computed(() => (table.value ? charactersOfSystem(myCharacters.value, table.value.system) : []))
 const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
-const dialog = ref<'edit' | 'delete' | 'leave' | 'regenerate' | null>(null)
+const busyKey = ref<string | null>(null)
+const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | 'fog' | null>(null)
 const removeTarget = ref<TableMember | null>(null)
+const panel = ref<Panel | null>(null)
 
 const tableId = computed(() => Number(route.params.id))
 const isMaster = computed(() => table.value?.myRole === 'MESTRE')
-const me = computed(() => table.value?.members.find((m) => m.isMe) ?? null)
-/** Membros com personagem: viram os "tokens" mostrados no tabuleiro. */
-const tokens = computed(() => table.value?.members.filter((m) => m.character) ?? [])
+/** Cenas só aparecem para o Mestre. */
+const visiblePanels = computed(() => PANELS.filter((p) => !p.masterOnly || isMaster.value))
+const myId = computed(() => authStore.user?.id)
 
-/** 0 = nenhum personagem (o backend recebe `null`). */
-const characterOptions = computed(() => [
-  { value: 0, label: '— Nenhum —' },
-  ...myCharacters.value.map((c) => ({ value: c.id, label: `${c.name} (${c.class_name}, Grau ${c.level})` })),
-])
+// ── Tabuleiro: câmera, ferramentas e seleção ────────────────
+const board = useTemplateRef<{ size: { width: number; height: number }; mapAspect: number }>('board')
+const camera = ref<Camera>({ x: 0, y: 0, scale: ZOOM.default })
+const tool = ref<BoardTool>('move')
+const drawShape = ref<DrawingShape>('free')
+const drawColor = ref<string>(DRAW_COLORS[0].value)
+const drawWidth = ref<number>(DRAW_WIDTHS[1].value)
+const selectedToken = ref<number | null>(null)
+const selected = computed(() => table.value?.board.tokens.find((t) => t.id === selectedToken.value) ?? null)
+
+/** Peças com mudança minha ainda sem resposta: ignora o "eco" dela no tempo real. */
+const pendingTokens = new Map<number, number>()
+/** Eu mesmo estou saindo/excluindo: não mostrar o aviso de "mesa fechada". */
+let leaving = false
+
+const cameraKey = computed(() => `rpgmaker.table.${tableId.value}.camera`)
+
+function viewport() {
+  const size = board.value?.size
+  return { width: size?.width || window.innerWidth, height: size?.height || window.innerHeight }
+}
+
+function canControl(token: BoardToken) {
+  return !!table.value && canControlToken(table.value.myRole, token, myId.value)
+}
+
+function canErase(drawing: BoardDrawing) {
+  return canEraseDrawing(isMaster.value, drawing, myId.value)
+}
+
+function ownerName(userId: number) {
+  return table.value?.members.find((m) => m.userId === userId)?.name ?? 'Ex-membro'
+}
+
+function zoom(direction: 1 | -1) {
+  const { width, height } = viewport()
+  camera.value = zoomStep(camera.value, direction, width, height)
+}
+
+function fitAll() {
+  const { width, height } = viewport()
+  camera.value = fitTokens(table.value?.board.tokens ?? [], width, height)
+}
+
+function centerOnToken(token: BoardToken) {
+  const { width, height } = viewport()
+  camera.value = centerOn(token, camera.value, width, height)
+}
+
+function focusToken(id: number) {
+  const token = table.value?.board.tokens.find((t) => t.id === id)
+  if (!token) return
+  selectedToken.value = id
+  centerOnToken(token)
+  // No celular o painel cobre o tabuleiro: fecha para mostrar a peça
+  if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
+}
+
+/** Telas grandes: o chat fica aberto junto com outro painel (lado a lado). */
+const wide = window.matchMedia('(min-width: 1024px)')
+const isWide = ref(wide.matches)
+const onWideChange = (e: MediaQueryListEvent) => (isWide.value = e.matches)
+wide.addEventListener('change', onWideChange)
+onBeforeUnmount(() => wide.removeEventListener('change', onWideChange))
+
+const chatOpen = ref(false)
+
+function isOpen(value: Panel | 'chat') {
+  return value === 'chat' ? chatOpen.value : panel.value === value
+}
+
+/** Tema da Ajuda: o do painel/ferramenta em uso quando ela foi aberta. */
+const helpTopic = ref<TutorialTopicId>('board')
+
+function togglePanel(value: Panel | 'chat') {
+  if (value === 'help' && panel.value !== 'help') {
+    helpTopic.value = topicForPanel(panel.value ?? (chatOpen.value ? 'chat' : null), tool.value)
+  }
+  if (value === 'chat') {
+    chatOpen.value = !chatOpen.value
+    if (chatOpen.value && !isWide.value) panel.value = null
+    return
+  }
+  panel.value = panel.value === value ? null : value
+  if (panel.value && !isWide.value) chatOpen.value = false
+}
+
+/** A câmera de cada mesa fica salva no aparelho (volta onde parou). */
+let saveTimer = 0
+watch(camera, (value) => {
+  clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(() => localStorage.setItem(cameraKey.value, JSON.stringify(value)), 400)
+})
+onBeforeUnmount(() => clearTimeout(saveTimer))
+
+function restoreCamera() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(cameraKey.value) ?? 'null') as Camera | null
+    if (saved && [saved.x, saved.y, saved.scale].every(Number.isFinite)) {
+      camera.value = { ...saved, scale: Math.min(Math.max(saved.scale, ZOOM.min), ZOOM.max) }
+      return
+    }
+  } catch {
+    // valor corrompido: enquadra as peças
+  }
+  requestAnimationFrame(fitAll)
+}
+
+// ── Lista de peças e desenhos ───────────────────────────────
+
+function setTokens(update: (tokens: BoardToken[]) => BoardToken[]) {
+  if (table.value) table.value.board.tokens = update(table.value.board.tokens)
+}
+
+function setDrawings(update: (drawings: BoardDrawing[]) => BoardDrawing[]) {
+  if (table.value) table.value.board.drawings = update(table.value.board.drawings)
+}
+
+function markPending(id: number, delta: 1 | -1) {
+  const left = (pendingTokens.get(id) ?? 0) + delta
+  if (left > 0) pendingTokens.set(id, left)
+  else pendingTokens.delete(id)
+}
+
+/** Coloca a peça no meio da tela (ou na casa livre mais perto). */
+async function placeToken(
+  input: { characterId: number } | { name: string; maxHp: number } | { creatureId: number; name: string },
+  key: string,
+) {
+  const { width, height } = viewport()
+  const cell = cellAt(screenToWorld(camera.value, width / 2, height / 2))
+  // Criaturas com o mesmo nome ganham número ("Lobo 2"), para o Mestre diferenciar
+  if ('name' in input) input = { ...input, name: nextCreatureName(input.name, table.value?.board.tokens ?? []) }
+  busyKey.value = key
+  try {
+    const { data } = await tablesApi.placeToken(tableId.value, { ...input, ...cell, ...sceneParam() } as PlaceTokenInput)
+    setTokens((tokens) => upsertById(tokens, data))
+    selectedToken.value = data.id
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível colocar a peça.')
+  } finally {
+    busyKey.value = null
+  }
+}
+
+/** Muda posição e/ou Vida/Centelha na hora (otimista) e confirma na API; se falhar, volta. */
+async function updateToken(id: number, input: TokenUpdateInput) {
+  const before = table.value?.board.tokens.find((t) => t.id === id)
+  if (!before) return
+  setTokens((tokens) => patchToken(tokens, id, input as Partial<BoardToken>))
+  markPending(id, 1)
+  try {
+    const { data } = await tablesApi.updateToken(tableId.value, id, input)
+    if (pendingTokens.get(id) === 1) setTokens((tokens) => upsertById(tokens, data))
+  } catch (err) {
+    setTokens((tokens) => upsertById(tokens, before))
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar a peça.')
+  } finally {
+    markPending(id, -1)
+  }
+}
+
+/** Mais uma criatura igual, na casa livre mais perto dela. */
+async function duplicateCreature(token: BoardToken) {
+  busyKey.value = 'duplicate'
+  try {
+    const name = nextCreatureName(token.name, table.value?.board.tokens ?? [])
+    const creatureId = token.creature?.id
+    const { data } = await tablesApi.placeToken(tableId.value, { name, maxHp: token.maxHp, x: token.x + 1, y: token.y, ...(creatureId ? { creatureId } : {}), ...sceneParam() })
+    setTokens((tokens) => upsertById(tokens, data))
+    selectedToken.value = data.id
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível duplicar a criatura.')
+  } finally {
+    busyKey.value = null
+  }
+}
+
+async function removeToken(token: BoardToken) {
+  setTokens((tokens) => withoutIds(tokens, [token.id]))
+  selectedToken.value = null
+  try {
+    await tablesApi.removeToken(tableId.value, token.id)
+  } catch (err) {
+    setTokens((tokens) => upsertById(tokens, token))
+    toast.error(err instanceof Error ? err.message : 'Não foi possível tirar a peça.')
+  }
+}
+
+let tempId = 0
+/** Desenho aparece na hora com um id provisório; a resposta troca pelo definitivo. */
+async function addDrawing(input: DrawingInput) {
+  const temp: BoardDrawing = { ...input, id: --tempId, authorId: myId.value ?? 0, sceneId: table.value?.board.sceneId ?? 0 }
+  setDrawings((drawings) => [...drawings, temp])
+  try {
+    const { data } = await tablesApi.addDrawing(tableId.value, { ...input, ...sceneParam() })
+    setDrawings((drawings) => upsertById(withoutIds(drawings, [temp.id]), data))
+  } catch (err) {
+    setDrawings((drawings) => withoutIds(drawings, [temp.id]))
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o desenho.')
+  }
+}
+
+async function eraseDrawing(id: number) {
+  const drawing = table.value?.board.drawings.find((d) => d.id === id)
+  if (!drawing || id < 0) return
+  setDrawings((drawings) => withoutIds(drawings, [id]))
+  try {
+    await tablesApi.removeDrawing(tableId.value, id)
+  } catch (err) {
+    setDrawings((drawings) => upsertById(drawings, drawing))
+    toast.error(err instanceof Error ? err.message : 'Não foi possível apagar o desenho.')
+  }
+}
+
+function clearDrawings() {
+  return run(async () => {
+    await tablesApi.clearDrawings(tableId.value, table.value!.board.sceneId)
+    setDrawings(() => [])
+    dialog.value = null
+  }, 'Não foi possível limpar os desenhos.')
+}
+
+// ── Bestiário (Mestre) ──────────────────────────────────────
+
+/** Bestiário do Mestre (`null` = carregando ou não é Mestre). */
+const creatures = ref<Creature[] | null>(null)
+
+async function loadCreatures() {
+  try {
+    creatures.value = (await creaturesApi.list()).data
+  } catch {
+    creatures.value = []
+    toast.error('Não foi possível abrir o bestiário.')
+  }
+}
+
+/** Anotações da criatura selecionada (vêm do bestiário, que só o Mestre carrega). */
+/** Ficha da criatura do bestiário da peça escolhida (só o Mestre carrega o bestiário). */
+const selectedCreature = computed(() => {
+  const id = selected.value?.creature?.id
+  return id ? (creatures.value?.find((c) => c.id === id) ?? null) : null
+})
+
+/** Ataque da ficha: se o dano é um dado, rola; senão, avisa no chat. */
+/** Ataque de criatura ou de NPC: rola o dano se for uma fórmula; senão, avisa no chat. */
+async function creatureAttack(token: BoardToken, attack: CreatureAttack) {
+  const formula = formulaIn(attack.damage)
+  if (formula) await roll({ formula, label: attack.name.slice(0, 60), tokenId: token.id })
+  else await sendChat(`atacou com ${attack.name}${attack.damage ? ` (dano ${attack.damage})` : ''}`, token.id)
+}
+
+/**
+ * Habilidade da criatura: as de Pulso gastam um uso (até o fim do combate); se o efeito
+ * tiver um dado (ex.: "2d6 de fogo"), ele é rolado; senão, o chat avisa.
+ */
+async function creatureAbility(token: BoardToken, ability: CreatureAbility) {
+  const info = ABILITY_INFO[ability.kind]
+  if (info.uses) {
+    const counter = token[info.uses]
+    if (!counter || counter.used >= counter.max) {
+      toast.error('Sem usos neste combate.')
+      return
+    }
+    await updateToken(token.id, info.uses === 'pulses' ? { pulsesUsed: counter.used + 1 } : { emberPulsesUsed: counter.used + 1 })
+  }
+  const cost = ability.kind === 'CENTELHA' ? `, −${ability.cost ?? 0} Centelha` : ''
+  const label = `${ability.name} (${info.one}${cost})`.slice(0, 60)
+  const formula = formulaIn(ability.effect)
+  if (formula) await roll({ formula, label, tokenId: token.id })
+  else await sendChat(`usou ${label}`, token.id)
+}
+
+/** Criatura avulsa; com "Salvar no bestiário", guarda primeiro e coloca a partir dele. */
+async function placeCreature(input: { name: string; maxHp: number }, save: boolean) {
+  if (!save) return placeToken(input, 'creature')
+  busyKey.value = 'creature'
+  try {
+    const { data } = await creaturesApi.create({ ...input, notes: '' })
+    creatures.value = [...(creatures.value ?? []), data].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+    await placeToken({ creatureId: data.id, name: data.name }, 'creature')
+  } catch (err) {
+    busyKey.value = null
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar no bestiário.')
+  }
+}
+
+// ── Mapa de fundo (Mestre) ──────────────────────────────────
+
+/** Ajustes meus ainda sem resposta: ignora o "eco" deles no tempo real. */
+let scenePending = 0
+
+/** Aplica mapa/grade/névoa, se for da cena que está na tela. */
+function setScene(scene: BoardScene) {
+  if (table.value && scene.sceneId === table.value.board.sceneId) table.value.board = { ...table.value.board, ...scene }
+}
+
+function currentScene(): BoardScene | null {
+  if (!table.value) return null
+  const { sceneId, sceneName, background, showGrid, fog } = table.value.board
+  return { sceneId, sceneName, background, showGrid, fog }
+}
+
+/** Move/redimensiona o mapa ou liga/desliga a grade: na hora (otimista) e confirma na API. */
+async function adjustScene(change: Partial<MapPlacement> & { showGrid?: boolean }) {
+  const before = currentScene()
+  if (!before) return
+  const next = patchScene(before, change)
+  setScene(next)
+  scenePending++
+  try {
+    const placement = next.background ? { x: next.background.x, y: next.background.y, width: next.background.width } : {}
+    const { data } = await tablesApi.updateBackground(tableId.value, next.sceneId, { ...placement, showGrid: next.showGrid })
+    if (scenePending === 1) setScene(data)
+  } catch (err) {
+    setScene(before)
+    toast.error(err instanceof Error ? err.message : 'Não foi possível ajustar o mapa.')
+  } finally {
+    scenePending--
+  }
+}
+
+/** Soltou o mapa: o canto encaixa numa casa (a grade do mapa se alinha com a do tabuleiro). */
+function moveMap(pos: { x: number; y: number }) {
+  const bg = table.value?.board.background
+  if (bg) void adjustScene(snapToCells({ ...pos, width: bg.width }))
+}
+
+/** Novo tamanho mantendo o centro do mapa no lugar. */
+function resizeMap(width: number) {
+  const bg = table.value?.board.background
+  if (bg) void adjustScene(resizeAround(bg, width, board.value?.mapAspect ?? 0))
+}
+
+/** Envia (ou troca) o mapa. O primeiro mapa da mesa aparece no meio da tela. */
+async function uploadMap(file: File) {
+  const problem = mapFileError(file)
+  if (problem) {
+    toast.error(problem)
+    return
+  }
+  const first = !table.value?.board.background
+  busyKey.value = 'map'
+  try {
+    const aspect = first ? await readImageAspect(file) : 0
+    const { data } = await tablesApi.uploadBackground(tableId.value, table.value!.board.sceneId, file)
+    setScene(data)
+    if (first) await adjustScene(initialPlacement(camera.value, viewport(), aspect))
+    toast.success(first ? 'Mapa no tabuleiro! Arraste para posicionar.' : 'Mapa trocado.')
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível enviar o mapa.')
+  } finally {
+    busyKey.value = null
+  }
+}
+
+function removeMap() {
+  return run(async () => {
+    const scene = currentScene()!
+    await tablesApi.removeBackground(tableId.value, scene.sceneId)
+    setScene({ ...scene, background: null, showGrid: true })
+    dialog.value = null
+  }, 'Não foi possível tirar o mapa.')
+}
+
+// ── Névoa de guerra (Mestre) ────────────────────────────────
+
+/** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
+const fogReveal = ref(true)
+
+/** Liga/desliga, revela/cobre: na hora (otimista) e confirma na API. */
+async function updateFog(input: FogInput) {
+  const before = currentScene()
+  if (!before) return
+  const rects = input.reset ? [] : input.rect ? pushFogRect(before.fog.rects, input.rect) : before.fog.rects
+  setScene({ ...before, fog: { enabled: input.enabled ?? before.fog.enabled, rects } })
+  if (input.enabled !== undefined) toast.info(input.enabled ? 'Névoa ligada: os jogadores só veem o que você revelar.' : 'Névoa desligada.')
+  scenePending++
+  try {
+    const { data } = await tablesApi.updateFog(tableId.value, before.sceneId, input)
+    if (scenePending === 1) setScene(data)
+  } catch (err) {
+    setScene(before)
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar a névoa.')
+  } finally {
+    scenePending--
+  }
+}
+
+async function resetFog() {
+  dialog.value = null
+  await updateFog({ reset: true })
+}
+
+// ── Cenas (Mestre) ──────────────────────────────────────────
+
+/** Cena que o Mestre está preparando (`null` = acompanha a ativa, como os jogadores). */
+const previewSceneId = ref<number | null>(null)
+const activeScene = computed(() => table.value?.scenes.find((s) => s.active) ?? null)
+const previewing = computed(() => isMaster.value && !!activeScene.value && table.value?.board.sceneId !== activeScene.value.id)
+
+/** Peças e desenhos novos vão para a cena na tela (só precisa avisar quando não é a ativa). */
+function sceneParam(): { sceneId?: number } {
+  return previewing.value && table.value ? { sceneId: table.value.board.sceneId } : {}
+}
+
+/** Abre uma cena só para o Mestre (a ativa: volta a acompanhar os jogadores). */
+async function viewScene(sceneId: number) {
+  if (!table.value) return
+  busy.value = true
+  try {
+    if (sceneId === activeScene.value?.id) {
+      previewSceneId.value = null
+      await refresh()
+    } else {
+      table.value.board = (await tablesApi.sceneBoard(tableId.value, sceneId)).data
+      previewSceneId.value = sceneId
+    }
+    selectedToken.value = null
+    requestAnimationFrame(fitAll)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível abrir a cena.')
+  } finally {
+    busy.value = false
+  }
+}
+
+function activateScene(sceneId: number, bringCharacters: boolean) {
+  return run(async () => {
+    await tablesApi.activateScene(tableId.value, sceneId, bringCharacters)
+    previewSceneId.value = null
+    await refresh()
+    toast.success(`Todos estão vendo ${table.value?.board.sceneName ?? 'a cena'}.`)
+  }, 'Não foi possível trocar a cena.')
+}
+
+function createScene(name: string | undefined) {
+  return run(async () => {
+    const { data } = await tablesApi.createScene(tableId.value, name)
+    if (table.value) table.value.scenes = [...table.value.scenes, data]
+    busy.value = false
+    await viewScene(data.id)
+    toast.success('Cena criada. Prepare à vontade: os jogadores não veem.')
+  }, 'Não foi possível criar a cena.')
+}
+
+function renameScene(sceneId: number, name: string) {
+  return run(async () => {
+    const { data } = await tablesApi.renameScene(tableId.value, sceneId, name)
+    if (!table.value) return
+    table.value.scenes = data
+    if (table.value.board.sceneId === sceneId) table.value.board.sceneName = name
+  }, 'Não foi possível renomear a cena.')
+}
+
+function removeScene(sceneId: number) {
+  return run(async () => {
+    await tablesApi.removeScene(tableId.value, sceneId)
+    if (!table.value) return
+    table.value.scenes = table.value.scenes.filter((s) => s.id !== sceneId)
+    if (table.value.board.sceneId === sceneId && activeScene.value) {
+      busy.value = false
+      await viewScene(activeScene.value.id)
+    }
+  }, 'Não foi possível apagar a cena.')
+}
+
+// ── Chat e rolagens ─────────────────────────────────────────
+
+const messages = ref<ChatMessage[]>([])
+const hasOlder = ref(false)
+const loadingOlder = ref(false)
+const rolling = ref(false)
+const unread = ref(0)
+/** Rolagens recentes mostradas com o chat fechado (somem sozinhas). */
+const popups = ref<ChatMessage[]>([])
+
+/** Peças em nome das quais posso rolar (as minhas; o Mestre, todas). */
+const rollers = computed(() => (table.value?.board.tokens ?? []).filter(canControl))
+
+watch(chatOpen, (open) => {
+  if (open) {
+    unread.value = 0
+    popups.value = []
+  }
+})
+
+function addMessage(message: ChatMessage) {
+  if (messages.value.some((m) => m.id === message.id)) return
+  messages.value = [...messages.value, message]
+  animateRoll(message)
+  if (chatOpen.value) return
+  if (message.authorId !== myId.value) unread.value++
+  if (message.roll) {
+    popups.value = [...popups.value, message].slice(-3)
+    setTimeout(() => (popups.value = popups.value.filter((m) => m.id !== message.id)), 6000)
+  }
+}
+
+async function loadMessages() {
+  const { data } = await tablePlayApi.messages(tableId.value)
+  messages.value = data
+  hasOlder.value = data.length >= 50
+}
+
+async function loadOlder() {
+  const first = messages.value[0]
+  if (!first) return
+  loadingOlder.value = true
+  try {
+    const { data } = await tablePlayApi.messages(tableId.value, first.id)
+    messages.value = [...data, ...messages.value]
+    hasOlder.value = data.length >= 50
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível carregar as mensagens.')
+  } finally {
+    loadingOlder.value = false
+  }
+}
+
+async function sendChat(text: string, tokenId?: number) {
+  try {
+    addMessage((await tablePlayApi.send(tableId.value, text, tokenId)).data)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mandar a mensagem.')
+  }
+}
+
+/** O servidor rola e publica; a resposta já entra no chat (o eco é ignorado pelo id). */
+async function roll(input: RollInput): Promise<boolean> {
+  rolling.value = true
+  try {
+    addMessage((await tablePlayApi.roll(tableId.value, input)).data)
+    return true
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível rolar.')
+    return false
+  } finally {
+    rolling.value = false
+  }
+}
+
+// ── Dados rolando (animação) ────────────────────────────────
+
+const diceOpen = ref(false)
+const diceShow = ref<DiceShow | null>(null)
+let diceKey = 0
+/** Até quando os dados da bandeja ficam rolando, no mínimo (mesmo que o servidor responda antes). */
+let tumbleUntil = 0
+let diceTimer = 0
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+
+function hideDice() {
+  clearTimeout(diceTimer)
+  diceShow.value = null
+}
+onBeforeUnmount(() => clearTimeout(diceTimer))
+
+/** Bandeja: os dados já começam a rolar enquanto o servidor sorteia. */
+async function rollTray(count: number, sides: number) {
+  clearTimeout(diceTimer)
+  tumbleUntil = Date.now() + (reduceMotion.matches ? 0 : TUMBLE_MS)
+  diceShow.value = { key: ++diceKey, title: 'Você', label: trayFormula(count, sides), faces: pendingFaces(count, sides), total: null, outcome: null, damage: null, rolling: true }
+  if (!(await roll({ formula: trayFormula(count, sides) })) && diceShow.value?.rolling) hideDice()
+}
+
+/** Toda rolagem nova (minha ou de outra pessoa) passa rolando pelo meio da mesa e para no resultado. */
+function animateRoll(message: ChatMessage) {
+  if (!message.roll) return
+  const faces = rollFaces(message.roll)
+  if (!faces.length) return
+  const alreadyRolling = diceShow.value?.rolling === true
+  const wait = reduceMotion.matches ? 0 : alreadyRolling ? Math.max(0, tumbleUntil - Date.now()) : TUMBLE_MS * 0.7
+  const show: DiceShow = {
+    key: alreadyRolling ? diceShow.value!.key : ++diceKey,
+    title: message.characterName ?? message.authorName,
+    label: message.text,
+    faces,
+    total: message.roll.total,
+    outcome: message.roll.test?.outcome ?? null,
+    damage: message.roll.damage?.total ?? null,
+    rolling: true,
+  }
+  diceShow.value = show
+  clearTimeout(diceTimer)
+  diceTimer = window.setTimeout(() => {
+    diceShow.value = { ...show, rolling: false }
+    diceTimer = window.setTimeout(hideDice, RESULT_MS)
+  }, wait)
+}
+
+// ── Ficha, habilidades e inventário ─────────────────────────
+
+/** Personagens cuja ficha posso abrir (os meus; o Mestre, todos). */
+const sheetOptions = computed(() => rollers.value.filter((t) => t.character !== null))
+const sheetTokenId = ref<number | null>(null)
+const sheetToken = computed(() => table.value?.board.tokens.find((t) => t.id === sheetTokenId.value) ?? null)
+const sheet = ref<TableSheet | null>(null)
+const sheetLoading = ref(false)
+const sheetPanelOpen = computed(() => panel.value === 'sheet' || panel.value === 'skills' || panel.value === 'inventory')
+
+/** Ao abrir um painel de ficha: a peça selecionada (se for minha) ou o meu primeiro personagem. */
+watch(sheetPanelOpen, (open) => {
+  if (!open) return
+  const picked = sheetOptions.value.find((t) => t.id === selectedToken.value)
+  if (picked) sheetTokenId.value = picked.id
+  else if (!sheetOptions.value.some((t) => t.id === sheetTokenId.value)) sheetTokenId.value = sheetOptions.value[0]?.id ?? null
+})
+
+watch([sheetTokenId, sheetPanelOpen], () => {
+  if (sheetPanelOpen.value) void loadSheet()
+})
+
+async function loadSheet() {
+  const id = sheetTokenId.value
+  if (!id) {
+    sheet.value = null
+    return
+  }
+  if (sheet.value?.tokenId !== id) sheet.value = null
+  sheetLoading.value = true
+  try {
+    const { data } = await tablePlayApi.sheet(tableId.value, id)
+    if (sheetTokenId.value === id) sheet.value = data
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível abrir a ficha.')
+  } finally {
+    sheetLoading.value = false
+  }
+}
+
+/** Testes da ficha: 1d20 (ou 2d20 com vantagem/desvantagem) contra a tabela; o servidor decide o resultado. */
+function rollProficiency(proficiencyId: number, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, proficiencyId, mode })
+}
+
+function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, attribute, mode })
+}
+
+/** Atributo ou perícia da ficha própria do sistema: o servidor lê o valor e testa pela regra do sistema. */
+function rollSheetField(sheetField: string, mode: TestMode) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, sheetField, mode })
+}
+
+/** Recurso da ficha do sistema (− / +): muda na hora e desfaz se o servidor recusar. */
+async function updateSheetResource(fieldId: string, current: number) {
+  const token = sheetToken.value
+  const before = sheet.value
+  if (!token || !before?.systemSheet) return
+  const old = before.systemSheet.values[fieldId]
+  const max = old && typeof old === 'object' ? old.max : 0
+  sheet.value = { ...before, systemSheet: { ...before.systemSheet, values: { ...before.systemSheet.values, [fieldId]: { current, max } } } }
+  try {
+    const { data } = await tablePlayApi.updateSheetResource(tableId.value, token.id, fieldId, current)
+    const now = sheet.value
+    if (now?.tokenId === token.id && now.systemSheet) {
+      sheet.value = { ...now, systemSheet: { ...now.systemSheet, values: { ...now.systemSheet.values, [data.field]: data.value } } }
+    }
+  } catch (err) {
+    if (sheet.value?.tokenId === token.id) sheet.value = before
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar o recurso.')
+  }
+}
+
+/**
+ * Usar habilidade: o servidor gasta a Centelha (e a Brasa, se aprimorada), rola o teste do
+ * atributo do arquétipo e, se der certo, o dano (regra provisória, ver `skill-use.ts` no backend).
+ */
+async function useSkill(skill: SheetSkill, upgrade = false) {
+  const token = sheetToken.value
+  if (!token) return
+  const problem = skillUseProblem(skill, token, upgrade)
+  if (problem) {
+    toast.error(`${problem}.`)
+    return
+  }
+  await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin, ...(upgrade ? { upgrade: true } : {}) })
+}
+
+async function addMacro(input: { name: string; formula: string }) {
+  const token = sheetToken.value
+  if (!token || !sheet.value) return
+  try {
+    const { data } = await tablePlayApi.addMacro(tableId.value, token.id, input)
+    sheet.value = { ...sheet.value, macros: [...sheet.value.macros, data] }
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar a rolagem.')
+  }
+}
+
+async function removeMacro(macroId: number) {
+  const token = sheetToken.value
+  if (!token || !sheet.value) return
+  const before = sheet.value
+  sheet.value = { ...before, macros: before.macros.filter((m) => m.id !== macroId) }
+  try {
+    await tablePlayApi.removeMacro(tableId.value, token.id, macroId)
+  } catch (err) {
+    sheet.value = before
+    toast.error(err instanceof Error ? err.message : 'Não foi possível apagar a rolagem.')
+  }
+}
+
+async function saveInventory(tokenId: number, inventory: string, done: (ok: boolean) => void) {
+  try {
+    await tablePlayApi.saveInventory(tableId.value, tokenId, inventory)
+    if (sheet.value?.tokenId === tokenId) sheet.value = { ...sheet.value, inventory }
+    done(true)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o inventário.')
+    done(false)
+  }
+}
+
+// ── Tempo real ──────────────────────────────────────────────
+
+const { connected, online } = useTableRealtime(tableId, {
+  onToken({ token, byUserId }) {
+    if (token.sceneId !== table.value?.board.sceneId) {
+      // A peça foi para outra cena (ex.: personagem colocado de novo): sai desta
+      setTokens((tokens) => withoutIds(tokens, [token.id]))
+      return
+    }
+    if (byUserId === myId.value && pendingTokens.has(token.id)) return
+    setTokens((tokens) => upsertById(tokens, token))
+  },
+  onTokensRemoved({ ids }) {
+    setTokens((tokens) => withoutIds(tokens, ids))
+    if (selectedToken.value !== null && ids.includes(selectedToken.value)) selectedToken.value = null
+  },
+  onDrawingAdded({ drawing }) {
+    if (drawing.sceneId === table.value?.board.sceneId) setDrawings((drawings) => upsertById(drawings, drawing))
+  },
+  onDrawingRemoved({ id }) {
+    setDrawings((drawings) => withoutIds(drawings, [id]))
+  },
+  onDrawingsCleared({ sceneId }) {
+    if (sceneId === table.value?.board.sceneId) setDrawings(() => [])
+  },
+  onScene({ byUserId, ...scene }) {
+    if (byUserId === myId.value && scenePending > 0) return
+    setScene(scene)
+  },
+  onSceneActivated() {
+    previewSceneId.value = null
+    selectedToken.value = null
+    void refresh().then(() => {
+      if (!isMaster.value && table.value) toast.info(`Nova cena: ${table.value.board.sceneName}`)
+      requestAnimationFrame(fitAll)
+    })
+  },
+  onChatMessage: addMessage,
+  onContentsChanged() {
+    void loadContents(true)
+  },
+  onJournalSaved({ entry }) {
+    journal.value = upsertEntry(journal.value, entry)
+  },
+  onJournalRemoved({ id }) {
+    journal.value = withoutIds(journal.value, [id])
+  },
+  onSheetChanged({ characterId, byUserId }) {
+    if (byUserId !== myId.value && sheetPanelOpen.value && sheet.value?.characterId === characterId) void loadSheet()
+  },
+  onChanged() {
+    void refresh()
+    void loadMessages().catch(() => undefined)
+  },
+  onClosed(reason) {
+    if (leaving) return
+    toast.info(reason === 'deleted' ? 'O Mestre encerrou esta mesa.' : 'Você foi removido desta mesa.')
+    router.push('/tables')
+  },
+})
+
+/** Recarrega a mesa sem a tela de "carregando" (avisos do tempo real). */
+async function refresh() {
+  try {
+    const { data } = await tablesApi.get(tableId.value)
+    // O Mestre preparando outra cena continua nela (avisos de membros, nome… não o tiram de lá)
+    const preview = previewSceneId.value
+    if (preview !== null && data.scenes.some((s) => s.id === preview && !s.active)) {
+      data.board = (await tablesApi.sceneBoard(tableId.value, preview)).data
+    } else {
+      previewSceneId.value = null
+    }
+    table.value = data
+  } catch {
+    // Se a mesa sumiu, o aviso `table:closed` cuida da navegação
+  }
+}
 
 async function load() {
   loading.value = true
@@ -225,6 +1300,17 @@ async function load() {
     ])
     table.value = tableRes.data
     myCharacters.value = charactersRes.data.data
+    selectedToken.value = null
+    chatOpen.value = isWide.value
+    void loadMessages().catch(() => toast.error('Não foi possível carregar o chat.'))
+    contents.value = []
+    newContents.value = 0
+    void loadContents()
+    journal.value = []
+    journalLoaded = false
+    if (panel.value === 'campaign' && campaignTab.value === 'journal') void loadJournal()
+    if (table.value.myRole === 'MESTRE') void loadCreatures()
+    restoreCamera()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Não foi possível abrir a mesa.'
   } finally {
@@ -234,7 +1320,133 @@ async function load() {
 
 watch(tableId, load, { immediate: true })
 
-/** Executa uma ação da mesa com o botão em "carregando" e mensagem de erro amigável. */
+// ── Campanha: conteúdos ─────────────────────────────────────
+
+const contents = ref<TableContent[]>([])
+const contentsLoading = ref(false)
+/** Revelados desde que o jogador abriu a Campanha pela última vez (selo no botão). */
+const newContents = ref(0)
+
+/** Busca a lista (cada um recebe só o que pode ver). `notify`: avisa o jogador do que foi revelado. */
+async function loadContents(notify = false) {
+  contentsLoading.value = true
+  try {
+    const before = contents.value
+    const { data } = await tablePlayApi.listContents(tableId.value)
+    contents.value = data
+    if (notify && !isMaster.value) {
+      const revealed = newlyRevealed(before, data)
+      if (revealed.length) {
+        toast.info(revealed.length === 1 ? `O Mestre revelou: ${revealed[0]!.title}` : `O Mestre revelou ${revealed.length} conteúdos.`)
+        if (panel.value !== 'campaign') newContents.value += revealed.length
+      }
+    }
+  } catch {
+    if (!notify) toast.error('Não foi possível carregar os conteúdos.')
+  } finally {
+    contentsLoading.value = false
+  }
+}
+
+const campaignTab = ref<CampaignTab>('contents')
+
+/** O selo some quando o jogador olha a aba Conteúdos. */
+watch([panel, campaignTab], ([value, tab]) => {
+  if (value === 'campaign' && tab === 'contents') newContents.value = 0
+  if (value === 'campaign' && tab === 'journal' && !journalLoaded) void loadJournal()
+})
+
+/** Troca (ou põe) um conteúdo na lista do Mestre. */
+function putContent(content: TableContent) {
+  contents.value = upsertById(contents.value, content)
+}
+
+function createContent(input: { title: string; body: string }) {
+  return run(async () => {
+    const { data } = await tablePlayApi.createContent(tableId.value, input)
+    contents.value = [data, ...contents.value]
+    toast.success('Conteúdo criado (escondido).')
+  }, 'Não foi possível criar o conteúdo.')
+}
+
+function updateContent(contentId: number, input: ContentUpdateInput) {
+  return run(async () => {
+    putContent((await tablePlayApi.updateContent(tableId.value, contentId, input)).data)
+    if (input.visibility === 'TODOS') toast.success('Revelado para todos.')
+    else if (input.visibility === 'ESCOLHIDOS') toast.success('Revelado para os jogadores escolhidos.')
+    else if (input.visibility === 'ESCONDIDO') toast.success('Escondido de novo.')
+  }, 'Não foi possível salvar o conteúdo.')
+}
+
+function removeContent(contentId: number) {
+  return run(async () => {
+    await tablePlayApi.removeContent(tableId.value, contentId)
+    contents.value = withoutIds(contents.value, [contentId])
+  }, 'Não foi possível apagar o conteúdo.')
+}
+
+function uploadContentImage(contentId: number, file: File) {
+  return run(async () => {
+    putContent((await tablePlayApi.uploadContentImage(tableId.value, contentId, file)).data)
+  }, 'Não foi possível enviar a imagem.')
+}
+
+function removeContentImage(contentId: number) {
+  return run(async () => {
+    putContent((await tablePlayApi.removeContentImage(tableId.value, contentId)).data)
+  }, 'Não foi possível tirar a imagem.')
+}
+
+// ── Campanha: registro da aventura ──────────────────────────
+
+const journal = ref<JournalEntry[]>([])
+const journalLoading = ref(false)
+const journalHasOlder = ref(false)
+/** O registro só é buscado quando a aba é aberta pela primeira vez. */
+let journalLoaded = false
+
+async function loadJournal(before?: number) {
+  journalLoading.value = true
+  try {
+    const { data } = await tablePlayApi.journal(tableId.value, before)
+    journal.value = before ? appendOlder(journal.value, data) : data
+    journalHasOlder.value = data.length >= JOURNAL_LIMITS.page
+    journalLoaded = true
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível carregar o registro.')
+  } finally {
+    journalLoading.value = false
+  }
+}
+
+function loadOlderJournal() {
+  const last = journal.value[journal.value.length - 1]
+  if (last) void loadJournal(last.id)
+}
+
+function addJournalEntry(input: JournalInput) {
+  return run(async () => {
+    journal.value = upsertEntry(journal.value, (await tablePlayApi.addJournalEntry(tableId.value, input)).data)
+    toast.success('Publicado no registro.')
+  }, 'Não foi possível publicar.')
+}
+
+function updateJournalEntry(entryId: number, input: JournalInput) {
+  return run(async () => {
+    journal.value = upsertEntry(journal.value, (await tablePlayApi.updateJournalEntry(tableId.value, entryId, input)).data)
+  }, 'Não foi possível salvar a entrada.')
+}
+
+function removeJournalEntry(entryId: number) {
+  return run(async () => {
+    await tablePlayApi.removeJournalEntry(tableId.value, entryId)
+    journal.value = withoutIds(journal.value, [entryId])
+  }, 'Não foi possível apagar a entrada.')
+}
+
+// ── Ações da mesa ───────────────────────────────────────────
+
+/** Executa uma ação com o botão em "carregando" e mensagem de erro amigável. */
 async function run(action: () => Promise<void>, fallback: string) {
   busy.value = true
   try {
@@ -246,24 +1458,28 @@ async function run(action: () => Promise<void>, fallback: string) {
   }
 }
 
-function selectCharacter(value: number) {
-  return run(async () => {
-    table.value = (await tablesApi.selectCharacter(tableId.value, value || null)).data
-    toast.success(value ? 'Personagem escolhido.' : 'Personagem retirado da mesa.')
-  }, 'Não foi possível trocar o personagem.')
-}
-
 function updateTable(input: TableInput) {
   return run(async () => {
     table.value = (await tablesApi.update(tableId.value, input)).data
-    dialog.value = null
     toast.success('Mesa atualizada.')
   }, 'Não foi possível salvar a mesa.')
 }
 
+/** Saída iniciada por mim: o aviso de "mesa fechada" que chega junto é ignorado. */
+async function leavingWith(request: () => Promise<unknown>) {
+  leaving = true
+  try {
+    await request()
+  } catch (err) {
+    leaving = false
+    throw err
+  }
+}
+
 function deleteTable() {
   return run(async () => {
-    await tablesApi.remove(tableId.value)
+    await leavingWith(() => tablesApi.remove(tableId.value))
+    localStorage.removeItem(cameraKey.value)
     toast.success('Mesa excluída.')
     router.push('/tables')
   }, 'Não foi possível excluir a mesa.')
@@ -271,7 +1487,8 @@ function deleteTable() {
 
 function leaveTable() {
   return run(async () => {
-    await tablesApi.leave(tableId.value)
+    await leavingWith(() => tablesApi.leave(tableId.value))
+    localStorage.removeItem(cameraKey.value)
     toast.success('Você saiu da mesa.')
     router.push('/tables')
   }, 'Não foi possível sair da mesa.')

@@ -1,16 +1,44 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common'
-import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-express'
+import { ApiConsumes, ApiCookieAuth, ApiTags } from '@nestjs/swagger'
+import { imageUploadOptions } from '../../common/uploads/image-upload.options'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
-import { CreateTableDto, JoinTableDto, SelectCharacterDto, UpdateTableDto } from './dto/table-input.dto'
+import {
+  CreateDrawingDto,
+  CreateTableDto,
+  JoinTableDto,
+  PlaceTokenDto,
+  UpdateBackgroundDto,
+  UpdateTableDto,
+  UpdateTokenDto,
+} from './dto/table-input.dto'
+import { SceneQuery } from './dto/scene-input.dto'
+import { TableScenesService } from './table-scenes.service'
 import { TablesService } from './tables.service'
 
 @ApiTags('Mesas')
 @ApiCookieAuth()
 @Controller('tables')
 export class TablesController {
-  constructor(private readonly tables: TablesService) {}
+  constructor(
+    private readonly tables: TablesService,
+    private readonly scenes: TableScenesService,
+  ) {}
 
   /** Mesas de que o usuário participa. */
   @Get()
@@ -36,7 +64,7 @@ export class TablesController {
     return this.tables.findOne(user.id, id)
   }
 
-  /** (Mestre) Renomeia / muda a descrição. */
+  /** (Mestre) Renomeia / troca a regra de RPG. */
   @Patch(':id')
   update(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: UpdateTableDto) {
     return this.tables.update(user.id, id, dto)
@@ -49,14 +77,89 @@ export class TablesController {
     return this.tables.remove(user.id, id)
   }
 
-  /** Escolhe o personagem que leva para a mesa (`null` = nenhum). */
-  @Put(':id/character')
-  selectCharacter(
+  /** (Mestre) Envia ou troca o mapa de fundo (multipart, campo `image`, até 5MB, JPG/PNG/WebP). */
+  @Post(':id/background')
+  @HttpCode(200)
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('image', imageUploadOptions))
+  uploadBackground(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIdPipe) id: number,
-    @Body() dto: SelectCharacterDto,
+    @Query() query: SceneQuery,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.tables.selectCharacter(user.id, id, dto.characterId)
+    if (!file) throw new BadRequestException('Nenhuma imagem enviada')
+    return this.scenes.uploadBackground(user.id, id, query.sceneId, file)
+  }
+
+  /** (Mestre) Move/redimensiona o mapa e/ou mostra/esconde a grade. */
+  @Patch(':id/background')
+  updateBackground(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Query() query: SceneQuery,
+    @Body() dto: UpdateBackgroundDto,
+  ) {
+    return this.scenes.updateBackground(user.id, id, query.sceneId, dto)
+  }
+
+  /** (Mestre) Tira o mapa de fundo. */
+  @Delete(':id/background')
+  @HttpCode(204)
+  removeBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery) {
+    return this.scenes.removeBackground(user.id, id, query.sceneId)
+  }
+
+  /** Coloca uma peça perto da casa (x, y): um personagem seu ou (Mestre) uma criatura. */
+  @Post(':id/tokens')
+  placeToken(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: PlaceTokenDto) {
+    return this.tables.placeToken(user.id, id, dto)
+  }
+
+  /** Move a peça e/ou muda a Vida/Centelha atuais (Mestre: qualquer uma; Jogador: as suas). */
+  @Patch(':id/tokens/:tokenId')
+  updateToken(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('tokenId', ParseIdPipe) tokenId: number,
+    @Body() dto: UpdateTokenDto,
+  ) {
+    return this.tables.updateToken(user.id, id, tokenId, dto)
+  }
+
+  /** Tira a peça do tabuleiro. */
+  @Delete(':id/tokens/:tokenId')
+  @HttpCode(204)
+  removeToken(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('tokenId', ParseIdPipe) tokenId: number,
+  ) {
+    return this.tables.removeToken(user.id, id, tokenId)
+  }
+
+  /** Desenha no tabuleiro (qualquer membro). */
+  @Post(':id/drawings')
+  addDrawing(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: CreateDrawingDto) {
+    return this.tables.addDrawing(user.id, id, dto)
+  }
+
+  /** (Mestre) Apaga todos os desenhos da cena (`?sceneId=`; padrão: a ativa). */
+  @Delete(':id/drawings')
+  @HttpCode(204)
+  clearDrawings(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery) {
+    return this.tables.clearDrawings(user.id, id, query.sceneId)
+  }
+
+  /** Apaga um desenho (o autor ou o Mestre). */
+  @Delete(':id/drawings/:drawingId')
+  @HttpCode(204)
+  removeDrawing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('drawingId', ParseIdPipe) drawingId: number,
+  ) {
+    return this.tables.removeDrawing(user.id, id, drawingId)
   }
 
   /** (Jogador) Sai da mesa. */
