@@ -26,10 +26,10 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 - **Imagem de fundo no tabuleiro** (Fase 4g, feita): o Mestre põe um mapa por baixo da grade e o ajusta com a ferramenta "Mapa"; a grade pode ser escondida.
 - Fazer um redesign com tema claro e escuro (feito; há também o tema **roxo**, estilo Drácula).
 - Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
-- Hospedagem: os jogadores acessam **só por link**, sem VPN. Decidido (2026-12-05): **tudo numa VM só** da Oracle Cloud Always Free (ver Produção).
+- Hospedagem: os jogadores acessam **só por link**, sem VPN. Decidido (2026-12-05): **tudo numa máquina só**: primeiro o PC do autor (Cloudflare Tunnel), depois uma nuvem (ver Produção).
 - No futuro: **fichas customizáveis pela tela** e **mundos separados**.
 
-- Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). **Hoje** (até o autor lançar a nova): frontend na Vercel (`frontend/vercel.json`), banco e fotos no Supabase (bucket `rpg-assets`), backend em outro host. **Próxima** (preparada, ainda não publicada): uma VM da Oracle Cloud Always Free com `docker-compose.prod.yml` (Caddy com HTTPS → site em `DOMAIN` e API/WebSocket em `api.DOMAIN`; Postgres sem porta exposta; fotos em disco `data/uploads`; backup diário `data/backups`). Segredos em `.env.prod`, só na VM. Passo a passo, importação do Supabase e restauração em [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md).
+- Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). **Hoje** (até o autor lançar a nova): frontend na Vercel (`frontend/vercel.json`), banco e fotos no Supabase (bucket `rpg-assets`), backend em outro host. **Próxima** (preparada, ainda não publicada): `docker-compose.prod.yml` numa máquina só, primeiro o PC do autor (Docker Desktop, pasta separada da de desenvolvimento), depois uma nuvem. Entrada por `COMPOSE_PROFILES`: `tunnel` (Cloudflare Tunnel, sem portas) ou `caddy` (HTTPS na 80/443). Site em `DOMAIN`, API/WebSocket em `api.DOMAIN`; Postgres sem porta exposta; fotos em `data/uploads`; backup diário em `BACKUP_DIR`. Segredos em `.env.prod`, só na máquina. Mudança de máquina: `deploy/export.sh` → `deploy/restore.sh`. Tudo em [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md).
 - Repositório: `github.com/matheusn3silva/rpgmaker`. Versão atual: v1.9.1.
 - Idioma: **interface, mensagens de erro e commits em PT-BR**; identificadores de código em inglês (com alguns comentários em PT).
 

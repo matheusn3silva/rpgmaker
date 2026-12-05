@@ -1,12 +1,15 @@
-# docker-compose.prod.yml — PRODUÇÃO (tudo numa máquina só: Oracle Cloud Always Free).
+# docker-compose.prod.yml — PRODUÇÃO (tudo numa máquina só: o seu PC hoje, uma nuvem amanhã).
 #
-#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   bash deploy/update.sh      (ou: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build)
 #
 # Diferente do docker-compose.yaml (ambiente de teste), aqui:
-#   - só o Caddy fica exposto (portas 80 e 443, com HTTPS automático);
-#   - o banco e a API NÃO têm porta aberta para a internet;
+#   - o banco e a API NÃO têm porta aberta;
+#   - a entrada da internet é escolhida em COMPOSE_PROFILES (no .env.prod):
+#       tunnel → Cloudflare Tunnel: nenhuma porta aberta, nem no roteador (PC ou qualquer nuvem);
+#       caddy  → Caddy nas portas 80/443 com HTTPS automático (nuvem com IP público);
 #   - as fotos ficam no disco da máquina (./data/uploads), sem Supabase;
-#   - um backup do banco é feito todo dia (./data/backups, guarda 14 dias).
+#   - um backup do banco é feito todo dia (BACKUP_DIR, padrão ./data/backups; guarda 14 dias).
+# Trocar de máquina: deploy/export.sh na antiga, deploy/restore.sh na nova.
 # Passo a passo completo em docs/dev/DEPLOY.md.
 
 name: rpgmaker-prod
@@ -71,13 +74,28 @@ services:
     depends_on:
       - backend
 
-  # Porta de entrada: HTTPS automático (Let's Encrypt) para o site e a API, com WebSocket
+  # Entrada "tunnel": Cloudflare Tunnel. O cloudflared liga para a Cloudflare (conexão de saída),
+  # então nenhuma porta fica aberta. Os endereços (DOMAIN → frontend:80, api.DOMAIN → backend:3000)
+  # são configurados no painel da Cloudflare; aqui só vai o token do túnel.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - frontend
+      - backend
+
+  # Entrada "caddy": HTTPS automático (Let's Encrypt) para o site e a API, com WebSocket
   caddy:
     image: caddy:2-alpine
+    profiles: [caddy]
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN}
-      ACME_EMAIL: ${ACME_EMAIL:?defina no .env.prod}
+      ACME_EMAIL: ${ACME_EMAIL:-}
     ports:
       - "80:80"
       - "443:443"
@@ -100,7 +118,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD}
       PGDATABASE: ${POSTGRES_DB}
     volumes:
-      - ./data/backups:/backups
+      - ${BACKUP_DIR:-./data/backups}:/backups
     entrypoint: >
       sh -c 'while true; do
         pg_dump --no-owner --no-acl | gzip > /backups/rpgmaker-$$(date +%F).sql.gz &&

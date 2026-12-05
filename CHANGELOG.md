@@ -183,6 +183,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - O site, o servidor e o banco de dados vão ficar juntos, numa máquina só. As ações na mesa e nas fichas respondem mais rápido.
 - As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.
 - Na mudança, cada um precisa **entrar de novo** uma vez. Contas, fichas e mesas continuam as mesmas.
+- No começo, o app vai rodar num computador do Mestre. Se ele estiver desligado, o site fica fora do ar até ser ligado de novo.
 
 ---
 

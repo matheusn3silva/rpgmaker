@@ -18,6 +18,17 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### infra: produção no PC (Cloudflare Tunnel), pronta para ir para a nuvem  (branch `infra/hospedagem-pc`)
+- **Onde:** `docker-compose.prod.yml` (entradas por perfil: `tunnel` = cloudflared, `caddy` = Caddy; `BACKUP_DIR` configurável), `.env.prod.example` (`COMPOSE_PROFILES`, `CLOUDFLARE_TUNNEL_TOKEN`, `BACKUP_DIR`), `deploy/lib.sh` (novo: funções comuns e conferência do `.env.prod`), `deploy/export.sh` e `deploy/restore.sh` (novos), `deploy/update.sh` (`BRANCH`, recusa pasta com alterações), `deploy/import-supabase.sh` (usa o `lib.sh`), `docs/dev/DEPLOY.md` (reescrito: PC, nuvem e mudança).
+- **O quê:**
+  - a produção roda no PC do autor (Docker Desktop) com **Cloudflare Tunnel**: nenhuma porta aberta, HTTPS pela Cloudflare;
+  - a mesma configuração sobe numa nuvem com `tunnel` ou `caddy`;
+  - o "pacote de mudança" (`export.sh`: dump + `uploads.tar.gz`) e o `restore.sh` (recusa banco com dados sem `FORCE=1`; também restaura um backup diário) levam tudo de uma máquina para outra, sem reescrever URLs (o domínio é o mesmo).
+- **Por quê:** o autor perdeu o acesso à conta da Oracle e pediu "hospedagem no meu PC, mas preparada para migração futura em cloud".
+- **Impacto:**
+  - `ACME_EMAIL` deixou de ser obrigatório (só na entrada `caddy`); o `lib.sh` confere o que cada entrada exige;
+  - testado localmente: perfis `tunnel`/`caddy` lidos do `.env.prod`, export → `down -v` → restore (0 erros, foto restaurada), proteção sem `FORCE`, restauração de backup diário com `FORCE=1` e `BACKUP_DIR` com caminho do Windows.
+
 ### infra: produção numa máquina só (Oracle Cloud) com Docker, Caddy e backup  (branch `infra/producao-oracle`)
 - **Onde:** `docker-compose.prod.yml` (novo), `deploy/Caddyfile`, `deploy/setup-vm.sh`, `deploy/update.sh`, `deploy/import-supabase.sh` (novos), `.env.prod.example` (novo), `.gitattributes` (novo: `.sh`, Caddyfile e compose sempre com LF), `.gitignore` (`.env.prod`, `/data/`), `docs/dev/DEPLOY.md` (novo: passo a passo).
 - **O quê:**
