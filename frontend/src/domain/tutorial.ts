@@ -15,6 +15,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'pieces',
   'drawing',
   'map',
+  'scenes',
   'sheet',
   'skills',
   'chat',
@@ -208,6 +209,21 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     master: 'Só o Mestre coloca, ajusta ou tira o mapa. Tirar o mapa não mexe nas peças nem nos desenhos.',
   },
   {
+    id: 'scenes',
+    label: 'Cenas e névoa',
+    title: 'Cenas e névoa de guerra',
+    icon: 'map',
+    group: 'mesa',
+    summary: 'Várias cenas por mesa (taverna, cripta, floresta…) e uma névoa que esconde o mapa até o Mestre revelar.',
+    steps: [
+      'Quando o Mestre troca de cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. O seu personagem vai junto.',
+      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou. A sua peça sempre aparece.',
+    ],
+    tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
+    master:
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando no tabuleiro e **Cobrir tudo**. Você vê através da névoa; os jogadores não.',
+  },
+  {
     id: 'sheet',
     label: 'Ficha',
     title: 'A ficha na mesa e os testes',
@@ -360,6 +376,7 @@ const PANEL_TOPICS: Record<string, TutorialTopicId> = {
   chat: 'chat',
   players: 'players',
   campaign: 'campaign',
+  scenes: 'scenes',
   table: 'table-settings',
 }
 
@@ -367,6 +384,7 @@ export function topicForPanel(panel: string | null | undefined, tool?: string): 
   if (panel && PANEL_TOPICS[panel]) return PANEL_TOPICS[panel]
   if (tool === 'draw' || tool === 'erase') return 'drawing'
   if (tool === 'map') return 'map'
+  if (tool === 'fog') return 'scenes'
   return 'board'
 }
 

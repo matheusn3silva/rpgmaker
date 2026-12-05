@@ -139,7 +139,7 @@ export class TablePlayService {
         data: { spark: spark - skill.sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
         include: TOKEN_INCLUDE,
       })
-      this.events.tokenUpdated(tableId, toBoardToken(updated), userId)
+      this.events.tokenUpdated(tableId, toBoardToken(updated), userId, await this.access.audienceOf(tableId, updated.sceneId))
     }
 
     const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })

@@ -16,9 +16,12 @@ export interface TableRealtimeHandlers {
   onTokensRemoved: (payload: { ids: number[] } & ByUser) => void
   onDrawingAdded: (payload: { drawing: BoardDrawing } & ByUser) => void
   onDrawingRemoved: (payload: { id: number } & ByUser) => void
-  onDrawingsCleared: () => void
-  /** O Mestre trocou/ajustou o mapa de fundo ou a grade. */
+  /** O Mestre limpou os desenhos de uma cena. */
+  onDrawingsCleared: (payload: { sceneId: number } & ByUser) => void
+  /** O Mestre trocou/ajustou o mapa, a grade ou a névoa de uma cena. */
   onScene: (payload: BoardScene & ByUser) => void
+  /** O Mestre mudou a cena que todos veem: recarregue a mesa. */
+  onSceneActivated: (payload: { sceneId: number }) => void
   /** Mensagem ou rolagem nova no chat (inclusive as suas). */
   onChatMessage: (message: ChatMessage) => void
   /** Inventário ou rolagens prontas de um personagem mudaram. */
@@ -68,8 +71,9 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
   socket.on('token:removed', handlers.onTokensRemoved)
   socket.on('drawing:added', handlers.onDrawingAdded)
   socket.on('drawing:removed', handlers.onDrawingRemoved)
-  socket.on('drawing:cleared', () => handlers.onDrawingsCleared())
+  socket.on('drawing:cleared', handlers.onDrawingsCleared)
   socket.on('board:scene', handlers.onScene)
+  socket.on('scene:activated', handlers.onSceneActivated)
   socket.on('chat:message', (payload: { message: ChatMessage }) => handlers.onChatMessage(payload.message))
   socket.on('sheet:changed', handlers.onSheetChanged)
   socket.on('contents:changed', () => handlers.onContentsChanged())

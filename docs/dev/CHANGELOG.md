@@ -18,6 +18,24 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: cenas da mesa e névoa de guerra  (branch `feat/cenas-e-nevoa`)
+- **Onde:**
+  - **Banco:** modelo `TableScene` (nome, mapa de fundo, grade, `fogEnabled`, `fog` JSON); `GameTable.activeSceneId` (único, `SetNull`); `sceneId` obrigatório em `TableToken` e `TableDrawing` (cascata). Os campos `background*`/`showGrid` saíram de `GameTable`. Migration `20261216000000_cenas_e_nevoa` **escrita à mão**: cria uma "Cena 1" por mesa copiando o mapa, aponta as peças e os desenhos para ela e só então apaga as colunas antigas (a gerada pelo Prisma perderia os mapas).
+  - **Backend:** `tables/domain/scene-rules.ts` (`SCENE_LIMITS`, `normalizeFogRect`, `pushFogRect`, `readFog`, `sceneDeleteError`, `nextSceneName`; + spec), `dto/scene-input.dto.ts`, `table-scenes.service.ts` + `table-scenes.controller.ts` (`/tables/:id/scenes`: listar, criar, `:sceneId/board`, renomear, apagar, `activate`, `fog`, `background`), `table-access.service.ts` (`activeSceneId` que se recupera sozinho, `sceneFor`, `audienceOf`), `tables.service.ts` (peças e desenhos por cena; ocupação por cena; `GET /tables/:id` devolve a cena ativa e, para o Mestre, `scenes`), `board.mapper.ts` (`toBoardScene`, `sceneId` em peças e desenhos), `realtime/table-events.ts` (`emitScoped`: avisos de cena em preparo só para o Mestre; novo `scene:activated { sceneId }`; `board:scene` e `drawing:cleared` levam `sceneId`), `storage.service.ts` (`uploadSceneBackground`: `tables/<id>/scenes/<sceneId>/background`); e2e `table-scenes` e em `tables.realtime`.
+  - **Frontend:** `types/table.types.ts` (`BoardScene`, `SceneSummary`, `FogRect`), `api/tables.api.ts` (cenas, névoa; mapa por cena), `domain/fog.ts` (+ teste), `domain/board-map.ts` (`patchScene` genérico), `useTableRealtime` (`onSceneActivated`), `TableCanvas` (camada de névoa em canvas por cima das peças; ferramenta `fog`), `BoardToolbar` (ferramenta **Névoa**), `components/table/ScenesPanel.vue`, `TableView` (painel **Cenas** só do Mestre, faixa "Preparando…", filtro dos avisos por `sceneId`), `AppIcon` (`eye`, `cloud`, `map`), tutorial (tema `scenes` + animação).
+- **O quê:**
+  - A mesa tem uma cena **ativa** (a que todos veem) e o Mestre pode abrir outra para **preparar** (`?sceneId=`). O jogador recebe 403 numa cena que não é a ativa e 404 em peças dela. Os avisos de uma cena em preparo vão só para as conexões do Mestre (`socket.data.isMaster`).
+  - **Ativar** (`POST …/activate`, opcional `bringCharacters`) troca a cena de todos numa transação; com `bringCharacters`, as peças de personagem vão para a nova cena (na casa livre mais perto). Colocar um personagem que já está em outra cena também o traz.
+  - Não dá para apagar a cena ativa (409); apagar uma cena apaga as peças e os desenhos dela. Até 30 cenas por mesa.
+  - **Névoa:** lista ordenada de retângulos `{ x, y, w, h, reveal }`; um retângulo novo descarta os anteriores que ele cobre; até 300. `reset` volta a cobrir tudo.
+  - As rotas antigas `/tables/:id/background` continuam, agindo na cena ativa (ou em `?sceneId=`).
+- **Por quê:** item "várias cenas por mesa e névoa de guerra" da 4g, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration com cópia de dados (testada no banco de desenvolvimento: mapas e peças preservados);
+  - `GET /tables/:id`: `board` ganha `sceneId`, `sceneName` e `fog`; `scenes` novo;
+  - mapas novos são salvos na pasta da cena; os antigos continuam com a URL que já tinham;
+  - **limitação conhecida:** a névoa é só visual. As peças escondidas por ela continuam chegando ao navegador do jogador (quem abrir as ferramentas de desenvolvedor vê). Para segredo de verdade, prepare a criatura em outra cena ou coloque-a só quando aparecer.
+
 ### feat: registro da aventura (aba Registro do painel Campanha)  (branch `feat/registro-da-aventura`)
 - **Onde:**
   - **Banco:** modelo `TableJournalEntry` (título, texto Markdown, `authorId` opcional com `SetNull`, cascata com a mesa, índice `(tableId, id)`). Migration `20261215000000_registro_da_aventura` (aditiva).

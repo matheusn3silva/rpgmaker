@@ -39,6 +39,8 @@ export interface TableMember {
  */
 export interface BoardToken {
   id: number
+  /** Cena onde a peça está (avisos de outras cenas são ignorados). */
+  sceneId: number
   x: number
   y: number
   /** Quem controla a peça (dono do personagem ou o Mestre que criou a criatura). */
@@ -64,6 +66,7 @@ export type DrawingShape = 'free' | 'line' | 'rect' | 'circle'
 /** Desenho no tabuleiro. Pontos em casas: [x0, y0, x1, y1, ...]. */
 export interface BoardDrawing {
   id: number
+  sceneId: number
   shape: DrawingShape
   color: string
   /** Espessura do traço, em casas. */
@@ -80,10 +83,44 @@ export interface BoardBackground {
   width: number
 }
 
-/** Mapa de fundo + grade (o que `PATCH /tables/:id/background` devolve). */
+/** Retângulo da névoa, em casas: revela (`reveal`) ou cobre de novo. Aplicados em ordem. */
+export interface FogRect {
+  x: number
+  y: number
+  w: number
+  h: number
+  reveal: boolean
+}
+
+/** Névoa de guerra: cobre a cena inteira, menos o que foi revelado. Só visual. */
+export interface BoardFog {
+  enabled: boolean
+  rects: FogRect[]
+}
+
+/** Cena: mapa de fundo, grade e névoa (o que as rotas de mapa e névoa devolvem). */
 export interface BoardScene {
+  sceneId: number
+  sceneName: string
   background: BoardBackground | null
   showGrid: boolean
+  fog: BoardFog
+}
+
+/** Cena na lista do Mestre. */
+export interface SceneSummary {
+  id: number
+  name: string
+  /** A que os jogadores estão vendo. */
+  active: boolean
+  tokenCount: number
+}
+
+export interface FogInput {
+  enabled?: boolean
+  rect?: FogRect
+  /** Cobre tudo de novo. */
+  reset?: boolean
 }
 
 export interface BackgroundInput {
@@ -107,7 +144,10 @@ export interface TableDetail {
   inviteCode: string | null
   myRole: TableRole
   members: TableMember[]
+  /** Tabuleiro da cena que os jogadores veem agora. */
   board: Board
+  /** Cenas da mesa (só o Mestre recebe; os jogadores, `[]`). */
+  scenes: SceneSummary[]
 }
 
 /** Sistema de RPG da mesa (o essencial para jogar). */
@@ -126,7 +166,7 @@ export interface TableInput {
 }
 
 /** Colocar peça: um personagem seu, ou (Mestre) uma criatura. */
-export type PlaceTokenInput = { x: number; y: number } & (
+export type PlaceTokenInput = { x: number; y: number; /** Cena (padrão: a ativa; outra, só o Mestre). */ sceneId?: number } & (
   | { characterId: number }
   | { name: string; maxHp?: number }
   | { creatureId: number; name?: string; maxHp?: number }
@@ -142,4 +182,4 @@ export interface TokenUpdateInput {
   emberPulsesUsed?: number
 }
 
-export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId'>
+export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId' | 'sceneId'> & { sceneId?: number }

@@ -138,7 +138,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real
 - [x] Ferramenta "Mapa": arrastar move o mapa (encaixa nas casas), −/+ ou número de casas muda o tamanho, trocar mantém o ajuste, tirar com confirmação
 - [x] Grade opcional (o mapa pode ter a sua)
-- [ ] Depois: várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra
+- [x] Várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra (branch `feat/cenas-e-nevoa`): painel **Cenas** do Mestre (preparar escondido, mostrar a todos, levar as peças) e ferramenta **Névoa** (revelar/cobrir; só visual)
 
 **4h — conteúdos de jogo e bestiário**
 - [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre

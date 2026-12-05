@@ -8,14 +8,16 @@ import { TableContentsService } from './table-contents.service'
 import { TableJournalController } from './table-journal.controller'
 import { TableJournalService } from './table-journal.service'
 import { TablePlayController } from './table-play.controller'
+import { TableScenesController } from './table-scenes.controller'
+import { TableScenesService } from './table-scenes.service'
 import { TablePlayService } from './table-play.service'
 import { TablesController } from './tables.controller'
 import { TablesService } from './tables.service'
 
 @Module({
   imports: [StorageModule],
-  controllers: [TablesController, TablePlayController, TableContentsController, TableJournalController],
-  providers: [TableAccess, TablesService, TablePlayService, TableContentsService, TableJournalService, TableEvents, TablesGateway],
+  controllers: [TablesController, TablePlayController, TableContentsController, TableJournalController, TableScenesController],
+  providers: [TableAccess, TablesService, TablePlayService, TableContentsService, TableJournalService, TableScenesService, TableEvents, TablesGateway],
   exports: [TableEvents],
 })
 export class TablesModule {}

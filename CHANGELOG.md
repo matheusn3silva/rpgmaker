@@ -201,6 +201,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Todos leem na hora, do mais recente ao mais antigo. Quem escreveu pode editar ou apagar a própria entrada; o Mestre pode mexer em todas.
 - As listas nas anotações do bestiário ficaram do mesmo tamanho do resto do texto.
 
+**Cenas e névoa de guerra**
+- A mesa agora pode ter **várias cenas** (a taverna, a cripta, a estrada…). Cada uma guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Trocar de cena não apaga nada da anterior.
+- O Mestre abre o novo painel **Cenas**, cria uma cena e toca em **Preparar** para montá-la sem os jogadores verem. Quando estiver pronta, toca em **Mostrar a todos**: todos vão para a nova cena e recebem o aviso "Nova cena: …". Se quiser, as peças dos personagens dos jogadores vão junto.
+- **Névoa de guerra:** na ferramenta **Névoa**, o Mestre liga a névoa e arrasta no tabuleiro para **Revelar** ou **Cobrir** partes do mapa. **Cobrir tudo** volta a esconder o mapa inteiro. Os jogadores veem só o que foi revelado e um pequeno círculo em volta das próprias peças. O Mestre vê através da névoa, mais clara.
+- Mesas que já existiam viraram a "Cena 1", com o mesmo mapa e as mesmas peças.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.
