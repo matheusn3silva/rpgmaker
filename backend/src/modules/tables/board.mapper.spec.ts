@@ -16,6 +16,8 @@ const base = {
   character: null,
   creatureId: null,
   creature: null,
+  pulsesUsed: 0,
+  emberPulsesUsed: 0,
 } satisfies TokenRow
 
 const iris = {
@@ -45,9 +47,17 @@ describe('toBoardToken', () => {
   })
 
   it('criatura do bestiário leva o id e a imagem (sem as anotações)', () => {
-    const token = toBoardToken({ ...base, name: 'Lobo', maxHp: 14, creatureId: 5, creature: { id: 5, imageUrl: 'http://x/lobo.png' } })
+    const token = toBoardToken({ ...base, name: 'Lobo', maxHp: 14, creatureId: 5, creature: { id: 5, imageUrl: 'http://x/lobo.png', pulses: 0, emberPulses: 0 } })
     expect(token.creature).toEqual({ id: 5, imageUrl: 'http://x/lobo.png' })
+    expect(token.pulses).toBeNull()
     expect(toBoardToken(base).creature).toBeNull()
+  })
+
+  it('Pulsos da criatura: gastos e máximo (os gastos nunca passam do máximo)', () => {
+    const boss = { id: 6, imageUrl: null, pulses: 3, emberPulses: 1 }
+    const token = toBoardToken({ ...base, name: 'Rei', creatureId: 6, creature: boss, pulsesUsed: 2, emberPulsesUsed: 5 })
+    expect(token.pulses).toEqual({ used: 2, max: 3 })
+    expect(token.emberPulses).toEqual({ used: 1, max: 1 })
   })
 
   it('criatura sem Vida informada usa o padrão', () => {

@@ -93,11 +93,11 @@
     <g v-else-if="topic === 'bestiary'" class="scene" style="--d: 7s">
       <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
       <text x="26" y="36" font-weight="700" class="fill-fg">Do bestiário</text>
-      <g v-for="(c, i) in [{ n: 'Lobo', hp: 14 }, { n: 'Aranha', hp: 8 }, { n: 'Bandido', hp: 10 }]" :key="c.n">
+      <g v-for="(c, i) in [{ n: 'Lobo', k: 'Monstro', hp: 14 }, { n: 'Aranha', k: 'Mini-chefe', hp: 30 }, { n: 'Rei Cinzento', k: 'Chefão', hp: 80 }]" :key="c.n">
         <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
         <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-danger" />
         <text x="54" :y="60 + i * 38" font-size="10" font-weight="700" class="fill-fg">{{ c.n }}</text>
-        <text x="54" :y="72 + i * 38" font-size="9" class="fill-fg-muted">Vida {{ c.hp }}</text>
+        <text x="54" :y="72 + i * 38" font-size="9" class="fill-fg-muted">{{ c.k }} · {{ c.hp }}</text>
         <rect x="112" :y="53 + i * 38" width="36" height="18" rx="5" :class="i === 0 ? 'bs-button' : 'fill-accent-bg'" />
         <text x="130" :y="65.5 + i * 38" text-anchor="middle" font-size="9" font-weight="700" class="fill-on-accent">+</text>
       </g>

@@ -304,6 +304,9 @@ model TableToken {
   /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
   creatureId Int?
   creature   Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
+  /// Usos de Pulso e de Pulso de Brasa já gastos neste combate (criaturas do bestiário).
+  pulsesUsed      Int @default(0)
+  emberPulsesUsed Int @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -313,15 +316,43 @@ model TableToken {
   @@index([creatureId])
 }
 
-/// Bestiário: criaturas/NPCs salvos pelo Mestre para usar em qualquer mesa dele.
-/// As anotações só o dono vê (o tabuleiro recebe só o id e a imagem).
+/// Tipo de ficha do bestiário (fichas do sistema RPG Maker; creatures/domain/creature-sheet.ts).
+enum CreatureKind {
+  MONSTRO
+  MINI_CHEFE
+  CHEFE
+}
+
+/// Bestiário: criaturas salvas pelo Mestre para usar em qualquer mesa dele.
+/// A ficha e as notas só o dono vê (o tabuleiro recebe só o id, a imagem e os Pulsos).
 model Creature {
-  id       Int     @id @default(autoincrement())
-  name     String  @db.VarChar(50)
-  maxHp    Int     @default(10)
-  /// Markdown: ataques, defesa, comportamento…
-  notes    String  @default("")
+  id       Int          @id @default(autoincrement())
+  name     String       @db.VarChar(50)
+  kind     CreatureKind @default(MONSTRO)
+  /// Vitalidade.
+  maxHp    Int          @default(10)
+  /// Notas do Mestre (Markdown): comportamento em combate, gatilhos, fraquezas, fase 2…
+  notes    String       @default("")
   imageUrl String?
+
+  description String @default("")
+  /// Só no Chefão: papel na história.
+  storyRole   String @default("")
+  defense     Int?
+  movement    Int?
+  /// Usos de Pulso por combate (Monstro 0, Mini-chefe 1, Chefão 2–3).
+  pulses      Int    @default(0)
+  /// Só no Chefão (opcional): usos de Pulso de Brasa por combate (0–2).
+  emberPulses Int    @default(0)
+  /// Só no Chefão (opcional): Centelha e Brasa de um inimigo com alto poder narrativo.
+  spark       Int?
+  embers      Int?
+  /// [{ name, damage, effect }]
+  attacks     Json   @default("[]")
+  /// [{ kind: PULSO | PULSO_BRASA | CENTELHA, name, effect, cost?, upgradeCost?, upgrade? }]
+  abilities   Json   @default("[]")
+  /// Efeitos especiais escolhidos da referência: [{ name, text }]
+  effects     Json   @default("[]")
 
   ownerId Int
   owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)

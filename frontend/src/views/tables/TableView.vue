@@ -211,12 +211,15 @@
               :is-mine="selected.ownerId === authStore.user?.id"
               :can-control="canControl(selected)"
               :show-hp="selected.character !== null || isMaster"
-              :notes="creatureNotes"
+              :creature="selectedCreature"
+              :busy="rolling"
               @close="selectedToken = null"
               @center="centerOnToken(selected)"
               @update="(input) => updateToken(selected!.id, input)"
               @remove="removeToken(selected)"
               @duplicate="duplicateCreature(selected)"
+              @attack="(a) => creatureAttack(selected!, a)"
+              @ability="(a) => creatureAbility(selected!, a)"
             />
             <BoardToolbar
               v-model:tool="tool"
@@ -352,7 +355,8 @@ import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
-import type { Creature } from '@/types/creature.types'
+import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
+import { ABILITY_INFO, formulaIn } from '@/domain/bestiary'
 import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
@@ -637,10 +641,39 @@ async function loadCreatures() {
 }
 
 /** Anotações da criatura selecionada (vêm do bestiário, que só o Mestre carrega). */
-const creatureNotes = computed(() => {
+/** Ficha da criatura do bestiário da peça escolhida (só o Mestre carrega o bestiário). */
+const selectedCreature = computed(() => {
   const id = selected.value?.creature?.id
-  return id ? (creatures.value?.find((c) => c.id === id)?.notes ?? null) : null
+  return id ? (creatures.value?.find((c) => c.id === id) ?? null) : null
 })
+
+/** Ataque da ficha: se o dano é um dado, rola; senão, avisa no chat. */
+async function creatureAttack(token: BoardToken, attack: CreatureAttack) {
+  const formula = formulaIn(attack.damage)
+  if (formula) await roll({ formula, label: attack.name.slice(0, 60), tokenId: token.id })
+  else await sendChat(`atacou com ${attack.name}${attack.damage ? ` (dano ${attack.damage})` : ''}`, token.id)
+}
+
+/**
+ * Habilidade da criatura: as de Pulso gastam um uso (até o fim do combate); se o efeito
+ * tiver um dado (ex.: "2d6 de fogo"), ele é rolado; senão, o chat avisa.
+ */
+async function creatureAbility(token: BoardToken, ability: CreatureAbility) {
+  const info = ABILITY_INFO[ability.kind]
+  if (info.uses) {
+    const counter = token[info.uses]
+    if (!counter || counter.used >= counter.max) {
+      toast.error('Sem usos neste combate.')
+      return
+    }
+    await updateToken(token.id, info.uses === 'pulses' ? { pulsesUsed: counter.used + 1 } : { emberPulsesUsed: counter.used + 1 })
+  }
+  const cost = ability.kind === 'CENTELHA' ? `, −${ability.cost ?? 0} Centelha` : ''
+  const label = `${ability.name} (${info.one}${cost})`.slice(0, 60)
+  const formula = formulaIn(ability.effect)
+  if (formula) await roll({ formula, label, tokenId: token.id })
+  else await sendChat(`usou ${label}`, token.id)
+}
 
 /** Criatura avulsa; com "Salvar no bestiário", guarda primeiro e coloca a partir dele. */
 async function placeCreature(input: { name: string; maxHp: number }, save: boolean) {

@@ -135,6 +135,21 @@ export class UpdateTokenDto {
   @Min(0, { message: 'A Centelha não pode ser negativa' })
   @Max(9999, { message: 'Centelha alta demais' })
   spark?: number
+
+  /** Usos de Pulso (e de Pulso de Brasa) já gastos neste combate (criaturas do bestiário). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Pulsos inválidos' })
+  @Min(0, { message: 'Pulsos inválidos' })
+  @Max(10, { message: 'Pulsos inválidos' })
+  pulsesUsed?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Pulsos de Brasa inválidos' })
+  @Min(0, { message: 'Pulsos de Brasa inválidos' })
+  @Max(10, { message: 'Pulsos de Brasa inválidos' })
+  emberPulsesUsed?: number
 }
 
 /** Posição do mapa, em casas (pode ser fracionada). */

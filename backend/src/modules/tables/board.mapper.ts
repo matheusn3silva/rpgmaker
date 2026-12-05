@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { currentResource } from './domain/board-rules'
+import { clampUses } from '../creatures/domain/creature-sheet'
 
 /** O que cada peça carrega do banco para virar `BoardToken`. */
 export const TOKEN_INCLUDE = {
@@ -13,8 +14,8 @@ export const TOKEN_INCLUDE = {
       status: { select: { vitality: true, spark: true } },
     },
   },
-  /** Do bestiário, só o que todos podem ver (as anotações ficam com o Mestre). */
-  creature: { select: { id: true, imageUrl: true } },
+  /** Do bestiário, só o que todos podem ver (a ficha e as notas ficam com o Mestre). */
+  creature: { select: { id: true, imageUrl: true, pulses: true, emberPulses: true } },
 } satisfies Prisma.TableTokenInclude
 
 export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLUDE }>
@@ -49,7 +50,10 @@ export function toBoardToken(row: TokenRow) {
     maxSpark,
     character: row.character ? (character as Omit<NonNullable<TokenRow['character']>, 'status'>) : null,
     /** Criatura do bestiário de onde a peça saiu (`null` = personagem ou criatura avulsa). */
-    creature: row.creature ?? null,
+    creature: row.creature ? { id: row.creature.id, imageUrl: row.creature.imageUrl } : null,
+    /** Usos de Pulso neste combate (só criaturas do bestiário com Pulso). */
+    pulses: row.creature?.pulses ? { used: clampUses(row.pulsesUsed, row.creature.pulses), max: row.creature.pulses } : null,
+    emberPulses: row.creature?.emberPulses ? { used: clampUses(row.emberPulsesUsed, row.creature.emberPulses), max: row.creature.emberPulses } : null,
   }
 }
 

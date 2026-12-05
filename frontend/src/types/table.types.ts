@@ -46,8 +46,11 @@ export interface BoardToken {
   spark: number | null
   maxSpark: number | null
   character: TableCharacter | null
-  /** Criatura do bestiário de onde a peça saiu (imagem). As anotações só o Mestre tem, pelo bestiário. */
+  /** Criatura do bestiário de onde a peça saiu (imagem). A ficha só o Mestre tem, pelo bestiário. */
   creature: { id: number; imageUrl: string | null } | null
+  /** Usos de Pulso (e de Pulso de Brasa) neste combate; `null` = a criatura não tem. */
+  pulses: { used: number; max: number } | null
+  emberPulses: { used: number; max: number } | null
 }
 
 export type DrawingShape = 'free' | 'line' | 'rect' | 'circle'
@@ -128,6 +131,8 @@ export interface TokenUpdateInput {
   y?: number
   hp?: number
   spark?: number
+  pulsesUsed?: number
+  emberPulsesUsed?: number
 }
 
 export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId'>

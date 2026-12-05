@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: fichas do bestiário (Monstro comum, Mini-chefe, Chefão)  (branch `feat/fichas-do-bestiario`)
+- **Onde:**
+  - **Banco:** enum `CreatureKind`; `Creature` ganha `kind`, `description`, `storyRole`, `defense`, `movement`, `pulses`, `emberPulses`, `spark`, `embers`, `attacks`/`abilities`/`effects` (JSON); `TableToken` ganha `pulsesUsed`/`emberPulsesUsed`. Migration `20261209000000_fichas_do_bestiario` (só colunas com padrão: criaturas antigas viram MONSTRO).
+  - **Backend:** `creatures/domain/creature-sheet.ts` (+ spec: `KIND_RULES`, `normalizeSheet`, `clampUses`); `dto/creature-input.dto.ts` (DTOs aninhados com `ValidateNested`); `creature.mapper.ts` (`sheetOf`); `creatures.service.ts` (cria/edita normalizando pelo tipo); `tables/board.mapper.ts` (`pulses`/`emberPulses` na peça); `tables/dto/table-input.dto.ts` + `tables.service.ts` (`pulsesUsed`/`emberPulsesUsed` no PATCH da peça); e2e em `test/creatures.e2e-spec.ts`.
+  - **Frontend:** `domain/bestiary.ts` (tipos, regras, `SPECIAL_EFFECTS`, `changeKind`, `formulaIn`; + testes); `components/bestiary/{AttackListEditor,AbilityListEditor,EffectPicker}.vue`; `views/bestiary/{CreatureEditView,BestiaryView}.vue`; `components/table/CreatureSheetView.vue` (novo), `TokenCard.vue`, `PiecesPanel.vue`; `views/tables/TableView.vue` (`creatureAttack`, `creatureAbility`); tipos; tutorial (texto e animação).
+- **O quê:** a ficha segue os PDFs do autor (Monstros, Mini-Chefes, Chefões/Inteligentes). O servidor normaliza pelo tipo (Pulsos na faixa, só as habilidades do tipo, papel na história e energia só no Chefão; sem Pulso de Brasa, as habilidades de Pulso de Brasa saem). A peça recebe só `{ used, max }` dos Pulsos; a ficha continua só com o Mestre (vem do bestiário dele). Na mesa, ataque com dano em fórmula → `roll`; habilidade de Pulso → `PATCH pulsesUsed + 1` e rola o dado do efeito (se houver) ou avisa no chat.
+- **Por quê:** pedido do autor: "faça as fichas de monstros no bestiário".
+- **Impacto:** migration nova (aditiva). `notes` continua (agora "Notas do Mestre"). NPCs saem do bestiário e vão para os personagens (próximo PR).
+
 ### feat: usar habilidade rola o teste e o dano  (branch `feat/usar-habilidade-rola`)
 - **Onde:**
   - backend: `tables/domain/skill-use.ts` (+ spec), `tables/table-play.service.ts` (`useSkill`), `tables/dto/play-input.dto.ts` (`skillId`, `skillOrigin`), `test/table-play.e2e-spec.ts` (3 testes);

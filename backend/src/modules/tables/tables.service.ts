@@ -10,6 +10,7 @@ import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { OFFICIAL_SYSTEM_KEY, readQuickRolls, SystemPolicy } from '../systems/domain/system-policy'
 import { TablePolicy } from './domain/table-policy'
 import { tokenFromCreature } from '../creatures/domain/creature-rules'
+import { clampUses } from '../creatures/domain/creature-sheet'
 import type {
   CreateDrawingDto,
   CreateTableDto,
@@ -280,6 +281,11 @@ export class TablesService {
     if (dto.spark !== undefined) {
       if (maxSpark === null) throw new BadRequestException('Criaturas não têm Centelha')
       data.spark = clampResource(dto.spark, maxSpark)
+    }
+    if (dto.pulsesUsed !== undefined || dto.emberPulsesUsed !== undefined) {
+      if (!row.creature) throw new BadRequestException('Só criaturas do bestiário têm Pulso')
+      if (dto.pulsesUsed !== undefined) data.pulsesUsed = clampUses(dto.pulsesUsed, row.creature.pulses)
+      if (dto.emberPulsesUsed !== undefined) data.emberPulsesUsed = clampUses(dto.emberPulsesUsed, row.creature.emberPulses)
     }
 
     const updated = await this.prisma.tableToken.update({ where: { id: row.id }, data, include: TOKEN_INCLUDE })

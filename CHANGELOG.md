@@ -143,6 +143,20 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - A Centelha é gasta mesmo quando a habilidade falha, como diz o livro. Habilidades passivas não têm botão Usar.
 - O livro do RPG Maker (aba Sistemas) e o tutorial explicam a regra.
 
+**Fichas do bestiário**
+- Cada criatura agora tem um **tipo de ficha**, igual às fichas do sistema:
+  - **Monstro comum:** sem energia e sem habilidades; os ataques já carregam os efeitos.
+  - **Mini-chefe:** 1 habilidade com 1 Pulso por combate.
+  - **Chefão / NPC inteligente:** 2 a 3 Pulsos por combate e até 3 habilidades de Pulso. Opcionais: Pulso de Brasa (1 ou 2 usos), Centelha, Brasa e habilidades com Centelha (com aprimoramento em Brasa).
+- Campos da ficha: **Descrição**, **Papel na história** (Chefão), **Vitalidade**, **Defesa**, **Movimento**, **Ataques** (nome, dano e efeito), **Habilidades**, **Efeitos especiais** e **Notas do Mestre**.
+- **Efeitos especiais:** marque os da referência do sistema (Físicos, Mágicos/Sombrios, Elementais e De Terreno) e troque o X pelo número da criatura.
+- Na lista, filtre por **Monstro**, **Mini-chefe** ou **Chefão**.
+- **Na mesa**, toque na peça para ver a **Ficha** (só o Mestre vê):
+  - toque num **ataque** para rolar o dano (quando ele é uma rolagem, como 1d8+2);
+  - toque em **Usar** numa habilidade para gastar um **Pulso**; as bolinhas mostram quantos sobram, e **Recuperar** devolve todos para o próximo combate;
+  - se o efeito de uma habilidade tiver um dado, ele é rolado.
+- Criaturas antigas viraram **Monstro comum**, com as anotações guardadas em Notas do Mestre.
+
 ---
 
 ## Em breve

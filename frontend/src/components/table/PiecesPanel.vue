@@ -46,7 +46,7 @@
             <CreatureImage :src="c.imageUrl" :name="c.name" :icon-size="18" class="size-10 shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold text-fg">{{ c.name }}</p>
-              <p class="text-sm text-fg-muted">Vida {{ c.maxHp }}</p>
+              <p class="text-sm text-fg-muted">{{ KIND_INFO[c.kind].short }} · Vitalidade {{ c.maxHp }}</p>
             </div>
             <BaseButton size="sm" :loading="busyKey === `b${c.id}`" @click="$emit('place-from-bestiary', c)">
               <AppIcon name="plus" :size="14" /> Colocar
@@ -60,7 +60,7 @@
     <!-- Criatura avulsa (só o Mestre) -->
     <form v-if="isMaster" class="mb-4 rounded-lg border border-dashed border-line-strong p-3" @submit.prevent="addCreature">
       <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-fg-muted">
-        <AppIcon name="skull" :size="15" /> Criatura ou NPC
+        <AppIcon name="skull" :size="15" /> Criatura avulsa
       </h3>
       <div class="grid grid-cols-[1fr_5.5rem] gap-2">
         <BaseInput v-model="creatureName" label="Nome" :maxlength="50" placeholder="Ex.: Lobo Cinzento" :error="creatureError" />
@@ -101,7 +101,7 @@ import { computed, ref } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
-import { clampHp, searchCreatures } from '@/domain/bestiary'
+import { clampHp, searchCreatures, KIND_INFO } from '@/domain/bestiary'
 import type { Creature } from '@/types/creature.types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'

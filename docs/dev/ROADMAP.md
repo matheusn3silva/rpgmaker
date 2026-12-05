@@ -142,6 +142,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4h — conteúdos de jogo e bestiário**
 - [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
+- [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
 - [ ] Conteúdos: textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
 - [ ] Registro da aventura
 

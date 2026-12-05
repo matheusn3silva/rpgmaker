@@ -43,10 +43,19 @@
       />
     </div>
 
-    <!-- Anotações do bestiário: só o Mestre recebe -->
-    <details v-if="notes" class="mt-3 rounded-lg border border-line bg-raised">
-      <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Anotações</summary>
-      <div class="prose-rpg prose-compact max-h-48 overflow-y-auto px-3 pb-2 text-sm break-words" v-html="notesHtml" />
+    <!-- Ficha do bestiário: só o Mestre recebe -->
+    <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
+      <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha</summary>
+      <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
+        <CreatureSheetView
+          :creature="creature"
+          :token="token"
+          :busy="busy"
+          @attack="(a) => $emit('attack', a)"
+          @ability="(a) => $emit('ability', a)"
+          @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
+        />
+      </div>
     </details>
 
     <div class="mt-3 flex flex-wrap gap-2">
@@ -65,25 +74,34 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
-import { renderMarkdown } from '@/utils/markdown'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
+import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
 
-const props = defineProps<{
+defineProps<{
   token: BoardToken
   ownerName: string
   isMine: boolean
   canControl: boolean
   /** Criaturas: só o Mestre vê a Vida. */
   showHp: boolean
-  /** Anotações da criatura no bestiário (só o Mestre tem). */
-  notes?: string | null
+  /** Ficha da criatura no bestiário (só o Mestre tem). */
+  creature?: Creature | null
+  /** Uma rolagem a caminho (ataques e habilidades esperam). */
+  busy?: boolean
 }>()
-const notesHtml = computed(() => renderMarkdown(props.notes ?? ''))
-defineEmits<{ close: []; center: []; remove: []; duplicate: []; update: [input: TokenUpdateInput] }>()
+defineEmits<{
+  close: []
+  center: []
+  remove: []
+  duplicate: []
+  update: [input: TokenUpdateInput]
+  attack: [attack: CreatureAttack]
+  ability: [ability: CreatureAbility]
+}>()
 </script>
