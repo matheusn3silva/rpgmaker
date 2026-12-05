@@ -18,6 +18,19 @@ export class AppConfigService {
     return this.config.get<string>('NODE_ENV') === 'test'
   }
 
+  /**
+   * Quantos proxies ficam na frente da API (Caddy, Cloudflare Tunnel): com 1, o IP do
+   * jogador vem do X-Forwarded-For que o proxy escreveu. 0 = acesso direto (desenvolvimento).
+   */
+  get trustProxy(): number {
+    return Number(this.config.get<string>('TRUST_PROXY') ?? 0) || 0
+  }
+
+  /** Limite de pedidos por IP: desligado nos testes automáticos (THROTTLE_IN_TESTS=1 liga). */
+  get rateLimitEnabled(): boolean {
+    return !this.isTest || this.config.get<string>('THROTTLE_IN_TESTS') === '1'
+  }
+
   get port(): number {
     return Number(this.config.get<string>('PORT') ?? 3000)
   }
