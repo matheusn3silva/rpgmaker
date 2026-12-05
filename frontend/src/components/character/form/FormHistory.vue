@@ -24,7 +24,7 @@
       v-model="history"
       :rows="16"
       mono
-      :placeholder="PLACEHOLDER"
+      :placeholder="props.placeholder ?? PLACEHOLDER"
     />
     <div v-else class="min-h-64 rounded-md border border-line bg-raised p-4">
       <div v-if="history.trim()" class="prose-rpg break-words" v-html="rendered" />
@@ -39,6 +39,8 @@ import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { renderMarkdown } from '@/utils/markdown'
 
 const history = defineModel<string>({ required: true })
+/** Texto de exemplo (padrão: o da história do personagem). */
+const props = defineProps<{ placeholder?: string }>()
 
 const MODES = [
   { id: 'write', label: 'Escrever' },

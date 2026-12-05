@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
+import { savePendingRedirect, takePendingRedirect } from '@/domain/pending-redirect'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -81,6 +82,54 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/systems',
+      name: 'systems',
+      component: () => import('@/views/systems/SystemListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/systems/new',
+      name: 'system-new',
+      component: () => import('@/views/systems/SystemEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/systems/:id',
+      name: 'system-details',
+      component: () => import('@/views/systems/SystemDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/systems/:id/edit',
+      name: 'system-edit',
+      component: () => import('@/views/systems/SystemEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bestiary',
+      name: 'bestiary',
+      component: () => import('@/views/bestiary/BestiaryView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bestiary/new',
+      name: 'creature-new',
+      component: () => import('@/views/bestiary/CreatureEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/bestiary/:id',
+      name: 'creature-edit',
+      component: () => import('@/views/bestiary/CreatureEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/tutorial',
+      name: 'tutorial',
+      component: () => import('@/views/TutorialView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/settings',
       name: 'settings',
       component: () => import('@/views/settings/AccountSettingsView.vue'),
@@ -110,9 +159,15 @@ router.beforeEach(async (to) => {
   }
 
   const isAuth = authStore.isAuthenticated
+  const allowedWhenAuth = ['/verify-email', '/reset-password']
+
+  // Logado: se havia uma página esperando (ex.: convite aberto antes do cadastro/Google), vai para ela
+  if (isAuth && !allowedWhenAuth.includes(to.path)) {
+    const pending = takePendingRedirect(localStorage, Date.now())
+    if (pending && pending !== to.fullPath) return pending
+  }
 
   if (!to.meta.requiresAuth && isAuth) {
-    const allowedWhenAuth = ['/verify-email', '/reset-password']
     
     if (!allowedWhenAuth.includes(to.path)) {
       return { name: 'characters' }
@@ -120,6 +175,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAuth && !isAuth) {
+    savePendingRedirect(localStorage, to.fullPath, Date.now())
     return {
       name: 'login',
       query: { redirect: to.fullPath }

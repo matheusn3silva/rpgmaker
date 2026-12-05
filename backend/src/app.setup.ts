@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import cookieParser from 'cookie-parser'
+import helmet from 'helmet'
 import { createValidationPipe } from './common/pipes/validation.pipe'
 import { CorsIoAdapter } from './common/realtime/socket-io.adapter'
 import { AppConfigService } from './config/app-config.service'
@@ -14,6 +15,12 @@ import { LOCAL_UPLOADS_ROUTE, StorageService } from './modules/storage/storage.s
 export function setupApp(app: INestApplication): INestApplication {
   const config = app.get(AppConfigService)
 
+  // Cabeçalhos de segurança (nosniff, HSTS, sem iframe de outros sites…). A API só devolve JSON
+  // e arquivos, então sem CSP (que quebraria o Swagger); as fotos em /uploads podem ser usadas
+  // pelo site no mesmo domínio (api.DOMAIN → DOMAIN é "same-site").
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' } }))
+  // Atrás do Caddy/Cloudflare, o IP do jogador (para o limite de pedidos) vem do proxy
+  if (config.trustProxy > 0) (app as NestExpressApplication).set('trust proxy', config.trustProxy)
   app.use(cookieParser())
   app.enableCors({ origin: config.frontendUrl, credentials: true })
   app.useWebSocketAdapter(new CorsIoAdapter(app, config.frontendUrl)) // tempo real da Mesa
