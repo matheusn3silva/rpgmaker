@@ -12,6 +12,7 @@ import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
 import { npcOf } from '../characters/domain/npc-sheet'
+import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 
 /** Mensagens por página do chat. */
 export const MESSAGES_PAGE = 50
@@ -62,7 +63,7 @@ export class TablePlayService {
     if (dto.tokenId !== undefined) {
       const token = await this.access.controllableToken(userId, tableId, dto.tokenId)
       characterName = toBoardToken(token).name
-      if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.macroId !== undefined) {
+      if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
         const mode = dto.mode ?? 'NORMAL'
         if (dto.proficiencyId !== undefined) {
@@ -76,6 +77,11 @@ export class TablePlayService {
           const attributes = await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } })
           const key: AttributeKey = dto.attribute
           test = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: attributes?.[key] ?? 0, mode }
+        } else if (dto.sheetField !== undefined) {
+          const { fields, values } = await this.systemSheet(token.characterId)
+          const field = fields.find((f) => f.id === dto.sheetField)
+          if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
+          test = { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', name: field.label, value: numericValue(values, field.id), mode }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')
@@ -227,7 +233,36 @@ export class TablePlayService {
       ],
       macros: character.macros.map((m) => ({ id: m.id, name: m.name, formula: m.formula })),
       inventory: character.inventory ?? '',
+      /** Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base). */
+      systemSheet: await this.systemSheet(character.id).then(({ fields, values }) => ({ fields, values })),
     }
+  }
+
+  /** Muda o valor atual de um recurso da ficha própria do sistema (entre 0 e o máximo). */
+  async updateSheetResource(userId: number, tableId: number, tokenId: number, fieldId: string, current: number) {
+    const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
+    const { fields, values, stored } = await this.systemSheet(token.characterId)
+    const field = fields.find((f) => f.id === fieldId && f.type === 'RECURSO')
+    if (!field) throw new NotFoundException('Recurso não encontrado na ficha')
+    const resource = readResource(values[field.id] ?? { max: 0 })
+    const updated = readResource({ max: resource?.max ?? 0, current })!
+    await this.prisma.character.update({
+      where: { id: token.characterId },
+      data: { systemSheet: { ...stored, [field.id]: updated } as Prisma.InputJsonValue },
+    })
+    this.events.sheetChanged(tableId, token.characterId, userId)
+    return { field: field.id, value: updated }
+  }
+
+  /** Campos do sistema da ficha e os valores do personagem (`stored` = o JSON inteiro, para regravar). */
+  private async systemSheet(characterId: number) {
+    const character = await this.prisma.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { systemSheet: true, system: { select: { sheetFields: true } } },
+    })
+    const fields = readSheetFields(character.system.sheetFields)
+    const stored = character.systemSheet && typeof character.systemSheet === 'object' && !Array.isArray(character.systemSheet) ? character.systemSheet : {}
+    return { fields, values: readSheetValues(fields, character.systemSheet), stored }
   }
 
   async updateInventory(userId: number, tableId: number, tokenId: number, inventory: string) {

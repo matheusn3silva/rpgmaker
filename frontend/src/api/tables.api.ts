@@ -16,6 +16,7 @@ import type {
 } from '@/types/table.types'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
+import type { ResourceValue } from '@/types/system.types'
 
 export const tablesApi = {
   list() {
@@ -147,6 +148,11 @@ export const tablePlayApi = {
 
   saveInventory(id: number, tokenId: number, inventory: string) {
     return api.put<{ inventory: string }>(`/tables/${id}/tokens/${tokenId}/inventory`, { inventory })
+  },
+
+  /** Valor atual de um recurso da ficha do sistema (ex.: Sanidade). */
+  updateSheetResource(id: number, tokenId: number, field: string, current: number) {
+    return api.put<{ field: string; value: ResourceValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
   },
 
   addMacro(id: number, tokenId: number, input: { name: string; formula: string }) {

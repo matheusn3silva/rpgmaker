@@ -62,6 +62,64 @@ describe('useCharacterForm — sistema de RPG', () => {
   })
 })
 
+describe('useCharacterForm — ficha do sistema', () => {
+  const HORROR = { id: 5, key: null, name: 'Horror', official: false, isMine: true }
+  const FIELDS = [
+    { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+    { id: 'san', label: 'Sanidade', type: 'RECURSO' },
+  ]
+
+  beforeEach(() => {
+    vi.mocked(systemsApi.list).mockResolvedValue({ data: [OFFICIAL, HORROR] } as never)
+  })
+
+  test('o oficial não busca campos; trocar para um sistema com campos carrega os campos dele', async () => {
+    vi.mocked(systemsApi.get).mockResolvedValue({ data: { ...HORROR, sheetFields: FIELDS } } as never)
+    const state = useCharacterForm(null)
+    await state.load()
+    expect(systemsApi.get).not.toHaveBeenCalled()
+    expect(state.sheetFields.value).toEqual([])
+
+    state.form.value.systemId = 5
+    await vi.waitFor(() => expect(state.sheetFields.value).toEqual(FIELDS))
+    expect(systemsApi.get).toHaveBeenCalledWith(5)
+  })
+
+  test('salva os valores limpos junto com a ficha', async () => {
+    vi.mocked(systemsApi.get).mockResolvedValue({ data: { ...HORROR, sheetFields: FIELDS } } as never)
+    const state = useCharacterForm(null, 'PERSONAGEM', 5)
+    await state.load()
+    Object.assign(state.form.value, { name: 'Iris', race: 'Humana', classId: 3 })
+    state.sheetValues.value = { for: 60, san: { current: 70, max: 50 }, sumiu: 1 }
+
+    await state.save()
+    expect(charactersApi.create).toHaveBeenCalledWith(
+      expect.objectContaining({ systemId: 5, systemSheet: { for: 60, san: { current: 50, max: 50 } } }),
+    )
+  })
+
+  test('edição: usa os campos que vieram com o personagem; sem conhecer os campos, não manda valores', async () => {
+    vi.mocked(charactersApi.getById).mockResolvedValue({
+      data: {
+        id: 7, name: 'Iris', race: 'Humana', classId: 3, kind: 'PERSONAGEM', skills: [], proficiencies: [],
+        system: { ...HORROR, sheetFields: FIELDS }, systemSheet: { for: 40 },
+      },
+    } as never)
+    const state = useCharacterForm(7)
+    await state.load()
+    expect(systemsApi.get).not.toHaveBeenCalled()
+    expect(state.sheetFields.value).toEqual(FIELDS)
+    expect(state.sheetValues.value).toEqual({ for: 40 })
+
+    // Troca para um sistema que não abre: a ficha não manda valores (o servidor mantém os atuais)
+    vi.mocked(systemsApi.get).mockRejectedValue(new Error('404'))
+    state.form.value.systemId = 8
+    await vi.waitFor(() => expect(systemsApi.get).toHaveBeenCalledWith(8))
+    await state.save()
+    expect(vi.mocked(charactersApi.update).mock.calls[0]![1]).not.toHaveProperty('systemSheet')
+  })
+})
+
 describe('useCharacterForm — novo personagem', () => {
   test('carrega classes e perícias, com todas as perícias em 0', async () => {
     const state = useCharacterForm(null)
