@@ -5,6 +5,7 @@ import type { Request, Response } from 'express'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { Public } from '../../common/auth/public.decorator'
+import { EmailRateLimit, LoginRateLimit } from '../../common/security/rate-limit'
 import { AppConfigService } from '../../config/app-config.service'
 import { AuthCookieService } from './auth-cookie.service'
 import { AuthService, GENERIC_FORGOT_MESSAGE } from './auth.service'
@@ -29,6 +30,7 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @EmailRateLimit()
   async register(@Body() dto: RegisterDto) {
     await this.auth.register(dto)
     return { message: 'Cadastro realizado. Verifique seu email.' }
@@ -36,6 +38,7 @@ export class AuthController {
 
   @Public()
   @Post('resend-verification')
+  @EmailRateLimit()
   @HttpCode(200)
   async resendVerification(@Body() dto: EmailDto) {
     return { message: await this.auth.resendVerification(dto.email) }
@@ -43,6 +46,7 @@ export class AuthController {
 
   @Public()
   @Get('verify-email')
+  @LoginRateLimit()
   async verifyEmail(@Query('token') token?: string) {
     await this.auth.verifyEmail(token ?? '')
     return { message: 'Email verificado com sucesso. Você já pode fazer login.' }
@@ -50,6 +54,7 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @LoginRateLimit()
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const token = await this.auth.login(dto.email, dto.password)
@@ -67,6 +72,7 @@ export class AuthController {
 
   @Public()
   @Post('forgot-password')
+  @EmailRateLimit()
   @HttpCode(200)
   async forgotPassword(@Body() dto: EmailDto) {
     await this.auth.forgotPassword(dto.email)
@@ -75,6 +81,7 @@ export class AuthController {
 
   @Public()
   @Post('reset-password')
+  @LoginRateLimit()
   @HttpCode(200)
   async resetPassword(@Body() dto: ResetPasswordDto) {
     await this.auth.resetPassword(dto.token, dto.password)

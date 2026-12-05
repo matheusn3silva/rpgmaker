@@ -4,6 +4,7 @@ import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsStrin
 import { Trim } from '../../../common/transformers/trim'
 import { SYSTEM_LIMITS } from '../domain/system-policy'
 import { TEST_RULES, type TestRule } from '../domain/test-rules'
+import { SHEET_FIELD_TYPES, SHEET_LIMITS, type SheetFieldType } from '../domain/sheet-template'
 
 export class QuickRollDto {
   @Trim()
@@ -17,6 +18,24 @@ export class QuickRollDto {
   @IsNotEmpty({ message: 'Digite a rolagem, como 1d20+3' })
   @MaxLength(SYSTEM_LIMITS.quickRollFormula, { message: 'Rolagem longa demais' })
   formula: string
+}
+
+/** Campo da ficha do sistema. Sem `id` (campo novo), o servidor cria um. */
+export class SheetFieldDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Campo inválido' })
+  @MaxLength(20, { message: 'Campo inválido' })
+  id?: string
+
+  @Trim()
+  @IsString({ message: 'Dê um nome para cada campo da ficha' })
+  @IsNotEmpty({ message: 'Dê um nome para cada campo da ficha' })
+  @MaxLength(SHEET_LIMITS.label, { message: `Nomes de campo com até ${SHEET_LIMITS.label} caracteres` })
+  label: string
+
+  @IsIn(SHEET_FIELD_TYPES, { message: 'Escolha o tipo de cada campo' })
+  type: SheetFieldType
 }
 
 export class CreateSystemDto {
@@ -52,6 +71,15 @@ export class CreateSystemDto {
   @ValidateNested({ each: true })
   @Type(() => QuickRollDto)
   quickRolls?: QuickRollDto[]
+
+  /** Campos próprios da ficha (somados à ficha base do RPG Maker). */
+  @ApiPropertyOptional({ type: [SheetFieldDto] })
+  @IsOptional()
+  @IsArray({ message: 'Campos da ficha inválidos' })
+  @ArrayMaxSize(SHEET_LIMITS.fields, { message: `A ficha pode ter até ${SHEET_LIMITS.fields} campos` })
+  @ValidateNested({ each: true })
+  @Type(() => SheetFieldDto)
+  sheetFields?: SheetFieldDto[]
 
   /** Público: aparece para todos e pode ser usado em qualquer mesa. */
   @ApiPropertyOptional()
