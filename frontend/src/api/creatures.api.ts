@@ -10,7 +10,7 @@ export const creaturesApi = {
     return api.get<Creature>(`/creatures/${id}`)
   },
 
-  create(input: CreatureInput) {
+  create(input: Pick<CreatureInput, 'name'> & Partial<CreatureInput>) {
     return api.post<Creature>('/creatures', input)
   },
 

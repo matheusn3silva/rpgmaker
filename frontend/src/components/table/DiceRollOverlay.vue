@@ -33,6 +33,9 @@
       <span class="font-display text-3xl font-bold text-fg tabular-nums">{{ show.total }}</span>
     </p>
     <p v-if="!show.rolling && outcome" class="font-display text-sm font-bold" :class="TONE_TEXT[outcome.tone]">{{ outcome.label }}</p>
+    <p v-if="!show.rolling && show.damage !== null" class="text-sm text-fg-muted">
+      Dano <strong class="font-display text-lg text-fg tabular-nums">{{ show.damage }}</strong>
+    </p>
   </button>
 </template>
 
@@ -50,6 +53,8 @@ export interface DiceShow {
   faces: DieFace[]
   total: number | null
   outcome: TestOutcome | null
+  /** Dano da habilidade (quando houve). */
+  damage: number | null
   rolling: boolean
 }
 

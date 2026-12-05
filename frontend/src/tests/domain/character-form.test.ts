@@ -105,6 +105,13 @@ describe('toCharacterPayload', () => {
     ])
   })
 
+  test('a ficha de NPC só vai quando o tipo é NPC', () => {
+    const form = { ...emptyForm(), npc: { ...emptyForm().npc, location: ' Porto ' } }
+    expect(toCharacterPayload(form, {})).toMatchObject({ kind: 'PERSONAGEM', npc: null })
+    expect(toCharacterPayload({ ...form, kind: 'NPC' }, {}).npc).toMatchObject({ location: 'Porto', importance: 'SECUNDARIO' })
+    expect(emptyForm('NPC').kind).toBe('NPC')
+  })
+
   test('valores de perícia inválidos viram inteiros não negativos', () => {
     const payload = toCharacterPayload(emptyForm(), { 1: -3, 2: 7.8, 3: Number.NaN })
     expect(payload.proficiencies.map((p) => p.value)).toEqual([0, 7, 0])

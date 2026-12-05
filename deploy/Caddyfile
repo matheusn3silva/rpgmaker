@@ -1,0 +1,26 @@
+# Caddy: HTTPS automático (Let's Encrypt) e roteamento por subdomínio.
+#   {DOMAIN}       → site (frontend, nginx)
+#   www.{DOMAIN}   → redireciona para {DOMAIN}
+#   api.{DOMAIN}   → API (NestJS), inclusive o WebSocket da mesa (/socket.io)
+# DOMAIN e ACME_EMAIL vêm do .env.prod (via docker-compose.prod.yml).
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+api.{$DOMAIN} {
+	encode zstd gzip
+	# Fotos e mapas: até 5MB pela regra da API; folga para o cabeçalho do upload
+	request_body {
+		max_size 8MB
+	}
+	reverse_proxy backend:3000
+}

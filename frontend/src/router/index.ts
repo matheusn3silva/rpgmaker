@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth.store'
+import { savePendingRedirect, takePendingRedirect } from '@/domain/pending-redirect'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -158,9 +159,15 @@ router.beforeEach(async (to) => {
   }
 
   const isAuth = authStore.isAuthenticated
+  const allowedWhenAuth = ['/verify-email', '/reset-password']
+
+  // Logado: se havia uma página esperando (ex.: convite aberto antes do cadastro/Google), vai para ela
+  if (isAuth && !allowedWhenAuth.includes(to.path)) {
+    const pending = takePendingRedirect(localStorage, Date.now())
+    if (pending && pending !== to.fullPath) return pending
+  }
 
   if (!to.meta.requiresAuth && isAuth) {
-    const allowedWhenAuth = ['/verify-email', '/reset-password']
     
     if (!allowedWhenAuth.includes(to.path)) {
       return { name: 'characters' }
@@ -168,6 +175,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAuth && !isAuth) {
+    savePendingRedirect(localStorage, to.fullPath, Date.now())
     return {
       name: 'login',
       query: { redirect: to.fullPath }
