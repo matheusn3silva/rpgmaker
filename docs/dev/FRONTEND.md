@@ -4,7 +4,7 @@ Vue 3 + TypeScript + Vite + Pinia + Tailwind v4. Este guia cobre o **visual** (t
 
 ## Regra de ouro: só cores semânticas
 
-Os temas claro e escuro são feitos com **CSS vars** em [`src/assets/main.css`](../../frontend/src/assets/main.css), expostas ao Tailwind via `@theme inline`. Os componentes usam **só** as classes semânticas:
+Os temas (claro, escuro e roxo) são feitos com **CSS vars** em [`src/assets/main.css`](../../frontend/src/assets/main.css), expostas ao Tailwind via `@theme inline`. Os componentes usam **só** as classes semânticas:
 
 | Uso | Classes |
 |---|---|

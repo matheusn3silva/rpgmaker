@@ -23,7 +23,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 - Ao tocar num atributo ou perícia, o app faz um **teste** (1d20 contra a tabela do sistema) e o resultado cai no chat (4d + 4f, `systems/domain/test-rules.ts`).
 - Aba de **Sistemas de RPG** (Fase 6a, feita): o oficial RPG Maker + os criados pelos usuários (privados ou públicos), escolhido ao criar a mesa. Cada sistema tem livro de regras, regra de teste e rolagens rápidas. Próximo: fichas por sistema.
 - **Imagem de fundo no tabuleiro** (Fase 4g, feita): o Mestre põe um mapa por baixo da grade e o ajusta com a ferramenta "Mapa"; a grade pode ser escondida.
-- Fazer um redesign com tema claro e escuro.
+- Fazer um redesign com tema claro e escuro (feito; há também o tema **roxo**, estilo Drácula).
 - Reescrever o backend em **TypeScript + NestJS** (decidido), mantendo o Prisma e migrando módulo a módulo.
 - Hospedagem: os jogadores acessam **só por link**, sem VPN. Onde o banco fica ainda será decidido.
 - No futuro: **fichas customizáveis pela tela** e **mundos separados**.
@@ -140,7 +140,7 @@ npm run test:run | npm run type-check | npm run lint | npm run build
 - Commits no padrão Conventional Commits (`feat:`, `fix:`, `style:`, `refactor:`, `docs:`…). Daqui em diante, trabalho sempre via branch + PR (ver seção 0).
 - Backend: controller → service → domain/mapper. Erros são exceções do Nest com mensagem em PT-BR; o filtro global garante `{ message, code? }`. Todo input passa por um DTO com `class-validator`. Toda rota é autenticada, exceto as marcadas com `@Public()`. Convenções completas em `docs/dev/BACKEND.md`.
 - Frontend: `<script setup lang="ts">`, alias `@/`. O interceptor do axios converte erros em `Error(message)` (usa a mensagem do backend ou uma mensagem amigável por status). Feedback ao usuário via `useToast()`. **Tutorial:** os textos de `domain/tutorial.ts` citam os nomes dos botões; ao mudar um rótulo ou fluxo da interface, atualize o tutorial no mesmo PR.
-- Tema dark/light: classe `.dark` no `<html>` + CSS vars (`--c-page`, `--c-surface`, `--c-fg`…) em `assets/main.css`. Visual de **mesa de jogo**: menu lateral de madeira (`AppLayout`), conteúdo sobre um tabuleiro com grade, cores neutras e suaves, destaque em latão suave, fontes Source Sans 3 (texto) e Cinzel (títulos); ver docs/dev/FRONTEND.md. O autor **rejeitou** o tom marrom geral, textos com pouca opacidade e contraste forte demais (cansa em sessões longas): contraste moderado (texto ≈ 10:1, nunca < 4,5:1), sem branco/preto puros, texto sólido e madeira só no menu. **Mobile-first**: muitos jogadores só usam celular.
+- Temas `dark` / `light` / `roxo`: classe `.dark` no `<html>` (o roxo usa `.dark.roxo`, só troca as vars; `stores/theme.store.ts`) + CSS vars (`--c-page`, `--c-surface`, `--c-fg`…) em `assets/main.css`. Visual de **mesa de jogo**: menu lateral de madeira (`AppLayout`), conteúdo sobre um tabuleiro com grade, cores neutras e suaves, destaque em latão suave, fontes Source Sans 3 (texto) e Cinzel (títulos); ver docs/dev/FRONTEND.md. O autor **rejeitou** o tom marrom geral, textos com pouca opacidade e contraste forte demais (cansa em sessões longas): contraste moderado (texto ≈ 10:1, nunca < 4,5:1), sem branco/preto puros, texto sólido e madeira só no menu. **Mobile-first**: muitos jogadores só usam celular.
 
 ## 6. Dívida técnica e bugs conhecidos (levantado em 2026-12-04; os itens da Fase 1 já foram removidos)
 

@@ -177,7 +177,63 @@
   color-scheme: dark;
 }
 
+/*
+ * Tema roxo: noite arroxeada (inspiração Drácula), com o mesmo contraste do escuro
+ * (texto ≈ 10:1). Usa a classe `.dark` junto, então todo `dark:` continua valendo;
+ * aqui só trocam as cores. Madeira: purpleheart (madeira roxa).
+ */
+.dark.roxo {
+  --c-page: #211e2e;
+  --c-surface: #2a2739;
+  --c-raised: #332f45;
+  --c-line: #403b55;
+  --c-line-strong: #534d6b;
+
+  --c-fg: #ddd9e8;
+  --c-fg-muted: #bab4cc;
+  --c-fg-faint: #9d96b2;
+
+  --c-accent: #c8b4f0;
+  --c-accent-soft: #372f4f;
+  --c-accent-bg: #a690d8;
+  --c-accent-bg-hover: #b3a0df;
+  --c-on-accent: #1e1929;
+
+  --c-danger: #eea7b8;
+  --c-danger-soft: #40293a;
+  --c-danger-bg: #a24f69;
+  --c-danger-bg-hover: #b05b76;
+  --c-on-danger: #f0ebf3;
+  --c-success: #a8d0ad;
+  --c-success-soft: #273428;
+  --c-info: #a2c2e6;
+  --c-info-soft: #29304a;
+
+  --c-vitality: #e2a6b1;
+  --c-spark: #a2c2e6;
+  --c-ember: #e3c394;
+  --c-soul: #c8b4f0;
+
+  --c-ashen: #e0b096;
+  --c-shard: #c6b8ea;
+  --c-lumen: #9fd0d8;
+
+  --board-line: rgb(220 210 255 / 0.04);
+  --grid-line: rgb(220 210 255 / 0.09);
+  --grid-line-strong: rgb(220 210 255 / 0.18);
+
+  --wood-base: #3d2838;
+  --wood-fg: #ece2ea;
+  --wood-fg-muted: #d2c3cf;
+  --wood-line: rgb(255 255 255 / 0.1);
+  --wood-active: rgb(255 255 255 / 0.1);
+}
+
 @layer base {
+  .roxo ::selection {
+    background-color: rgb(166 144 216 / 0.4);
+  }
+
   body {
     @apply bg-page text-fg antialiased;
     font-variant-numeric: lining-nums;

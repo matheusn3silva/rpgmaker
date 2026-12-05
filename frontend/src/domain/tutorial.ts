@@ -104,7 +104,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Configurações** no menu.',
       'Troque o **nome** que aparece para a mesa ou a **senha**.',
-      'Em **Aparência**, escolha o tema **claro** ou **escuro**. O ícone de sol e lua no menu também troca o tema.',
+      'Em **Aparência**, escolha o tema **Escuro**, **Claro** ou **Roxo**. O ícone de sol e lua no menu alterna entre o claro e o último escuro que você usou.',
     ],
     tips: ['Não lembra a senha? Na tela de entrar, toque em **Esqueceu a senha?**.'],
   },

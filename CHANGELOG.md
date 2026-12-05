@@ -114,6 +114,10 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Trocar** põe outra imagem no mesmo lugar e tamanho, e a lixeira tira o mapa (as peças e os desenhos continuam).
 - O tutorial ganhou uma página sobre o Mapa.
 
+**Tema roxo**
+- Novo tema **Roxo**: fundo de noite arroxeada, com destaques em lilás e o menu em madeira roxa. Ele é tão confortável para os olhos quanto o tema escuro.
+- Escolha em **Configurações → Tema**. O ícone ☀/☾ do menu alterna entre o claro e o último tema escuro que você usou (Escuro ou Roxo).
+
 ---
 
 ## Em breve

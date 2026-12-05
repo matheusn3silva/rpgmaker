@@ -135,7 +135,7 @@ const menuOpen = ref(false)
 function openMenu() {
   menuOpen.value = true
 }
-const isDark = computed(() => themeStore.theme === 'dark')
+const isDark = computed(() => themeStore.isDark)
 const themeLabel = computed(() => (isDark.value ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'))
 
 function isActive(path: string) {
@@ -143,7 +143,7 @@ function isActive(path: string) {
 }
 
 function toggleTheme() {
-  themeStore.setTheme(isDark.value ? 'light' : 'dark')
+  themeStore.toggle()
 }
 
 async function handleLogout() {

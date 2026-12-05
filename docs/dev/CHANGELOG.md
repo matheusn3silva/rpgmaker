@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: tema roxo  (branch `style/tema-roxo`)
+- **Onde:** `frontend/src/assets/main.css` (bloco `.dark.roxo`), `stores/theme.store.ts`, `components/ui/ThemeToggle.vue`, `layouts/AppLayout.vue`, `views/settings/AccountSettingsView.vue`, `domain/tutorial.ts` (texto de Conta) e `tests/stores/theme.store.test.ts`.
+- **O quê:**
+  - **Tema `roxo`:** noite arroxeada inspirada no Drácula. A página fica em `#211e2e`, o destaque em lilás `#a690d8` e a madeira do menu em purpleheart `#3d2838`.
+    - O `<html>` recebe `.dark` **e** `.roxo`: todo `dark:` continua valendo, e o bloco `.dark.roxo` só troca as CSS vars.
+    - Contraste igual ao do escuro: texto 10,5:1, `fg-muted` 7,2:1, `fg-faint` 5,1:1 e nada abaixo de 4,5:1.
+  - **Store:**
+    - `THEMES`, `isTheme`, `isDarkTheme` e `isDark`;
+    - `toggle()` alterna entre o claro e o último escuro (`localStorage.theme-dark`);
+    - um valor salvo inválido volta para `dark`;
+    - cor da barra do celular por tema.
+  - **Configurações:** 3 opções de tema, em 3 colunas a partir de `sm`.
+- **Por quê:** pedido do autor ("um novo tema com fundo meio roxo, estilo Drácula, tipo Owlbear Rodeo").
+- **Impacto:** só frontend, sem migration. Ao criar componentes, continue usando só os tokens: o roxo herda tudo do escuro. Testes: frontend 207.
+
 ### feat: imagem de fundo no tabuleiro (fase 4g)  (branch `feat/fase-4g-fundo-tabuleiro`)
 - **Onde:**
   - **Banco:** `backend/prisma/schema.prisma` (`GameTable.backgroundUrl/backgroundX/backgroundY/backgroundWidth/showGrid`) + migration `20261207000000_fundo_do_tabuleiro`.
