@@ -62,6 +62,7 @@ export const ATTRIBUTES: { key: keyof CharacterAttributes; label: string; abbr: 
   { key: 'intelligence', label: 'Inteligência', abbr: 'INT' },
   { key: 'education', label: 'Educação', abbr: 'EDU' },
   { key: 'presence', label: 'Presença', abbr: 'PRE' },
+  { key: 'size', label: 'Tamanho', abbr: 'TAM' },
   { key: 'power', label: 'Poder', abbr: 'POD' },
 ]
 

@@ -1,13 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
-import { toBoardToken } from './board.mapper'
+import { TOKEN_INCLUDE, toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { parseFormula, rollTerms } from './domain/dice'
-import { proficiencyFormula } from './domain/roll-rules'
+import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
+import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
+import { damageBonus } from '../characters/domain/derived-stats'
+import { damageApplies, skillTestAttribute, skillUseError, skillUseFormula } from './domain/skill-use'
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
+import { npcOf } from '../characters/domain/npc-sheet'
+import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 
 /** Mensagens por página do chat. */
 export const MESSAGES_PAGE = 50
@@ -48,23 +53,35 @@ export class TablePlayService {
   /** Rola no servidor e publica no chat. */
   async roll(userId: number, tableId: number, dto: RollDto) {
     await this.access.membership(userId, tableId)
+    if (dto.skillId !== undefined) return this.useSkill(userId, tableId, dto)
     let formula = dto.formula ?? ''
     let label = dto.label || null
     let characterName: string | null = null
+    /** Teste de perícia/atributo: o resultado sai da tabela do sistema. */
+    let test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode } | null = null
 
     if (dto.tokenId !== undefined) {
       const token = await this.access.controllableToken(userId, tableId, dto.tokenId)
       characterName = toBoardToken(token).name
-      if (dto.proficiencyId !== undefined || dto.macroId !== undefined) {
+      if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
+        const mode = dto.mode ?? 'NORMAL'
         if (dto.proficiencyId !== undefined) {
           const proficiency = await this.prisma.proficiency.findUnique({ where: { id: dto.proficiencyId } })
           if (!proficiency) throw new NotFoundException('Perícia não encontrada')
           const own = await this.prisma.characterProficiency.findUnique({
             where: { characterId_proficiencyId: { characterId: token.characterId, proficiencyId: proficiency.id } },
           })
-          formula = proficiencyFormula(own?.value ?? 0, dto.sides!)
-          label = proficiency.name
+          test = { kind: 'PERICIA', name: proficiency.name, value: own?.value ?? 0, mode }
+        } else if (dto.attribute !== undefined) {
+          const attributes = await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } })
+          const key: AttributeKey = dto.attribute
+          test = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: attributes?.[key] ?? 0, mode }
+        } else if (dto.sheetField !== undefined) {
+          const { fields, values } = await this.systemSheet(token.characterId)
+          const field = fields.find((f) => f.id === dto.sheetField)
+          if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
+          test = { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', name: field.label, value: numericValue(values, field.id), mode }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')
@@ -74,15 +91,87 @@ export class TablePlayService {
       }
     }
 
+    let rule: TestRule | null = null
+    if (test) {
+      const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
+      rule = table.system.testRule as TestRule
+      formula = testFormula(rule, test.mode, test.value)
+      label = test.name
+    }
+
     const parsed = parseFormula(formula)
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const result = rollTerms(parsed.formula, parsed.terms)
+    const roll = test && rule ? { ...result, test: testResult(rule, test, result) } : result
     return this.publish(tableId, {
       tableId,
       authorId: userId,
       characterName,
       text: label ?? parsed.formula,
-      roll: result as unknown as Prisma.InputJsonValue,
+      roll: roll as unknown as Prisma.InputJsonValue,
+    })
+  }
+
+  /**
+   * Usar habilidade (regra provisória, `domain/skill-use.ts`): gasta a Centelha da peça,
+   * testa o atributo do arquétipo pela regra do sistema e, se der certo, rola o dano escrito
+   * na descrição. Tudo numa mensagem só no chat.
+   */
+  private async useSkill(userId: number, tableId: number, dto: RollDto) {
+    if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
+    const token = await this.access.controllableCharacterToken(userId, tableId, dto.tokenId)
+    const character = await this.prisma.character.findUniqueOrThrow({
+      where: { id: token.characterId },
+      select: { classId: true, class: { select: { archetype: true } }, attributes: true },
+    })
+    const skill =
+      dto.skillOrigin === 'class'
+        ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId } })
+        : await this.prisma.characterSkill.findFirst({ where: { id: dto.skillId, characterId: token.characterId } })
+    if (!skill) throw new NotFoundException('Habilidade não encontrada')
+
+    const board = toBoardToken(token)
+    const spark = board.spark ?? 0
+    const embers = board.embers ?? 0
+    const upgrade = dto.upgrade === true
+    const problem = skillUseError(skill, spark, upgrade, embers)
+    if (problem) throw new BadRequestException(problem)
+
+    // A Centelha (e a Brasa, se aprimorada) é gasta mesmo se a habilidade falhar
+    const emberCost = upgrade ? skill.emberCost : 0
+    if (skill.sparkCost > 0 || emberCost > 0) {
+      const updated = await this.prisma.tableToken.update({
+        where: { id: token.id },
+        data: { spark: spark - skill.sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
+        include: TOKEN_INCLUDE,
+      })
+      this.events.tokenUpdated(tableId, toBoardToken(updated), userId, await this.access.audienceOf(tableId, updated.sceneId))
+    }
+
+    const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
+    const rule = table.system.testRule as TestRule
+    const key = skillTestAttribute(character.class.archetype)
+    const test = { kind: 'ATRIBUTO' as const, name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, mode: dto.mode ?? 'NORMAL' }
+    const parsed = parseFormula(testFormula(rule, test.mode, test.value))
+    if (!parsed.ok) throw new BadRequestException(parsed.error)
+    const result = rollTerms(parsed.formula, parsed.terms)
+    const outcome = testResult(rule, test, result)
+
+    const damageFormula = skillUseFormula(skill, upgrade)
+    let damage: ReturnType<typeof rollTerms> | null = null
+    if (damageFormula && damageApplies(outcome.outcome)) {
+      const parsedDamage = parseFormula(damageFormula)
+      if (parsedDamage.ok) damage = rollTerms(parsedDamage.formula, parsedDamage.terms)
+    }
+
+    const skillInfo = { name: skill.name, sparkCost: skill.sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
+    const roll = { ...result, test: outcome, skill: skillInfo, damage }
+    return this.publish(tableId, {
+      tableId,
+      authorId: userId,
+      characterName: board.name,
+      text: `Usou ${skill.name}${upgrade ? ' (aprimorada)' : ''}`.slice(0, 500),
+      roll: roll as unknown as Prisma.InputJsonValue,
     })
   }
 
@@ -114,11 +203,16 @@ export class TablePlayService {
       tokenId: token.id,
       characterId: character.id,
       name: character.name,
+      kind: character.kind,
+      /** Ficha de NPC (segredos, notas…): esta rota só responde ao dono e ao Mestre. */
+      npc: npcOf(character.kind, character.npc),
       level: character.level,
       photoUrl: character.photoUrl,
       className: character.class.name,
       archetype: character.class.archetype,
       attributes: character.attributes ? attributes : null,
+      /** Dano Extra e Corpo (FOR + TAM), calculados na hora. */
+      derived: character.attributes ? damageBonus(character.attributes) : null,
       status: character.status
         ? {
             embers: character.status.embers,
@@ -139,7 +233,36 @@ export class TablePlayService {
       ],
       macros: character.macros.map((m) => ({ id: m.id, name: m.name, formula: m.formula })),
       inventory: character.inventory ?? '',
+      /** Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base). */
+      systemSheet: await this.systemSheet(character.id).then(({ fields, values }) => ({ fields, values })),
     }
+  }
+
+  /** Muda o valor atual de um recurso da ficha própria do sistema (entre 0 e o máximo). */
+  async updateSheetResource(userId: number, tableId: number, tokenId: number, fieldId: string, current: number) {
+    const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
+    const { fields, values, stored } = await this.systemSheet(token.characterId)
+    const field = fields.find((f) => f.id === fieldId && f.type === 'RECURSO')
+    if (!field) throw new NotFoundException('Recurso não encontrado na ficha')
+    const resource = readResource(values[field.id] ?? { max: 0 })
+    const updated = readResource({ max: resource?.max ?? 0, current })!
+    await this.prisma.character.update({
+      where: { id: token.characterId },
+      data: { systemSheet: { ...stored, [field.id]: updated } as Prisma.InputJsonValue },
+    })
+    this.events.sheetChanged(tableId, token.characterId, userId)
+    return { field: field.id, value: updated }
+  }
+
+  /** Campos do sistema da ficha e os valores do personagem (`stored` = o JSON inteiro, para regravar). */
+  private async systemSheet(characterId: number) {
+    const character = await this.prisma.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { systemSheet: true, system: { select: { sheetFields: true } } },
+    })
+    const fields = readSheetFields(character.system.sheetFields)
+    const stored = character.systemSheet && typeof character.systemSheet === 'object' && !Array.isArray(character.systemSheet) ? character.systemSheet : {}
+    return { fields, values: readSheetValues(fields, character.systemSheet), stored }
   }
 
   async updateInventory(userId: number, tableId: number, tokenId: number, inventory: string) {
@@ -167,6 +290,26 @@ export class TablePlayService {
     const { count } = await this.prisma.characterMacro.deleteMany({ where: { id: macroId, characterId: token.characterId } })
     if (!count) throw new NotFoundException('Rolagem pronta não encontrada')
     this.events.sheetChanged(tableId, token.characterId, userId)
+  }
+}
+
+/**
+ * Nível de sucesso pela regra do sistema da mesa. `natural` = soma dos dados que ficaram
+ * (no d20/d100, o dado que valeu na vantagem/desvantagem; no 2d6, a soma dos dois).
+ */
+function testResult(
+  rule: TestRule,
+  test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode },
+  result: ReturnType<typeof rollTerms>,
+) {
+  const dice = result.terms[0]
+  const natural = dice && 'rolls' in dice ? dice.subtotal : result.total
+  return {
+    ...test,
+    rule,
+    natural,
+    outcome: evaluateTest(rule, test.value, natural, result.total),
+    thresholds: testThresholds(rule, test.value),
   }
 }
 

@@ -9,6 +9,7 @@
       :id="id"
       :value="modelValue"
       :aria-invalid="!!error || undefined"
+      :aria-describedby="error || hint ? `${id}-msg` : undefined"
       :class="[fieldClasses, error ? 'border-danger' : 'border-line', 'cursor-pointer']"
       @change="onChange"
     >
@@ -17,7 +18,8 @@
         {{ option.label }}
       </option>
     </select>
-    <p v-if="error" class="text-xs text-danger mt-1">{{ error }}</p>
+    <p v-if="error" :id="`${id}-msg`" class="text-xs text-danger mt-1">{{ error }}</p>
+    <p v-else-if="hint" :id="`${id}-msg`" class="text-xs text-fg-faint mt-1">{{ hint }}</p>
   </div>
 </template>
 
@@ -34,6 +36,7 @@ const props = defineProps<{
   placeholderValue?: T
   required?: boolean
   error?: string
+  hint?: string
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()

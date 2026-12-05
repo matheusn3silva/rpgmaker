@@ -5,14 +5,14 @@
 import type { BoardDrawing, DrawingShape } from '@/types/table.types'
 import type { Point } from './board'
 
-/** Cores que aparecem bem nos dois temas. */
+/** Cores que aparecem bem nos dois temas, um pouco dessaturadas para não cansar a vista. */
 export const DRAW_COLORS = [
-  { value: '#e5484d', label: 'Vermelho' },
-  { value: '#f5a524', label: 'Laranja' },
-  { value: '#46a758', label: 'Verde' },
-  { value: '#3e8ed0', label: 'Azul' },
-  { value: '#8e4ec6', label: 'Roxo' },
-  { value: '#8b949e', label: 'Cinza' },
+  { value: '#cc625c', label: 'Vermelho' },
+  { value: '#d49a48', label: 'Laranja' },
+  { value: '#5e9a63', label: 'Verde' },
+  { value: '#5a8bbd', label: 'Azul' },
+  { value: '#8a6db3', label: 'Roxo' },
+  { value: '#8d949b', label: 'Cinza' },
 ] as const
 
 /** Espessuras, em casas. */

@@ -55,7 +55,7 @@
 
           <p class="mt-auto flex items-center gap-2 border-t border-line pt-3 text-sm text-fg-muted">
             <AppIcon name="dice" :size="16" class="shrink-0" />
-            <span class="truncate">{{ rulesetName(table.ruleset) }}</span>
+            <span class="truncate">{{ table.system.name }}</span>
           </p>
         </article>
       </li>
@@ -88,7 +88,6 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { tablesApi } from '@/api/tables.api'
 import { memberCountLabel, parseInviteInput, TABLE_ROLES } from '@/domain/table'
-import { rulesetName } from '@/domain/rulesets'
 import { useToast } from '@/composables/useToast'
 import type { TableInput, TableSummary } from '@/types/table.types'
 

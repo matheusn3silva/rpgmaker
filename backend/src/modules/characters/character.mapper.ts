@@ -1,11 +1,12 @@
-import type { ArchetypeType, Prisma } from '@prisma/client'
+import { Prisma, type ArchetypeType } from '@prisma/client'
 import {
   ATTRIBUTE_KEYS,
   AttributeValues,
   DEFAULT_ATTRIBUTE_VALUE,
   DEFAULT_STATUS,
 } from './domain/attributes'
-import { SparkCalculator } from './domain/spark-calculator'
+import { calculatedStatus } from './domain/derived-stats'
+import { normalizeNpc } from './domain/npc-sheet'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
 
 /**
@@ -30,7 +31,15 @@ export class CharacterMapper {
       coins: dto.coins ?? 0,
       height: dto.height ?? 0,
       weight: dto.weight ?? 0,
+      kind: dto.kind ?? 'PERSONAGEM',
+      npc: CharacterMapper.toNpcData(dto),
     }
+  }
+
+  /** Ficha de NPC normalizada; Personagem não guarda ficha (null no banco). */
+  static toNpcData(dto: CharacterInputDto): Prisma.InputJsonValue | typeof Prisma.DbNull {
+    const npc = normalizeNpc(dto.kind ?? 'PERSONAGEM', dto.npc)
+    return npc ? (npc as unknown as Prisma.InputJsonValue) : Prisma.DbNull
   }
 
   static toAttributes(dto: CharacterInputDto): AttributeValues {
@@ -39,14 +48,12 @@ export class CharacterMapper {
     ) as unknown as AttributeValues
   }
 
+  /** Brasa e Iniciativa são digitadas; Vida, Centelha, Alma e Movimento saem dos atributos. */
   static toStatus(dto: CharacterInputDto, archetype: ArchetypeType) {
     return {
-      vitality: dto.vitality ?? DEFAULT_STATUS.vitality,
       embers: dto.embers ?? DEFAULT_STATUS.embers,
-      soul: dto.soul ?? DEFAULT_STATUS.soul,
       initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
-      movement: dto.movement ?? DEFAULT_STATUS.movement,
-      spark: SparkCalculator.calculate(archetype, CharacterMapper.toAttributes(dto)),
+      ...calculatedStatus(archetype, CharacterMapper.toAttributes(dto)),
     }
   }
 
@@ -63,6 +70,7 @@ export class CharacterMapper {
 /** O que a listagem carrega: a classe e os recursos (Vida, Centelha, Brasa…) para o card. */
 export const SUMMARY_INCLUDE = {
   class: { select: { name: true, archetype: true } },
+  system: { select: { id: true, name: true, key: true } },
   status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
 } satisfies Prisma.CharacterInclude
 
@@ -71,11 +79,14 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
   return {
     id: c.id,
     name: c.name,
+    kind: c.kind,
+    occupation: c.occupation,
     race: c.race,
     level: c.level,
     classId: c.classId,
     class_name: c.class.name,
     archetype: c.class.archetype,
+    system: c.system,
     photoUrl: c.photoUrl,
     createdAt: c.createdAt,
     history: c.history,

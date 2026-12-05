@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { describeRoll, looksLikeFormula, naturalResult, parseChatInput, proficiencyFormula } from '@/domain/dice'
+import { describeRoll, looksLikeFormula, naturalResult, parseChatInput } from '@/domain/dice'
 import type { RollResult } from '@/types/play.types'
-
-describe('proficiencyFormula', () => {
-  it('1dX + valor (igual ao servidor)', () => {
-    expect(proficiencyFormula(7, 20)).toBe('1d20+7')
-    expect(proficiencyFormula(0, 6)).toBe('1d6')
-    expect(proficiencyFormula(-1, 8)).toBe('1d8-1')
-  })
-})
 
 describe('parseChatInput', () => {
   it('/r e /rolar viram rolagem, com nome opcional', () => {
