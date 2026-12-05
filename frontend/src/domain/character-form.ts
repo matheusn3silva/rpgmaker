@@ -2,8 +2,9 @@
  * Regras do formulário de personagem (criar/editar), sem Vue: fáceis de testar.
  * A tela só liga estes dados aos componentes; o que é enviado ao backend sai daqui.
  */
-import type { Character, CharacterSkill, SkillDraft } from '@/types/character.types'
+import type { Character, CharacterKind, CharacterSkill, NpcSheet, SkillDraft } from '@/types/character.types'
 import { ATTRIBUTES } from './labels'
+import { emptyNpc, npcPayload, npcToForm } from './npc'
 
 /** Limites do backend (CharacterInputDto), repetidos aqui para avisar antes de salvar. */
 export const LIMITS = { name: 50, race: 30, personality: 50, occupation: 50, skillName: 100 } as const
@@ -12,6 +13,12 @@ export const LIMITS = { name: 50, race: 30, personality: 50, occupation: 50, ski
 export const RECOMMENDED_PROFICIENCY_MAX = 18
 
 export interface CharacterForm {
+  /** Personagem de jogador ou NPC. */
+  kind: CharacterKind
+  /** Ficha de NPC (fica no formulário mesmo em Personagem, mas só é enviada em NPC). */
+  npc: NpcSheet
+  /** Sistema de RPG da ficha (0 = ainda não escolhido: o servidor usa o oficial). */
+  systemId: number
   name: string
   race: string
   classId: number
@@ -28,19 +35,20 @@ export interface CharacterForm {
   intelligence: number
   education: number
   presence: number
+  size: number
   power: number
-  // Status (a Centelha não fica aqui: é calculada pelo servidor)
-  vitality: number
+  // Status digitados (Vida, Centelha, Alma e Movimento saem dos atributos, no servidor)
   embers: number
-  soul: number
   initiative: number
-  movement: number
   history: string
 }
 
 /** Valores iniciais de um personagem novo (iguais aos padrões do backend). */
-export function emptyForm(): CharacterForm {
+export function emptyForm(kind: CharacterKind = 'PERSONAGEM'): CharacterForm {
   return {
+    kind,
+    npc: emptyNpc(),
+    systemId: 0,
     name: '',
     race: '',
     classId: 0,
@@ -57,12 +65,10 @@ export function emptyForm(): CharacterForm {
     intelligence: 10,
     education: 10,
     presence: 10,
+    size: 10,
     power: 10,
-    vitality: 20,
     embers: 1,
-    soul: 0,
     initiative: 0,
-    movement: 1,
     history: '',
   }
 }
@@ -72,6 +78,9 @@ export function formFromCharacter(character: Character): CharacterForm {
   const base = emptyForm()
   return {
     ...base,
+    kind: character.kind ?? 'PERSONAGEM',
+    npc: npcToForm(character.npc),
+    systemId: character.system?.id ?? 0,
     name: character.name,
     race: character.race,
     classId: character.classId,
@@ -82,15 +91,12 @@ export function formFromCharacter(character: Character): CharacterForm {
     height: character.height ?? 0,
     weight: character.weight ?? 0,
     coins: character.coins ?? 0,
-    // Só as 7 chaves de atributo (o objeto do backend também traz id/characterId)
+    // Só as chaves de atributo (o objeto do backend também traz id/characterId)
     ...(character.attributes &&
-      Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key]]))),
+      Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key] ?? base[key]]))),
     ...(character.status && {
-      vitality: character.status.vitality,
       embers: character.status.embers,
-      soul: character.status.soul,
       initiative: character.status.initiative,
-      movement: character.status.movement,
     }),
     history: character.history ?? '',
   }
@@ -127,6 +133,9 @@ export function toCharacterPayload(form: CharacterForm, proficiencyValues: Recor
     personality: form.personality.trim() || undefined,
     occupation: form.occupation.trim() || undefined,
     history: form.history.trim() ? form.history : undefined,
+    // Personagem não guarda ficha de NPC (o servidor também descarta)
+    npc: form.kind === 'NPC' ? npcPayload(form.npc) : null,
+    systemId: form.systemId || undefined,
     proficiencies: Object.entries(proficiencyValues).map(([id, value]) => ({
       proficiencyId: Number(id),
       value: Math.max(0, Math.trunc(Number(value) || 0)),

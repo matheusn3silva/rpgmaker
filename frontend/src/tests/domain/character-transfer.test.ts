@@ -7,6 +7,7 @@ import {
   parseCharacterFile,
   toCharacterFile,
 } from '@/domain/character-transfer'
+import { emptyNpc } from '@/domain/npc'
 import type { Character, Proficiency, RPGClass } from '@/types/character.types'
 
 const CLASSES: RPGClass[] = [
@@ -21,6 +22,8 @@ const PROFICIENCIES: Proficiency[] = [
 const IRIS: Character = {
   id: 7,
   name: 'Íris Vex',
+  kind: 'PERSONAGEM',
+  npc: null,
   race: 'Meio-sombra',
   level: 2,
   classId: 2,
@@ -35,7 +38,7 @@ const IRIS: Character = {
   coins: 45,
   height: 1.63,
   weight: 54,
-  attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, power: 12 },
+  attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, size: 12, power: 12 },
   status: { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 },
   proficiencies: [
     { id: 1, value: 15, proficiencyId: 10, proficiency: PROFICIENCIES[0]! },
@@ -95,6 +98,19 @@ describe('parseCharacterFile (importar)', () => {
     expect(result).toEqual({ ok: true, file })
   })
 
+  test('NPC: leva o tipo e a ficha de NPC; arquivos antigos abrem como Personagem', () => {
+    const tome = { ...IRIS, kind: 'NPC' as const, npc: { ...emptyNpc('IMPORTANTE'), secrets: ['Trai o grupo'], relation: 'HOSTIL' as const } }
+    const back = parseCharacterFile(JSON.stringify(toCharacterFile(tome)))
+    expect(back.ok && back.file.character).toMatchObject({ kind: 'NPC', npc: { importance: 'IMPORTANTE', secrets: ['Trai o grupo'], relation: 'HOSTIL' } })
+    expect(back.ok && fromCharacterFile(back.file, CLASSES, PROFICIENCIES).form).toMatchObject({ kind: 'NPC', npc: { relation: 'HOSTIL' } })
+
+    const v2 = parseCharacterFile(JSON.stringify({ format: CHARACTER_FILE_FORMAT, version: 2, character: { name: 'Velha', kind: 'NPC' } }))
+    expect(v2.ok && v2.file.character).toMatchObject({ kind: 'NPC', npc: emptyNpc() })
+    const v1 = parseCharacterFile(JSON.stringify({ format: CHARACTER_FILE_FORMAT, version: 1, character: { name: 'Antiga' } }))
+    expect(v1.ok && v1.file.character).toMatchObject({ kind: 'PERSONAGEM', npc: null })
+    expect(v1.ok && fromCharacterFile(v1.file, CLASSES, PROFICIENCIES).form.kind).toBe('PERSONAGEM')
+  })
+
   test('recusa JSON inválido, outro formato, versão mais nova e personagem sem nome', () => {
     expect(parseCharacterFile('{oops')).toEqual({ ok: false, error: 'O arquivo não é um JSON válido.' })
     expect(parseCharacterFile('{"format":"outra-coisa","version":1,"character":{}}').ok).toBe(false)
@@ -131,7 +147,8 @@ describe('parseCharacterFile (importar)', () => {
     expect(c.coins).toBe(0)
     expect(c.attributes.strength).toBe(14)
     expect(c.attributes.power).toBe(10)
-    expect(c.status.vitality).toBe(20)
+    expect(c.attributes.size).toBe(10) // arquivo v1, sem TAM
+    expect(c.status.embers).toBe(1)
     expect(c.proficiencies).toEqual([{ name: 'Furtividade', value: 3 }])
     expect(c.skills).toEqual([{ name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' }])
   })
@@ -147,6 +164,7 @@ describe('fromCharacterFile (preencher o formulário)', () => {
     expect(data.form.classId).toBe(2)
     expect(data.form.name).toBe('Íris Vex')
     expect(data.form.dexterity).toBe(17)
+    expect(data.form.size).toBe(12)
     expect(data.form.occupation).toBe('')
     expect(data.proficiencyValues).toEqual({ 10: 15, 11: 8 })
     expect(data.skills).toHaveLength(1)

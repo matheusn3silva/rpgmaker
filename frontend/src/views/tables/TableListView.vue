@@ -53,23 +53,10 @@
             <BaseBadge :tone="TABLE_ROLES[table.role].tone">{{ TABLE_ROLES[table.role].label }}</BaseBadge>
           </div>
 
-          <p class="line-clamp-3 flex-1 text-sm leading-relaxed" :class="table.description ? 'text-fg-muted' : 'italic text-fg-faint'">
-            {{ table.description || 'Sem descrição.' }}
+          <p class="mt-auto flex items-center gap-2 border-t border-line pt-3 text-sm text-fg-muted">
+            <AppIcon name="dice" :size="16" class="shrink-0" />
+            <span class="truncate">{{ table.system.name }}</span>
           </p>
-
-          <!-- Personagem que o usuário leva para esta mesa -->
-          <div class="flex items-center gap-3 border-t border-line pt-3">
-            <template v-if="table.character">
-              <CharacterAvatar :src="table.character.photoUrl" :name="table.character.name" :archetype="table.character.class.archetype" size="sm" />
-              <div class="min-w-0">
-                <p class="truncate font-semibold text-fg">{{ table.character.name }}</p>
-                <p class="truncate text-sm text-fg-faint">{{ table.character.class.name }} · Grau {{ table.character.level }}</p>
-              </div>
-            </template>
-            <p v-else class="text-sm text-fg-faint">
-              {{ table.role === 'MESTRE' ? 'Você mestra esta mesa.' : 'Nenhum personagem escolhido ainda.' }}
-            </p>
-          </div>
         </article>
       </li>
     </ul>
@@ -92,7 +79,6 @@
 import { onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
-import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import TableFormModal from '@/components/table/TableFormModal.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'

@@ -13,9 +13,22 @@ describe('TablePolicy', () => {
     expect(TablePolicy.canLeave('MESTRE')).toBe(false)
   })
 
-  it('o Mestre move qualquer peça; o Jogador só a do próprio personagem', () => {
-    expect(TablePolicy.canMoveToken('MESTRE', false)).toBe(true)
-    expect(TablePolicy.canMoveToken('JOGADOR', true)).toBe(true)
-    expect(TablePolicy.canMoveToken('JOGADOR', false)).toBe(false)
+  it('o Mestre controla qualquer peça; o Jogador só as suas', () => {
+    expect(TablePolicy.canControlToken('MESTRE', false)).toBe(true)
+    expect(TablePolicy.canControlToken('JOGADOR', true)).toBe(true)
+    expect(TablePolicy.canControlToken('JOGADOR', false)).toBe(false)
+  })
+
+  it('criaturas e limpar desenhos são do Mestre', () => {
+    expect(TablePolicy.canAddCreature('MESTRE')).toBe(true)
+    expect(TablePolicy.canAddCreature('JOGADOR')).toBe(false)
+    expect(TablePolicy.canClearDrawings('MESTRE')).toBe(true)
+    expect(TablePolicy.canClearDrawings('JOGADOR')).toBe(false)
+  })
+
+  it('apagar um desenho: o autor ou o Mestre', () => {
+    expect(TablePolicy.canEraseDrawing('JOGADOR', true)).toBe(true)
+    expect(TablePolicy.canEraseDrawing('JOGADOR', false)).toBe(false)
+    expect(TablePolicy.canEraseDrawing('MESTRE', false)).toBe(true)
   })
 })

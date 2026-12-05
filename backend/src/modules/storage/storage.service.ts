@@ -36,38 +36,58 @@ export class StorageService {
     return resolve(this.config.uploadDir)
   }
 
-  async uploadCharacterPhoto(userId: number, characterId: number, file: UploadedImage): Promise<string> {
-    const extension = file.mimetype.split('/')[1]
-    const path = `characters/${userId}/${characterId}/photo.${extension}`
+  uploadCharacterPhoto(userId: number, characterId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`characters/${userId}/${characterId}/photo`, file, 'Erro ao enviar foto')
+  }
 
-    const url = this.usesLocalDisk ? await this.saveLocally(path, file) : await this.saveToSupabase(path, file)
+  /** Imagem de uma criatura do bestiário (aparece na peça). */
+  uploadCreatureImage(userId: number, creatureId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`creatures/${userId}/${creatureId}/image`, file, 'Erro ao enviar a imagem')
+  }
 
-    // O caminho é sempre o mesmo (photo.<ext>); o parâmetro de versão evita que o
-    // navegador continue mostrando a foto antiga em cache após a troca.
+  /** Imagem de fundo (mapa) do tabuleiro de uma mesa. */
+  /** Mapa de fundo de uma cena (cada cena tem o seu arquivo). */
+  uploadSceneBackground(tableId: number, sceneId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`tables/${tableId}/scenes/${sceneId}/background`, file, 'Erro ao enviar a imagem')
+  }
+
+  /** Imagem de um conteúdo da mesa (carta, pista, retrato…). */
+  uploadTableContentImage(tableId: number, contentId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`tables/${tableId}/contents/${contentId}`, file, 'Erro ao enviar a imagem')
+  }
+
+  /**
+   * Salva em `<base>.<ext>` e devolve a URL pública.
+   * O caminho é sempre o mesmo; o parâmetro de versão evita que o navegador
+   * continue mostrando a imagem antiga em cache após a troca.
+   */
+  private async upload(base: string, file: UploadedImage, failure: string): Promise<string> {
+    const path = `${base}.${file.mimetype.split('/')[1]}`
+    const url = this.usesLocalDisk ? await this.saveLocally(path, file, failure) : await this.saveToSupabase(path, file, failure)
     return `${url}?v=${Date.now()}`
   }
 
-  private async saveLocally(path: string, file: UploadedImage): Promise<string> {
+  private async saveLocally(path: string, file: UploadedImage, failure: string): Promise<string> {
     const target = join(this.localDir, path)
     try {
       await mkdir(join(target, '..'), { recursive: true })
       await writeFile(target, file.buffer)
     } catch (err) {
-      this.logger.error(`Falha ao salvar a foto em disco: ${(err as Error).message}`)
-      throw new ServiceUnavailableException('Erro ao enviar foto')
+      this.logger.error(`Falha ao salvar ${path} em disco: ${(err as Error).message}`)
+      throw new ServiceUnavailableException(failure)
     }
     return `${this.config.publicApiUrl}${LOCAL_UPLOADS_ROUTE}/${path}`
   }
 
-  private async saveToSupabase(path: string, file: UploadedImage): Promise<string> {
+  private async saveToSupabase(path: string, file: UploadedImage, failure: string): Promise<string> {
     const supabase = this.getClient()
     const { error } = await supabase.storage
       .from(BUCKET)
       .upload(path, file.buffer, { contentType: file.mimetype, upsert: true })
 
     if (error) {
-      this.logger.error(`Falha no upload da foto: ${error.message}`)
-      throw new ServiceUnavailableException('Erro ao enviar foto')
+      this.logger.error(`Falha no upload de ${path}: ${error.message}`)
+      throw new ServiceUnavailableException(failure)
     }
 
     return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
