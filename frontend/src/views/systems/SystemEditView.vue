@@ -38,7 +38,63 @@
         <SectionTitle>Testes</SectionTitle>
         <BaseSelect v-model="form.testRule" label="Como os testes são rolados" :options="testRuleOptions()" />
         <p class="rounded-md bg-raised px-3 py-2 text-sm text-fg-muted">{{ rule.description }}</p>
-        <p class="text-xs text-fg-muted">Por enquanto, as fichas são as do RPG Maker: na mesa, os testes usam os atributos e as perícias da ficha com esta regra.</p>
+        <p class="text-xs text-fg-muted">Na mesa, esta regra vale para os atributos e as perícias da ficha base e para os da ficha do sistema (abaixo).</p>
+      </BaseCard>
+
+      <BaseCard class="space-y-3">
+        <SectionTitle>Ficha do sistema</SectionTitle>
+        <p class="text-sm text-fg-muted">
+          Campos próprios que toda ficha deste sistema ganha, além da ficha base do RPG Maker. Ex.: <code>Sanidade</code> (Recurso),
+          <code>Furtividade</code> (Perícia), <code>Antecedente</code> (Texto).
+        </p>
+        <ul v-if="form.sheetFields.length" class="space-y-2">
+          <li v-for="(field, i) in form.sheetFields" :key="field.id ?? `novo-${i}`" class="flex flex-wrap items-start gap-2 sm:flex-nowrap" :data-testid="`sheet-field-${i}`">
+            <input
+              v-model="field.label"
+              type="text"
+              :aria-label="`Nome do campo ${i + 1}`"
+              placeholder="Nome do campo"
+              :maxlength="SHEET_LIMITS.label"
+              :class="[fieldClasses, 'min-w-0 flex-1 basis-full border-line sm:basis-0']"
+            />
+            <!-- Largura fixa no computador (o fieldClasses traz w-full); no celular, divide a linha com os botões -->
+            <div class="min-w-0 flex-1 sm:w-40 sm:flex-none">
+              <select v-model="field.type" :aria-label="`Tipo do campo ${field.label || i + 1}`" :class="[fieldClasses, 'border-line']">
+                <option v-for="t in SHEET_FIELD_TYPES" :key="t.type" :value="t.type">{{ t.label }}</option>
+              </select>
+            </div>
+            <div class="flex shrink-0 gap-1">
+              <BaseButton variant="ghost" size="icon" :disabled="i === 0" :aria-label="`Subir ${field.label || 'o campo'}`" @click="move(i, -1)">
+                <AppIcon name="chevron-up" :size="16" />
+              </BaseButton>
+              <BaseButton
+                variant="ghost"
+                size="icon"
+                :disabled="i === form.sheetFields.length - 1"
+                :aria-label="`Descer ${field.label || 'o campo'}`"
+                @click="move(i, 1)"
+              >
+                <AppIcon name="chevron-down" :size="16" />
+              </BaseButton>
+              <BaseButton variant="danger-ghost" size="icon" :aria-label="`Remover o campo ${field.label || i + 1}`" @click="form.sheetFields.splice(i, 1)">
+                <AppIcon name="trash" :size="16" />
+              </BaseButton>
+            </div>
+          </li>
+        </ul>
+        <ul class="space-y-0.5 text-xs text-fg-muted">
+          <li v-for="t in SHEET_FIELD_TYPES" :key="t.type"><strong class="text-fg">{{ t.label }}:</strong> {{ t.hint }}</li>
+        </ul>
+        <p v-if="!isNew && form.sheetFields.length" class="text-xs text-fg-muted">Remover um campo esconde o valor dele em todas as fichas do sistema.</p>
+        <p v-if="errors.sheetFields" class="text-sm text-danger">{{ errors.sheetFields }}</p>
+        <BaseButton
+          v-if="form.sheetFields.length < SHEET_LIMITS.fields"
+          variant="secondary"
+          size="sm"
+          @click="form.sheetFields.push({ label: '', type: 'ATRIBUTO' })"
+        >
+          <AppIcon name="plus" :size="15" /> Adicionar campo
+        </BaseButton>
       </BaseCard>
 
       <BaseCard class="space-y-3">
@@ -122,6 +178,7 @@ import {
   type SystemFormErrors,
 } from '@/domain/systems'
 import { testRuleInfo, testRuleOptions } from '@/domain/test-rules'
+import { moveField, SHEET_FIELD_TYPES, SHEET_LIMITS } from '@/domain/system-sheet'
 import type { SystemInput } from '@/types/system.types'
 
 const route = useRoute()
@@ -149,6 +206,10 @@ const name = computed({
   set: (value: string | number) => (form.value.name = String(value)),
 })
 const rule = computed(() => testRuleInfo(form.value.testRule))
+
+function move(index: number, direction: -1 | 1) {
+  form.value.sheetFields = moveField(form.value.sheetFields, index, direction)
+}
 
 watch(
   () => [isNew.value, systemId.value] as const,

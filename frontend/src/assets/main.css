@@ -68,6 +68,10 @@
   --color-shard: var(--c-shard);
   --color-lumen: var(--c-lumen);
 
+  /* Barras e abas que flutuam sobre o tabuleiro da Mesa (cor própria, para não sumirem no fundo) */
+  --color-hud: var(--c-hud);
+  --color-hud-hover: var(--c-hud-hover);
+
   /* Madeira (menu lateral / barra do celular) */
   --color-wood: var(--wood-base);
   --color-wood-fg: var(--wood-fg);
@@ -113,6 +117,9 @@
   --c-shard: #655e85;
   --c-lumen: #4a7480;
 
+  --c-hud: #fbfbf9;
+  --c-hud-hover: #e6e8e5;
+
   --board-line: rgb(30 40 50 / 0.05);
   --grid-line: rgb(30 40 50 / 0.11);
   /* Linha a cada 5 casas no tabuleiro da Mesa */
@@ -125,6 +132,23 @@
   --wood-active: rgb(255 255 255 / 0.16);
 
   color-scheme: light;
+}
+
+/* Dados da Mesa: rolando (chacoalha) e caindo na mesa (quica e para). Só com movimento permitido (motion-safe). */
+@theme {
+  --animate-dice-roll: dice-roll 0.32s ease-in-out infinite;
+  --animate-dice-land: dice-land 0.45s ease-out;
+
+  @keyframes dice-roll {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-6px) rotate(-16deg); }
+    75% { transform: translateY(3px) rotate(14deg); }
+  }
+  @keyframes dice-land {
+    0% { transform: translateY(-10px) rotate(-25deg) scale(1.08); }
+    55% { transform: translateY(3px) rotate(6deg) scale(0.98); }
+    100% { transform: none; }
+  }
 }
 
 /* Tema escuro: grafite suave (sem preto puro), texto cinza-claro (sem branco puro), madeira de nogueira */
@@ -163,6 +187,9 @@
   --c-ashen: #cba792;
   --c-shard: #b2abca;
   --c-lumen: #a1c0c8;
+
+  --c-hud: #383c43;
+  --c-hud-hover: #454a52;
 
   --board-line: rgb(255 255 255 / 0.035);
   --grid-line: rgb(255 255 255 / 0.08);
@@ -217,6 +244,9 @@
   --c-ashen: #e0b096;
   --c-shard: #c6b8ea;
   --c-lumen: #9fd0d8;
+
+  --c-hud: #3a3552;
+  --c-hud-hover: #474163;
 
   --board-line: rgb(220 210 255 / 0.04);
   --grid-line: rgb(220 210 255 / 0.09);
@@ -331,22 +361,22 @@
     color: var(--c-accent);
   }
   /* Versão compacta (anotações em cartões pequenos): sem capitular e com menos espaço */
-  .prose-compact > p:first-of-type::first-letter {
+  .prose-rpg.prose-compact > p:first-of-type::first-letter {
     float: none;
     font: inherit;
     margin: 0;
     color: inherit;
   }
-  .prose-compact p,
-  .prose-compact ul,
-  .prose-compact ol {
+  .prose-rpg.prose-compact p,
+  .prose-rpg.prose-compact ul,
+  .prose-rpg.prose-compact ol {
     font-size: inherit;
     line-height: 1.5;
     margin-bottom: 0.4rem;
   }
-  .prose-compact h1,
-  .prose-compact h2,
-  .prose-compact h3 {
+  .prose-rpg.prose-compact h1,
+  .prose-rpg.prose-compact h2,
+  .prose-rpg.prose-compact h3 {
     font-size: 0.95rem;
     margin: 0.5rem 0 0.2rem;
     padding-bottom: 0;
