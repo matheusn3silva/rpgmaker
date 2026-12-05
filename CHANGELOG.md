@@ -190,6 +190,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Em **Habilidades**, as que têm aprimoramento ganharam o botão **Aprimorar**. Ele gasta a Centelha e também a Brasa do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado, como `2d6+1`).
 - A Brasa é gasta mesmo se o teste falhar, como a Centelha. O chat mostra "Aprimorada · −X Brasa".
 
+**Conteúdos da campanha**
+- Na mesa, o novo painel **Campanha** (o livro) guarda cartas, pistas, retratos e mapas: um título, um texto (com negrito, listas…) e uma imagem.
+- O Mestre prepara tudo **escondido** e, na hora certa, toca em **Revelar a todos** ou em **Escolher jogadores** para mostrar só a quem ele marcar. Dá para **Esconder** de novo.
+- Quando algo é revelado, o jogador recebe um aviso ("O Mestre revelou: …") e um número aparece no botão Campanha.
+- Cada jogador só vê o que foi revelado para ele.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.

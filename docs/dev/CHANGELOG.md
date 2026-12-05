@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: conteúdos da mesa (painel Campanha)  (branch `feat/conteudos`)
+- **Onde:**
+  - **Banco:** enum `ContentVisibility` (ESCONDIDO, TODOS, ESCOLHIDOS) e modelo `TableContent` (título, texto Markdown, imagem, `visibility`, `sharedWith Int[]`, `revealedAt`; cascata com a mesa). Migration `20261214000000_conteudos` (aditiva).
+  - **Backend:** `tables/domain/content-rules.ts` (limites, `canSeeContent`, `normalizeSharedWith`, `nextRevealedAt`; + spec), `dto/content-input.dto.ts`, `table-contents.service.ts` + `table-contents.controller.ts` (CRUD + imagem), `storage.service.ts` (`uploadTableContentImage`), `realtime/table-events.ts` (`contents:changed`), e2e `table-contents` e em `tables.realtime`.
+  - **Frontend:** `types/campaign.types.ts`, `domain/contents.ts` (+ teste), `api/tables.api.ts` (`tablePlayApi.*Content*`), `useTableRealtime` (`onContentsChanged`), `components/table/CampaignPanel.vue` (+ teste), `TableView` (painel **Campanha**, aviso e selo no botão), tutorial (tema `campaign` + animação).
+- **O quê:** o Mestre cria conteúdos (sempre escondidos), põe imagem, revela a todos ou a jogadores escolhidos e esconde de novo. O jogador vê só o que pode, do mais recente revelado ao mais antigo; `visibility` e `sharedWith` não saem para ele. O aviso `contents:changed { tableId }` não leva o conteúdo: cada cliente busca a sua lista (o filtro é do servidor). `revealedAt` muda quando o conteúdo passa a ser visto por mais gente, para o aviso "O Mestre revelou".
+- **Por quê:** item pendente da 4h ("faltam os conteúdos revelados"), pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:** migration aditiva; novas rotas `/tables/:id/contents[/:contentId][/image]`; imagens em `tables/<id>/contents/<contentId>` no storage. Até 200 conteúdos por mesa.
+
 ### feat: Brasa na mesa e habilidade aprimorada  (branch `feat/brasa-aprimoramento`)
 - **Onde:**
   - **Banco:** `TableToken.embers` (Brasa atual na mesa, `null` = cheia). Migration `20261213000000_brasa_na_mesa` (aditiva).

@@ -86,6 +86,13 @@
                 {{ unread > 9 ? '9+' : unread }}
               </span>
               <span
+                v-else-if="p.value === 'campaign' && newContents > 0"
+                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-bg px-1 text-[10px] font-bold text-on-accent"
+                :aria-label="`${newContents} conteúdos revelados`"
+              >
+                {{ newContents > 9 ? '9+' : newContents }}
+              </span>
+              <span
                 v-else-if="p.value === 'players' && online.length > 1"
                 class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success-soft text-[10px] font-bold text-success ring-1 ring-success/60"
                 :aria-label="`${online.length} pessoas na mesa agora`"
@@ -172,6 +179,20 @@
             @save="updateTable"
             @delete="dialog = 'delete'"
             @leave="dialog = 'leave'"
+          />
+          <CampaignPanel
+            v-else-if="panel === 'campaign'"
+            :is-master="isMaster"
+            :contents="contents"
+            :members="table.members"
+            :loading="contentsLoading"
+            :busy="busy"
+            @close="panel = null"
+            @create="createContent"
+            @update="updateContent"
+            @remove="removeContent"
+            @upload-image="uploadContentImage"
+            @remove-image="removeContentImage"
           />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
@@ -316,6 +337,7 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import BoardToolbar from '@/components/table/BoardToolbar.vue'
+import CampaignPanel from '@/components/table/CampaignPanel.vue'
 import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
 import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
@@ -357,6 +379,8 @@ import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { readImageAspect } from '@/utils/image'
 import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
+import { newlyRevealed } from '@/domain/contents'
+import type { ContentUpdateInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
@@ -379,7 +403,7 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 
-type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'table' | 'help'
+type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'campaign' | 'table' | 'help'
 const PANELS: { value: Panel | 'chat'; label: string; icon: IconName }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
   { value: 'sheet', label: 'Ficha', icon: 'scroll' },
@@ -387,6 +411,7 @@ const PANELS: { value: Panel | 'chat'; label: string; icon: IconName }[] = [
   { value: 'inventory', label: 'Inventário', icon: 'backpack' },
   { value: 'chat', label: 'Chat', icon: 'message' },
   { value: 'players', label: 'Jogadores', icon: 'users' },
+  { value: 'campaign', label: 'Campanha', icon: 'book' },
   { value: 'table', label: 'Mesa', icon: 'settings' },
   { value: 'help', label: 'Ajuda', icon: 'help' },
 ]
@@ -1021,6 +1046,9 @@ const { connected, online } = useTableRealtime(tableId, {
     setScene(scene)
   },
   onChatMessage: addMessage,
+  onContentsChanged() {
+    void loadContents(true)
+  },
   onSheetChanged({ characterId, byUserId }) {
     if (byUserId !== myId.value && sheetPanelOpen.value && sheet.value?.characterId === characterId) void loadSheet()
   },
@@ -1057,6 +1085,9 @@ async function load() {
     selectedToken.value = null
     chatOpen.value = isWide.value
     void loadMessages().catch(() => toast.error('Não foi possível carregar o chat.'))
+    contents.value = []
+    newContents.value = 0
+    void loadContents()
     if (table.value.myRole === 'MESTRE') void loadCreatures()
     restoreCamera()
   } catch (err) {
@@ -1067,6 +1098,79 @@ async function load() {
 }
 
 watch(tableId, load, { immediate: true })
+
+// ── Campanha: conteúdos ─────────────────────────────────────
+
+const contents = ref<TableContent[]>([])
+const contentsLoading = ref(false)
+/** Revelados desde que o jogador abriu a Campanha pela última vez (selo no botão). */
+const newContents = ref(0)
+
+/** Busca a lista (cada um recebe só o que pode ver). `notify`: avisa o jogador do que foi revelado. */
+async function loadContents(notify = false) {
+  contentsLoading.value = true
+  try {
+    const before = contents.value
+    const { data } = await tablePlayApi.listContents(tableId.value)
+    contents.value = data
+    if (notify && !isMaster.value) {
+      const revealed = newlyRevealed(before, data)
+      if (revealed.length) {
+        toast.info(revealed.length === 1 ? `O Mestre revelou: ${revealed[0]!.title}` : `O Mestre revelou ${revealed.length} conteúdos.`)
+        if (panel.value !== 'campaign') newContents.value += revealed.length
+      }
+    }
+  } catch {
+    if (!notify) toast.error('Não foi possível carregar os conteúdos.')
+  } finally {
+    contentsLoading.value = false
+  }
+}
+
+watch(panel, (value) => {
+  if (value === 'campaign') newContents.value = 0
+})
+
+/** Troca (ou põe) um conteúdo na lista do Mestre. */
+function putContent(content: TableContent) {
+  contents.value = upsertById(contents.value, content)
+}
+
+function createContent(input: { title: string; body: string }) {
+  return run(async () => {
+    const { data } = await tablePlayApi.createContent(tableId.value, input)
+    contents.value = [data, ...contents.value]
+    toast.success('Conteúdo criado (escondido).')
+  }, 'Não foi possível criar o conteúdo.')
+}
+
+function updateContent(contentId: number, input: ContentUpdateInput) {
+  return run(async () => {
+    putContent((await tablePlayApi.updateContent(tableId.value, contentId, input)).data)
+    if (input.visibility === 'TODOS') toast.success('Revelado para todos.')
+    else if (input.visibility === 'ESCOLHIDOS') toast.success('Revelado para os jogadores escolhidos.')
+    else if (input.visibility === 'ESCONDIDO') toast.success('Escondido de novo.')
+  }, 'Não foi possível salvar o conteúdo.')
+}
+
+function removeContent(contentId: number) {
+  return run(async () => {
+    await tablePlayApi.removeContent(tableId.value, contentId)
+    contents.value = withoutIds(contents.value, [contentId])
+  }, 'Não foi possível apagar o conteúdo.')
+}
+
+function uploadContentImage(contentId: number, file: File) {
+  return run(async () => {
+    putContent((await tablePlayApi.uploadContentImage(tableId.value, contentId, file)).data)
+  }, 'Não foi possível enviar a imagem.')
+}
+
+function removeContentImage(contentId: number) {
+  return run(async () => {
+    putContent((await tablePlayApi.removeContentImage(tableId.value, contentId)).data)
+  }, 'Não foi possível tirar a imagem.')
+}
 
 // ── Ações da mesa ───────────────────────────────────────────
 

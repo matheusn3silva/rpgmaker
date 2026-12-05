@@ -50,6 +50,11 @@ export class StorageService {
     return this.upload(`tables/${tableId}/background`, file, 'Erro ao enviar a imagem')
   }
 
+  /** Imagem de um conteúdo da mesa (carta, pista, retrato…). */
+  uploadTableContentImage(tableId: number, contentId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`tables/${tableId}/contents/${contentId}`, file, 'Erro ao enviar a imagem')
+  }
+
   /**
    * Salva em `<base>.<ext>` e devolve a URL pública.
    * O caminho é sempre o mesmo; o parâmetro de versão evita que o navegador

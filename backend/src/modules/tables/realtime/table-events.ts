@@ -27,6 +27,8 @@ export const TABLE_EVENTS = {
   chatMessage: 'chat:message',
   /** Ficha de um personagem mudou (inventário, rolagens prontas): `{ characterId }`. */
   sheetChanged: 'sheet:changed',
+  /** Conteúdos mudaram: cada um busca de novo a própria lista (`GET /tables/:id/contents`). */
+  contentsChanged: 'contents:changed',
   /** A mesa foi excluída ou o usuário foi removido dela. */
   closed: 'table:closed',
   /** Quem está com a mesa aberta agora: `{ userIds }`. */
@@ -111,6 +113,10 @@ export class TableEvents {
 
   chatMessage(tableId: number, message: object) {
     this.emit(tableId, TABLE_EVENTS.chatMessage, { message })
+  }
+
+  contentsChanged(tableId: number) {
+    this.emit(tableId, TABLE_EVENTS.contentsChanged, { tableId })
   }
 
   sheetChanged(tableId: number, characterId: number, byUserId: number) {

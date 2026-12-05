@@ -22,6 +22,8 @@ export interface TableRealtimeHandlers {
   onChatMessage: (message: ChatMessage) => void
   /** Inventário ou rolagens prontas de um personagem mudaram. */
   onSheetChanged: (payload: { characterId: number } & ByUser) => void
+  /** Conteúdos mudaram: buscar a lista de novo (o aviso não traz dados). */
+  onContentsChanged: () => void
   /** Nome, regra ou membros mudaram: recarregue a mesa. Também é chamado ao reconectar. */
   onChanged: () => void
   /** A mesa foi excluída ou você foi removido. */
@@ -66,6 +68,7 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
   socket.on('board:scene', handlers.onScene)
   socket.on('chat:message', (payload: { message: ChatMessage }) => handlers.onChatMessage(payload.message))
   socket.on('sheet:changed', handlers.onSheetChanged)
+  socket.on('contents:changed', () => handlers.onContentsChanged())
   socket.on('table:changed', () => handlers.onChanged())
   socket.on('table:closed', (payload: { reason: 'deleted' | 'removed' }) => handlers.onClosed(payload.reason))
 

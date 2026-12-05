@@ -360,6 +360,37 @@
       </g>
     </g>
 
+    <!-- ── Campanha: o Mestre revela um conteúdo ── -->
+    <g v-else-if="topic === 'campaign'" class="scene" style="--d: 6s">
+      <rect x="50" y="10" width="220" height="160" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="62" y="29" font-weight="700" class="fill-fg">Campanha</text>
+      <rect x="58" y="38" width="204" height="96" rx="6" class="fill-raised" />
+      <rect x="66" y="46" width="64" height="48" rx="4" class="fill-accent-soft" />
+      <path d="M70 88l14-16 10 10 8-6 24 12z" class="fill-accent" />
+      <text x="138" y="58" font-weight="700" class="fill-fg">Carta do Duque</text>
+      <rect x="138" y="66" width="110" height="5" rx="2.5" class="fill-fg-faint" />
+      <rect x="138" y="76" width="90" height="5" rx="2.5" class="fill-fg-faint" />
+      <g class="cp-hidden">
+        <rect x="186" y="104" width="68" height="18" rx="9" class="fill-line" />
+        <text x="220" y="117" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg-muted">Escondido</text>
+      </g>
+      <g class="cp-shown">
+        <rect x="186" y="104" width="68" height="18" rx="9" class="fill-success-soft" />
+        <text x="220" y="117" text-anchor="middle" font-size="10" font-weight="700" class="fill-success">Todos</text>
+      </g>
+      <g class="cp-reveal">
+        <rect x="66" y="104" width="96" height="20" rx="10" class="fill-accent-bg" />
+        <text x="114" y="118" text-anchor="middle" font-size="10" font-weight="700" class="fill-on-accent">Revelar a todos</text>
+      </g>
+      <g class="cp-toast">
+        <rect x="70" y="142" width="180" height="22" rx="6" class="fill-fg" />
+        <text x="160" y="157" text-anchor="middle" font-size="10" font-weight="700" class="fill-surface">O Mestre revelou: Carta do Duque</text>
+      </g>
+      <g transform="translate(130 118)">
+        <g class="cursor cp-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Configurar a mesa ── -->
     <g v-else-if="topic === 'table-settings'" class="scene" style="--d: 6s">
       <rect x="50" y="10" width="220" height="160" rx="8" class="fill-surface stroke-line-strong" />
@@ -795,6 +826,15 @@ const PLAYERS = [
   42%, 58% { opacity: 1; transform: scaleY(1); }
   62%, 100% { opacity: 0; transform: scaleY(1); }
 }
+.cp-reveal { animation-name: press-70; transform-origin: 114px 114px; }
+.cp-hidden { animation-name: cp-hidden; }
+@keyframes cp-hidden { 0%, 72% { opacity: 1; } 76%, 100% { opacity: 0; } }
+.cp-shown { animation-name: cp-shown; transform-origin: 220px 113px; }
+@keyframes cp-shown { 0%, 72% { opacity: 0; transform: scale(0.8); } 78%, 100% { opacity: 1; transform: scale(1); } }
+.cp-toast { animation-name: cp-toast; }
+@keyframes cp-toast { 0%, 78% { opacity: 0; transform: translateY(8px); } 84%, 100% { opacity: 1; transform: translateY(0); } }
+.cp-cursor { animation-name: cp-cursor; }
+@keyframes cp-cursor { 0%, 20% { transform: translate(60px, 40px); } 60%, 100% { transform: translate(0, 0); } }
 .ts-save { animation-name: press-70; }
 .ts-check { animation-name: ts-check; }
 @keyframes ts-check { 0%, 72% { transform: scale(0); } 78% { transform: scale(1.2); } 82%, 100% { transform: scale(1); } }

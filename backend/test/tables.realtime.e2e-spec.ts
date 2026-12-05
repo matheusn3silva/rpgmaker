@@ -118,6 +118,17 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await removed).ids).toEqual([tokenId])
   })
 
+  it('conteúdos: o aviso contents:changed não leva o conteúdo (cada um busca o seu)', async () => {
+    const { master, player, tableId } = await setup()
+    const playerSocket = connect(player)
+    await next(playerSocket, 'connect')
+    await watch(playerSocket, tableId)
+
+    const changed = next<Record<string, unknown>>(playerSocket, 'contents:changed')
+    await http().post(`/tables/${tableId}/contents`).set('Cookie', master).send({ title: 'Segredo do Mestre' }).expect(201)
+    expect(await changed).toEqual({ tableId })
+  })
+
   it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

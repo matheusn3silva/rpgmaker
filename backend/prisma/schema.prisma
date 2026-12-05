@@ -281,6 +281,7 @@ model GameTable {
   tokens   TableToken[]
   drawings TableDrawing[]
   messages TableMessage[]
+  contents TableContent[]
 
   @@index([systemId])
 }
@@ -436,4 +437,35 @@ model TableMessage {
   createdAt DateTime @default(now())
 
   @@index([tableId, id])
+}
+
+/// Quem vê um conteúdo da mesa.
+enum ContentVisibility {
+  /// Só o Mestre (preparado, ainda não revelado).
+  ESCONDIDO
+  TODOS
+  /// Só os jogadores em `sharedWith`.
+  ESCOLHIDOS
+}
+
+/// Conteúdo da mesa: texto (Markdown) e/ou imagem que o Mestre prepara e revela
+/// para todos ou para jogadores escolhidos (cartas, pistas, retratos, mapas…).
+model TableContent {
+  id         Int               @id @default(autoincrement())
+  title      String            @db.VarChar(80)
+  body       String            @default("")
+  imageUrl   String?
+  visibility ContentVisibility @default(ESCONDIDO)
+  /// Ids dos jogadores que veem (só quando visibility = ESCOLHIDOS).
+  sharedWith Int[]             @default([])
+  /// Quando foi revelado pela última vez (null = escondido). Ordena a lista dos jogadores.
+  revealedAt DateTime?
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId])
 }

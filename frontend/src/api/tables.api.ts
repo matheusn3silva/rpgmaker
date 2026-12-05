@@ -12,6 +12,7 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
+import type { ContentUpdateInput, TableContent } from '@/types/campaign.types'
 
 export const tablesApi = {
   list() {
@@ -120,5 +121,33 @@ export const tablePlayApi = {
 
   removeMacro(id: number, tokenId: number, macroId: number) {
     return api.delete(`/tables/${id}/tokens/${tokenId}/macros/${macroId}`)
+  },
+
+  // ── Conteúdos (painel Campanha) ──
+
+  listContents(id: number) {
+    return api.get<TableContent[]>(`/tables/${id}/contents`)
+  },
+
+  createContent(id: number, input: { title: string; body?: string }) {
+    return api.post<TableContent>(`/tables/${id}/contents`, input)
+  },
+
+  updateContent(id: number, contentId: number, input: ContentUpdateInput) {
+    return api.patch<TableContent>(`/tables/${id}/contents/${contentId}`, input)
+  },
+
+  removeContent(id: number, contentId: number) {
+    return api.delete(`/tables/${id}/contents/${contentId}`)
+  },
+
+  uploadContentImage(id: number, contentId: number, file: File) {
+    const form = new FormData()
+    form.append('image', file)
+    return api.post<TableContent>(`/tables/${id}/contents/${contentId}/image`, form, { headers: { 'Content-Type': 'multipart/form-data' } })
+  },
+
+  removeContentImage(id: number, contentId: number) {
+    return api.delete<TableContent>(`/tables/${id}/contents/${contentId}/image`)
   },
 }

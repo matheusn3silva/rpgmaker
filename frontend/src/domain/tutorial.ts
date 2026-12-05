@@ -20,6 +20,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'chat',
   'inventory',
   'players',
+  'campaign',
   'table-settings',
 ] as const
 
@@ -298,6 +299,22 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     master: 'Só o Mestre vê o convite: **Copiar link** para chamar mais gente e **Novo código** para trocar o convite (o link antigo para de funcionar). Ele também pode **remover** jogadores; as peças de quem sai também saem.',
   },
   {
+    id: 'campaign',
+    label: 'Campanha',
+    title: 'Conteúdos da campanha',
+    icon: 'book',
+    group: 'mesa',
+    summary: 'Cartas, pistas, retratos e mapas que o Mestre mostra na hora certa.',
+    steps: [
+      'Abra **Campanha** (o livro).',
+      'Quando o Mestre revela algo, aparece um aviso e um número no botão.',
+      'Toque em **Ler tudo** para ver o texto inteiro.',
+    ],
+    tips: ['Você só vê o que foi revelado para você. Outro jogador pode ter recebido uma pista diferente.'],
+    master:
+      'Toque em **Novo conteúdo**, escreva e crie: ele nasce escondido. Depois use **Revelar a todos**, **Escolher jogadores** (só para quem você marcar) ou **Esconder** de novo. A imagem entra pelo botão de imagem.',
+  },
+  {
     id: 'table-settings',
     label: 'Config. da mesa',
     title: 'Configurar a mesa',
@@ -338,6 +355,7 @@ const PANEL_TOPICS: Record<string, TutorialTopicId> = {
   inventory: 'inventory',
   chat: 'chat',
   players: 'players',
+  campaign: 'campaign',
   table: 'table-settings',
 }
 
