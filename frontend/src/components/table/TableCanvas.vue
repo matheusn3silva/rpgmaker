@@ -1,0 +1,767 @@
+<template>
+  <!--
+    Tabuleiro infinito. Quatro camadas:
+     - mapa de fundo: uma <img> num plano com o mesmo transform das peças (o navegador só reposiciona);
+     - <canvas>: a grade e os desenhos (redesenhados só quando algo muda);
+     - peças: botões num plano que só recebe UM transform (andar/zoom não re-renderiza as peças);
+     - névoa de guerra: outro <canvas> por cima de tudo (o Mestre a vê translúcida).
+  -->
+  <div
+    ref="root"
+    class="relative size-full touch-none overflow-hidden bg-page outline-none select-none"
+    :class="cursorClass"
+    @pointerdown="onDown"
+    @pointermove="onMove"
+    @pointerup="onUp"
+    @pointercancel="onCancel"
+    @pointerleave="hoverDrawingId = null"
+    @wheel.prevent="onWheel"
+    @contextmenu.prevent
+  >
+    <div v-if="background" class="pointer-events-none absolute top-0 left-0 origin-top-left" :style="layerStyle" aria-hidden="true">
+      <!-- max-w-none: sem ele, o "max-width: 100%" do Tailwind encolhe a imagem (o plano não tem largura) -->
+      <img
+        :src="background.url"
+        alt=""
+        draggable="false"
+        class="absolute h-auto max-w-none"
+        :class="tool === 'map' && 'outline-[6px] outline-offset-0 outline-accent-bg/80 outline-dashed'"
+        :style="mapStyle"
+        @load="onMapLoad"
+        @error="mapAspect = 0"
+      />
+    </div>
+
+    <canvas ref="canvas" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
+
+    <div class="absolute top-0 left-0 origin-top-left" :style="layerStyle">
+      <!-- Casa de destino enquanto arrasta uma peça -->
+      <div
+        v-if="drag?.moved && dropCell"
+        class="pointer-events-none absolute rounded-sm border-[3px]"
+        :class="dropBlocked ? 'border-danger bg-danger/15' : 'border-accent-bg bg-accent-bg/25'"
+        :style="cellStyle(dropCell)"
+      />
+
+      <button
+        v-for="token in tokens"
+        :key="token.id"
+        type="button"
+        :data-token-id="token.id"
+        class="group absolute flex items-center justify-center outline-none"
+        :class="[
+          tool === 'move' ? (canControl(token) ? 'cursor-grab' : 'cursor-pointer') : 'pointer-events-none',
+          drag?.id === token.id && drag.moved ? 'z-30 cursor-grabbing' : 'transition-[left,top] duration-200 ease-out',
+          selected === token.id && 'z-20',
+        ]"
+        :style="tokenStyle(token)"
+        :aria-label="tokenLabel(token)"
+        :aria-pressed="selected === token.id"
+        @keydown="onTokenKey($event, token)"
+      >
+        <span
+          class="flex size-full items-center justify-center overflow-hidden rounded-full border-[5px] bg-surface shadow-md"
+          :class="[
+            ringClass(token),
+            selected === token.id && 'ring-[5px] ring-accent-bg ring-offset-2 ring-offset-surface',
+            'group-focus-visible:ring-[5px] group-focus-visible:ring-accent',
+          ]"
+        >
+          <img v-if="token.character?.photoUrl" :src="token.character.photoUrl" alt="" class="size-full object-cover" draggable="false" />
+          <span v-else-if="token.character" class="font-display text-[26px] font-bold" :class="LETTER[token.character.class.archetype]">
+            {{ token.name.charAt(0) }}
+          </span>
+          <img v-else-if="token.creature?.imageUrl" :src="token.creature.imageUrl" alt="" class="size-full object-cover" draggable="false" />
+          <AppIcon v-else name="skull" :size="28" class="text-danger" />
+        </span>
+
+        <!-- Barra de Vida (criaturas: só o Mestre vê) -->
+        <span
+          v-if="showHp(token)"
+          class="pointer-events-none absolute right-1.5 bottom-0 left-1.5 h-[7px] overflow-hidden rounded-full border border-black/40 bg-black/45"
+        >
+          <span class="block h-full" :class="HP_BAR[hpTone(token.hp, token.maxHp)]" :style="{ width: `${resourcePercent(token.hp, token.maxHp)}%` }" />
+        </span>
+
+        <!-- Nome: ao passar o mouse, focar ou selecionar -->
+        <span
+          class="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2 rounded border border-line bg-surface px-2 py-0.5 text-[15px] font-semibold whitespace-nowrap text-fg shadow"
+          :class="selected === token.id || drag?.id === token.id ? 'block' : 'hidden group-hover:block group-focus-visible:block'"
+        >
+          {{ token.name }}
+        </span>
+      </button>
+    </div>
+
+    <canvas
+      v-show="fogVisible"
+      ref="fogCanvas"
+      class="pointer-events-none absolute inset-0 size-full"
+      :class="isMaster ? 'opacity-55' : ''"
+      aria-hidden="true"
+      data-testid="fog"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import {
+  arrowStep,
+  cellAt,
+  hpTone,
+  hpVisible,
+  isOccupied,
+  panBy,
+  resourcePercent,
+  screenToWorld,
+  visibleCells,
+  zoomAt,
+  type Camera,
+  type Cell,
+  type Point,
+} from '@/domain/board'
+import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
+import { fogRectFromDrag } from '@/domain/fog'
+import type { Archetype } from '@/domain/labels'
+import { useThemeStore } from '@/stores/theme.store'
+import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogRect } from '@/types/table.types'
+
+/** `map` e `fog`: só o Mestre; arrastar move o mapa de fundo / revela ou cobre a névoa. */
+export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog'
+
+/**
+ * Como usar:
+ *  - arrastar o fundo (ou segurar Espaço, ou o botão do meio) anda pela mesa;
+ *  - roda do mouse / pinça com dois dedos: zoom;
+ *  - peça: arrastar, ou tocar nela e depois na casa; setas do teclado com ela focada;
+ *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho;
+ *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo;
+ *  - ferramenta "névoa" (Mestre): arrastar marca um retângulo para revelar (ou cobrir de novo).
+ * O componente só AVISA (`move`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
+ */
+const props = defineProps<{
+  tokens: BoardToken[]
+  drawings: BoardDrawing[]
+  tool: BoardTool
+  drawShape: DrawingShape
+  drawColor: string
+  drawWidth: number
+  isMaster: boolean
+  canControl: (token: BoardToken) => boolean
+  canErase: (drawing: BoardDrawing) => boolean
+  background: BoardBackground | null
+  showGrid: boolean
+  fog: BoardFog
+  /** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
+  fogReveal: boolean
+}>()
+
+const emit = defineEmits<{
+  move: [id: number, cell: Cell]
+  draw: [input: DrawingInput]
+  erase: [id: number]
+  blocked: []
+  'move-map': [pos: Point]
+  fog: [rect: FogRect]
+}>()
+
+const camera = defineModel<Camera>('camera', { required: true })
+const selected = defineModel<number | null>('selected', { default: null })
+
+/** Tamanho-base da casa no plano das peças (o zoom é um `scale` sobre ele). */
+const UNIT = 64
+/** Abaixo disso (px), o gesto é um toque, não um arraste. */
+const TAP_SLOP = 6
+
+const RING: Record<Archetype, string> = { ASHEN: 'border-ashen', SHARD: 'border-shard', LUMEN: 'border-lumen' }
+const LETTER: Record<Archetype, string> = { ASHEN: 'text-ashen', SHARD: 'text-shard', LUMEN: 'text-lumen' }
+const HP_BAR = { ok: 'bg-success', hurt: 'bg-ember', critical: 'bg-danger' } as const
+
+const root = useTemplateRef<HTMLDivElement>('root')
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const fogCanvas = useTemplateRef<HTMLCanvasElement>('fogCanvas')
+const themeStore = useThemeStore()
+
+const size = ref({ width: 0, height: 0 })
+const spaceHeld = ref(false)
+/** Arrastando o fundo agora (para o cursor de "mãozinha fechada"). */
+const panning = ref(false)
+const hoverDrawingId = ref<number | null>(null)
+/** Altura ÷ largura da imagem do mapa (0 = ainda não carregou). */
+const mapAspect = ref(0)
+/** Posição do mapa enquanto o Mestre arrasta (antes de salvar). */
+const mapDraft = ref<Point | null>(null)
+
+defineExpose({ size, mapAspect })
+
+// ── Estado dos gestos ───────────────────────────────────────
+
+interface TokenDrag {
+  id: number
+  /** Onde o dedo pegou a peça, em casas, a partir do canto dela. */
+  grab: Point
+  /** Canto superior esquerdo da peça (em casas) enquanto arrasta. */
+  pos: Point
+  startX: number
+  startY: number
+  moved: boolean
+}
+type Gesture =
+  | { kind: 'pan'; lastX: number; lastY: number; startX: number; startY: number; moved: boolean; tap: boolean }
+  | { kind: 'token'; id: number }
+  | { kind: 'draw'; points: Point[] }
+  | { kind: 'erase'; erased: Set<number> }
+  | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
+  | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
+  | { kind: 'fog'; start: Point }
+
+const drag = ref<TokenDrag | null>(null)
+const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
+/** Retângulo da névoa enquanto o Mestre arrasta (já em casas inteiras). */
+const fogDraft = shallowRef<FogRect | null>(null)
+/** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
+const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
+let gesture: Gesture | null = null
+const pointers = new Map<number, Point>()
+
+const layerStyle = computed(() => {
+  const { x, y, scale } = camera.value
+  return { transform: `translate(${-x * scale}px, ${-y * scale}px) scale(${scale / UNIT})` }
+})
+
+const mapStyle = computed(() => {
+  const bg = props.background!
+  const pos = mapDraft.value ?? bg
+  return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${bg.width * UNIT}px` }
+})
+
+function onMapLoad(event: Event) {
+  const img = event.target as HTMLImageElement
+  mapAspect.value = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0
+}
+
+const cursorClass = computed(() => {
+  if (panning.value) return 'cursor-grabbing'
+  if (spaceHeld.value) return 'cursor-grab'
+  if (props.tool === 'map') return props.background ? 'cursor-move' : 'cursor-default'
+  if (props.tool === 'fog') return 'cursor-crosshair'
+  if (props.tool === 'draw') return 'cursor-crosshair'
+  if (props.tool === 'erase') return hoverDrawingId.value ? 'cursor-pointer' : 'cursor-cell'
+  return 'cursor-default'
+})
+
+const dropCell = computed<Cell | null>(() => {
+  const d = drag.value
+  return d ? cellAt({ x: d.pos.x + 0.5, y: d.pos.y + 0.5 }) : null
+})
+const dropBlocked = computed(() => !!dropCell.value && isOccupied(dropCell.value, props.tokens, drag.value?.id))
+
+function cellStyle(cell: Cell) {
+  return { left: `${cell.x * UNIT}px`, top: `${cell.y * UNIT}px`, width: `${UNIT}px`, height: `${UNIT}px` }
+}
+
+function tokenStyle(token: BoardToken) {
+  const d = drag.value
+  const pos = d?.id === token.id && d.moved ? d.pos : token
+  return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${UNIT}px`, height: `${UNIT}px`, padding: '5px' }
+}
+
+function ringClass(token: BoardToken) {
+  return token.character ? RING[token.character.class.archetype] : 'border-danger'
+}
+
+function showHp(token: BoardToken) {
+  return hpVisible(token, props.canControl(token))
+}
+
+function tokenLabel(token: BoardToken) {
+  const where = `coluna ${token.x}, linha ${token.y}`
+  const life = showHp(token) ? `, Vida ${token.hp} de ${token.maxHp}` : ''
+  const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
+  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}, ${where}${life}${hint}`
+}
+
+// ── Coordenadas ─────────────────────────────────────────────
+
+function localPoint(event: PointerEvent | WheelEvent): Point {
+  const rect = root.value!.getBoundingClientRect()
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top }
+}
+
+function worldPoint(event: PointerEvent): Point {
+  const p = localPoint(event)
+  return screenToWorld(camera.value, p.x, p.y)
+}
+
+// ── Gestos ──────────────────────────────────────────────────
+
+function startPinch() {
+  const [a, b] = [...pointers.values()]
+  if (!a || !b) return
+  drag.value = null
+  draft.value = null
+  gesture = {
+    kind: 'pinch',
+    startDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+    startMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    startCamera: { ...camera.value },
+  }
+}
+
+function onDown(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1) return
+  root.value?.setPointerCapture(event.pointerId)
+  pointers.set(event.pointerId, localPoint(event))
+  if (pointers.size === 2) return startPinch()
+  if (pointers.size > 2) return
+
+  const p = localPoint(event)
+  const panGesture: Gesture = { kind: 'pan', lastX: p.x, lastY: p.y, startX: p.x, startY: p.y, moved: false, tap: true }
+
+  // Espaço ou botão do meio: sempre anda pela mesa
+  if (spaceHeld.value || event.button === 1) {
+    gesture = { ...panGesture, tap: false }
+    return
+  }
+
+  if (props.tool === 'draw') {
+    const w = worldPoint(event)
+    gesture = { kind: 'draw', points: [w] }
+    draft.value = { shape: props.drawShape, points: [w, w] }
+    return
+  }
+
+  if (props.tool === 'erase') {
+    gesture = { kind: 'erase', erased: new Set() }
+    eraseAt(event)
+    return
+  }
+
+  if (props.tool === 'map') {
+    const bg = props.background
+    // Sem mapa, o gesto só anda pela mesa
+    gesture = bg ? { kind: 'map', grab: worldPoint(event), origin: { x: bg.x, y: bg.y }, startX: p.x, startY: p.y, moved: false } : { ...panGesture, tap: false }
+    return
+  }
+
+  if (props.tool === 'fog') {
+    const w = worldPoint(event)
+    gesture = { kind: 'fog', start: w }
+    fogDraft.value = fogRectFromDrag(w, w, props.fogReveal)
+    return
+  }
+
+  const tokenEl = (event.target as HTMLElement).closest<HTMLElement>('[data-token-id]')
+  const token = tokenEl ? props.tokens.find((t) => t.id === Number(tokenEl.dataset.tokenId)) : undefined
+  if (token) {
+    gesture = { kind: 'token', id: token.id }
+    if (props.canControl(token)) {
+      const w = worldPoint(event)
+      drag.value = { id: token.id, grab: { x: w.x - token.x, y: w.y - token.y }, pos: { x: token.x, y: token.y }, startX: p.x, startY: p.y, moved: false }
+    }
+    return
+  }
+  gesture = panGesture
+}
+
+function onMove(event: PointerEvent) {
+  if (pointers.has(event.pointerId)) pointers.set(event.pointerId, localPoint(event))
+
+  if (!gesture) {
+    if (props.tool === 'erase' && event.pointerType === 'mouse') {
+      const hit = drawingAt(props.drawings.filter(props.canErase), worldPoint(event), 6 / camera.value.scale)
+      hoverDrawingId.value = hit?.id ?? null
+    }
+    return
+  }
+
+  if (gesture.kind === 'pinch') {
+    const [a, b] = [...pointers.values()]
+    if (!a || !b) return
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+    const factor = Math.hypot(a.x - b.x, a.y - b.y) / gesture.startDist
+    const zoomed = zoomAt(gesture.startCamera, factor, gesture.startMid.x, gesture.startMid.y)
+    camera.value = panBy(zoomed, mid.x - gesture.startMid.x, mid.y - gesture.startMid.y)
+    return
+  }
+
+  const p = localPoint(event)
+  if (gesture.kind === 'pan') {
+    if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
+    gesture.moved = true
+    panning.value = true
+    camera.value = panBy(camera.value, p.x - gesture.lastX, p.y - gesture.lastY)
+    gesture.lastX = p.x
+    gesture.lastY = p.y
+  } else if (gesture.kind === 'token' && drag.value) {
+    const d = drag.value
+    if (!d.moved && Math.abs(p.x - d.startX) + Math.abs(p.y - d.startY) < TAP_SLOP) return
+    d.moved = true
+    const w = worldPoint(event)
+    d.pos = { x: w.x - d.grab.x, y: w.y - d.grab.y }
+  } else if (gesture.kind === 'draw') {
+    const w = worldPoint(event)
+    if (props.drawShape === 'free') {
+      gesture.points.push(w)
+      draft.value = { shape: 'free', points: [...gesture.points] }
+    } else {
+      draft.value = { shape: props.drawShape, points: [gesture.points[0]!, w] }
+    }
+  } else if (gesture.kind === 'erase') {
+    eraseAt(event)
+  } else if (gesture.kind === 'fog') {
+    fogDraft.value = fogRectFromDrag(gesture.start, worldPoint(event), props.fogReveal)
+  } else if (gesture.kind === 'map') {
+    if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
+    gesture.moved = true
+    const w = worldPoint(event)
+    mapDraft.value = { x: gesture.origin.x + w.x - gesture.grab.x, y: gesture.origin.y + w.y - gesture.grab.y }
+  }
+}
+
+function onUp(event: PointerEvent) {
+  pointers.delete(event.pointerId)
+  const g = gesture
+  if (g?.kind === 'pinch') {
+    // Tirou um dos dedos: termina o zoom sem virar arraste
+    if (pointers.size === 0) gesture = null
+    return
+  }
+  gesture = null
+  panning.value = false
+  if (!g) return
+
+  if (g.kind === 'token') {
+    const d = drag.value
+    drag.value = null
+    if (d?.moved) {
+      const cell = cellAt({ x: d.pos.x + 0.5, y: d.pos.y + 0.5 })
+      tryMove(d.id, cell)
+    } else {
+      selected.value = selected.value === g.id ? null : g.id
+    }
+  } else if (g.kind === 'pan' && !g.moved && g.tap) {
+    tapEmptyCell(event)
+  } else if (g.kind === 'draw') {
+    finishDrawing()
+  } else if (g.kind === 'fog') {
+    const rect = fogDraft.value
+    fogDraft.value = null
+    if (rect) emit('fog', rect)
+  } else if (g.kind === 'map') {
+    const pos = mapDraft.value
+    // Quem escuta já aplica a posição nova (otimista), então o rascunho pode sair sem "pulo"
+    if (g.moved && pos) emit('move-map', pos)
+    mapDraft.value = null
+  }
+}
+
+function onCancel(event: PointerEvent) {
+  pointers.delete(event.pointerId)
+  gesture = null
+  panning.value = false
+  drag.value = null
+  draft.value = null
+  mapDraft.value = null
+  fogDraft.value = null
+}
+
+/** Toque numa casa vazia: com uma peça sua selecionada, ela vai até lá; senão, tira a seleção. */
+function tapEmptyCell(event: PointerEvent) {
+  const token = props.tokens.find((t) => t.id === selected.value)
+  if (!token || !props.canControl(token)) {
+    selected.value = null
+    return
+  }
+  tryMove(token.id, cellAt(worldPoint(event)))
+}
+
+function tryMove(id: number, cell: Cell) {
+  const token = props.tokens.find((t) => t.id === id)
+  if (!token || (token.x === cell.x && token.y === cell.y)) return
+  if (isOccupied(cell, props.tokens, id)) {
+    emit('blocked')
+    return
+  }
+  emit('move', id, cell)
+}
+
+function finishDrawing() {
+  const d = draft.value
+  draft.value = null
+  if (!d) return
+  const minStep = 2 / camera.value.scale
+  if (d.shape === 'free') {
+    const points = simplifyPath(d.points, minStep)
+    if (points.length < 2) return
+    emit('draw', { shape: 'free', color: props.drawColor, width: props.drawWidth, points: flatten(points) })
+    return
+  }
+  const [a, b] = d.points
+  if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 0.15) return // clique sem arrastar
+  emit('draw', { shape: d.shape, color: props.drawColor, width: props.drawWidth, points: flatten([a, b]) })
+}
+
+function eraseAt(event: PointerEvent) {
+  if (gesture?.kind !== 'erase') return
+  const hit = drawingAt(
+    props.drawings.filter((d) => props.canErase(d) && !(gesture as { erased: Set<number> }).erased.has(d.id)),
+    worldPoint(event),
+    8 / camera.value.scale,
+  )
+  if (!hit) return
+  gesture.erased.add(hit.id)
+  emit('erase', hit.id)
+}
+
+function onWheel(event: WheelEvent) {
+  const p = localPoint(event)
+  // Pinça no touchpad chega como roda + Ctrl, com passos menores
+  const intensity = event.ctrlKey ? 0.01 : 0.0015
+  camera.value = zoomAt(camera.value, Math.exp(-event.deltaY * intensity), p.x, p.y)
+}
+
+function onTokenKey(event: KeyboardEvent, token: BoardToken) {
+  if (event.key === 'Escape') {
+    selected.value = null
+    return
+  }
+  if (event.key === 'Enter') {
+    selected.value = selected.value === token.id ? null : token.id
+    return
+  }
+  const step = arrowStep(event.key)
+  if (!step || !props.canControl(token)) return
+  event.preventDefault()
+  selected.value = token.id
+  tryMove(token.id, { x: token.x + step.x, y: token.y + step.y })
+}
+
+// ── Espaço = mãozinha para andar pela mesa ──────────────────
+
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null
+  return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
+}
+
+function onKeyDown(event: KeyboardEvent) {
+  if (event.code !== 'Space' || isTyping(event.target)) return
+  // Botões fora do tabuleiro (painéis, barra) continuam funcionando com Espaço
+  const active = document.activeElement
+  if (active && active !== document.body && !root.value?.contains(active)) return
+  event.preventDefault() // não rola a página nem "clica" na peça focada
+  spaceHeld.value = true
+}
+
+function onKeyUp(event: KeyboardEvent) {
+  if (event.code === 'Space') spaceHeld.value = false
+}
+
+function onBlur() {
+  spaceHeld.value = false
+}
+
+// ── Canvas: grade + desenhos ────────────────────────────────
+
+let frame = 0
+function scheduleRender() {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    render()
+  })
+}
+
+function cssVar(name: string) {
+  return getComputedStyle(root.value!).getPropertyValue(name).trim()
+}
+
+function render() {
+  const el = canvas.value
+  if (!el || !root.value) return
+  const { width, height } = size.value
+  const dpr = window.devicePixelRatio || 1
+  if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
+    el.width = Math.round(width * dpr)
+    el.height = Math.round(height * dpr)
+  }
+  const ctx = el.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+
+  const cam = camera.value
+  if (props.showGrid) paintGrid(ctx, cam, width, height)
+
+  for (const d of props.drawings) {
+    paintShape(ctx, d.shape, toPoints(d.points), d.color, d.width, d.id === hoverDrawingId.value)
+  }
+  const current = draft.value
+  if (current) paintShape(ctx, current.shape, current.points, props.drawColor, props.drawWidth, false)
+
+  renderFog(width, height, dpr)
+}
+
+/** Cor da névoa: igual em todos os temas (é "escuridão", não fundo de tela). */
+const FOG_COLOR = '#16181d'
+
+/**
+ * Névoa: pinta a tela inteira e, em ordem, recorta (revelar) ou pinta de novo (cobrir).
+ * Para os jogadores, as peças deles ficam sempre visíveis (um círculo em volta).
+ */
+function renderFog(width: number, height: number, dpr: number) {
+  const el = fogCanvas.value
+  if (!el) return
+  if (el.width !== Math.round(width * dpr) || el.height !== Math.round(height * dpr)) {
+    el.width = Math.round(width * dpr)
+    el.height = Math.round(height * dpr)
+  }
+  const ctx = el.getContext('2d')
+  if (!ctx) return
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, width, height)
+  if (!fogVisible.value) return
+
+  const cam = camera.value
+  const toScreen = (r: FogRect) => [(r.x - cam.x) * cam.scale, (r.y - cam.y) * cam.scale, r.w * cam.scale, r.h * cam.scale] as const
+  ctx.fillStyle = FOG_COLOR
+  ctx.fillRect(0, 0, width, height)
+  for (const r of props.fog.rects) {
+    ctx.globalCompositeOperation = r.reveal ? 'destination-out' : 'source-over'
+    ctx.fillRect(...toScreen(r))
+  }
+  ctx.globalCompositeOperation = 'destination-out'
+  if (!props.isMaster) {
+    for (const t of props.tokens) {
+      if (!props.canControl(t)) continue
+      ctx.beginPath()
+      ctx.arc((t.x + 0.5 - cam.x) * cam.scale, (t.y + 0.5 - cam.y) * cam.scale, cam.scale * 0.75, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over'
+
+  const pending = fogDraft.value
+  if (pending) {
+    const [x, y, w, h] = toScreen(pending)
+    ctx.save()
+    ctx.globalCompositeOperation = pending.reveal ? 'destination-out' : 'source-over'
+    ctx.fillRect(x, y, w, h)
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.setLineDash([8, 6])
+    ctx.lineWidth = 3
+    ctx.strokeStyle = cssVar('--c-accent')
+    ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
+    ctx.restore()
+  }
+}
+
+function paintGrid(ctx: CanvasRenderingContext2D, cam: Camera, width: number, height: number) {
+  const { x0, y0, x1, y1 } = visibleCells(cam, width, height)
+  const minor = cssVar('--grid-line')
+  const major = cssVar('--grid-line-strong')
+  ctx.lineWidth = 1
+  for (let x = x0; x <= x1; x++) {
+    const sx = Math.round((x - cam.x) * cam.scale) + 0.5
+    ctx.strokeStyle = x % 5 === 0 ? major : minor
+    ctx.beginPath()
+    ctx.moveTo(sx, 0)
+    ctx.lineTo(sx, height)
+    ctx.stroke()
+  }
+  for (let y = y0; y <= y1; y++) {
+    const sy = Math.round((y - cam.y) * cam.scale) + 0.5
+    ctx.strokeStyle = y % 5 === 0 ? major : minor
+    ctx.beginPath()
+    ctx.moveTo(0, sy)
+    ctx.lineTo(width, sy)
+    ctx.stroke()
+  }
+}
+
+function paintShape(ctx: CanvasRenderingContext2D, shape: DrawingShape, points: Point[], color: string, width: number, highlight: boolean) {
+  const cam = camera.value
+  const s = (p: Point) => ({ x: (p.x - cam.x) * cam.scale, y: (p.y - cam.y) * cam.scale })
+  const screen = points.map(s)
+  const [a, b] = screen
+  if (!a) return
+
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.lineWidth = Math.max(1.5, width * cam.scale)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  if (highlight) {
+    ctx.shadowColor = color
+    ctx.shadowBlur = 12
+  }
+  ctx.beginPath()
+  if (shape === 'rect' && b) {
+    ctx.rect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y))
+  } else if (shape === 'circle' && b) {
+    ctx.arc(a.x, a.y, circleRadius([a.x, a.y, b.x, b.y]), 0, Math.PI * 2)
+  } else {
+    ctx.moveTo(a.x, a.y)
+    for (const p of screen.slice(1)) ctx.lineTo(p.x, p.y)
+  }
+  if (shape === 'rect' || shape === 'circle') {
+    // Áreas (fogo, escuridão, terreno difícil…): preenchimento transparente
+    ctx.globalAlpha = highlight ? 0.3 : 0.16
+    ctx.fill()
+    ctx.globalAlpha = 1
+  }
+  ctx.stroke()
+  ctx.restore()
+}
+
+watch(
+  [
+    camera,
+    () => props.drawings,
+    draft,
+    hoverDrawingId,
+    () => themeStore.theme,
+    size,
+    () => props.drawColor,
+    () => props.drawWidth,
+    () => props.showGrid,
+    () => props.fog,
+    fogDraft,
+    fogVisible,
+    () => props.tokens,
+  ],
+  scheduleRender,
+  { deep: false },
+)
+watch(
+  () => props.tool,
+  () => {
+    hoverDrawingId.value = null
+    draft.value = null
+    fogDraft.value = null
+  },
+)
+
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  observer = new ResizeObserver(([entry]) => {
+    if (!entry) return
+    size.value = { width: entry.contentRect.width, height: entry.contentRect.height }
+  })
+  observer.observe(root.value!)
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', onBlur)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  cancelAnimationFrame(frame)
+  window.removeEventListener('keydown', onKeyDown)
+  window.removeEventListener('keyup', onKeyUp)
+  window.removeEventListener('blur', onBlur)
+})
+</script>

@@ -1,7 +1,7 @@
 <template>
-  <div class="min-h-screen md:flex">
-    <!-- Celular: barra superior de madeira com o botão do menu -->
-    <header class="wood sticky top-0 z-40 flex items-center gap-2 px-2 py-2 shadow-md md:hidden">
+  <div :class="immersive ? 'h-dvh overflow-hidden' : 'min-h-screen md:flex'">
+    <!-- Celular: barra superior de madeira com o botão do menu (a Mesa em tela cheia tem o próprio botão) -->
+    <header v-if="!immersive" class="wood sticky top-0 z-40 flex items-center gap-2 px-2 py-2 shadow-md md:hidden">
       <button
         type="button"
         class="rounded-md p-2 text-wood-fg hover:bg-wood-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bg"
@@ -22,22 +22,24 @@
 
     <!-- Celular: fundo escuro atrás do menu aberto -->
     <Transition name="fade">
-      <div v-if="menuOpen" class="fixed inset-0 z-40 bg-black/55 md:hidden" aria-hidden="true" @click="menuOpen = false" />
+      <div v-if="menuOpen" class="fixed inset-0 z-40 bg-black/55" :class="!immersive && 'md:hidden'" aria-hidden="true" @click="menuOpen = false" />
     </Transition>
 
     <!-- Menu lateral (madeira). No celular vira uma gaveta. -->
     <aside
       id="app-sidebar"
-      class="wood fixed inset-y-0 left-0 z-50 flex w-64 flex-col shadow-2xl transition-transform duration-200
-             md:sticky md:top-0 md:z-auto md:h-dvh md:shrink-0 md:translate-x-0 md:shadow-[inset_-1px_0_0_rgb(0_0_0/0.35)]"
-      :class="menuOpen ? 'translate-x-0' : '-translate-x-full'"
+      class="wood fixed inset-y-0 left-0 z-50 flex w-64 flex-col shadow-2xl transition-transform duration-200"
+      :class="[
+        menuOpen ? 'translate-x-0' : '-translate-x-full',
+        !immersive && 'md:sticky md:top-0 md:z-auto md:h-dvh md:shrink-0 md:translate-x-0 md:shadow-[inset_-1px_0_0_rgb(0_0_0/0.35)]',
+      ]"
       aria-label="Menu principal"
     >
       <div class="flex items-center gap-2 px-4 pt-5 pb-4">
         <RouterLink to="/characters" class="mr-auto rounded-md">
           <AppWordmark tone="wood" />
         </RouterLink>
-        <button type="button" :class="[woodIconButton, 'md:hidden']" aria-label="Fechar menu" @click="menuOpen = false">
+        <button type="button" :class="[woodIconButton, !immersive && 'md:hidden']" aria-label="Fechar menu" @click="menuOpen = false">
           <AppIcon name="x" />
         </button>
       </div>
@@ -77,10 +79,15 @@
       </div>
     </aside>
 
+    <!-- Mesa em tela cheia: a tela inteira é do tabuleiro; o menu abre pelo botão dela -->
+    <main v-if="immersive" class="fixed inset-0">
+      <slot :open-menu="openMenu" />
+    </main>
+
     <!-- Conteúdo de cada tela, sobre o "tabuleiro" -->
-    <main class="board min-h-screen min-w-0 flex-1">
+    <main v-else class="board min-h-screen min-w-0 flex-1">
       <div class="mx-auto px-3 py-5 sm:px-6 sm:py-8 lg:px-10" :class="wide ? 'max-w-none' : 'max-w-4xl'">
-        <slot />
+        <slot :open-menu="openMenu" />
       </div>
     </main>
   </div>
@@ -94,13 +101,21 @@ import { useThemeStore } from '@/stores/theme.store'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import AppWordmark from '@/components/ui/AppWordmark.vue'
 
-/** `wide`: telas de grade (lista de personagens) ocupam toda a largura do tabuleiro. */
-defineProps<{ wide?: boolean }>()
+/**
+ * `wide`: telas de grade (lista de personagens) ocupam toda a largura do tabuleiro.
+ * `immersive`: tela cheia (Mesa); o menu vira uma gaveta aberta pelo `openMenu` do slot.
+ */
+defineProps<{ wide?: boolean; immersive?: boolean }>()
+
+defineSlots<{ default(props: { openMenu: () => void }): unknown }>()
 
 /** Itens do menu. Sem `to` = ainda não disponível (aparece com "Em breve"). */
 const NAV: { label: string; icon: IconName; to?: string }[] = [
   { label: 'Personagens', icon: 'users', to: '/characters' },
-  { label: 'Mesas', icon: 'board' },
+  { label: 'Mesas', icon: 'board', to: '/tables' },
+  { label: 'Sistemas', icon: 'library', to: '/systems' },
+  { label: 'Bestiário', icon: 'skull', to: '/bestiary' },
+  { label: 'Tutorial', icon: 'book', to: '/tutorial' },
   { label: 'Configurações', icon: 'settings', to: '/settings' },
 ]
 
@@ -118,7 +133,10 @@ const authStore = useAuthStore()
 const themeStore = useThemeStore()
 
 const menuOpen = ref(false)
-const isDark = computed(() => themeStore.theme === 'dark')
+function openMenu() {
+  menuOpen.value = true
+}
+const isDark = computed(() => themeStore.isDark)
 const themeLabel = computed(() => (isDark.value ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'))
 
 function isActive(path: string) {
@@ -126,7 +144,7 @@ function isActive(path: string) {
 }
 
 function toggleTheme() {
-  themeStore.setTheme(isDark.value ? 'light' : 'dark')
+  themeStore.toggle()
 }
 
 async function handleLogout() {

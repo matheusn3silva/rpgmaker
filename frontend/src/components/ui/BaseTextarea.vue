@@ -10,6 +10,7 @@
       :value="modelValue ?? ''"
       :rows="rows"
       :placeholder="placeholder"
+      :maxlength="maxlength"
       :aria-invalid="!!error || undefined"
       :class="[fieldClasses, error ? 'border-danger' : 'border-line', 'resize-y', mono && 'font-mono leading-relaxed']"
       @input="$emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
@@ -33,6 +34,7 @@ withDefaults(
     hint?: string
     error?: string
     mono?: boolean
+    maxlength?: number
   }>(),
   { rows: 3 },
 )

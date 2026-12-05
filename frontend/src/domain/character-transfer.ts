@@ -9,12 +9,18 @@
  * personagem" para o jogador conferir e salvar (as regras de validação do
  * formulário e do backend continuam valendo).
  */
-import type { Character, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
+import type { Character, CharacterKind, NpcSheet, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 import { emptyForm, type CharacterForm } from './character-form'
+import { emptyNpc, npcFromUnknown } from './npc'
 import { ARCHETYPES, ATTRIBUTES, type Archetype } from './labels'
 
 export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
-export const CHARACTER_FILE_VERSION = 1
+/**
+ * v2: atributo Tamanho (TAM). Arquivos v1 continuam abrindo (TAM fica 10).
+ * v3: Tipo (Personagem ou NPC) e ficha de NPC. Arquivos v1 e v2 abrem como Personagem.
+ * Vida, Centelha, Alma e Movimento vão no arquivo só como informação: ao salvar, o servidor recalcula.
+ */
+export const CHARACTER_FILE_VERSION = 3
 /** Um personagem com história longa ainda fica bem abaixo disso. */
 export const MAX_CHARACTER_FILE_BYTES = 512 * 1024
 
@@ -30,6 +36,9 @@ export interface PortableSkill {
 
 export interface PortableCharacter {
   name: string
+  kind: CharacterKind
+  /** Só em NPCs. */
+  npc: NpcSheet | null
   race: string
   archetype: Archetype | null
   className: string
@@ -42,7 +51,7 @@ export interface PortableCharacter {
   coins: number
   history: string
   attributes: Record<(typeof ATTRIBUTES)[number]['key'], number>
-  /** `spark` vai só como informação: ao salvar, o servidor recalcula. */
+  /** Só Brasa e Iniciativa são usadas na importação; o resto o servidor recalcula. */
   status: { vitality: number; spark: number; embers: number; soul: number; initiative: number; movement: number }
   proficiencies: { name: string; value: number }[]
   skills: PortableSkill[]
@@ -69,6 +78,8 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
     exportedAt: now.toISOString(),
     character: {
       name: character.name,
+      kind: character.kind ?? 'PERSONAGEM',
+      npc: character.kind === 'NPC' ? (character.npc ?? emptyNpc()) : null,
       race: character.race,
       archetype: character.archetype ?? null,
       className: character.class_name ?? '',
@@ -82,12 +93,12 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
       history: character.history ?? '',
       attributes,
       status: {
-        vitality: character.status?.vitality ?? base.vitality,
+        vitality: character.status?.vitality ?? 0,
         spark: character.status?.spark ?? 0,
         embers: character.status?.embers ?? base.embers,
-        soul: character.status?.soul ?? base.soul,
+        soul: character.status?.soul ?? 0,
         initiative: character.status?.initiative ?? base.initiative,
-        movement: character.status?.movement ?? base.movement,
+        movement: character.status?.movement ?? 0,
       },
       // Só as perícias com pontos (as demais voltam como 0 na importação)
       proficiencies: character.proficiencies
@@ -155,6 +166,7 @@ export function parseCharacterFile(raw: string): ParseResult {
   const attrs = isObject(c.attributes) ? c.attributes : {}
   const status = isObject(c.status) ? c.status : {}
   const archetype = typeof c.archetype === 'string' && c.archetype in ARCHETYPES ? (c.archetype as Archetype) : null
+  const kind: CharacterKind = c.kind === 'NPC' ? 'NPC' : 'PERSONAGEM'
 
   return {
     ok: true,
@@ -164,6 +176,8 @@ export function parseCharacterFile(raw: string): ParseResult {
       exportedAt: text(data.exportedAt),
       character: {
         name,
+        kind,
+        npc: kind === 'NPC' ? npcFromUnknown(c.npc) : null,
         race: text(c.race).trim(),
         archetype,
         className: text(c.className).trim(),
@@ -179,12 +193,12 @@ export function parseCharacterFile(raw: string): ParseResult {
           ATTRIBUTES.map(({ key }) => [key, count(attrs[key], base[key])]),
         ) as PortableCharacter['attributes'],
         status: {
-          vitality: count(status.vitality, base.vitality),
+          vitality: count(status.vitality, 0),
           spark: count(status.spark, 0),
           embers: count(status.embers, base.embers),
-          soul: count(status.soul, base.soul),
+          soul: count(status.soul, 0),
           initiative: count(status.initiative, base.initiative),
-          movement: count(status.movement, base.movement),
+          movement: count(status.movement, 0),
         },
         proficiencies: (Array.isArray(c.proficiencies) ? c.proficiencies : [])
           .filter(isObject)
@@ -248,7 +262,8 @@ export function fromCharacterFile(
   if (unknown.length) warnings.push(`Perícias que não existem aqui e foram ignoradas: ${unknown.join(', ')}.`)
 
   const form: CharacterForm = {
-    ...emptyForm(),
+    ...emptyForm(c.kind),
+    npc: c.npc ? structuredClone(c.npc) : emptyNpc(),
     name: c.name,
     race: c.race,
     classId: rpgClass?.id ?? 0,
@@ -260,11 +275,8 @@ export function fromCharacterFile(
     weight: c.weight,
     coins: c.coins,
     ...c.attributes,
-    vitality: c.status.vitality,
     embers: c.status.embers,
-    soul: c.status.soul,
     initiative: c.status.initiative,
-    movement: c.status.movement,
     history: c.history,
   }
 
