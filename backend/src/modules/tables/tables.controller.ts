@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common'
@@ -26,13 +27,18 @@ import {
   UpdateTableDto,
   UpdateTokenDto,
 } from './dto/table-input.dto'
+import { SceneQuery } from './dto/scene-input.dto'
+import { TableScenesService } from './table-scenes.service'
 import { TablesService } from './tables.service'
 
 @ApiTags('Mesas')
 @ApiCookieAuth()
 @Controller('tables')
 export class TablesController {
-  constructor(private readonly tables: TablesService) {}
+  constructor(
+    private readonly tables: TablesService,
+    private readonly scenes: TableScenesService,
+  ) {}
 
   /** Mesas de que o usuário participa. */
   @Get()
@@ -79,23 +85,29 @@ export class TablesController {
   uploadBackground(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIdPipe) id: number,
+    @Query() query: SceneQuery,
     @UploadedFile() file?: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('Nenhuma imagem enviada')
-    return this.tables.uploadBackground(user.id, id, file)
+    return this.scenes.uploadBackground(user.id, id, query.sceneId, file)
   }
 
   /** (Mestre) Move/redimensiona o mapa e/ou mostra/esconde a grade. */
   @Patch(':id/background')
-  updateBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: UpdateBackgroundDto) {
-    return this.tables.updateBackground(user.id, id, dto)
+  updateBackground(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Query() query: SceneQuery,
+    @Body() dto: UpdateBackgroundDto,
+  ) {
+    return this.scenes.updateBackground(user.id, id, query.sceneId, dto)
   }
 
   /** (Mestre) Tira o mapa de fundo. */
   @Delete(':id/background')
   @HttpCode(204)
-  removeBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number) {
-    return this.tables.removeBackground(user.id, id)
+  removeBackground(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery) {
+    return this.scenes.removeBackground(user.id, id, query.sceneId)
   }
 
   /** Coloca uma peça perto da casa (x, y): um personagem seu ou (Mestre) uma criatura. */
@@ -132,11 +144,11 @@ export class TablesController {
     return this.tables.addDrawing(user.id, id, dto)
   }
 
-  /** (Mestre) Apaga todos os desenhos. */
+  /** (Mestre) Apaga todos os desenhos da cena (`?sceneId=`; padrão: a ativa). */
   @Delete(':id/drawings')
   @HttpCode(204)
-  clearDrawings(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number) {
-    return this.tables.clearDrawings(user.id, id)
+  clearDrawings(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery) {
+    return this.tables.clearDrawings(user.id, id, query.sceneId)
   }
 
   /** Apaga um desenho (o autor ou o Mestre). */

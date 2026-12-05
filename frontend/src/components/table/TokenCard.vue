@@ -41,6 +41,15 @@
         :editable="canControl"
         @change="$emit('update', { spark: $event })"
       />
+      <ResourceBar
+        v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
+        label="Brasa"
+        kind="embers"
+        :value="token.embers"
+        :max="token.maxEmbers"
+        :editable="canControl"
+        @change="$emit('update', { embers: $event })"
+      />
     </div>
 
     <!-- Ficha do bestiário: só o Mestre recebe -->

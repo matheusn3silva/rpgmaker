@@ -1,6 +1,7 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
 import type { CharacterAttributes, CharacterKind, NpcSheet, ProficiencyCategory } from './character.types'
+import type { SystemSheet } from './system.types'
 
 /** Um termo da rolagem já rolado (dados ou número somado). */
 export type RolledTerm =
@@ -30,7 +31,7 @@ export interface RollResult {
   total: number
   test?: RollTest
   /** Habilidade usada (o teste é do atributo do arquétipo). */
-  skill?: { name: string; sparkCost: number; damageFormula: string | null }
+  skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
   /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
 }
@@ -50,8 +51,10 @@ export type RollInput =
   | { formula: string; label?: string; tokenId?: number }
   | { tokenId: number; proficiencyId: number; mode?: TestMode }
   | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
+  /** Atributo ou perícia da ficha própria do sistema. */
+  | { tokenId: number; sheetField: string; mode?: TestMode }
   | { tokenId: number; macroId: number }
-  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; mode?: TestMode }
+  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
 
 export interface SheetSkill {
   id: number
@@ -90,4 +93,6 @@ export interface TableSheet {
   skills: SheetSkill[]
   macros: SheetMacro[]
   inventory: string
+  /** Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base). */
+  systemSheet?: SystemSheet
 }

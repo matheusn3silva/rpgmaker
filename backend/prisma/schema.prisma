@@ -54,6 +54,7 @@ model User {
   tableTokens      TableToken[]
   tableDrawings    TableDrawing[]
   tableMessages    TableMessage[]
+  journalEntries   TableJournalEntry[]
   rpgSystems       RpgSystem[]
   creatures        Creature[]
 }
@@ -86,17 +87,17 @@ model Skill {
 }
 
 model Character {
-  id          Int     @id @default(autoincrement())
-  name        String  @db.VarChar(50)
-  age         Int     @default(0)
-  personality String? @db.VarChar(50)
-  occupation  String? @db.VarChar(50)
-  race        String  @db.VarChar(30)
-  coins       Int     @default(0)
+  id          Int           @id @default(autoincrement())
+  name        String        @db.VarChar(50)
+  age         Int           @default(0)
+  personality String?       @db.VarChar(50)
+  occupation  String?       @db.VarChar(50)
+  race        String        @db.VarChar(30)
+  coins       Int           @default(0)
   history     String?
-  height      Float?  @default(0)
-  weight      Float?  @default(0)
-  photoUrl    String? @db.VarChar(500)
+  height      Float?        @default(0)
+  weight      Float?        @default(0)
+  photoUrl    String?       @db.VarChar(500)
   /// Inventário em texto livre (editado na Mesa).
   inventory   String?
   /// Personagem de jogador ou NPC (do Mestre).
@@ -118,6 +119,8 @@ model Character {
   /// Sistema de RPG da ficha (padrão: o oficial). A mesa só aceita fichas do sistema dela.
   systemId Int
   system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  /// Valores dos campos próprios do sistema: { [campo]: número | texto | { current, max } }.
+  systemSheet Json @default("{}")
 
   attributes    CharacterAttributes?
   status        CharacterStatus?
@@ -234,6 +237,8 @@ model RpgSystem {
   testRule    String  @default("D20_TABELA") @db.VarChar(30)
   /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
   quickRolls  Json    @default("[]")
+  /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
+  sheetFields Json    @default("[]")
   /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
   isPublic    Boolean @default(false)
 
@@ -265,6 +270,30 @@ model GameTable {
   systemId   Int
   system     RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
 
+  /// Cena que os jogadores veem agora (mapa, peças, desenhos, névoa). Toda mesa tem uma.
+  activeSceneId Int?        @unique
+  activeScene   TableScene? @relation("ActiveScene", fields: [activeSceneId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  TableMember[]
+  scenes   TableScene[]        @relation("TableScenes")
+  tokens   TableToken[]
+  drawings TableDrawing[]
+  messages TableMessage[]
+  contents TableContent[]
+  journal  TableJournalEntry[]
+
+  @@index([systemId])
+}
+
+/// Cena da mesa: um tabuleiro com o seu mapa de fundo, grade, peças, desenhos e névoa.
+/// Os jogadores só veem a cena ativa; o Mestre prepara as outras.
+model TableScene {
+  id   Int    @id @default(autoincrement())
+  name String @db.VarChar(50)
+
   /// Imagem de fundo (mapa) por baixo da grade; só o Mestre troca.
   /// Posição (canto superior esquerdo) e largura em casas; a altura segue a proporção da imagem.
   backgroundUrl   String?
@@ -274,15 +303,21 @@ model GameTable {
   /// O Mestre pode esconder a grade (ex.: o mapa já tem a sua).
   showGrid        Boolean @default(true)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  /// Névoa de guerra: cobre a cena inteira; `fog` = retângulos revelados/escondidos, em ordem
+  /// (`[{ x, y, w, h, reveal }]`, em casas). Só visual: as peças continuam chegando aos jogadores.
+  fogEnabled Boolean @default(false)
+  fog        Json    @default("[]")
 
-  members  TableMember[]
+  tableId  Int
+  table    GameTable  @relation("TableScenes", fields: [tableId], references: [id], onDelete: Cascade)
+  activeIn GameTable? @relation("ActiveScene")
+
   tokens   TableToken[]
   drawings TableDrawing[]
-  messages TableMessage[]
 
-  @@index([systemId])
+  createdAt DateTime @default(now())
+
+  @@index([tableId])
 }
 
 /// Peça no tabuleiro: um personagem (de um jogador ou do Mestre) ou uma criatura
@@ -294,11 +329,16 @@ model TableToken {
   y  Int
 
   /// Vida e Centelha atuais NA MESA. `null` = cheia (o máximo vem da ficha).
-  hp    Int?
-  spark Int?
+  hp     Int?
+  spark  Int?
+  /// Brasa atual NA MESA (gasta ao usar uma habilidade aprimorada). `null` = cheia.
+  embers Int?
 
   tableId Int
-  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  table   GameTable  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  /// Cena onde a peça está (uma mesa tem várias; o personagem fica em uma só).
+  sceneId Int
+  scene   TableScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
 
   /// Quem controla a peça: o dono do personagem ou o Mestre que criou a criatura.
   ownerId Int
@@ -309,21 +349,22 @@ model TableToken {
   character   Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
   /// Só para criaturas.
-  name  String? @db.VarChar(50)
-  maxHp Int?
+  name            String?   @db.VarChar(50)
+  maxHp           Int?
   /// Criatura do bestiário de onde a peça saiu (imagem e anotações). Apagar a
   /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
-  creatureId Int?
-  creature   Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
+  creatureId      Int?
+  creature        Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
   /// Usos de Pulso e de Pulso de Brasa já gastos neste combate (criaturas do bestiário).
-  pulsesUsed      Int @default(0)
-  emberPulsesUsed Int @default(0)
+  pulsesUsed      Int       @default(0)
+  emberPulsesUsed Int       @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([tableId, characterId])
   @@index([tableId])
+  @@index([sceneId])
   @@index([creatureId])
 }
 
@@ -391,7 +432,9 @@ model TableDrawing {
   points Json
 
   tableId Int
-  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  table   GameTable  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  sceneId Int
+  scene   TableScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
 
   authorId Int
   author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
@@ -399,6 +442,7 @@ model TableDrawing {
   createdAt DateTime @default(now())
 
   @@index([tableId])
+  @@index([sceneId])
 }
 
 model TableMember {
@@ -432,6 +476,57 @@ model TableMessage {
   author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+
+  @@index([tableId, id])
+}
+
+/// Quem vê um conteúdo da mesa.
+enum ContentVisibility {
+  /// Só o Mestre (preparado, ainda não revelado).
+  ESCONDIDO
+  TODOS
+  /// Só os jogadores em `sharedWith`.
+  ESCOLHIDOS
+}
+
+/// Conteúdo da mesa: texto (Markdown) e/ou imagem que o Mestre prepara e revela
+/// para todos ou para jogadores escolhidos (cartas, pistas, retratos, mapas…).
+model TableContent {
+  id         Int               @id @default(autoincrement())
+  title      String            @db.VarChar(80)
+  body       String            @default("")
+  imageUrl   String?
+  visibility ContentVisibility @default(ESCONDIDO)
+  /// Ids dos jogadores que veem (só quando visibility = ESCOLHIDOS).
+  sharedWith Int[]             @default([])
+  /// Quando foi revelado pela última vez (null = escondido). Ordena a lista dos jogadores.
+  revealedAt DateTime?
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tableId])
+}
+
+/// Registro da aventura: o diário da mesa (Markdown). Todo membro escreve e lê;
+/// o autor ou o Mestre editam e apagam.
+model TableJournalEntry {
+  id    Int    @id @default(autoincrement())
+  title String @db.VarChar(80)
+  body  String
+
+  tableId Int
+  table   GameTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  /// Quem escreveu. Se a conta for excluída, a entrada fica (sem autor).
+  authorId Int?
+  author   User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([tableId, id])
 }

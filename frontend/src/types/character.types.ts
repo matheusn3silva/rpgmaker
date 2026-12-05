@@ -1,3 +1,4 @@
+import type { SavedSheetField, SheetValues } from '@/types/system.types'
 export interface RPGClass {
     id: number,
     name: string,
@@ -112,6 +113,8 @@ export interface CharacterSystem {
     id: number
     name: string
     key: string | null
+    /** Campos próprios da ficha do sistema (só no detalhe do personagem). */
+    sheetFields?: SavedSheetField[]
 }
 
 // Versão resumida para exibição em listagem
@@ -150,6 +153,8 @@ export interface Character extends CharacterSummary {
     sparkFormula: string | null
     /** Só em NPCs. */
     npc: NpcSheet | null
+    /** Valores da ficha própria do sistema (`{}` quando o sistema não tem campos). */
+    systemSheet?: SheetValues
 }
 
 export interface PaginatedCharacters {

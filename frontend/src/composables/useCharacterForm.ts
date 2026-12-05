@@ -1,10 +1,11 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { charactersApi } from '@/api/characters.api'
 import { classesApi } from '@/api/classes.api'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { systemsApi } from '@/api/systems.api'
 import { officialSystemId } from '@/domain/systems'
-import type { SystemSummary } from '@/types/system.types'
+import { sheetValuesPayload } from '@/domain/system-sheet'
+import type { SavedSheetField, SheetValues, SystemSummary } from '@/types/system.types'
 import {
   emptyForm,
   formFromCharacter,
@@ -48,6 +49,12 @@ export function useCharacterForm(
   const systems = ref<SystemSummary[]>([])
   /** Sistema salvo da ficha (fica no select mesmo se não estiver mais na lista, ex.: virou privado). */
   const currentSystem = ref<CharacterSystem | null>(null)
+  /** Campos próprios do sistema escolhido e os valores da ficha (guardados ao trocar de sistema e voltar). */
+  const sheetFields = ref<SavedSheetField[]>([])
+  const sheetValues = ref<SheetValues>({})
+  /** Sistema a que `sheetFields` se refere (0 = ainda não carregou; aí a ficha não manda valores). */
+  const sheetFieldsOf = ref(0)
+  const fieldsCache = new Map<number, SavedSheetField[]>()
 
   const loading = ref(false)
   const loadError = ref('')
@@ -86,6 +93,8 @@ export function useCharacterForm(
         skills.value = (character.skills ?? []).map(skillDraftFrom)
         existingPhotoUrl.value = character.photoUrl ?? null
         currentSystem.value = character.system ?? null
+        sheetValues.value = { ...character.systemSheet }
+        if (character.system?.sheetFields) fieldsCache.set(character.system.id, character.system.sheetFields)
       } else {
         // "Importar personagem" na lista: preenche o formulário com o arquivo lido
         const file = takePendingImport()
@@ -109,12 +118,42 @@ export function useCharacterForm(
           form.value.systemId = officialSystemId(systems.value) || 0
         }
       }
+      await loadSheetFields(form.value.systemId)
     } catch (err) {
       loadError.value = (err as Error).message || 'Erro ao carregar os dados do personagem.'
     } finally {
       loading.value = false
     }
   }
+
+  /** Busca os campos próprios do sistema (uma vez por sistema). Se falhar, a ficha não mexe nos valores. */
+  async function loadSheetFields(systemId: number) {
+    if (!systemId) return
+    // O oficial não tem campos próprios: nem precisa perguntar
+    let fields = systems.value.some((s) => s.id === systemId && s.official) ? [] : fieldsCache.get(systemId)
+    if (!fields) {
+      try {
+        fields = (await systemsApi.get(systemId)).data.sheetFields ?? []
+        fieldsCache.set(systemId, fields)
+      } catch {
+        return
+      }
+    }
+    // O jogador pode ter trocado de novo enquanto carregava
+    if (form.value.systemId !== systemId) return
+    sheetFields.value = fields
+    sheetFieldsOf.value = systemId
+  }
+
+  watch(
+    () => form.value.systemId,
+    (systemId) => {
+      if (loading.value || systemId === sheetFieldsOf.value) return
+      sheetFields.value = []
+      sheetFieldsOf.value = 0
+      void loadSheetFields(systemId)
+    },
+  )
 
   function saveSkill(data: SkillInput, editingTempId?: string) {
     const target = editingTempId && skills.value.find((s) => s.tempId === editingTempId)
@@ -146,7 +185,11 @@ export function useCharacterForm(
 
     submitting.value = true
     try {
-      const payload = toCharacterPayload(form.value, proficiencyValues.value)
+      const payload = {
+        ...toCharacterPayload(form.value, proficiencyValues.value),
+        // Só manda os valores quando conhece os campos do sistema escolhido (senão, o servidor mantém os atuais)
+        ...(sheetFieldsOf.value === form.value.systemId && { systemSheet: sheetValuesPayload(sheetFields.value, sheetValues.value) }),
+      }
       const id = characterId ?? (await charactersApi.create(payload)).data.id
       if (characterId) await charactersApi.update(characterId, payload)
 
@@ -169,6 +212,8 @@ export function useCharacterForm(
     proficiencies,
     systems,
     currentSystem,
+    sheetFields,
+    sheetValues,
     loading,
     loadError,
     submitting,

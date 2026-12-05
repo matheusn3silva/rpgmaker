@@ -58,7 +58,8 @@ NEW_PREFIX="https://api.${DOMAIN}/uploads/"
 QUERY="
   SELECT 'Character', 'photoUrl', \"photoUrl\" FROM \"Character\" WHERE \"photoUrl\" LIKE '${OLD_PREFIX}%'
   UNION ALL SELECT 'Creature', 'imageUrl', \"imageUrl\" FROM \"Creature\" WHERE \"imageUrl\" LIKE '${OLD_PREFIX}%'
-  UNION ALL SELECT 'GameTable', 'backgroundUrl', \"backgroundUrl\" FROM \"GameTable\" WHERE \"backgroundUrl\" LIKE '${OLD_PREFIX}%'"
+  UNION ALL SELECT 'TableScene', 'backgroundUrl', \"backgroundUrl\" FROM \"TableScene\" WHERE \"backgroundUrl\" LIKE '${OLD_PREFIX}%'
+  UNION ALL SELECT 'TableContent', 'imageUrl', \"imageUrl\" FROM \"TableContent\" WHERE \"imageUrl\" LIKE '${OLD_PREFIX}%'"
 copied=0; failed=0
 while IFS='|' read -r table column url; do
   [ -n "$url" ] || continue

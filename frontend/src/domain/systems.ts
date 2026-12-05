@@ -3,6 +3,7 @@
  * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
+import { sheetFieldsError } from './system-sheet'
 import type { QuickRoll, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
@@ -78,7 +79,7 @@ export function systemFilterOptions(list: SystemSummary[]) {
 // ── Formulário ──────────────────────────────────────────────
 
 export function emptySystemForm(): SystemInput {
-  return { name: '', description: '', rules: '', testRule: DEFAULT_TEST_RULE, quickRolls: [], isPublic: false }
+  return { name: '', description: '', rules: '', testRule: DEFAULT_TEST_RULE, quickRolls: [], sheetFields: [], isPublic: false }
 }
 
 export function systemToForm(s: SystemDetail): SystemInput {
@@ -88,11 +89,12 @@ export function systemToForm(s: SystemDetail): SystemInput {
     rules: s.rules,
     testRule: isTestRule(s.testRule) ? s.testRule : DEFAULT_TEST_RULE,
     quickRolls: s.quickRolls.map((r) => ({ ...r })),
+    sheetFields: (s.sheetFields ?? []).map((f) => ({ ...f })),
     isPublic: s.isPublic,
   }
 }
 
-export type SystemFormErrors = Partial<Record<'name' | 'description' | 'rules' | 'quickRolls', string>>
+export type SystemFormErrors = Partial<Record<'name' | 'description' | 'rules' | 'quickRolls' | 'sheetFields', string>>
 
 /** Fórmula com cara de rolagem (o servidor confere de verdade). */
 const FORMULA = /^[+-]?(\d*d(\d+|%)((kh|kl)\d+)?|\d+)([+-](\d*d(\d+|%)((kh|kl)\d+)?|\d+))*$/i
@@ -123,6 +125,8 @@ export function validateSystemForm(form: SystemInput): SystemFormErrors {
       }
     }
   }
+  const fieldsError = sheetFieldsError(form.sheetFields)
+  if (fieldsError) errors.sheetFields = fieldsError
   return errors
 }
 
@@ -137,6 +141,7 @@ export function systemPayload(form: SystemInput): SystemInput {
     rules: form.rules,
     testRule: form.testRule,
     quickRolls,
+    sheetFields: form.sheetFields.map((f) => ({ ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type })),
     isPublic: form.isPublic,
   }
 }

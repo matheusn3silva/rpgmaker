@@ -138,14 +138,15 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real
 - [x] Ferramenta "Mapa": arrastar move o mapa (encaixa nas casas), −/+ ou número de casas muda o tamanho, trocar mantém o ajuste, tirar com confirmação
 - [x] Grade opcional (o mapa pode ter a sua)
-- [ ] Depois: várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra
+- [x] Várias cenas por mesa (trocar de mapa sem perder o anterior) e névoa de guerra (branch `feat/cenas-e-nevoa`): painel **Cenas** do Mestre (preparar escondido, mostrar a todos, levar as peças) e ferramenta **Névoa** (revelar/cobrir; só visual)
 
 **4h — conteúdos de jogo e bestiário**
 - [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
 - [x] NPCs (branch `feat/npcs`): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
 - [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
-- [ ] Conteúdos: textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
-- [ ] Registro da aventura
+- [x] Brasa na mesa (branch `feat/brasa-aprimoramento`): barra de Brasa na peça e na ficha, **Aprimorar** gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória)
+- [x] Conteúdos (branch `feat/conteudos`): painel **Campanha** com textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
+- [x] Registro da aventura (branch `feat/registro-da-aventura`): aba **Registro** no painel Campanha, escrito por todos; autor ou Mestre editam
 
 ### Fase 5 — Infra
 - [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))
@@ -161,7 +162,8 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Cada sistema tem descrição, **livro de regras** (Markdown), **regra de teste** (tabela d20, d20 + valor, d100 abaixo do valor, 2d6 por faixas) e **rolagens rápidas** (botões no chat da mesa)
 - [x] O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre; os testes da mesa seguem a regra do sistema
 - [x] Fichas separadas por sistema (branch `feat/fichas-por-sistema`): cada ficha é de um sistema, filtro na lista, a mesa só aceita fichas do sistema dela
-- [ ] Ficha com campos próprios por sistema (atributos, perícias e status): hoje todo sistema usa a ficha do RPG Maker → item seguinte
+- [x] Ficha com campos próprios por sistema (branch `feat/ficha-por-sistema`): o sistema define campos (Atributo, Perícia, Recurso, Número, Texto) que se somam à ficha base; aba **Ficha do sistema** na ficha e seção no painel Ficha da mesa (testes e recursos)
+- [ ] Depois: o sistema escolher quais partes da ficha base do RPG Maker aparecem
 
 - **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)

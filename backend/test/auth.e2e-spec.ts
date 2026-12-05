@@ -226,3 +226,26 @@ describe('Login com Google', () => {
     expect(res.body.message).toBe('Login com Google não configurado')
   })
 })
+
+describe('E-mail sem diferença de maiúsculas', () => {
+  it('cadastro salva em minúsculas e recusa o mesmo e-mail em outra caixa', async () => {
+    await http().post('/auth/register').send({ name: 'Ana', email: ' Ana@Teste.COM ', password: 'senha123' }).expect(201)
+    expect(await prisma.user.findUnique({ where: { email: 'ana@teste.com' } })).not.toBeNull()
+
+    const dup = await http().post('/auth/register').send({ name: 'Ana 2', email: 'ANA@teste.com', password: 'senha123' })
+    expect(dup.status).toBe(400)
+    expect(dup.body.message).toBe('Este e-mail já está em uso.')
+  })
+
+  it('login aceita o e-mail em qualquer caixa', async () => {
+    await createTestUser(prisma, { email: 'bia@test.com' })
+    await http().post('/auth/login').send({ email: 'Bia@TEST.com', password: TEST_PASSWORD }).expect(200)
+  })
+
+  it('conta antiga que ficou com maiúsculas (conflito na migration) continua entrando', async () => {
+    await createTestUser(prisma, { email: 'Legado@Test.com' })
+    await http().post('/auth/login').send({ email: 'legado@test.com', password: TEST_PASSWORD }).expect(200)
+    const dup = await http().post('/auth/register').send({ name: 'Outro', email: 'legado@test.com', password: 'senha123' })
+    expect(dup.status).toBe(400)
+  })
+})

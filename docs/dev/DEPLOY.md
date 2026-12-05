@@ -72,14 +72,30 @@ Os nomes `frontend` e `backend` são os dos containers: o cloudflared os enxerga
 2. **Energia:** Configurações → Sistema → Energia → **Suspender: Nunca** (na tomada). Desligar a tela pode.
 3. **Windows Update:** defina o **horário ativo** cobrindo os horários das sessões, para ele não reiniciar no meio do jogo.
 4. Depois de um reinício, **entre no Windows** para o Docker Desktop abrir. Até lá, o site fica fora do ar.
+5. **Memória do Docker:** depende do motor escolhido no Docker Desktop.
+   - **Docker VMM** (Windows 11 recente): o limite é o de **Settings → Resources** (ex.: 6 GB de memória e 8 CPUs). O `.wslconfig` não vale para ele.
+   - **WSL2:** sem configuração, a máquina virtual pode usar até metade da RAM e não devolve o cache ao Windows. Crie `C:\Users\SEU_USUARIO\.wslconfig`:
+
+   ```ini
+   [wsl2]
+   memory=6GB
+   swap=4GB
+
+   [experimental]
+   autoMemoryReclaim=dropCache
+   sparseVhd=true
+   ```
+
+   Feche o Docker Desktop, rode `wsl --shutdown` no PowerShell e abra o Docker de novo. Em **Settings → Resources**, deixe o **Resource Saver** ligado. A produção usa cerca de 200 MB; cada container tem um teto (`mem_limit` no `docker-compose.prod.yml`).
+6. **Ambiente de teste:** os containers dele não sobem sozinhos. Pare-o (`docker compose stop` na pasta de sempre) quando não estiver testando, principalmente durante as sessões.
 
 ### A4. Uma pasta só para a produção
 
-**Não use a pasta onde você programa.** O `update.sh` troca para a branch `main`, e ele se recusa a rodar se houver alterações não commitadas. No **Git Bash**:
+**Não use a pasta onde você programa.** O `update.sh` troca para a branch `main`, e ele se recusa a rodar se houver alterações não commitadas. No **Git Bash** (a pasta fica dentro do seu usuário, ex.: `C:\Users\voce\rpgmaker-prod`):
 
 ```bash
-git clone https://github.com/matheusn3silva/rpgmaker.git /c/rpgmaker-prod
-cd /c/rpgmaker-prod
+git clone https://github.com/matheusn3silva/rpgmaker.git ~/rpgmaker-prod
+cd ~/rpgmaker-prod
 ```
 
 O ambiente de teste (na pasta de sempre) e a produção podem rodar juntos: são projetos separados no Docker e a produção não usa nenhuma porta do PC. Eles só dividem a memória.
@@ -112,6 +128,8 @@ notepad .env.prod
 ```bash
 bash deploy/update.sh
 ```
+
+> **Versão que ainda não está na `main`:** o `update.sh` usa a `main`. Para subir uma branch (ex.: enquanto os PRs não foram mesclados), use `BRANCH=nome-da-branch bash deploy/update.sh`. Depois que a `main` receber a versão, volte ao comando sem `BRANCH`.
 
 Para conferir, `docker compose -f docker-compose.prod.yml --env-file .env.prod ps` precisa mostrar tudo como "running". No painel da Cloudflare, o túnel fica **HEALTHY**. Abra `https://rpgmaker.net.br`, entre, abra uma ficha e uma mesa (o selo **Ao vivo** precisa aparecer).
 
@@ -208,6 +226,13 @@ ONLY_PHOTOS=1 SUPABASE_URL='https://SEU-PROJETO.supabase.co' bash deploy/import-
 ```
 
 Quando estiver tudo certo, apague a cópia: `rm -rf data/import` (ela tem dados pessoais).
+
+**Importou para testar e quer os dados mais novos no dia da troca do DNS?** Quem usou o site antigo depois da importação salvou coisas que ainda não vieram. Apague o banco da produção nova e importe de novo:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.prod down -v   # -v apaga o banco NOVO (as fotos em data/uploads ficam)
+SUPABASE_DB_URL='postgresql://...' SUPABASE_URL='https://SEU-PROJETO.supabase.co' bash deploy/import-supabase.sh
+```
 
 ## 8. Ajustes fora da máquina
 
