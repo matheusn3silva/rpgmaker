@@ -270,6 +270,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Ao apagar uma cena, quem estava nela volta para a principal.
 - O chat continua um só para todos: as batalhas de qualquer cena aparecem nele.
 
+**Sistemas com a ficha do seu jeito**
+- Ao criar ou editar um sistema, o novo bloco **Ficha base do RPG Maker** deixa escolher quais partes da ficha do RPG Maker as fichas desse sistema usam: **Arquétipo**, **Atributos**, **Perícias** e **Habilidades**. Desmarque tudo para usar só os campos próprios do sistema.
+- Algumas partes dependem de outras: o Arquétipo precisa dos Atributos, e as Habilidades precisam do Arquétipo. O app marca e desmarca junto.
+- Sem os Atributos, escolha em **Vida na mesa** qual Recurso do sistema (por exemplo, Pontos de Vida) vira a barra de Vida da peça, com dano e cura.
+- As fichas desse sistema só mostram o que ele usa: sem Arquétipo, não pedem classe nem mostram Centelha e Brasa; as abas de Atributos, Perícias e Habilidades somem quando a parte está desligada. Na mesa, a ficha e o cartão da peça seguem a mesma regra.
+- Os sistemas que já existiam continuam com a ficha completa.
+
 **Atalhos de teclado na mesa**
 - Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.
 - Em **Configurações → Atalhos**, troque a tecla de cada aba (pode usar Shift ou Alt junto), tire um atalho ou volte ao padrão. Se a tecla já estava em outra aba, o app avisa e tira de lá.

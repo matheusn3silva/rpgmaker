@@ -28,6 +28,10 @@ export interface SystemDetail extends SystemSummary {
   quickRolls: QuickRoll[]
   /** Campos próprios da ficha (vazio = só a ficha base do RPG Maker). */
   sheetFields: SavedSheetField[]
+  /** Partes da ficha base do RPG Maker que o sistema usa. */
+  baseParts: BasePart[]
+  /** Sem os Atributos: o campo Recurso que é a Vida da peça na mesa. */
+  lifeField: string | null
   canEdit: boolean
   /** Pode escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
   canUse: boolean
@@ -40,8 +44,13 @@ export interface SystemInput {
   testRule: TestRule
   quickRolls: QuickRoll[]
   sheetFields: SheetField[]
+  baseParts: BasePart[]
+  lifeField: string | null
   isPublic: boolean
 }
+
+/** Partes da ficha base do RPG Maker (regras em domain/system-sheet.ts). */
+export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
@@ -70,4 +79,6 @@ export type SheetValues = Record<string, SheetValue>
 export interface SystemSheet {
   fields: SavedSheetField[]
   values: SheetValues
+  /** O Recurso que é a Vida da peça (a mesa mostra na barra de Vida, não na lista). */
+  lifeField?: string | null
 }

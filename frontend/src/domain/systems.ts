@@ -3,7 +3,7 @@
  * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
-import { sheetFieldsError } from './system-sheet'
+import { ALL_BASE_PARTS, sheetFieldsError, validLifeField } from './system-sheet'
 import type { QuickRoll, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
@@ -79,7 +79,17 @@ export function systemFilterOptions(list: SystemSummary[]) {
 // ── Formulário ──────────────────────────────────────────────
 
 export function emptySystemForm(): SystemInput {
-  return { name: '', description: '', rules: '', testRule: DEFAULT_TEST_RULE, quickRolls: [], sheetFields: [], isPublic: false }
+  return {
+    name: '',
+    description: '',
+    rules: '',
+    testRule: DEFAULT_TEST_RULE,
+    quickRolls: [],
+    sheetFields: [],
+    baseParts: [...ALL_BASE_PARTS],
+    lifeField: null,
+    isPublic: false,
+  }
 }
 
 export function systemToForm(s: SystemDetail): SystemInput {
@@ -90,6 +100,8 @@ export function systemToForm(s: SystemDetail): SystemInput {
     testRule: isTestRule(s.testRule) ? s.testRule : DEFAULT_TEST_RULE,
     quickRolls: s.quickRolls.map((r) => ({ ...r })),
     sheetFields: (s.sheetFields ?? []).map((f) => ({ ...f })),
+    baseParts: [...(s.baseParts ?? ALL_BASE_PARTS)],
+    lifeField: s.lifeField ?? null,
     isPublic: s.isPublic,
   }
 }
@@ -142,6 +154,9 @@ export function systemPayload(form: SystemInput): SystemInput {
     testRule: form.testRule,
     quickRolls,
     sheetFields: form.sheetFields.map((f) => ({ ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type })),
+    baseParts: [...form.baseParts],
+    // Com os Atributos (ou sem um Recurso válido), a Vida vem da ficha base
+    lifeField: validLifeField(form.sheetFields, form.baseParts, form.lifeField),
     isPublic: form.isPublic,
   }
 }

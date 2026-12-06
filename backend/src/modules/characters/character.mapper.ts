@@ -7,6 +7,7 @@ import {
 } from './domain/attributes'
 import { calculatedStatus } from './domain/derived-stats'
 import { normalizeNpc } from './domain/npc-sheet'
+import { readBaseParts } from '../systems/domain/base-parts'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
 
 /**
@@ -22,7 +23,8 @@ export class CharacterMapper {
     return {
       name: dto.name,
       race: dto.race,
-      classId: dto.classId,
+      /** O service já resolveu: `null` quando o sistema da ficha não usa o Arquétipo. */
+      classId: dto.classId ?? null,
       level: dto.level ?? 0,
       age: dto.age ?? 0,
       personality: dto.personality || null,
@@ -49,7 +51,7 @@ export class CharacterMapper {
   }
 
   /** Brasa e Iniciativa são digitadas; Vida, Centelha, Alma e Movimento saem dos atributos. */
-  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType) {
+  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null) {
     return {
       embers: dto.embers ?? DEFAULT_STATUS.embers,
       initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
@@ -70,7 +72,7 @@ export class CharacterMapper {
 /** O que a listagem carrega: a classe e os recursos (Vida, Centelha, Brasa…) para o card. */
 export const SUMMARY_INCLUDE = {
   class: { select: { name: true, archetype: true } },
-  system: { select: { id: true, name: true, key: true } },
+  system: { select: { id: true, name: true, key: true, baseParts: true } },
   status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
 } satisfies Prisma.CharacterInclude
 
@@ -84,9 +86,10 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
     race: c.race,
     level: c.level,
     classId: c.classId,
-    class_name: c.class.name,
-    archetype: c.class.archetype,
-    system: c.system,
+    /** Sem arquétipo (o sistema não usa): `null`. */
+    class_name: c.class?.name ?? null,
+    archetype: c.class?.archetype ?? null,
+    system: { ...c.system, baseParts: readBaseParts(c.system.baseParts) },
     photoUrl: c.photoUrl,
     createdAt: c.createdAt,
     history: c.history,

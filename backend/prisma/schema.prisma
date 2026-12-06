@@ -114,8 +114,9 @@ model Character {
   tableTokens TableToken[]
   macros      CharacterMacro[]
 
-  classId Int
-  class   RPGClass @relation(fields: [classId], references: [id])
+  /// Arquétipo (Ashen/Shard/Lumen). Nulo quando o sistema da ficha não usa o Arquétipo (systems/domain/base-parts.ts).
+  classId Int?
+  class   RPGClass? @relation(fields: [classId], references: [id])
 
   /// Sistema de RPG da ficha (padrão: o oficial). A mesa só aceita fichas do sistema dela.
   systemId    Int
@@ -227,21 +228,25 @@ model CharacterProficiency {
 // e não tem dono; os outros são criados pelos usuários (privados ou públicos).
 
 model RpgSystem {
-  id          Int     @id @default(autoincrement())
+  id          Int      @id @default(autoincrement())
   /// Sistema oficial do app (ex.: "RPGMAKER"); null = criado por um usuário.
-  key         String? @unique @db.VarChar(30)
-  name        String  @db.VarChar(60)
-  description String  @default("") @db.VarChar(300)
+  key         String?  @unique @db.VarChar(30)
+  name        String   @db.VarChar(60)
+  description String   @default("") @db.VarChar(300)
   /// Livro de regras em Markdown (o oficial é mostrado a partir do código).
-  rules       String  @default("")
+  rules       String   @default("")
   /// Como os testes de atributo/perícia são rolados (systems/domain/test-rules.ts).
-  testRule    String  @default("D20_TABELA") @db.VarChar(30)
+  testRule    String   @default("D20_TABELA") @db.VarChar(30)
   /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
-  quickRolls  Json    @default("[]")
+  quickRolls  Json     @default("[]")
   /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
-  sheetFields Json    @default("[]")
+  sheetFields Json     @default("[]")
+  /// Partes da ficha base do RPG Maker que o sistema usa (systems/domain/base-parts.ts).
+  baseParts   String[] @default(["ARQUETIPO", "ATRIBUTOS", "PERICIAS", "HABILIDADES"])
+  /// Sem os Atributos: id do campo Recurso que vira a Vida da peça na mesa (null = sem Vida).
+  lifeField   String?  @db.VarChar(20)
   /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
-  isPublic    Boolean @default(false)
+  isPublic    Boolean  @default(false)
 
   ownerId Int?
   owner   User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)

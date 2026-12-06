@@ -18,6 +18,19 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: o sistema escolhe as partes da ficha base  (branch `feat/sistemas-partes-da-ficha`)
+- **Onde:**
+  - `prisma/schema.prisma` + migration `20261225000000_partes_da_ficha_por_sistema`: `RpgSystem.baseParts TEXT[]` (padrão: as 4 partes), `RpgSystem.lifeField VARCHAR(20)`, `Character.classId` opcional (FK `ON DELETE SET NULL`);
+  - `systems/domain/base-parts.ts` (+ spec): `normalizeBaseParts` (Arquétipo precisa de Atributos; Habilidades precisam do Arquétipo), `readBaseParts` (fora do formato = todas), `normalizeLifeField`/`readLifeField` (só um RECURSO, só sem ATRIBUTOS), `sheetMaxLife`;
+  - `systems.service.ts`/DTO/mapper: `baseParts` e `lifeField` no criar/editar/copiar/detalhe; edição parcial com campo de Vida removido vira `null` sem erro;
+  - `characters.service.ts`, `character.mapper.ts`, `domain/derived-stats.ts`, DTO: sem ARQUETIPO a ficha não guarda classe (`classId = null`, Centelha 0); com ele, `classId` continua obrigatório (400 "Escolha o arquétipo"); o sistema da ficha (detalhe e lista) leva `baseParts`/`lifeField`;
+  - `tables/board.mapper.ts`: Vida máxima da peça pelos Atributos ou pelo Recurso `lifeField` (0 = sem Vida); sem ARQUETIPO, Centelha/Brasa `null` e `character.class = null`; `systemSheet` e `system` não vão para a peça;
+  - `tables/table-play.service.ts`: testes de atributo/perícia e habilidades de partes desligadas = 400; `GET …/sheet` com `baseParts` e só as partes usadas (`status` com `null` no que não vale; `systemSheet.lifeField`);
+  - frontend: `domain/system-sheet.ts` (+ teste: `partsOf`, `toggleBasePart`, `lifeFieldOptions`, `validLifeField`, `newFieldId`), `domain/systems.ts`, `domain/character-form.ts` (classe só com ARQUETIPO), `useCharacterForm`, `SystemEditView` (card **Ficha base do RPG Maker** + **Vida na mesa**; campos novos com id do navegador), `SystemDetailView`, `CharacterEditView`/`CharacterDetailsView` (abas e status pelas partes), `FormGeneral` (sem o select de classe), `CharacterCard`, `CharacterAvatar` (aro neutro sem arquétipo), `TabSkills`, `TabAttributes`, `SheetPanel` (sem Atributos/Perícias desligados; o Recurso da Vida sai da lista), `TokenCard`, `TableCanvas`, `SkillsPanel`, `PiecesPanel`, `character-transfer.ts` (ficha sem classe não gera aviso).
+- **O quê:** o dono do sistema liga/desliga Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos escolhe o Recurso que é a Vida da peça na mesa.
+- **Por quê:** pedido do autor ("comece a criar a parte dos outros sistemas"; opção "Escolher partes"): sistemas de outros jogos não usam a ficha do RPG Maker.
+- **Impacto:** migration (sistemas antigos ficam com as 4 partes; nenhuma ficha muda). `classId`/`class_name`/`archetype` podem ser `null` nas respostas de fichas e `character.class` pode ser `null` na peça. Testes: `base-parts.spec.ts`, `board.mapper.spec.ts`, `character.mapper.spec.ts`, `test/system-base-parts.e2e-spec.ts`, `system-sheet.test.ts`, `systems.test.ts`, `character-form.test.ts`.
+
 ### style: madeira no miolo das janelas, madeira que acompanha o tema e temas de madeira  (branch `style/madeira-pagina`)
 - **Onde:**
   - `assets/main.css`: paletas de madeira (escura e clara) com todos os tokens `--c-*`, aplicadas aos temas `.dark.madeira` / `.madeira-clara` e ao `.panel-sheet` das janelas da Mesa (que fica transparente sobre a madeira; o Clássico continua como era); veio de madeira no `.board` dos temas de madeira;

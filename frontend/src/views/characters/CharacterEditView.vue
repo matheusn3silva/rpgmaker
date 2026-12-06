@@ -35,6 +35,7 @@
             :systems="state.systems.value"
             :current-system="state.currentSystem.value"
             :selected-class="state.selectedClass.value"
+            :hide-class="!hasPart(state.baseParts.value, 'ARQUETIPO')"
             :photo-src="photo.previewUrl.value || state.existingPhotoUrl.value"
             :photo-error="photo.error.value"
             @select-photo="photo.handleFileSelect"
@@ -125,6 +126,8 @@ import { useCharacterForm, type SkillInput } from '@/composables/useCharacterFor
 import { usePhotoUpload } from '@/composables/usePhotoUpload'
 import { useToast } from '@/composables/useToast'
 import type { SkillDraft } from '@/types/character.types'
+import type { BasePart } from '@/types/system.types'
+import { hasPart } from '@/domain/system-sheet'
 
 type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
 const TAB_IDS: TabId[] = ['general', 'npc', 'attributes', 'proficiencies', 'skills', 'system', 'history']
@@ -148,12 +151,17 @@ const activeTab = ref<TabId>(TAB_IDS.includes(initialTab) ? initialTab : 'genera
 
 const hasErrors = computed(() => Object.keys(state.errors.value).length > 0)
 
+/** Partes da ficha base que o sistema escolhido usa. */
+const uses = (part: BasePart) => hasPart(state.baseParts.value, part)
+
 const tabs = computed(() => [
   { id: 'general' as const, label: 'Dados gerais', badge: hasErrors.value },
   ...(isNpc.value ? [{ id: 'npc' as const, label: 'Ficha de NPC' }] : []),
-  { id: 'attributes' as const, label: 'Atributos e status' },
-  { id: 'proficiencies' as const, label: 'Perícias' },
-  { id: 'skills' as const, label: `Habilidades${state.skills.value.length ? ` (${state.skills.value.length})` : ''}` },
+  ...(uses('ATRIBUTOS') ? [{ id: 'attributes' as const, label: 'Atributos e status' }] : []),
+  ...(uses('PERICIAS') ? [{ id: 'proficiencies' as const, label: 'Perícias' }] : []),
+  ...(uses('HABILIDADES')
+    ? [{ id: 'skills' as const, label: `Habilidades${state.skills.value.length ? ` (${state.skills.value.length})` : ''}` }]
+    : []),
   ...(state.sheetFields.value.length ? [{ id: 'system' as const, label: 'Ficha do sistema' }] : []),
   { id: 'history' as const, label: 'História' },
 ])
@@ -164,11 +172,11 @@ const systemName = computed(() => {
   return state.systems.value.find((s) => s.id === id)?.name ?? (state.currentSystem.value?.id === id ? state.currentSystem.value.name : 'escolhido')
 })
 
-// Trocar para um sistema sem campos próprios com a aba deles aberta: volta para Dados gerais
+// Trocar para um sistema sem a aba aberta (campos próprios ou parte da ficha base): volta para Dados gerais
 watch(
-  () => state.sheetFields.value.length,
-  (count) => {
-    if (!count && activeTab.value === 'system' && !state.loading.value) activeTab.value = 'general'
+  () => [tabs.value.map((t) => t.id).join(), state.loading.value],
+  () => {
+    if (!state.loading.value && !tabs.value.some((t) => t.id === activeTab.value)) activeTab.value = 'general'
   },
 )
 
