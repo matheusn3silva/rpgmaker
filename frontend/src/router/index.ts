@@ -82,6 +82,30 @@ const router = createRouter({
       meta: { requiresAuth: true }
     },
     {
+      path: '/worlds',
+      name: 'worlds',
+      component: () => import('@/views/worlds/WorldListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/worlds/new',
+      name: 'world-new',
+      component: () => import('@/views/worlds/WorldEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/worlds/:id',
+      name: 'world-details',
+      component: () => import('@/views/worlds/WorldDetailView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/worlds/:id/edit',
+      name: 'world-edit',
+      component: () => import('@/views/worlds/WorldEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/systems',
       name: 'systems',
       component: () => import('@/views/systems/SystemListView.vue'),

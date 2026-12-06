@@ -187,5 +187,5 @@ Os campos próprios dos sistemas (6a) já deixam criar Atributo, Perícia, Recur
 **6c — Mundos** (pedido do autor em 2026-12-06: "Mundos separados (faça)")
 
 Um **Mundo** é o cenário de uma ou mais campanhas, criado pelo Mestre: nome, descrição e o **livro do mundo** (Markdown: lugares, povos, história). As mesas, as fichas e as criaturas podem pertencer a um mundo, para campanhas diferentes não se misturarem.
-- [ ] Mundos (branch `feat/mundos`): aba **Mundos** (criar, editar, excluir), livro do mundo; a mesa escolhe o mundo (ao criar e nas configurações); os jogadores das mesas de um mundo leem o livro dele; a página do mundo mostra as mesas
+- [x] Mundos (branch `feat/mundos`): aba **Mundos** (criar, editar, excluir), livro do mundo; a mesa escolhe o mundo (ao criar e nas configurações); os jogadores das mesas de um mundo leem o livro dele; a página do mundo mostra as mesas
 - [ ] Fichas e criaturas por mundo (branch `feat/mundos-fichas`): a ficha e a criatura do bestiário podem ser de um mundo; filtro por mundo nas listas; a mesa de um mundo só aceita fichas desse mundo (ou sem mundo) e o painel Peças mostra as criaturas dele

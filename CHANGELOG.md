@@ -11,6 +11,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 **Temas de madeira**
 - Os temas **Madeira escura** e **Madeira clara** deixaram de ser um teste: agora fazem parte do app.
 
+**Mundos**
+- Novo item **Mundos** no menu. Crie o mundo da sua campanha com nome, descrição e o **Livro do mundo**: lugares, povos, facções e história.
+- Ao **criar uma mesa**, escolha o mundo dela. Numa mesa que já existe, o Mestre troca no painel **Mesa**. Um mundo pode ter várias mesas.
+- Quem joga numa mesa de um mundo encontra esse mundo em **Mundos → Das mesas onde você joga** e pode ler o livro. Na mesa, o painel **Mesa** tem o botão **Ler o livro do mundo**. Só quem criou o mundo edita.
+- Na lista de **Mesas**, o mundo aparece no cartão e dá para filtrar as mesas por mundo.
+- Excluir um mundo não apaga as mesas: elas só ficam sem mundo.
+
 ---
 
 ## 2.0.0 — 06/12/2026

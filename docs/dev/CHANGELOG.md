@@ -18,6 +18,16 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mundos (o cenário das campanhas; a mesa pode ser de um mundo)  (branch `feat/mundos`)
+- **Onde:**
+  - migration `20261229000000_mundos`: tabela `World` (`ownerId` em cascata, `name`, `description`, `lore`) e `GameTable.worldId` (opcional, `ON DELETE SET NULL`, com índice);
+  - backend `modules/worlds`: `domain/world-policy.ts` (+ spec: `canView`, `canEdit`, `tableWorldError`, `sortWorlds`, `WORLD_LIMITS`), `world-access.ts` (`tableWorldId`, usado por `tables.service.ts`), `world.mapper.ts`, `worlds.service.ts` (lista os seus e os das mesas onde joga; `tableCount` = mesas do mundo em que você está; editar ou excluir avisa as mesas), `worlds.controller.ts` (`/worlds`, `/worlds/:id`), DTOs; `WorldsModule` em `app.module.ts`;
+  - `tables`: `CreateTableDto.worldId`, `UpdateTableDto.worldId` (`null` tira); `listForUser` e `findOne` devolvem `world: { id, name } | null`; `test/worlds.e2e-spec.ts`;
+  - frontend: `types/world.types.ts`, `api/worlds.api.ts`, `domain/worlds.ts` (+ teste: formulário, grupos, `worldOptions`, `worldIdPayload`, filtro das mesas), `views/worlds/{List,Detail,Edit}View`, rotas `/worlds…`, item **Mundos** no menu (ícone `globe` novo em `AppIcon`), `TableFormModal` (select **Mundo** quando há mundos), `TableSettingsPanel` (Mestre troca; todos veem e abrem **Ler o livro do mundo** em outra aba), `TableListView` (mundo no cartão + `FilterChips` por mundo), tutorial (aba **Mundos** com animação; Mesas e Config. da mesa citam o mundo) + teste.
+- **O quê:** o Mestre cria mundos com livro em Markdown e liga as mesas a eles. Quem joga numa mesa do mundo vê e lê o mundo (404 para os outros); só o dono edita. Primeira parte da Fase 6c; a segunda (`feat/mundos-fichas`) liga fichas e criaturas ao mundo.
+- **Por quê:** pedido do autor ("Mundos separados. (faça)"). O modelo foi definido por mim: o mundo é o cenário da campanha e separa as mesas (e, na parte 2, as fichas e as criaturas) de campanhas diferentes.
+- **Impacto:** migration nova (tabela e coluna opcional; nada muda nas mesas existentes). Contrato: `GET /tables` e `GET /tables/:id` ganham `world`. Testes: `world-policy.spec.ts`, `test/worlds.e2e-spec.ts`, `worlds.test.ts`, `tutorial.test.ts`.
+
 ### docs: decisões de 2026-12-06 (sem Admin, temas de madeira mantidos, fichas pela tela e Mundos no ROADMAP)  (branch `docs/decisoes-2026-12-06`)
 - **Onde:** `docs/dev/ROADMAP.md` (Fase 5: o Admin não é necessário; nova Fase 6b, as fichas montadas pela tela, em 4 partes; nova Fase 6c, os Mundos, em 2 PRs); `CLAUDE.md`; `FRONTEND.md`, `main.css` e `theme.store.ts` (comentários sem "em teste").
 - **O quê:** registra as decisões do autor e a definição das fichas pela tela (tipos Marcador, Escolha e Marcas; seções e prévia ao vivo; campos Calculado e Rolagem; Listas).

@@ -35,8 +35,10 @@
       </template>
     </StateMessage>
 
-    <ul v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
-      <li v-for="table in tables" :key="table.id">
+    <FilterChips v-if="!loading && !error && filterOptions.length" v-model="worldFilter" :options="filterOptions" label="Mundo" class="mb-4" />
+
+    <ul v-if="!loading && !error && tables.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+      <li v-for="table in shown" :key="table.id">
         <article class="frame group relative flex h-full flex-col gap-3 rounded-md p-4 transition-colors hover:border-line-strong focus-within:border-line-strong sm:p-5">
           <div class="flex items-start gap-3">
             <span class="flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-accent">
@@ -56,6 +58,10 @@
           <p class="mt-auto flex items-center gap-2 border-t border-line pt-3 text-sm text-fg-muted">
             <AppIcon name="dice" :size="16" class="shrink-0" />
             <span class="truncate">{{ table.system.name }}</span>
+            <template v-if="table.world">
+              <AppIcon name="globe" :size="16" class="ml-auto shrink-0" />
+              <span class="truncate">{{ table.world.name }}</span>
+            </template>
           </p>
         </article>
       </li>
@@ -76,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, useId } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import TableFormModal from '@/components/table/TableFormModal.vue'
@@ -86,6 +92,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
+import FilterChips from '@/components/ui/FilterChips.vue'
+import { filterByWorld, worldFilterOptions, type WorldFilter } from '@/domain/worlds'
 import { tablesApi } from '@/api/tables.api'
 import { memberCountLabel, parseInviteInput, TABLE_ROLES } from '@/domain/table'
 import { useToast } from '@/composables/useToast'
@@ -98,6 +106,10 @@ const tables = ref<TableSummary[]>([])
 const loading = ref(true)
 const error = ref('')
 const saving = ref(false)
+const worldFilter = ref<WorldFilter>('all')
+/** O filtro por mundo só aparece quando alguma mesa tem mundo. */
+const filterOptions = computed(() => worldFilterOptions(tables.value))
+const shown = computed(() => filterByWorld(tables.value, worldFilter.value))
 
 const createOpen = ref(false)
 const joinOpen = ref(false)

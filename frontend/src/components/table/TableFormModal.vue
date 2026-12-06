@@ -9,6 +9,10 @@
           <RouterLink :to="{ name: 'systems' }" class="font-semibold text-accent hover:underline" @click="$emit('close')">Ver ou criar sistemas</RouterLink>
         </p>
       </div>
+      <div v-if="worldChoices.length > 1">
+        <BaseSelect v-model="worldId" label="Mundo" :options="worldChoices" />
+        <p class="mt-1.5 text-xs text-fg-muted">Opcional: o cenário da campanha. Os jogadores da mesa podem ler o livro do mundo.</p>
+      </div>
     </form>
     <template #footer>
       <BaseButton variant="secondary" class="flex-1" @click="$emit('close')">Cancelar</BaseButton>
@@ -25,6 +29,9 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { systemsApi } from '@/api/systems.api'
 import { officialSystemId, systemOptions } from '@/domain/systems'
+import { worldsApi } from '@/api/worlds.api'
+import { worldIdPayload, worldOptions } from '@/domain/worlds'
+import type { WorldSummary } from '@/types/world.types'
 import type { TableInput } from '@/types/table.types'
 import type { SystemSummary } from '@/types/system.types'
 
@@ -39,8 +46,13 @@ const systems = ref<SystemSummary[]>([])
 const systemId = ref(0)
 const loading = ref(true)
 const options = computed(() => systemOptions(systems.value))
+const worlds = ref<WorldSummary[]>([])
+const worldId = ref(0)
+const worldChoices = computed(() => worldOptions(worlds.value))
 
 onMounted(async () => {
+  // Sem a lista de mundos, a mesa é criada sem mundo
+  worldsApi.list().then(({ data }) => (worlds.value = data), () => {})
   try {
     systems.value = (await systemsApi.list()).data
     systemId.value = officialSystemId(systems.value) ?? 0
@@ -58,6 +70,7 @@ function submit() {
     return
   }
   nameError.value = ''
-  emit('submit', { name: trimmed, ...(systemId.value ? { systemId: systemId.value } : {}) })
+  const world = worldIdPayload(worldId.value)
+  emit('submit', { name: trimmed, ...(systemId.value ? { systemId: systemId.value } : {}), ...(world ? { worldId: world } : {}) })
 }
 </script>

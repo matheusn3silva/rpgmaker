@@ -8,6 +8,7 @@ import type { IconName } from '@/components/ui/AppIcon.vue'
 export const TUTORIAL_TOPIC_IDS = [
   'characters',
   'tables',
+  'worlds',
   'systems',
   'bestiary',
   'account',
@@ -84,7 +85,29 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Mande o link para o grupo. Quem abrir o link entra como **Jogador**.',
       'Também dá para entrar digitando o código em **Mesas → Entrar com código**.',
     ],
-    tips: ['Se o jogador ainda não tem conta, ele cria a conta (ou entra com o Google) e o app volta sozinho para o convite.'],
+    tips: [
+      'Se o jogador ainda não tem conta, ele cria a conta (ou entra com o Google) e o app volta sozinho para o convite.',
+      'Ao criar a mesa, escolha também o **Mundo** da campanha, se tiver um (veja a aba **Mundos**).',
+    ],
+  },
+  {
+    id: 'worlds',
+    label: 'Mundos',
+    title: 'Mundos: o cenário das suas campanhas',
+    icon: 'globe',
+    group: 'app',
+    summary: 'Guarde num lugar só o cenário da campanha (lugares, povos e história) e ligue a ele as mesas que se passam ali.',
+    steps: [
+      'Abra **Mundos** no menu e toque em **Criar mundo**.',
+      'Dê um **nome** e uma **descrição curta**, e escreva o **Livro do mundo**: lugares, povos, facções, história.',
+      'Ao **criar uma mesa**, escolha o mundo em **Mundo**. Numa mesa que já existe, troque no painel **Mesa**.',
+      'Na página do mundo aparecem as **mesas** que se passam nele. Um mundo pode ter várias mesas (por exemplo, dois grupos na mesma campanha).',
+      'Os jogadores das mesas do mundo encontram o mundo em **Mundos → Das mesas onde você joga** e podem ler o livro. Só você edita.',
+    ],
+    tips: [
+      'Na lista de **Mesas**, use o filtro por mundo para achar as mesas de uma campanha.',
+      'Excluir um mundo não apaga as mesas: elas só ficam sem mundo.',
+    ],
   },
   {
     id: 'systems',
@@ -448,11 +471,11 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Configurar a mesa',
     icon: 'settings',
     group: 'mesa',
-    summary: 'Nome, sistema de RPG e saída da mesa.',
+    summary: 'Nome, sistema de RPG, mundo e saída da mesa.',
     steps: [
       'Abra o painel **Mesa** (a engrenagem). Ele fica em **Mais** (os três pontinhos, no alto, à direita).',
-      'O Mestre muda o **nome** e o **Sistema de RPG** e toca em **Salvar**.',
-      'Toque em **Ver as regras do sistema** para abrir o livro de regras.',
+      'O Mestre muda o **nome**, o **Sistema de RPG** e o **Mundo** e toca em **Salvar**.',
+      'Toque em **Ver as regras do sistema** para abrir o livro de regras e em **Ler o livro do mundo** para abrir o livro do mundo da mesa.',
       'O jogador encontra aqui o botão **Sair da mesa**.',
     ],
     tips: ['Trocar o sistema muda a regra dos testes e as rolagens rápidas para todos na mesa.'],
