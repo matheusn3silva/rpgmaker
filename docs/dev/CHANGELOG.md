@@ -18,6 +18,28 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: barras da mesa em madeira, com o visual clássico guardado como opção  (branch `style/barras-madeira`)
+- **Onde:** `assets/main.css`:
+  - `.hud*` passam a ser madeira: veio horizontal, borda escura, brilho em cima e botão ativo em latão (`--c-accent-bg` com sombra interna);
+  - token novo `--hud-wood` (no claro, `#6b4e33`, um tom abaixo do menu; no escuro e no roxo, igual a `--wood-base`);
+  - `.hud-accent` para ícones em destaque;
+  - o visual anterior fica em `.hud-classic .hud*`.
+
+  Outros arquivos:
+  - `stores/theme.store.ts`: `hudStyle` (`madeira` | `classico`, `localStorage['hud-style']`, classe `hud-classic` no `<html>`); + teste.
+  - `AccountSettingsView`: **Barras da mesa**, com miniaturas pintadas pelas variáveis do tema.
+  - `.hud` aplicado também em `DiceTray`, `BattleBar` e no nome da mesa (`TableView`). O "Ao vivo" deixou o texto verde (baixo contraste na madeira); a bolinha continua verde.
+- **O quê / Por quê:** pedido do autor, que achou que o fundo de madeira deixa os menus mais fáceis de ver. As referências consultadas sobre HUD de jogos e mesas virtuais apontam na mesma direção (diretriz de contraste do Xbox e diretrizes de acessibilidade de jogos):
+  - fundo sólido atrás dos controles;
+  - contorno e sombra para separar do cenário;
+  - contraste medido contra a pior parte do fundo;
+  - contraste moderado e, de preferência, ajustável.
+
+  Contraste do texto na madeira: claro 6,6:1, escuro 10:1, roxo 10,7:1. O ícone em latão fica acima de 3:1. O autor pediu para **guardar o visual anterior**: até ele decidir, os dois existem e são escolhidos em Configurações.
+- **Impacto:** só frontend.
+  - **Para desfazer a madeira:** trocar o padrão de `hudStyle` para `classico`.
+  - **Para remover o clássico:** apagar o bloco `.hud-classic` do `main.css`, o `HUD_STYLES`/`hudStyle` do store e a seção em Configurações.
+
 ### feat: mesa mais organizada — animação da rolagem repetida, menus recolhíveis, ferramentas agrupadas, "Ver como jogador" e janelas móveis  (branch `feat/mesa-organizada`)
 - **Onde (só frontend):**
   - **Dados:** `domain/dice-tray.ts` (`rollLines`, `RollLine`, `MAX_ANIMATED_LINES`, `MAX_LINE_DICE`; `rollFaces` junta os dados de todas as repetições; + testes), `DiceRollOverlay` (linhas numeradas com o total de cada repetição, `aria-label` em `computed`, `z-35`; + teste novo `dice-roll-overlay.test.ts`), `TableView` (`animateRoll` manda `lines`; os avisos de rolagem também em `z-35`).

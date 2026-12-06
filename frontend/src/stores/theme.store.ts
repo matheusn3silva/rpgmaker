@@ -15,6 +15,17 @@ export function isTheme(value: unknown): value is Theme {
 
 export const isDarkTheme = (t: Theme): t is DarkTheme => t !== 'light'
 
+/**
+ * Visual das barras da Mesa: madeira (padrão desde 2026-12-06) ou o clássico de antes.
+ * Fica até o autor decidir qual visual permanece (ver `.hud` em main.css).
+ */
+export const HUD_STYLES = ['madeira', 'classico'] as const
+export type HudStyle = (typeof HUD_STYLES)[number]
+
+export function isHudStyle(value: unknown): value is HudStyle {
+  return typeof value === 'string' && (HUD_STYLES as readonly string[]).includes(value)
+}
+
 export const useThemeStore = defineStore('theme', () => {
     const saved = localStorage.getItem('theme')
     const theme = ref<Theme>(isTheme(saved) ? saved : 'dark')
@@ -22,6 +33,8 @@ export const useThemeStore = defineStore('theme', () => {
     /** Último tema escuro escolhido (volta para ele ao sair do claro). */
     const lastDark = ref<DarkTheme>(isTheme(savedDark) && isDarkTheme(savedDark) ? savedDark : 'dark')
     const isDark = computed(() => isDarkTheme(theme.value))
+    const savedHud = localStorage.getItem('hud-style')
+    const hudStyle = ref<HudStyle>(isHudStyle(savedHud) ? savedHud : 'madeira')
 
     function applyTheme(t: Theme) {
         const root = document.documentElement
@@ -46,7 +59,13 @@ export const useThemeStore = defineStore('theme', () => {
         setTheme(isDark.value ? 'light' : lastDark.value)
     }
 
-    watch(theme, applyTheme, { immediate: true })
+    function setHudStyle(style: HudStyle) {
+        hudStyle.value = style
+        localStorage.setItem('hud-style', style)
+    }
 
-    return { theme, isDark, setTheme, toggle }
+    watch(theme, applyTheme, { immediate: true })
+    watch(hudStyle, (style) => document.documentElement.classList.toggle('hud-classic', style === 'classico'), { immediate: true })
+
+    return { theme, isDark, setTheme, toggle, hudStyle, setHudStyle }
 })

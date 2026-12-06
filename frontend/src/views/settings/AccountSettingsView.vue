@@ -69,6 +69,33 @@
             </p>
           </button>
         </div>
+
+        <h3 class="mt-6 font-semibold text-fg">Barras da mesa</h3>
+        <p class="mt-0.5 mb-4 text-sm text-fg-muted">Fundo dos menus e das ferramentas que ficam sobre o tabuleiro.</p>
+        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Barras da mesa" data-testid="hud-style">
+          <button
+            v-for="option in HUD_OPTIONS"
+            :key="option.id"
+            type="button"
+            role="radio"
+            :aria-checked="themeStore.hudStyle === option.id"
+            class="rounded-md border-2 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            :class="themeStore.hudStyle === option.id ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'"
+            @click="themeStore.setHudStyle(option.id)"
+          >
+            <!-- Miniatura com as cores do tema atual (variáveis do main.css) -->
+            <div class="board mb-3 flex h-16 items-center justify-center rounded-md border border-line">
+              <div class="flex items-center gap-1 rounded-lg border p-1 shadow-lg" :style="option.bar">
+                <span class="flex size-7 items-center justify-center rounded-md" style="background: var(--c-accent-bg); color: var(--c-on-accent)"><AppIcon name="pointer" :size="14" /></span>
+                <span class="flex size-7 items-center justify-center rounded-md"><AppIcon name="pen" :size="14" /></span>
+                <span class="mx-0.5 h-5 w-px" :style="{ background: option.sep }" />
+                <span class="flex size-7 items-center justify-center rounded-md"><AppIcon name="dice" :size="14" /></span>
+              </div>
+            </div>
+            <p class="text-sm font-medium text-fg">{{ option.label }}</p>
+            <p class="text-xs text-fg-muted">{{ option.hint }}</p>
+          </button>
+        </div>
       </BaseCard>
     </div>
   </AppLayout>
@@ -83,7 +110,7 @@ import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore } from '@/stores/theme.store'
+import { useThemeStore, type HudStyle } from '@/stores/theme.store'
 import { userApi } from '@/api/user.api'
 import { useToast } from '@/composables/useToast'
 
@@ -103,6 +130,24 @@ const THEMES = [
   { id: 'light', label: 'Claro', icon: 'sun', page: '#e3e5e3', surface: '#f5f5f2', line: '#d4d7d4', accent: '#c8b997' },
   { id: 'roxo', label: 'Roxo', icon: 'moon', page: '#211e2e', surface: '#2a2739', line: '#403b55', accent: '#a690d8' },
 ] as const
+
+/** Visual das barras da mesa (o clássico fica até o autor decidir). */
+const HUD_OPTIONS: { id: HudStyle; label: string; hint: string; bar: Record<string, string>; sep: string }[] = [
+  {
+    id: 'madeira',
+    label: 'Madeira',
+    hint: 'Novo: se destaca de qualquer mapa',
+    bar: { background: 'var(--hud-wood)', color: 'var(--wood-fg-muted)', borderColor: 'rgb(0 0 0 / 0.45)' },
+    sep: 'var(--wood-line)',
+  },
+  {
+    id: 'classico',
+    label: 'Clássico',
+    hint: 'O visual anterior, claro ou grafite',
+    bar: { background: 'var(--c-hud)', color: 'var(--c-fg-muted)', borderColor: 'var(--c-line-strong)' },
+    sep: 'var(--c-line-strong)',
+  },
+]
 
 const nameForm = ref({ name: '' })
 const nameLoading = ref(false)

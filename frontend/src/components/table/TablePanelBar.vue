@@ -33,7 +33,7 @@
     >
       <AppIcon name="more" :size="18" />
       <span class="hidden text-sm font-semibold lg:inline">Mais</span>
-      <span v-if="moreBadge" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger-bg ring-2 ring-hud" :aria-label="moreBadge" />
+      <span v-if="moreBadge" class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-danger-bg ring-2 ring-black/30" :aria-label="moreBadge" />
     </button>
 
     <!-- Lista de todos os menus: abrir e fixar/tirar da barra -->

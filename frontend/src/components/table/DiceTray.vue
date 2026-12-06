@@ -1,7 +1,7 @@
 <template>
   <!-- Bandeja de dados: escolha quantos dados e de quantos lados, e role -->
   <form
-    class="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg"
+    class="hud flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-xl p-1.5 shadow-lg"
     aria-label="Rolar dados"
     @submit.prevent="emitRoll"
   >
@@ -25,7 +25,7 @@
       </button>
     </div>
 
-    <span class="mx-0.5 h-6 w-px bg-line-strong" aria-hidden="true" />
+    <span class="hud-sep mx-0.5 h-6 w-px" aria-hidden="true" />
 
     <div class="flex flex-wrap items-center gap-0.5" role="radiogroup" aria-label="Lados do dado">
       <button
@@ -70,6 +70,6 @@ function emitRoll() {
 
 const btn =
   'flex h-9 min-w-9 items-center justify-center rounded-lg px-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60'
-const on = 'bg-accent-bg text-on-accent'
-const off = 'text-fg-muted hover:bg-hud-hover hover:text-fg'
+const on = 'hud-btn hud-btn-on'
+const off = 'hud-btn'
 </script>
