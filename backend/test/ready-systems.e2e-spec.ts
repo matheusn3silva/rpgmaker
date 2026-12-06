@@ -48,6 +48,18 @@ describe('sistemas prontos', () => {
       expect(detail.sheetFields.length).toBeGreaterThan(20)
       expect(detail.rules).toContain('Créditos')
     }
+    // Cada um traz os links das regras oficiais, antes dos créditos
+    const links: Record<string, string> = {
+      DND5E: 'https://www.dndbeyond.com/srd',
+      ORDEM_PARANORMAL: 'https://jamboeditora.com.br/produto/ordem-paranormal-rpg/',
+      CTHULHU7: 'https://www.chaosium.com/cthulhu-quickstart/',
+    }
+    for (const [key, url] of Object.entries(links)) {
+      const { rules } = (await http().get(`/systems/${await systemId(key)}`).set('Cookie', ana)).body as { rules: string }
+      expect(rules).toContain(`](${url})`)
+      expect(rules.indexOf('## Regras oficiais')).toBeLessThan(rules.indexOf('## Créditos'))
+    }
+
     // D&D: perícias ligadas aos atributos
     const dnd = (await http().get(`/systems/${await systemId('DND5E')}`).set('Cookie', ana)).body
     expect(dnd.sheetFields).toContainEqual({ id: 'furtividade', label: 'Furtividade', type: 'PERICIA', attribute: 'des' })

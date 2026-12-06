@@ -5,6 +5,12 @@ import { describe, test, expect } from 'vitest'
 import { markdownExcerpt, renderMarkdown } from '@/utils/markdown'
 
 describe('renderMarkdown', () => {
+  test('links para fora do app abrem em outra aba, com noopener', () => {
+    const html = renderMarkdown('[Regras](https://www.chaosium.com/cthulhu-quickstart/) e [aba](#topo)')
+    expect(html).toContain('href="https://www.chaosium.com/cthulhu-quickstart/" target="_blank" rel="noopener noreferrer"')
+    expect(html).toContain('<a href="#topo">aba</a>')
+  })
+
   test('retorna string vazia para null, undefined ou texto vazio', () => {
     expect(renderMarkdown(null)).toBe('')
     expect(renderMarkdown(undefined)).toBe('')
