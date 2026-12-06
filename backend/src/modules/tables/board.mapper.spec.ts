@@ -20,6 +20,8 @@ const base = {
   pulsesUsed: 0,
   emberPulsesUsed: 0,
   sceneId: 7,
+  shield: 0,
+  effects: [],
 } satisfies TokenRow
 
 const iris = {
@@ -112,6 +114,30 @@ describe('Brasa na peça', () => {
 
   it('criatura não tem Brasa', () => {
     expect(toBoardToken({ ...base, name: 'Lobo', maxHp: 8 })).toMatchObject({ embers: null, maxEmbers: null })
+  })
+})
+
+describe('escudo e efeitos na peça', () => {
+  const effect = (over: Record<string, unknown>) => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null, ...over })
+
+  it('os máximos somam os modificadores dos efeitos (nunca abaixo de 0)', () => {
+    const token = toBoardToken({ ...base, characterId: 4, character: iris, effects: [effect({ maxHp: 5, maxSpark: -2 })] })
+    expect(token).toMatchObject({ hp: 25, maxHp: 25, spark: 4, maxSpark: 4 })
+    expect(toBoardToken({ ...base, name: 'Lobo', maxHp: 8, effects: [effect({ maxHp: -50 })] })).toMatchObject({ hp: 0, maxHp: 0 })
+  })
+
+  it('leva o escudo e os efeitos lidos do banco (descarta os estragados)', () => {
+    const token = toBoardToken({ ...base, shield: 6, effects: [effect({}), { name: 'sem id' }] })
+    expect(token.shield).toBe(6)
+    expect(token.effects).toEqual([{ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null }])
+  })
+
+  it('Vida secreta: o escudo e os números dos efeitos somem, o nome fica', () => {
+    const wolf = toBoardToken({ ...base, name: 'Lobo', maxHp: 12, shield: 3, effects: [effect({ name: 'Fúria', maxHp: 4 })] })
+    const seen = tokenForViewer(wolf, { userId: 99, isMaster: false })
+    expect(seen).toMatchObject({ hp: 0, maxHp: 0, shield: 0 })
+    expect(seen.effects).toEqual([expect.objectContaining({ name: 'Fúria', maxHp: 0 })])
+    expect(tokenForViewer(wolf, { userId: 99, isMaster: true })).toMatchObject({ shield: 3, maxHp: 16 })
   })
 })
 

@@ -5,6 +5,19 @@ import type { CharacterKind } from './character.types'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
+/** Efeito de combate na peça (buff = bom, debuff = ruim). Ver `domain/token-effects.ts`. */
+export interface TokenEffect {
+  id: string
+  name: string
+  kind: 'BUFF' | 'DEBUFF'
+  /** Soma na Vida máxima (já incluída em `maxHp`). 0 quando a Vida da peça é segredo. */
+  maxHp: number
+  /** Soma na Centelha máxima (já incluída em `maxSpark`). */
+  maxSpark: number
+  /** Vantagem ou desvantagem nos testes da peça. */
+  test: 'VANTAGEM' | 'DESVANTAGEM' | null
+}
+
 /** Personagem de uma peça (o essencial para o retrato). */
 export interface TableCharacter {
   id: number
@@ -59,6 +72,10 @@ export interface BoardToken {
   /** Usos de Pulso (e de Pulso de Brasa) neste combate; `null` = a criatura não tem. */
   pulses: { used: number; max: number } | null
   emberPulses: { used: number; max: number } | null
+  /** Escudo: absorve o dano antes da Vida (0 quando a Vida da peça é segredo). */
+  shield: number
+  /** Efeitos (buffs/debuffs); `maxHp`/`maxSpark` já somam os modificadores. */
+  effects: TokenEffect[]
 }
 
 export type DrawingShape = 'free' | 'line' | 'rect' | 'circle'
@@ -180,6 +197,15 @@ export interface TokenUpdateInput {
   embers?: number
   pulsesUsed?: number
   emberPulsesUsed?: number
+  shield?: number
 }
+
+/** Dano (o escudo absorve primeiro) ou cura (até a Vida máxima). */
+export interface TokenHitInput {
+  kind: 'DANO' | 'CURA'
+  amount: number
+}
+
+export type EffectInput = Omit<TokenEffect, 'id'>
 
 export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId' | 'sceneId'> & { sceneId?: number }

@@ -1,7 +1,7 @@
 <template>
   <!-- Peça selecionada: retrato, Vida/Centelha e ações -->
   <section
-    class="pointer-events-auto w-full rounded-xl border border-line bg-surface p-3 shadow-xl sm:w-80"
+    class="pointer-events-auto max-h-[75dvh] w-full overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-3 shadow-xl sm:w-80"
     :aria-label="`Peça: ${token.name}`"
   >
     <div class="mb-3 flex items-center gap-3">
@@ -31,7 +31,15 @@
     </div>
 
     <div v-if="showHp" class="space-y-3">
-      <ResourceBar label="Vida" kind="hp" :value="token.hp" :max="token.maxHp" :editable="canControl" @change="$emit('update', { hp: $event })" />
+      <ResourceBar
+        label="Vida"
+        kind="hp"
+        :value="token.hp"
+        :max="token.maxHp"
+        :shield="token.shield"
+        :editable="canControl"
+        @change="$emit('update', { hp: $event })"
+      />
       <ResourceBar
         v-if="token.spark !== null && token.maxSpark !== null"
         label="Centelha"
@@ -51,6 +59,25 @@
         @change="$emit('update', { embers: $event })"
       />
     </div>
+
+    <!-- Combate: dano/cura, escudo e efeitos (os efeitos todos veem; mexe quem controla a peça) -->
+    <details v-if="canControl || token.effects.length" class="mt-3 rounded-lg border border-line" open>
+      <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">
+        Combate<template v-if="token.effects.length"> · {{ token.effects.length }} {{ token.effects.length === 1 ? 'efeito' : 'efeitos' }}</template>
+      </summary>
+      <div class="px-3 pb-3">
+        <TokenCombat
+          :token="token"
+          :can-control="canControl"
+          :show-hp="showHp"
+          :busy="busy"
+          @hit="(input) => $emit('hit', input)"
+          @shield="(shield) => $emit('update', { shield })"
+          @add-effect="(input) => $emit('add-effect', input)"
+          @remove-effect="(id) => $emit('remove-effect', id)"
+        />
+      </div>
+    </details>
 
     <!-- Ficha do bestiário: só o Mestre recebe -->
     <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
@@ -89,8 +116,9 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
+import TokenCombat from './TokenCombat.vue'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
-import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
+import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
 
 defineProps<{
   token: BoardToken
@@ -110,6 +138,9 @@ defineEmits<{
   remove: []
   duplicate: []
   update: [input: TokenUpdateInput]
+  hit: [input: TokenHitInput]
+  'add-effect': [input: EffectInput]
+  'remove-effect': [id: string]
   attack: [attack: CreatureAttack]
   ability: [ability: CreatureAbility]
 }>()

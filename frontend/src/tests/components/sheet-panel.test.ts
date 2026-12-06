@@ -24,6 +24,8 @@ const token: BoardToken = {
   creature: null,
   pulses: null,
   emberPulses: null,
+  shield: 0,
+  effects: [],
 }
 
 function sheet(systemSheet?: TableSheet['systemSheet']): TableSheet {

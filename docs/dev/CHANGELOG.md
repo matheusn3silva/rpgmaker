@@ -18,6 +18,25 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: combate na mesa — escudo, dano/cura e efeitos  (branch `feat/mesa-efeitos`)
+- **Onde:**
+  - **Banco:** `TableToken.shield` (int, 0) e `TableToken.effects` (JSON, `[]`). Migration `20261218000000_escudo_e_efeitos` (aditiva).
+  - **Backend:** `tables/domain/token-effects.ts` (+ spec): `applyDamage`, `applyHealing`, `normalizeEffect`, `readEffects`, `effectModifiers`, `modifiedMax`, `storedAfterMaxChange`, `testModeWithEffects`, `testEffectNames`. Novo `TableCombatService` + `TableCombatController` (`POST /tables/:id/tokens/:tokenId/hit`, `POST …/effects`, `DELETE …/effects/:effectId`), `dto/combat-input.dto.ts`. `board.mapper.ts`: `baseMaximums` + `tokenMaximums` com os efeitos, peça com `shield` e `effects`, `tokenForViewer` zera escudo e números dos efeitos quando a Vida é secreta. `UpdateTokenDto.shield`. `table-play.service.ts`: testes (perícia, atributo, campo do sistema, usar habilidade) juntam a vantagem/desvantagem dos efeitos e levam `test.effects`. E2e `table-combat`.
+  - **Frontend:** `domain/token-effects.ts` (+ teste: modelos prontos, validação, `hpWithShield`, `testModeWithEffects`), `TokenCombat.vue` (Dano/Cura, Escudo, Efeitos; + teste), `TokenCard` (seção **Combate**), `ResourceBar` (`shield`: trecho cinza), `TableCanvas` (barra com escudo e bolinhas dos efeitos), `SheetPanel` (aviso dos efeitos nos testes), `RollResultView` (efeitos no resultado), `TableView` (`hitToken`, `addEffect`, `removeEffect`), `tables.api.ts`, tipos, token de cor `--c-shield`/`bg-shield` nos três temas, ícones `shield` e `swords`, tema **Combate** no tutorial (texto + animação).
+- **O quê:**
+  - **Escudo:** absorve o dano antes da Vida; não volta com a cura; o dono ou o Mestre ajustam com −/+.
+  - **Dano/cura** calculados no servidor. A gravação é otimista com `updatedAt` (`updateMany` com o `updatedAt` lido, até 3 tentativas): danos simultâneos não se perdem (409 se a peça mudar 3 vezes no meio).
+  - **Efeitos** `{ id, name, kind: BUFF|DEBUFF, maxHp, maxSpark, test: VANTAGEM|DESVANTAGEM|null }`, até 12 por peça, modificadores ±999. Os máximos da peça somam os modificadores (nunca < 0). Máximo que sobe faz o atual subir junto; máximo que desce só limita o atual; `null` (cheio) continua cheio. Criaturas não ganham Centelha.
+  - **Testes:** vantagem e desvantagem (escolhida + efeitos) se anulam; várias da mesma não somam.
+  - Os efeitos são públicos (todos veem os nomes); o escudo e os números seguem a regra da Vida secreta.
+  - A regra de usar habilidade foi **confirmada** pelo autor: saiu "provisória" do código e do livro oficial.
+- **Por quê:** pedido do autor (buffs/debuffs, mudar Vida/energia, escudo como barra cinza). É o PR 1 de 6 do pacote de combate do tabuleiro (ver ROADMAP, 4i).
+- **Impacto:**
+  - migration aditiva;
+  - novas rotas: `POST /tables/:id/tokens/:tokenId/hit`, `POST /tables/:id/tokens/:tokenId/effects`, `DELETE /tables/:id/tokens/:tokenId/effects/:effectId`; `PATCH /tables/:id/tokens/:tokenId` aceita `shield`;
+  - a peça (`BoardToken`) ganhou `shield` e `effects`; `roll.test` pode trazer `effects` (nomes);
+  - `tokenMaximums` agora recebe `effects` (quem chama precisa passar a linha inteira da peça).
+
 ### infra: menos memória no Docker  (branch `infra/menos-memoria`)
 - **Onde:** `docker-compose.yaml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `backend/Dockerfile`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
 - **O quê:**

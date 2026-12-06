@@ -359,6 +359,12 @@ model TableToken {
   pulsesUsed      Int       @default(0)
   emberPulsesUsed Int       @default(0)
 
+  /// Escudo (pontos que absorvem o dano antes da Vida). 0 = sem escudo.
+  shield  Int  @default(0)
+  /// Efeitos de combate (buffs/debuffs): [{ id, name, kind, maxHp, maxSpark, test }]
+  /// (tables/domain/token-effects.ts). Os máximos da peça já somam os modificadores.
+  effects Json @default("[]")
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

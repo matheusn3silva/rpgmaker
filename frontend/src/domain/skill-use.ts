@@ -3,7 +3,7 @@ import type { BoardToken } from '@/types/table.types'
 
 /**
  * Pode usar a habilidade agora? Espelha `skillUseError` do backend
- * (tables/domain/skill-use.ts; regra PROVISÓRIA): devolve o motivo, ou `null` se pode.
+ * (tables/domain/skill-use.ts): devolve o motivo, ou `null` se pode.
  * Aprimorada = gasta também a Brasa (`emberCost`) e usa o dano do aprimoramento.
  */
 export function skillUseProblem(

@@ -252,6 +252,7 @@ export class TablesService {
       if (maxEmbers === null) throw new BadRequestException('Criaturas não têm Brasa')
       data.embers = clampResource(dto.embers, maxEmbers)
     }
+    if (dto.shield !== undefined) data.shield = dto.shield
     if (dto.pulsesUsed !== undefined || dto.emberPulsesUsed !== undefined) {
       if (!row.creature) throw new BadRequestException('Só criaturas do bestiário têm Pulso')
       if (dto.pulsesUsed !== undefined) data.pulsesUsed = clampUses(dto.pulsesUsed, row.creature.pulses)

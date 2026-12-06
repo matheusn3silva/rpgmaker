@@ -23,6 +23,7 @@
       <p class="mt-1 text-xs text-fg-muted">
         {{ roll.formula }}
         <template v-if="test && test.mode !== 'NORMAL'"> · {{ TEST_MODE_LABELS[test.mode].label }}</template>
+        <template v-if="test?.effects?.length"> · efeitos: {{ test.effects.join(', ') }}</template>
       </p>
     </div>
     <span
