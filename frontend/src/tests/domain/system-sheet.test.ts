@@ -8,6 +8,13 @@ import {
   sheetFieldsError,
   sheetValuesPayload,
   SHEET_LIMITS,
+  ALL_BASE_PARTS,
+  hasPart,
+  lifeFieldOptions,
+  newFieldId,
+  partsOf,
+  toggleBasePart,
+  validLifeField,
 } from '@/domain/system-sheet'
 import { systemPayload, emptySystemForm, validateSystemForm } from '@/domain/systems'
 import type { SavedSheetField } from '@/types/system.types'
@@ -99,5 +106,34 @@ describe('sheetValuesPayload', () => {
     })
     expect(payload).toEqual({ ant: 'Ex-policial', for: SHEET_LIMITS.number, san: { current: 50, max: 50 } })
     expect(sheetValuesPayload(FIELDS, { ant: '   ', for: '' as unknown as number })).toEqual({})
+  })
+})
+
+describe('partes da ficha base', () => {
+  it('ficha sem a informação (antiga) usa a ficha completa', () => {
+    expect(partsOf(undefined)).toEqual(ALL_BASE_PARTS)
+    expect(partsOf({ baseParts: ['PERICIAS'] })).toEqual(['PERICIAS'])
+    expect(hasPart(partsOf(null), 'HABILIDADES')).toBe(true)
+  })
+
+  it('ligar leva as dependências; desligar derruba quem depende', () => {
+    expect(toggleBasePart([], 'HABILIDADES', true)).toEqual(['ARQUETIPO', 'ATRIBUTOS', 'HABILIDADES'])
+    expect(toggleBasePart(ALL_BASE_PARTS, 'ATRIBUTOS', false)).toEqual(['PERICIAS'])
+    expect(toggleBasePart(ALL_BASE_PARTS, 'ARQUETIPO', false)).toEqual(['ATRIBUTOS', 'PERICIAS'])
+    expect(toggleBasePart(['PERICIAS'], 'ATRIBUTOS', true)).toEqual(['ATRIBUTOS', 'PERICIAS'])
+  })
+
+  it('Vida na mesa: só Recursos com nome, e só sem os Atributos', () => {
+    expect(lifeFieldOptions(FIELDS)).toEqual([{ id: 'san', label: 'Sanidade' }])
+    expect(validLifeField(FIELDS, [], 'san')).toBe('san')
+    expect(validLifeField(FIELDS, [], 'for')).toBeNull()
+    expect(validLifeField(FIELDS, ['ATRIBUTOS'], 'san')).toBeNull()
+    expect(validLifeField(FIELDS, [], null)).toBeNull()
+  })
+
+  it('id de campo novo não repete os existentes', () => {
+    expect(newFieldId([])).toBe('c1')
+    expect(newFieldId(['c2', undefined])).toBe('c3')
+    expect(newFieldId(['c3', 'c4', 'x'])).toBe('c5')
   })
 })

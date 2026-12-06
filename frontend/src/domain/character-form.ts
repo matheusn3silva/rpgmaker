@@ -5,6 +5,8 @@
 import type { Character, CharacterKind, CharacterSkill, NpcSheet, SkillDraft } from '@/types/character.types'
 import { ATTRIBUTES } from './labels'
 import { emptyNpc, npcPayload, npcToForm } from './npc'
+import { ALL_BASE_PARTS, hasPart } from './system-sheet'
+import type { BasePart } from '@/types/system.types'
 
 /** Limites do backend (CharacterInputDto), repetidos aqui para avisar antes de salvar. */
 export const LIMITS = { name: 50, race: 30, personality: 50, occupation: 50, skillName: 100 } as const
@@ -83,7 +85,7 @@ export function formFromCharacter(character: Character): CharacterForm {
     systemId: character.system?.id ?? 0,
     name: character.name,
     race: character.race,
-    classId: character.classId,
+    classId: character.classId ?? 0,
     level: character.level,
     age: character.age ?? 0,
     personality: character.personality ?? '',
@@ -109,14 +111,17 @@ export function proficiencyValuesFrom(character: Pick<Character, 'proficiencies'
 
 export type FormErrors = Partial<Record<'name' | 'race' | 'classId' | 'personality' | 'occupation', string>>
 
-/** Mesmas regras do backend, com mensagens por campo. */
-export function validateForm(form: CharacterForm): FormErrors {
+/**
+ * Mesmas regras do backend, com mensagens por campo. O arquétipo só é obrigatório
+ * quando o sistema da ficha usa o Arquétipo (`parts`, de domain/system-sheet.ts).
+ */
+export function validateForm(form: CharacterForm, parts: readonly BasePart[] = ALL_BASE_PARTS): FormErrors {
   const errors: FormErrors = {}
   if (!form.name.trim()) errors.name = 'Informe o nome.'
   else if (form.name.trim().length > LIMITS.name) errors.name = `Máximo de ${LIMITS.name} caracteres.`
   if (!form.race.trim()) errors.race = 'Informe a raça.'
   else if (form.race.trim().length > LIMITS.race) errors.race = `Máximo de ${LIMITS.race} caracteres.`
-  if (!form.classId) errors.classId = 'Escolha uma classe.'
+  if (hasPart(parts, 'ARQUETIPO') && !form.classId) errors.classId = 'Escolha uma classe.'
   if (form.personality.length > LIMITS.personality) errors.personality = `Máximo de ${LIMITS.personality} caracteres.`
   if (form.occupation.length > LIMITS.occupation) errors.occupation = `Máximo de ${LIMITS.occupation} caracteres.`
   return errors
@@ -127,9 +132,11 @@ export function validateForm(form: CharacterForm): FormErrors {
  * ausente e o backend grava null (é assim que se "apaga" personalidade/ocupação).
  * Todas as perícias do catálogo são enviadas (0 nas não preenchidas).
  */
-export function toCharacterPayload(form: CharacterForm, proficiencyValues: Record<number, number>) {
+export function toCharacterPayload(form: CharacterForm, proficiencyValues: Record<number, number>, parts: readonly BasePart[] = ALL_BASE_PARTS) {
   return {
     ...form,
+    // Sistema sem Arquétipo: a ficha fica sem classe (o servidor também descarta)
+    classId: hasPart(parts, 'ARQUETIPO') ? form.classId : null,
     personality: form.personality.trim() || undefined,
     occupation: form.occupation.trim() || undefined,
     history: form.history.trim() ? form.history : undefined,

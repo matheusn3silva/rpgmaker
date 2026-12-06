@@ -173,7 +173,7 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre; os testes da mesa seguem a regra do sistema
 - [x] Fichas separadas por sistema (branch `feat/fichas-por-sistema`): cada ficha é de um sistema, filtro na lista, a mesa só aceita fichas do sistema dela
 - [x] Ficha com campos próprios por sistema (branch `feat/ficha-por-sistema`): o sistema define campos (Atributo, Perícia, Recurso, Número, Texto) que se somam à ficha base; aba **Ficha do sistema** na ficha e seção no painel Ficha da mesa (testes e recursos)
-- [ ] Depois: o sistema escolher quais partes da ficha base do RPG Maker aparecem
+- [x] O sistema escolhe quais partes da ficha base do RPG Maker aparecem (branch `feat/sistemas-partes-da-ficha`): Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos, um Recurso do sistema vira a Vida da peça na mesa
 
 - **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)

@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-8">
-    <section>
+    <section v-if="!hideOwn">
       <SectionTitle>Habilidades do personagem</SectionTitle>
       <div v-if="characterSkills.length" class="space-y-3">
         <SkillCard v-for="skill in characterSkills" :key="skill.id" :skill="skill" />
@@ -13,7 +13,7 @@
       </div>
     </section>
 
-    <section>
+    <section v-if="classId">
       <SectionTitle>Habilidades de classe</SectionTitle>
       <StateMessage v-if="loading" tone="loading">Carregando habilidades da classe...</StateMessage>
       <div v-else-if="classSkills.length" class="space-y-3">
@@ -34,12 +34,17 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import SkillCard from '../SkillCard.vue'
 import type { CharacterSkill, ClassSkill } from '@/types/character.types'
 
-const props = defineProps<{ characterId: number; classId: number; characterSkills: CharacterSkill[] }>()
+/** `classId` nulo ou `hideOwn`: o sistema da ficha não usa o Arquétipo ou as Habilidades. */
+const props = defineProps<{ characterId: number; classId: number | null; characterSkills: CharacterSkill[]; hideOwn?: boolean }>()
 
 const classSkills = ref<ClassSkill[]>([])
 const loading = ref(true)
 
 onMounted(async () => {
+  if (!props.classId) {
+    loading.value = false
+    return
+  }
   try {
     const { data } = await classesApi.getById(props.classId)
     classSkills.value = data.skills ?? []

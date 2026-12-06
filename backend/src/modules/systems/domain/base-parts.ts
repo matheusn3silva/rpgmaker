@@ -1,0 +1,85 @@
+/**
+ * Partes da ficha base do RPG Maker que um sistema usa (Fase 6b, pedido do autor em
+ * 2026-12-06). Com elas desligadas, a ficha fica só com a identidade (nome, foto,
+ * raça, história…) e os campos próprios do sistema (`sheet-template.ts`).
+ *
+ *  - ARQUETIPO: Ashen/Shard/Lumen, habilidades de classe, Centelha e Brasa;
+ *  - ATRIBUTOS: os 8 atributos e o que sai deles (Vida, Alma, Movimento, Iniciativa);
+ *  - PERICIAS: as 31 perícias;
+ *  - HABILIDADES: as habilidades criadas pelo jogador.
+ *
+ * Dependências: o Arquétipo calcula a Centelha com os Atributos, e as Habilidades
+ * gastam Centelha e testam o atributo do Arquétipo.
+ *
+ * Sem os Atributos, a Vida da peça na mesa vem de um campo Recurso do sistema
+ * (`lifeField`); sem ele, a peça não tem Vida.
+ * Espelhada em frontend/src/domain/system-sheet.ts.
+ */
+import type { SheetField, SheetValues } from './sheet-template'
+import { readResource } from './sheet-template'
+
+export const BASE_PARTS = ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] as const
+export type BasePart = (typeof BASE_PARTS)[number]
+
+export const BASE_PART_LABELS: Record<BasePart, string> = {
+  ARQUETIPO: 'Arquétipo',
+  ATRIBUTOS: 'Atributos',
+  PERICIAS: 'Perícias',
+  HABILIDADES: 'Habilidades',
+}
+
+/** Parte → parte de que ela precisa. */
+export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS', HABILIDADES: 'ARQUETIPO' }
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: string }
+
+const isBasePart = (value: unknown): value is BasePart => typeof value === 'string' && (BASE_PARTS as readonly string[]).includes(value)
+
+/** Partes escolhidas pelo dono do sistema: conhecidas, sem repetir, na ordem da ficha e com as dependências. */
+export function normalizeBaseParts(input: readonly string[]): Result<BasePart[]> {
+  if (!input.every(isBasePart)) return { ok: false, error: 'Parte da ficha inválida' }
+  const chosen = new Set<string>(input)
+  for (const part of BASE_PARTS) {
+    const need = BASE_PART_NEEDS[part]
+    if (need && chosen.has(part) && !chosen.has(need)) {
+      return { ok: false, error: `${BASE_PART_LABELS[part]} precisa de ${BASE_PART_LABELS[need]}` }
+    }
+  }
+  return { ok: true, value: BASE_PARTS.filter((p) => chosen.has(p)) }
+}
+
+/** Partes guardadas no banco (fora do formato = todas, como a ficha do RPG Maker). */
+export function readBaseParts(stored: unknown): BasePart[] {
+  if (!Array.isArray(stored)) return [...BASE_PARTS]
+  return BASE_PARTS.filter((p) => stored.includes(p))
+}
+
+export const hasPart = (parts: readonly BasePart[], part: BasePart) => parts.includes(part)
+
+/**
+ * Campo que vira a Vida da peça na mesa. Só vale sem os Atributos (com eles, a Vida
+ * vem da ficha base) e precisa ser um Recurso do sistema.
+ */
+export function normalizeLifeField(fields: readonly SheetField[], parts: readonly BasePart[], lifeField: string | null | undefined): Result<string | null> {
+  if (!lifeField || hasPart(parts, 'ATRIBUTOS')) return { ok: true, value: null }
+  const field = fields.find((f) => f.id === lifeField)
+  if (!field || field.type !== 'RECURSO') return { ok: false, error: 'A Vida na mesa precisa ser um campo do tipo Recurso' }
+  return { ok: true, value: field.id }
+}
+
+/** Campo de Vida guardado, se ainda for válido (o campo pode ter sido removido ou trocado de tipo). */
+export function readLifeField(fields: readonly SheetField[], parts: readonly BasePart[], stored: unknown): string | null {
+  if (typeof stored !== 'string') return null
+  const result = normalizeLifeField(fields, parts, stored)
+  return result.ok ? result.value : null
+}
+
+/**
+ * Vida máxima da ficha (para a peça na mesa): a calculada dos Atributos, o máximo do
+ * Recurso escolhido pelo sistema ou 0 (sem Vida).
+ */
+export function sheetMaxLife(parts: readonly BasePart[], vitality: number, lifeField: string | null, values: SheetValues): number {
+  if (hasPart(parts, 'ATRIBUTOS')) return vitality
+  if (!lifeField) return 0
+  return readResource(values[lifeField])?.max ?? 0
+}

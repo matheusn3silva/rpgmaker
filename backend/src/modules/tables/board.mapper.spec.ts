@@ -36,6 +36,8 @@ const iris = {
   photoUrl: null,
   class: { name: 'Lumen', archetype: 'LUMEN' as const },
   status: { vitality: 20, spark: 6, embers: 3 },
+  systemSheet: {},
+  system: { baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null, sheetFields: [] },
 }
 
 describe('toBoardToken', () => {
@@ -43,6 +45,20 @@ describe('toBoardToken', () => {
     const token = toBoardToken({ ...base, characterId: 4, character: iris })
     expect(token).toMatchObject({ name: 'Iris', hp: 20, maxHp: 20, spark: 6, maxSpark: 6 })
     expect(token.character).toEqual({ id: 4, name: 'Iris', kind: 'PERSONAGEM', level: 2, photoUrl: null, class: iris.class })
+  })
+
+  it('sistema sem Atributos nem Arquétipo: Vida do Recurso escolhido, sem Centelha e sem Brasa', () => {
+    const sheetFields = [{ id: 'pv', label: 'PV', type: 'RECURSO' }]
+    const other = { ...iris, class: null, systemSheet: { pv: { current: 4, max: 9 } }, system: { baseParts: ['PERICIAS'], lifeField: 'pv', sheetFields } }
+    const token = toBoardToken({ ...base, characterId: 4, character: other })
+    expect(token).toMatchObject({ hp: 9, maxHp: 9, spark: null, maxSpark: null, embers: null, maxEmbers: null })
+    // Os valores da ficha do sistema não vão para a peça (todos na mesa recebem)
+    expect(token.character).not.toHaveProperty('systemSheet')
+    expect(token.character).not.toHaveProperty('system')
+    // Ficha antiga com classe num sistema que deixou de usar o Arquétipo: a peça não mostra a classe
+    expect(toBoardToken({ ...base, characterId: 4, character: { ...other, class: iris.class } }).character?.class).toBeNull()
+    // Sem o campo de Vida, a peça fica sem Vida
+    expect(toBoardToken({ ...base, characterId: 4, character: { ...other, system: { ...other.system, lifeField: null } } }).maxHp).toBe(0)
   })
 
   it('personagem: usa os valores da mesa, sem passar do máximo', () => {

@@ -79,6 +79,8 @@ describe('formulário', () => {
       rules: 'R',
       quickRolls: [{ name: 'A', formula: '1d6' }],
       sheetFields: [{ id: 'san', label: 'Sanidade', type: 'RECURSO' }],
+      baseParts: ['PERICIAS'],
+      lifeField: 'san',
       canEdit: true,
       canUse: true,
     }
@@ -89,6 +91,9 @@ describe('formulário', () => {
     expect(form.sheetFields).toEqual(detail.sheetFields)
     form.sheetFields[0]!.label = 'Outro'
     expect(detail.sheetFields[0]!.label).toBe('Sanidade')
+    expect(form).toMatchObject({ baseParts: ['PERICIAS'], lifeField: 'san' })
+    form.baseParts.push('ATRIBUTOS')
+    expect(detail.baseParts).toEqual(['PERICIAS'])
     expect(systemToForm({ ...detail, testRule: 'XYZ' as never }).testRule).toBe('D20_TABELA')
   })
 
@@ -113,6 +118,15 @@ describe('formulário', () => {
       quickRolls: [{ name: ' Queda ', formula: '1d6 + 1' }, { name: '', formula: '' }],
     })
     expect(payload).toMatchObject({ name: 'Meu', description: 'd', quickRolls: [{ name: 'Queda', formula: '1d6+1' }] })
+    expect(payload).toMatchObject({ baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
+  })
+
+  it('payload: a Vida na mesa só vai sem os Atributos e se ainda for um Recurso', () => {
+    const fields = [{ id: 'pv', label: 'PV', type: 'RECURSO' as const }]
+    const form = { ...emptySystemForm(), name: 'd20', sheetFields: fields, lifeField: 'pv' }
+    expect(systemPayload({ ...form, baseParts: [] }).lifeField).toBe('pv')
+    expect(systemPayload({ ...form, baseParts: ['ATRIBUTOS'] }).lifeField).toBeNull()
+    expect(systemPayload({ ...form, baseParts: [], sheetFields: [] }).lifeField).toBeNull()
   })
 })
 

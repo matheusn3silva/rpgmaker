@@ -4,8 +4,8 @@ import { classesApi } from '@/api/classes.api'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { systemsApi } from '@/api/systems.api'
 import { officialSystemId } from '@/domain/systems'
-import { sheetValuesPayload } from '@/domain/system-sheet'
-import type { SavedSheetField, SheetValues, SystemSummary } from '@/types/system.types'
+import { ALL_BASE_PARTS, hasPart, sheetValuesPayload } from '@/domain/system-sheet'
+import type { BasePart, SavedSheetField, SheetValues, SystemSummary } from '@/types/system.types'
 import {
   emptyForm,
   formFromCharacter,
@@ -54,7 +54,9 @@ export function useCharacterForm(
   const sheetValues = ref<SheetValues>({})
   /** Sistema a que `sheetFields` se refere (0 = ainda não carregou; aí a ficha não manda valores). */
   const sheetFieldsOf = ref(0)
-  const fieldsCache = new Map<number, SavedSheetField[]>()
+  /** Partes da ficha base do RPG Maker que o sistema escolhido usa (até carregar: todas). */
+  const baseParts = ref<BasePart[]>([...ALL_BASE_PARTS])
+  const fieldsCache = new Map<number, { fields: SavedSheetField[]; parts: BasePart[] }>()
 
   const loading = ref(false)
   const loadError = ref('')
@@ -69,7 +71,7 @@ export function useCharacterForm(
   )
 
   /** Erros só aparecem depois da primeira tentativa de salvar. */
-  const errors = computed(() => (submitAttempted.value ? validateForm(form.value) : {}))
+  const errors = computed(() => (submitAttempted.value ? validateForm(form.value, baseParts.value) : {}))
 
   async function load() {
     loading.value = true
@@ -94,7 +96,9 @@ export function useCharacterForm(
         existingPhotoUrl.value = character.photoUrl ?? null
         currentSystem.value = character.system ?? null
         sheetValues.value = { ...character.systemSheet }
-        if (character.system?.sheetFields) fieldsCache.set(character.system.id, character.system.sheetFields)
+        if (character.system?.sheetFields) {
+          fieldsCache.set(character.system.id, { fields: character.system.sheetFields, parts: character.system.baseParts ?? [...ALL_BASE_PARTS] })
+        }
       } else {
         // "Importar personagem" na lista: preenche o formulário com o arquivo lido
         const file = takePendingImport()
@@ -129,19 +133,21 @@ export function useCharacterForm(
   /** Busca os campos próprios do sistema (uma vez por sistema). Se falhar, a ficha não mexe nos valores. */
   async function loadSheetFields(systemId: number) {
     if (!systemId) return
-    // O oficial não tem campos próprios: nem precisa perguntar
-    let fields = systems.value.some((s) => s.id === systemId && s.official) ? [] : fieldsCache.get(systemId)
-    if (!fields) {
+    // O oficial não tem campos próprios e usa a ficha inteira: nem precisa perguntar
+    let shape = systems.value.some((s) => s.id === systemId && s.official) ? { fields: [], parts: [...ALL_BASE_PARTS] } : fieldsCache.get(systemId)
+    if (!shape) {
       try {
-        fields = (await systemsApi.get(systemId)).data.sheetFields ?? []
-        fieldsCache.set(systemId, fields)
+        const { data } = await systemsApi.get(systemId)
+        shape = { fields: data.sheetFields ?? [], parts: data.baseParts ?? [...ALL_BASE_PARTS] }
+        fieldsCache.set(systemId, shape)
       } catch {
         return
       }
     }
     // O jogador pode ter trocado de novo enquanto carregava
     if (form.value.systemId !== systemId) return
-    sheetFields.value = fields
+    sheetFields.value = shape.fields
+    baseParts.value = shape.parts
     sheetFieldsOf.value = systemId
   }
 
@@ -181,19 +187,20 @@ export function useCharacterForm(
    */
   async function save(uploadPhoto?: (id: number) => Promise<unknown>): Promise<number | null> {
     submitAttempted.value = true
-    if (Object.keys(validateForm(form.value)).length > 0) return null
+    if (Object.keys(validateForm(form.value, baseParts.value)).length > 0) return null
 
     submitting.value = true
     try {
       const payload = {
-        ...toCharacterPayload(form.value, proficiencyValues.value),
+        ...toCharacterPayload(form.value, proficiencyValues.value, baseParts.value),
         // Só manda os valores quando conhece os campos do sistema escolhido (senão, o servidor mantém os atuais)
         ...(sheetFieldsOf.value === form.value.systemId && { systemSheet: sheetValuesPayload(sheetFields.value, sheetValues.value) }),
       }
       const id = characterId ?? (await charactersApi.create(payload)).data.id
       if (characterId) await charactersApi.update(characterId, payload)
 
-      await persistSkills(id)
+      // Sistema sem Habilidades: as que existirem ficam guardadas, sem mexer
+      if (hasPart(baseParts.value, 'HABILIDADES')) await persistSkills(id)
       await uploadPhoto?.(id)
       return id
     } finally {
@@ -214,6 +221,7 @@ export function useCharacterForm(
     currentSystem,
     sheetFields,
     sheetValues,
+    baseParts,
     loading,
     loadError,
     submitting,

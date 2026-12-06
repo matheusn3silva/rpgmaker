@@ -4,6 +4,8 @@ import { readFog } from './domain/scene-rules'
 import { readWalls } from './domain/walls'
 import { clampUses } from '../creatures/domain/creature-sheet'
 import { effectModifiers, modifiedMax, readEffects } from './domain/token-effects'
+import { hasPart, readBaseParts, readLifeField, sheetMaxLife } from '../systems/domain/base-parts'
+import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 
 /** O que cada peça carrega do banco para virar `BoardToken`. */
 export const TOKEN_INCLUDE = {
@@ -17,6 +19,9 @@ export const TOKEN_INCLUDE = {
       photoUrl: true,
       class: { select: { name: true, archetype: true } },
       status: { select: { vitality: true, spark: true, embers: true } },
+      /** Só para os máximos (Vida de um Recurso do sistema, sem Centelha sem o Arquétipo): não vão para a peça. */
+      systemSheet: true,
+      system: { select: { baseParts: true, lifeField: true, sheetFields: true } },
     },
   },
   /** Do bestiário, só o que todos podem ver (a ficha e as notas ficam com o Mestre). */
@@ -28,11 +33,23 @@ export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLU
 /** Vida padrão de uma criatura sem Vida informada. */
 export const DEFAULT_CREATURE_HP = 10
 
-/** Máximos sem os efeitos: os da ficha (personagem) ou os da própria peça (criatura). */
+/**
+ * Máximos sem os efeitos: os da ficha (personagem) ou os da própria peça (criatura).
+ * Pela forma da ficha do sistema: a Vida vem dos Atributos ou de um Recurso do sistema
+ * (0 = sem Vida); sem o Arquétipo não há Centelha nem Brasa (`null`, como nas criaturas).
+ */
 export function baseMaximums(row: Pick<TokenRow, 'character' | 'maxHp'>) {
   if (row.character) {
-    const status = row.character.status
-    return { maxHp: status?.vitality ?? 0, maxSpark: status?.spark ?? 0, maxEmbers: status?.embers ?? 0 }
+    const { status, system, systemSheet } = row.character
+    const parts = readBaseParts(system.baseParts)
+    const fields = readSheetFields(system.sheetFields)
+    const lifeField = readLifeField(fields, parts, system.lifeField)
+    const archetype = hasPart(parts, 'ARQUETIPO')
+    return {
+      maxHp: sheetMaxLife(parts, status?.vitality ?? 0, lifeField, lifeField ? readSheetValues(fields, systemSheet) : {}),
+      maxSpark: archetype ? (status?.spark ?? 0) : null,
+      maxEmbers: archetype ? (status?.embers ?? 0) : null,
+    }
   }
   return { maxHp: row.maxHp ?? DEFAULT_CREATURE_HP, maxSpark: null, maxEmbers: null }
 }
@@ -59,7 +76,8 @@ export function tokenName(row: { clone: boolean; name: string | null; character:
  */
 export function toBoardToken(row: TokenRow) {
   const { maxHp, maxSpark, maxEmbers } = tokenMaximums(row)
-  const { status: _status, ...character } = row.character ?? { status: null }
+  // A ficha do sistema (valores secretos) e a forma dele servem só para os máximos
+  const { status: _status, systemSheet: _sheet, system: _system, ...character } = row.character ?? { status: null, systemSheet: null, system: null }
   return {
     id: row.id,
     /** Cena onde a peça está (o cliente ignora avisos de outras cenas). */
@@ -84,7 +102,13 @@ export function toBoardToken(row: TokenRow) {
     /** Brasa (personagens): gasta para aprimorar habilidades. Criaturas: `null`. */
     embers: maxEmbers === null ? null : currentResource(row.embers, maxEmbers),
     maxEmbers,
-    character: row.character ? (character as Omit<NonNullable<TokenRow['character']>, 'status'>) : null,
+    // Sem o Arquétipo no sistema, a peça não mostra a classe (mesmo de uma ficha antiga)
+    character: row.character
+      ? {
+          ...(character as Omit<NonNullable<TokenRow['character']>, 'status' | 'systemSheet' | 'system'>),
+          class: hasPart(readBaseParts(row.character.system.baseParts), 'ARQUETIPO') ? row.character.class : null,
+        }
+      : null,
     /** Criatura do bestiário de onde a peça saiu (`null` = personagem ou criatura avulsa). */
     creature: row.creature ? { id: row.creature.id, imageUrl: row.creature.imageUrl } : null,
     /** Usos de Pulso neste combate (só criaturas do bestiário com Pulso). */

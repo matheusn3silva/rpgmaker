@@ -40,6 +40,7 @@ const combat = computed(() => damageBonus(props.character.attributes ?? { streng
 
 /** Destaca os atributos que formam a Centelha do arquétipo (atributo principal + Poder). */
 function isPrimary(key: keyof CharacterAttributes) {
-  return key === 'power' || key === ARCHETYPE_PRIMARY_ATTRIBUTE[props.character.archetype]
+  const archetype = props.character.archetype
+  return key === 'power' || (!!archetype && key === ARCHETYPE_PRIMARY_ATTRIBUTE[archetype])
 }
 </script>

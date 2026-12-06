@@ -30,7 +30,8 @@ export interface TableCharacter {
   kind: CharacterKind
   level: number
   photoUrl: string | null
-  class: { name: string; archetype: Archetype }
+  /** `null`: sem arquétipo (o sistema da ficha não usa essa parte). */
+  class: { name: string; archetype: Archetype } | null
 }
 
 /** Item de `GET /tables`. */

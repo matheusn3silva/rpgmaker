@@ -247,7 +247,8 @@ export function fromCharacterFile(
   const rpgClass =
     (c.archetype && classes.find((k) => k.archetype === c.archetype)) ||
     classes.find((k) => normalizeName(k.name) === normalizeName(c.className))
-  if (!rpgClass) {
+  // Ficha sem classe (de um sistema sem Arquétipo): nada a avisar
+  if (!rpgClass && (c.className || c.archetype)) {
     warnings.push(`A classe "${c.className || c.archetype || '?'}" não foi encontrada: escolha uma em "Dados gerais".`)
   }
 

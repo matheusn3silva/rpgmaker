@@ -11,7 +11,7 @@
         <CharacterAvatar :src="c.photoUrl" :name="c.name" :archetype="c.archetype" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="truncate font-semibold text-fg">{{ c.name }}</p>
-          <p class="truncate text-sm text-fg-muted">{{ c.kind === 'NPC' ? 'NPC · ' : '' }}{{ c.class_name }} · Grau {{ c.level }}</p>
+          <p class="truncate text-sm text-fg-muted">{{ [c.kind === 'NPC' ? 'NPC' : '', c.class_name, `Grau ${c.level}`].filter(Boolean).join(' · ') }}</p>
         </div>
         <BaseButton v-if="tokenOf(c.id)" variant="secondary" size="sm" title="Mostrar no tabuleiro" @click="$emit('focus', tokenOf(c.id)!.id)">
           <AppIcon name="locate" :size="14" /> Ver

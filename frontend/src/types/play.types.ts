@@ -1,7 +1,7 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
 import type { CharacterAttributes, CharacterKind, NpcSheet, ProficiencyCategory } from './character.types'
-import type { SystemSheet } from './system.types'
+import type { BasePart, SystemSheet } from './system.types'
 
 /** Um termo da rolagem já rolado (dados ou número somado). */
 export type RolledTerm =
@@ -87,10 +87,13 @@ export interface TableSheet {
   npc: NpcSheet | null
   level: number
   photoUrl: string | null
-  className: string
-  archetype: Archetype
+  /** Partes da ficha base que o sistema da ficha usa (o que não usa vem `null`/vazio). */
+  baseParts?: BasePart[]
+  className: string | null
+  archetype: Archetype | null
   attributes: CharacterAttributes | null
-  status: { embers: number; soul: number; initiative: number; movement: number } | null
+  /** Brasa vem do Arquétipo; Alma, Iniciativa e Movimento, dos Atributos. */
+  status: { embers: number | null; soul: number | null; initiative: number | null; movement: number | null } | null
   /** Dano Extra e Corpo (FOR + TAM). */
   derived: { damageBonus: string | null; build: number } | null
   proficiencies: { id: number; name: string; category: ProficiencyCategory; value: number }[]

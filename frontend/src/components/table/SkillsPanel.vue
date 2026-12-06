@@ -121,7 +121,7 @@ const toast = useToast()
 
 /** Atributo testado ao usar uma habilidade: o do arquétipo (o mesmo da Centelha). */
 const testAttribute = computed(() => {
-  const key = props.sheet ? ARCHETYPE_PRIMARY_ATTRIBUTE[props.sheet.archetype] : null
+  const key = props.sheet?.archetype ? ARCHETYPE_PRIMARY_ATTRIBUTE[props.sheet.archetype] : null
   return ATTRIBUTES.find((a) => a.key === key)?.label ?? 'atributo do arquétipo'
 })
 const open = reactive(new Set<string>())

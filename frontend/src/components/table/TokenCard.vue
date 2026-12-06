@@ -38,7 +38,7 @@
         v-if="token.character"
         :src="token.character.photoUrl"
         :name="token.name"
-        :archetype="token.character.class.archetype"
+        :archetype="token.character.class?.archetype ?? null"
         size="sm"
       />
       <CreatureImage v-else :src="token.creature?.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
@@ -54,7 +54,7 @@
           </span>
         </p>
         <p class="truncate text-sm text-panel-muted">
-          <template v-if="token.character">{{ token.clone ? 'Cópia · ' : '' }}{{ token.character.kind === 'NPC' ? 'NPC · ' : '' }}{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
+          <template v-if="token.character">{{ [token.clone ? 'Cópia' : '', token.character.kind === 'NPC' ? 'NPC' : '', token.character.class?.name, `Grau ${token.character.level}`, ownerName].filter(Boolean).join(' · ') }}</template>
           <template v-else>{{ token.creature ? 'Criatura do bestiário' : 'Criatura do Mestre' }}</template>
         </p>
       </div>

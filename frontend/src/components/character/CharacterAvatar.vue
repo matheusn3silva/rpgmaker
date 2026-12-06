@@ -3,10 +3,10 @@
   <div
     class="flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-raised
            ring-2 ring-offset-0"
-    :class="[SIZES[size], RINGS[archetype]]"
+    :class="[SIZES[size], archetype ? RINGS[archetype] : 'ring-line-strong']"
   >
     <img v-if="src" :src="src" :alt="`Foto de ${name}`" class="size-full object-cover" />
-    <span v-else class="font-display font-bold" :class="[ARCHETYPES[archetype]?.colorClass, LETTER[size]]" aria-hidden="true">
+    <span v-else class="font-display font-bold" :class="[archetype ? ARCHETYPES[archetype].colorClass : 'text-fg-muted', LETTER[size]]" aria-hidden="true">
       {{ name.charAt(0) || '?' }}
     </span>
   </div>
@@ -16,7 +16,7 @@
 import { ARCHETYPES, type Archetype } from '@/domain/labels'
 
 withDefaults(
-  defineProps<{ src?: string | null; name: string; archetype?: Archetype; size?: 'sm' | 'md' | 'card' | 'lg' }>(),
+  defineProps<{ src?: string | null; name: string; archetype?: Archetype | null; size?: 'sm' | 'md' | 'card' | 'lg' }>(),
   { archetype: 'ASHEN', size: 'md' },
 )
 

@@ -60,10 +60,11 @@ export function damageBonus(a: Pick<AttributeValues, 'strength' | 'size'>): Dama
 }
 
 /** Status calculados que ficam salvos na ficha. */
-export function calculatedStatus(archetype: ArchetypeType, a: AttributeValues) {
+/** Sem arquétipo (sistema que não usa o Arquétipo), não há Centelha. */
+export function calculatedStatus(archetype: ArchetypeType | null, a: AttributeValues) {
   return {
     vitality: maxVitality(a),
-    spark: SparkCalculator.calculate(archetype, a),
+    spark: archetype ? SparkCalculator.calculate(archetype, a) : 0,
     soul: soul(a),
     movement: movement(a),
   }

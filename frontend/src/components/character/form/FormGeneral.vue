@@ -17,7 +17,7 @@
         v-model="form.systemId"
         label="Sistema de RPG"
         :options="systemOptionList"
-        hint="A mesa só aceita fichas do sistema dela. Por enquanto, todos os sistemas usam esta ficha (a do RPG Maker)."
+        hint="A mesa só aceita fichas do sistema dela. O sistema decide quais partes da ficha aparecem (abas e campos)."
         class="sm:col-span-2"
       />
       <BaseInput
@@ -38,6 +38,7 @@
         required
       />
       <BaseSelect
+        v-if="!hideClass"
         v-model="form.classId"
         label="Classe"
         placeholder="Selecione uma classe"
@@ -100,6 +101,8 @@ const props = defineProps<{
   /** Sistemas que dá para escolher e o salvo na ficha. */
   systems: SystemSummary[]
   currentSystem?: CharacterSystem | null
+  /** O sistema não usa o Arquétipo (partes da ficha base). */
+  hideClass?: boolean
 }>()
 
 defineEmits<{ showClass: []; selectPhoto: [event: Event] }>()
