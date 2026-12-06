@@ -6,6 +6,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## Próxima versão (em revisão)
+
+**Temas de madeira**
+- Os temas **Madeira escura** e **Madeira clara** deixaram de ser um teste: agora fazem parte do app.
+
+---
+
 ## 2.0.0 — 06/12/2026
 
 A maior atualização até agora: Mesas com tabuleiro, Sistemas de RPG, bestiário, temas novos e o app no novo endereço.
