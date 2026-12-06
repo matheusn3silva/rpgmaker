@@ -53,6 +53,7 @@ model User {
   tableMemberships TableMember[]
   tableTokens      TableToken[]
   tableDrawings    TableDrawing[]
+  sceneMemories    TableSceneMemory[]
   tableMessages    TableMessage[]
   journalEntries   TableJournalEntry[]
   rpgSystems       RpgSystem[]
@@ -307,6 +308,10 @@ model TableScene {
   /// (`[{ x, y, w, h, reveal }]`, em casas). Só visual: as peças continuam chegando aos jogadores.
   fogEnabled Boolean @default(false)
   fog        Json    @default("[]")
+  /// Muda a cada "Cobrir tudo": o que os jogadores já tinham visto (penumbra) é esquecido.
+  fogVersion Int     @default(0)
+  /// Obstáculos (paredes) que bloqueiam a visão das peças: `[{ id, x1, y1, x2, y2 }]`, em casas.
+  walls      Json    @default("[]")
 
   tableId  Int
   table    GameTable  @relation("TableScenes", fields: [tableId], references: [id], onDelete: Cascade)
@@ -316,10 +321,29 @@ model TableScene {
   drawings TableDrawing[]
   /// Batalha em andamento nesta cena (fila de iniciativa e rodadas).
   combat   TableCombat?
+  /// O que cada jogador já viu nesta cena (penumbra).
+  memories TableSceneMemory[]
 
   createdAt DateTime @default(now())
 
   @@index([tableId])
+}
+
+/// O que um jogador já viu numa cena: fica em penumbra (mapa à vista, peças não).
+/// `spans` = faixas de casas `[y, x0, x1, y, x0, x1, …]` (x0..x1 inclusive), ordenadas e juntadas.
+model TableSceneMemory {
+  id      Int        @id @default(autoincrement())
+  sceneId Int
+  scene   TableScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  userId  Int
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `TableScene.fogVersion` de quando foi visto.
+  version Int        @default(0)
+  spans   Json       @default("[]")
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([sceneId, userId])
 }
 
 /// Batalha de uma cena: fila de iniciativa, rodada e de quem é a vez. Sem linha = sem batalha.

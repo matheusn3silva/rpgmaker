@@ -234,6 +234,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tamanho da peça:** toque na peça e arraste o **quadradinho do canto** (como no Owlbear), ou use **−** e **+** no cartão. Ela vai de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço.
 - **Cópias de qualquer peça:** o botão **Duplicar** agora aparece em todas as peças que você controla, inclusive personagens (para habilidades de clonagem). A cópia nasce ao lado com a Vida, o tamanho e os efeitos de agora, ganha um número no nome ("Iris 2") e tem Vida e Centelha próprias; a ficha é a mesma. No cartão, ela aparece como **Cópia**.
 
+**Névoa: paredes e penumbra**
+- Nova ferramenta **Paredes** (só o Mestre): arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar; **Tirar todas** limpa a cena. As paredes não aparecem para os jogadores, mas **bloqueiam a visão** das peças: ninguém enxerga através delas.
+- **Penumbra:** o que você já viu com as suas peças fica marcado. O mapa continua à vista, mais escuro, mas as criaturas e as peças dos outros ali só aparecem quando uma peça sua as enxerga de novo. Cada jogador tem a sua penumbra, guardada na cena.
+- Peças fora da vista (na névoa ou na penumbra) não aparecem mais para os jogadores, nem o nome ao passar o mouse.
+- **Cobrir tudo** faz todos esquecerem o que já tinham visto.
+
 **Névoa: pincel e visão das peças**
 - Na ferramenta **Névoa**, além de arrastar um retângulo, o Mestre agora tem um **pincel redondo** em três tamanhos (pequeno, médio e grande) para **Revelar** ou **Cobrir** pintando, como numa tela. Com o mouse, um círculo mostra o tamanho do pincel.
 - **Visão das peças:** no cartão da peça, o Mestre define a **Visão** (em casas; 1 casa = 1,5 m). Com a névoa ligada, o dono da peça enxerga esse raio em volta dela, mesmo onde o Mestre não revelou. Sem visão, aparece só a própria peça, como antes. A cópia de uma peça leva a mesma visão.

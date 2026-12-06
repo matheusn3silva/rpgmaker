@@ -115,6 +115,8 @@ const ICONS = {
   ruler: ['m15 2 7 7L9 22l-7-7z', 'm12 5 2 2', 'm9 8 2 2', 'm6 11 2 2', 'm15 8 1.5 1.5'],
   /** Desfazer (Ctrl+Z). */
   undo: ['M9 14 4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
+  /** Paredes (obstáculos da névoa). */
+  wall: ['M3 5h18v14H3z', 'M3 9.7h18', 'M3 14.3h18', 'M9 5v4.7', 'M15 5v4.7', 'M6 9.7v4.6', 'M12 9.7v4.6', 'M18 9.7v4.6', 'M9 14.3V19', 'M15 14.3V19'],
 } as const satisfies Record<string, readonly string[]>
 
 export type IconName = keyof typeof ICONS

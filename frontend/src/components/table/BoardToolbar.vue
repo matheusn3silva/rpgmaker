@@ -179,6 +179,25 @@
       </p>
     </div>
 
+    <!-- Paredes: obstáculos que bloqueiam a visão das peças (só o Mestre) -->
+    <div
+      v-if="tool === 'walls'"
+      class="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg"
+      role="group"
+      aria-label="Paredes"
+    >
+      <p class="px-2 text-sm text-fg">
+        {{ wallCount === 1 ? '1 parede' : `${wallCount} paredes` }}
+      </p>
+      <button v-if="wallCount" type="button" :class="[toolButton, toolOff]" title="Tirar todas as paredes desta cena" @click="$emit('clear-walls')">
+        <AppIcon name="trash" :size="18" />
+        <span class="text-sm font-semibold">Tirar todas</span>
+      </button>
+      <p class="w-full px-1 text-center text-xs text-fg-muted">
+        Arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar. As paredes bloqueiam a visão das peças na névoa.
+      </p>
+    </div>
+
     <div class="flex max-w-full items-center gap-1 rounded-xl border border-line-strong bg-hud p-1.5 shadow-lg" role="toolbar" aria-label="Ferramentas do tabuleiro">
       <button
         v-for="t in tools"
@@ -251,6 +270,8 @@ const props = defineProps<{
   showGrid: boolean
   mapBusy: boolean
   fogEnabled: boolean
+  /** Paredes na cena (ferramenta Paredes). */
+  wallCount?: number
   /** Uma rolagem a caminho do servidor (a bandeja espera). */
   rolling: boolean
   /** Há desenho seu para desfazer (Ctrl+Z). */
@@ -267,6 +288,7 @@ const emit = defineEmits<{
   'remove-map': []
   'toggle-fog': []
   'reset-fog': []
+  'clear-walls': []
   'roll-dice': [count: number, sides: number]
 }>()
 
@@ -288,9 +310,11 @@ const TOOLS: { value: BoardTool; label: string; icon: IconName; hint: string }[]
   { value: 'ruler', label: 'Régua', icon: 'ruler', hint: 'Medir distâncias: arraste de uma casa a outra (todos veem)' },
   { value: 'map', label: 'Mapa', icon: 'image', hint: 'Colocar, mover e redimensionar o mapa de fundo' },
   { value: 'fog', label: 'Névoa', icon: 'cloud', hint: 'Névoa de guerra: esconder a cena e revelar aos poucos' },
+  { value: 'walls', label: 'Paredes', icon: 'wall', hint: 'Paredes que bloqueiam a visão das peças na névoa' },
 ]
-/** Mapa de fundo e névoa são só do Mestre. */
-const tools = computed(() => TOOLS.filter((t) => (t.value !== 'map' && t.value !== 'fog') || props.isMaster))
+/** Mapa de fundo, névoa e paredes são só do Mestre. */
+const MASTER_TOOLS: BoardTool[] = ['map', 'fog', 'walls']
+const tools = computed(() => TOOLS.filter((t) => !MASTER_TOOLS.includes(t.value) || props.isMaster))
 
 const fileInput = useTemplateRef<HTMLInputElement>('file')
 

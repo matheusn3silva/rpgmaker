@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common'
-import { ApiPropertyOptional } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
@@ -19,7 +19,9 @@ import {
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { BOARD_LIMIT } from '../domain/board-rules'
+import { EXPLORED_LIMITS } from '../domain/explored'
 import { SCENE_LIMITS } from '../domain/scene-rules'
+import { WALL_LIMITS } from '../domain/walls'
 
 const NAME = 'Dê um nome à cena'
 
@@ -127,4 +129,44 @@ export class UpdateFogDto {
   @IsOptional()
   @IsBoolean({ message: 'Opção inválida' })
   reset?: boolean
+}
+
+/** Parede: segmento de reta em casas (as pontas encaixam de meia em meia casa). */
+export class WallDto {
+  @FogNumber(BOARD_LIMIT)
+  x1: number
+
+  @FogNumber(BOARD_LIMIT)
+  y1: number
+
+  @FogNumber(BOARD_LIMIT)
+  x2: number
+
+  @FogNumber(BOARD_LIMIT)
+  y2: number
+}
+
+/** (Mestre) Paredes novas que bloqueiam a visão das peças. */
+export class AddWallsDto {
+  @ApiProperty({ type: [WallDto] })
+  @IsArray({ message: 'Informe as paredes' })
+  @ArrayMinSize(1, { message: 'Informe as paredes' })
+  @ArrayMaxSize(WALL_LIMITS.perRequest, { message: `Até ${WALL_LIMITS.perRequest} paredes de uma vez` })
+  @ValidateNested({ each: true })
+  @Type(() => WallDto)
+  walls: WallDto[]
+}
+
+/** Casas que a pessoa acabou de ver: faixas `[y, x0, x1, …]` na versão atual da névoa. */
+export class SaveExploredDto {
+  @IsInt({ message: 'Versão da névoa inválida' })
+  @Min(0, { message: 'Versão da névoa inválida' })
+  version: number
+
+  @IsArray({ message: 'Casas inválidas' })
+  @ArrayMaxSize(EXPLORED_LIMITS.spansPerRequest * 3, { message: 'Casas demais de uma vez' })
+  @IsInt({ each: true, message: 'Casas inválidas' })
+  @Min(-BOARD_LIMIT, { each: true, message: 'Casas inválidas' })
+  @Max(BOARD_LIMIT, { each: true, message: 'Casas inválidas' })
+  spans: number[]
 }

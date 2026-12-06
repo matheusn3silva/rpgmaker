@@ -16,6 +16,7 @@ import type {
   TableInput,
   TableSummary,
   TokenUpdateInput,
+  Wall,
 } from '@/types/table.types'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
@@ -87,6 +88,24 @@ export const tablesApi = {
 
   updateFog(id: number, sceneId: number, input: FogInput) {
     return api.patch<BoardScene>(`/tables/${id}/scenes/${sceneId}/fog`, input)
+  },
+
+  /** (Mestre) Paredes que bloqueiam a visão das peças. */
+  addWalls(id: number, sceneId: number, walls: Omit<Wall, 'id'>[]) {
+    return api.post<BoardScene>(`/tables/${id}/scenes/${sceneId}/walls`, { walls })
+  },
+
+  removeWall(id: number, sceneId: number, wallId: string) {
+    return api.delete<BoardScene>(`/tables/${id}/scenes/${sceneId}/walls/${encodeURIComponent(wallId)}`)
+  },
+
+  clearWalls(id: number, sceneId: number) {
+    return api.delete<BoardScene>(`/tables/${id}/scenes/${sceneId}/walls`)
+  },
+
+  /** Casas que você acabou de ver (penumbra), na versão atual da névoa. */
+  saveExplored(id: number, sceneId: number, version: number, spans: number[]) {
+    return api.post<void>(`/tables/${id}/scenes/${sceneId}/explored`, { version, spans })
   },
 
   // ── Mapa de fundo da cena (Mestre) ──

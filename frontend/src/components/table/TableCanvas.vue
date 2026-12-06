@@ -44,7 +44,7 @@
       />
 
       <button
-        v-for="token in tokens"
+        v-for="token in shownTokens"
         :key="token.id"
         type="button"
         :data-token-id="token.id"
@@ -204,10 +204,11 @@ import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/rule
 import { isTypingTarget } from '@/domain/drawing-history'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
-import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogShape } from '@/types/table.types'
+import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogShape, Wall } from '@/types/table.types'
+import { type Segment, wallAt, wallFromDrag } from '@/domain/vision'
 
 /** `map` e `fog`: só o Mestre; arrastar move o mapa de fundo / revela ou cobre a névoa. `ruler`: medir. */
-export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog' | 'ruler'
+export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog' | 'walls' | 'ruler'
 
 /**
  * Como usar:
@@ -238,6 +239,14 @@ const props = defineProps<{
   fogReveal: boolean
   /** Ferramenta névoa: raio do pincel em casas (`null`/ausente = arrastar um retângulo). */
   fogBrush?: number | null
+  /** Paredes que bloqueiam a visão (o Mestre as vê nas ferramentas Paredes e Névoa). */
+  walls?: Wall[]
+  /** (Jogador, névoa ligada) O que as suas peças enxergam agora: polígonos em casas. */
+  visionAreas?: Point[][]
+  /** (Jogador, névoa ligada) O que você já viu: faixas `[y, x0, x1, …]`, em penumbra. */
+  explored?: number[]
+  /** Peças fora da vista (na névoa ou na penumbra): não aparecem. */
+  hiddenTokenIds?: number[]
   /** Réguas de quem mais está medindo nesta cena. */
   rulers?: { id: string; name: string; from: Point; to: Point }[]
   /** Batalha: peça que está na vez (ganha um anel em volta). */
@@ -253,6 +262,10 @@ const emit = defineEmits<{
   blocked: []
   'move-map': [pos: Point]
   fog: [shape: FogShape]
+  /** (Mestre) Parede nova, arrastada de uma ponta a outra. */
+  'add-wall': [wall: Segment]
+  /** (Mestre) Tocou numa parede com a ferramenta Paredes: tirar. */
+  'remove-wall': [id: string]
   /** A sua régua mudou de casa (`null` = soltou): quem chama manda para os outros. */
   ruler: [line: { from: Point; to: Point } | null]
 }>()
@@ -264,6 +277,8 @@ const selected = defineModel<number | null>('selected', { default: null })
 const UNIT = 64
 /** Abaixo disso (px), o gesto é um toque, não um arraste. */
 const TAP_SLOP = 6
+/** Distância (px) até uma parede para um toque acertá-la. */
+const WALL_TOUCH = 12
 
 const RING: Record<Archetype, string> = { ASHEN: 'border-ashen', SHARD: 'border-shard', LUMEN: 'border-lumen' }
 const LETTER: Record<Archetype, string> = { ASHEN: 'text-ashen', SHARD: 'text-shard', LUMEN: 'text-lumen' }
@@ -306,6 +321,7 @@ type Gesture =
   | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
   | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
   | { kind: 'fog'; start: Point }
+  | { kind: 'wall'; start: Point; startX: number; startY: number; moved: boolean }
   | { kind: 'resize'; id: number }
   | { kind: 'ruler'; from: Point }
 
@@ -315,8 +331,17 @@ const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
 const fogDraft = shallowRef<FogShape | null>(null)
 /** Pincel da névoa: onde o mouse está (mostra o tamanho antes de pintar). */
 const brushHover = shallowRef<Point | null>(null)
+/** Parede sendo arrastada (pontas já encaixadas). */
+const wallDraft = shallowRef<Segment | null>(null)
+/** Parede sob o mouse (ferramenta Paredes: tocar tira). */
+const hoverWallId = ref<string | null>(null)
+/** Peças que aparecem: as fora da vista do jogador ficam escondidas. */
+const shownTokens = computed(() => {
+  const hidden = props.hiddenTokenIds
+  return hidden?.length ? props.tokens.filter((t) => !hidden.includes(t.id)) : props.tokens
+})
 /** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
-const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
+const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog' || props.tool === 'walls')
 /** A sua régua enquanto mede (centro da casa de saída → centro da casa atual). */
 const rulerDraft = shallowRef<{ from: Point; to: Point } | null>(null)
 /** Tamanho que a peça vai ter enquanto a alça do canto é arrastada. */
@@ -345,6 +370,7 @@ const cursorClass = computed(() => {
   if (spaceHeld.value) return 'cursor-grab'
   if (props.tool === 'map') return props.background ? 'cursor-move' : 'cursor-default'
   if (props.tool === 'fog' || props.tool === 'ruler') return 'cursor-crosshair'
+  if (props.tool === 'walls') return hoverWallId.value ? 'cursor-pointer' : 'cursor-crosshair'
   if (props.tool === 'draw') return 'cursor-crosshair'
   if (props.tool === 'erase') return hoverDrawingId.value ? 'cursor-pointer' : 'cursor-cell'
   return 'cursor-default'
@@ -488,6 +514,11 @@ function onDown(event: PointerEvent) {
     return
   }
 
+  if (props.tool === 'walls') {
+    gesture = { kind: 'wall', start: worldPoint(event), startX: p.x, startY: p.y, moved: false }
+    return
+  }
+
   if (props.tool === 'fog') {
     const w = worldPoint(event)
     gesture = { kind: 'fog', start: w }
@@ -522,6 +553,9 @@ function onMove(event: PointerEvent) {
 
   if (!gesture) {
     brushHover.value = props.tool === 'fog' && props.fogBrush && event.pointerType === 'mouse' ? worldPoint(event) : null
+    if (props.tool === 'walls' && event.pointerType === 'mouse') {
+      hoverWallId.value = wallAt(props.walls ?? [], worldPoint(event), WALL_TOUCH / camera.value.scale)?.id ?? null
+    }
     if (props.tool === 'erase' && event.pointerType === 'mouse') {
       const hit = drawingAt(props.drawings.filter(props.canErase), worldPoint(event), 6 / camera.value.scale)
       hoverDrawingId.value = hit?.id ?? null
@@ -577,6 +611,10 @@ function onMove(event: PointerEvent) {
     } else {
       fogDraft.value = fogRectFromDrag(gesture.start, worldPoint(event), props.fogReveal)
     }
+  } else if (gesture.kind === 'wall') {
+    if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
+    gesture.moved = true
+    wallDraft.value = wallFromDrag(gesture.start, worldPoint(event))
   } else if (gesture.kind === 'map') {
     if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
     gesture.moved = true
@@ -618,6 +656,16 @@ function onUp(event: PointerEvent) {
     const shape = fogDraft.value
     fogDraft.value = null
     if (shape) emit('fog', shape)
+  } else if (g.kind === 'wall') {
+    const wall = wallDraft.value
+    wallDraft.value = null
+    if (g.moved) {
+      if (wall) emit('add-wall', wall)
+    } else {
+      // Toque numa parede: tira
+      const hit = wallAt(props.walls ?? [], g.start, WALL_TOUCH / camera.value.scale)
+      if (hit) emit('remove-wall', hit.id)
+    }
   } else if (g.kind === 'map') {
     const pos = mapDraft.value
     // Quem escuta já aplica a posição nova (otimista), então o rascunho pode sair sem "pulo"
@@ -629,6 +677,7 @@ function onUp(event: PointerEvent) {
 function onLeave() {
   hoverDrawingId.value = null
   brushHover.value = null
+  hoverWallId.value = null
 }
 
 function onCancel(event: PointerEvent) {
@@ -639,6 +688,7 @@ function onCancel(event: PointerEvent) {
   draft.value = null
   mapDraft.value = null
   fogDraft.value = null
+  wallDraft.value = null
   resizeDraft.value = null
   setRuler(null)
 }
@@ -825,6 +875,8 @@ function render() {
 
 /** Cor da névoa: igual em todos os temas (é "escuridão", não fundo de tela). */
 const FOG_COLOR = '#16181d'
+/** Penumbra: quanto da névoa sai do que o jogador já viu (o mapa aparece, mais escuro). */
+const PENUMBRA_CLEAR = 0.45
 
 /**
  * Névoa: pinta a tela inteira e, em ordem, recorta (revelar) ou pinta de novo (cobrir).
@@ -848,21 +900,50 @@ function renderFog(width: number, height: number, dpr: number) {
   ctx.fillStyle = FOG_COLOR
   ctx.strokeStyle = FOG_COLOR
   ctx.fillRect(0, 0, width, height)
+
+  // Penumbra (jogador): o que já viu fica com o mapa à vista, mais escuro
+  const explored = props.isMaster ? [] : (props.explored ?? [])
+  if (explored.length) {
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.globalAlpha = PENUMBRA_CLEAR
+    for (let i = 0; i + 2 < explored.length; i += 3) {
+      const [y, x0, x1] = [explored[i]!, explored[i + 1]!, explored[i + 2]!]
+      // Meio pixel a mais de cada lado: sem frestas entre as faixas
+      ctx.fillRect((x0 - cam.x) * cam.scale - 0.5, (y - cam.y) * cam.scale - 0.5, (x1 - x0 + 1) * cam.scale + 1, cam.scale + 1)
+    }
+    ctx.globalAlpha = 1
+  }
+
   for (const s of props.fog.rects) {
     ctx.globalCompositeOperation = s.reveal ? 'destination-out' : 'source-over'
     paintFogShape(ctx, cam, s)
   }
   ctx.globalCompositeOperation = 'destination-out'
   if (!props.isMaster) {
-    for (const t of props.tokens) {
-      if (!props.canControl(t)) continue
-      ctx.beginPath()
-      const half = t.size / 2
-      ctx.arc((t.x + half - cam.x) * cam.scale, (t.y + half - cam.y) * cam.scale, cam.scale * visionRadius(t), 0, Math.PI * 2)
-      ctx.fill()
+    if (props.visionAreas) {
+      // O que as suas peças enxergam agora (cortado pelas paredes)
+      for (const area of props.visionAreas) {
+        if (area.length < 3) continue
+        ctx.beginPath()
+        ctx.moveTo((area[0]!.x - cam.x) * cam.scale, (area[0]!.y - cam.y) * cam.scale)
+        for (const p of area.slice(1)) ctx.lineTo((p.x - cam.x) * cam.scale, (p.y - cam.y) * cam.scale)
+        ctx.closePath()
+        ctx.fill()
+      }
+    } else {
+      for (const t of props.tokens) {
+        if (!props.canControl(t)) continue
+        ctx.beginPath()
+        const half = t.size / 2
+        ctx.arc((t.x + half - cam.x) * cam.scale, (t.y + half - cam.y) * cam.scale, cam.scale * visionRadius(t), 0, Math.PI * 2)
+        ctx.fill()
+      }
     }
   }
   ctx.globalCompositeOperation = 'source-over'
+
+  // Paredes (Mestre, ao editar paredes ou névoa)
+  if (props.isMaster && (props.tool === 'walls' || props.tool === 'fog')) paintWalls(ctx, cam)
 
   const pending = fogDraft.value
   if (pending) {
@@ -892,6 +973,36 @@ function renderFog(width: number, height: number, dpr: number) {
     ctx.stroke()
     ctx.restore()
   }
+}
+
+/** Paredes do Mestre: traço grosso com as pontas marcadas; a que está sob o mouse fica vermelha. */
+function paintWalls(ctx: CanvasRenderingContext2D, cam: Camera) {
+  const accent = cssVar('--c-accent')
+  const danger = cssVar('--c-danger')
+  const line = (w: Segment, color: string, dashed: boolean) => {
+    const [ax, ay, bx, by] = [(w.x1 - cam.x) * cam.scale, (w.y1 - cam.y) * cam.scale, (w.x2 - cam.x) * cam.scale, (w.y2 - cam.y) * cam.scale]
+    ctx.strokeStyle = color
+    ctx.fillStyle = color
+    ctx.setLineDash(dashed ? [10, 6] : [])
+    ctx.beginPath()
+    ctx.moveTo(ax, ay)
+    ctx.lineTo(bx, by)
+    ctx.stroke()
+    for (const [x, y] of [
+      [ax, ay],
+      [bx, by],
+    ] as const) {
+      ctx.beginPath()
+      ctx.arc(x, y, 4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.save()
+  ctx.lineWidth = 5
+  ctx.lineCap = 'round'
+  for (const w of props.walls ?? []) line(w, w.id === hoverWallId.value ? danger : accent, false)
+  if (wallDraft.value) line(wallDraft.value, accent, true)
+  ctx.restore()
 }
 
 /** Uma forma da névoa na tela: retângulo cheio ou traço grosso de pontas redondas (o pincel). */
@@ -994,6 +1105,11 @@ watch(
     fogVisible,
     brushHover,
     () => props.fogBrush,
+    () => props.walls,
+    wallDraft,
+    hoverWallId,
+    () => props.visionAreas,
+    () => props.explored,
     () => props.tokens,
   ],
   scheduleRender,
@@ -1006,6 +1122,8 @@ watch(
     draft.value = null
     fogDraft.value = null
     brushHover.value = null
+    wallDraft.value = null
+    hoverWallId.value = null
   },
 )
 

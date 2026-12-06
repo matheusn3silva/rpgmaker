@@ -31,12 +31,18 @@
           :fog="table.board.fog"
           :fog-reveal="fogReveal"
           :fog-brush="fogBrush"
+          :walls="table.board.walls"
+          :vision-areas="visionAreas"
+          :explored="table.board.explored"
+          :hidden-token-ids="hiddenTokenIds"
           :rulers="remoteRulers"
           :current-token-id="combat?.currentTokenId ?? null"
           @move="(id, cell) => updateToken(id, cell)"
           @resize="(id, size) => updateToken(id, { size })"
           @move-map="moveMap"
           @fog="onFogShape"
+          @add-wall="addWall"
+          @remove-wall="removeWall"
           @draw="addDrawing"
           @erase="eraseDrawing"
           @blocked="toast.error('Essa casa já está ocupada')"
@@ -341,6 +347,7 @@
               :show-grid="table.board.showGrid"
               :map-busy="busyKey === 'map'"
               :fog-enabled="table.board.fog.enabled"
+              :wall-count="table.board.walls.length"
               :rolling="rolling"
               :can-undo="undoStack.length > 0"
               @roll-dice="rollTray"
@@ -354,6 +361,7 @@
               @remove-map="dialog = 'map'"
               @toggle-fog="updateFog({ enabled: !table.board.fog.enabled })"
               @reset-fog="dialog = 'fog'"
+              @clear-walls="dialog = 'walls'"
             />
           </div>
 
@@ -418,6 +426,19 @@
           <template #footer>
             <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
             <BaseButton variant="danger" class="flex-1" :loading="busy" @click="removeMap">Tirar</BaseButton>
+          </template>
+        </BaseModal>
+
+        <BaseModal
+          v-if="dialog === 'walls'"
+          size="sm"
+          title="Tirar todas as paredes"
+          description="As paredes desta cena deixam de bloquear a visão das peças."
+          @close="dialog = null"
+        >
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" @click="clearWalls">Tirar todas</BaseButton>
           </template>
         </BaseModal>
 
@@ -498,6 +519,8 @@ import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
+import { useFogVision } from '@/composables/useFogVision'
+import type { Segment } from '@/domain/vision'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
@@ -508,6 +531,7 @@ import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/pla
 import type {
   FogInput,
   FogShape,
+  Wall,
   BoardCombat,
   BoardDrawing,
   BoardScene,
@@ -551,7 +575,7 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const busyKey = ref<string | null>(null)
-const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | 'fog' | 'battle' | null>(null)
+const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | 'fog' | 'walls' | 'battle' | null>(null)
 const removeTarget = ref<TableMember | null>(null)
 const panel = ref<Panel | null>(null)
 
@@ -1010,13 +1034,16 @@ let scenePending = 0
 
 /** Aplica mapa/grade/névoa, se for da cena que está na tela. */
 function setScene(scene: BoardScene) {
-  if (table.value && scene.sceneId === table.value.board.sceneId) table.value.board = { ...table.value.board, ...scene }
+  if (!table.value || scene.sceneId !== table.value.board.sceneId) return
+  // "Cobrir tudo" do Mestre (outra versão da névoa): o que já tinha sido visto é esquecido
+  const forget = scene.fog.version !== table.value.board.fog.version
+  table.value.board = { ...table.value.board, ...scene, ...(forget ? { explored: [] } : {}) }
 }
 
 function currentScene(): BoardScene | null {
   if (!table.value) return null
-  const { sceneId, sceneName, background, showGrid, fog } = table.value.board
-  return { sceneId, sceneName, background, showGrid, fog }
+  const { sceneId, sceneName, background, showGrid, fog, walls } = table.value.board
+  return { sceneId, sceneName, background, showGrid, fog, walls }
 }
 
 /** Move/redimensiona o mapa ou liga/desliga a grade: na hora (otimista) e confirma na API. */
@@ -1099,7 +1126,7 @@ async function updateFog(input: FogInput) {
   if (!before) return
   const shape: FogShape | undefined = input.rect ?? (input.brush && { shape: 'brush', ...input.brush })
   const rects = input.reset ? [] : shape ? pushFogShape(before.fog.rects, shape) : before.fog.rects
-  setScene({ ...before, fog: { enabled: input.enabled ?? before.fog.enabled, rects } })
+  setScene({ ...before, fog: { ...before.fog, enabled: input.enabled ?? before.fog.enabled, rects } })
   if (input.enabled !== undefined) toast.info(input.enabled ? 'Névoa ligada: os jogadores só veem o que você revelar.' : 'Névoa desligada.')
   scenePending++
   try {
@@ -1117,6 +1144,58 @@ async function resetFog() {
   dialog.value = null
   await updateFog({ reset: true })
 }
+
+// ── Paredes (Mestre) e visão dos jogadores ──────────────────
+
+/** Muda as paredes: na hora (otimista) e confirma na API. */
+async function changeWalls(request: (sceneId: number) => Promise<{ data: BoardScene }>, optimistic: (walls: Wall[]) => Wall[]) {
+  const before = currentScene()
+  if (!before) return
+  setScene({ ...before, walls: optimistic(before.walls) })
+  scenePending++
+  try {
+    const { data } = await request(before.sceneId)
+    if (scenePending === 1) setScene(data)
+  } catch (err) {
+    setScene(before)
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar as paredes.')
+  } finally {
+    scenePending--
+  }
+}
+
+function addWall(wall: Segment) {
+  void changeWalls(
+    (sceneId) => tablesApi.addWalls(tableId.value, sceneId, [wall]),
+    (walls) => [...walls, { id: `novo-${Date.now()}`, ...wall }],
+  )
+}
+
+function removeWall(id: string) {
+  void changeWalls(
+    (sceneId) => tablesApi.removeWall(tableId.value, sceneId, id),
+    (walls) => walls.filter((w) => w.id !== id),
+  )
+}
+
+function clearWalls() {
+  dialog.value = null
+  void changeWalls(
+    (sceneId) => tablesApi.clearWalls(tableId.value, sceneId),
+    () => [],
+  )
+}
+
+/** O que as peças do jogador enxergam, as peças fora da vista e a penumbra (névoa ligada). */
+const { visionAreas, hiddenTokenIds } = useFogVision({
+  board: () => table.value?.board,
+  isMaster: () => isMaster.value,
+  canControl,
+  setExplored(spans) {
+    if (table.value) table.value.board.explored = spans
+  },
+  save: (sceneId, version, spans) => tablesApi.saveExplored(tableId.value, sceneId, version, spans),
+})
 
 // ── Cenas (Mestre) ──────────────────────────────────────────
 

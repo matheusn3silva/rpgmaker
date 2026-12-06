@@ -6,7 +6,7 @@ import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
 import { imageUploadOptions } from '../../common/uploads/image-upload.options'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ApiConsumes } from '@nestjs/swagger'
-import { ActivateSceneDto, CreateSceneDto, RenameSceneDto, UpdateFogDto } from './dto/scene-input.dto'
+import { ActivateSceneDto, AddWallsDto, CreateSceneDto, RenameSceneDto, SaveExploredDto, UpdateFogDto } from './dto/scene-input.dto'
 import { UpdateBackgroundDto } from './dto/table-input.dto'
 import { TableScenesService } from './table-scenes.service'
 
@@ -72,6 +72,46 @@ export class TableScenesController {
     @Body() dto: UpdateFogDto,
   ) {
     return this.scenes.updateFog(user.id, id, sceneId, dto)
+  }
+
+  /** (Mestre) Paredes que bloqueiam a visão das peças na névoa. */
+  @Post(':sceneId/walls')
+  @HttpCode(200)
+  addWalls(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Body() dto: AddWallsDto,
+  ) {
+    return this.scenes.addWalls(user.id, id, sceneId, dto)
+  }
+
+  @Delete(':sceneId/walls/:wallId')
+  removeWall(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Param('wallId') wallId: string,
+  ) {
+    return this.scenes.removeWall(user.id, id, sceneId, wallId)
+  }
+
+  /** (Mestre) Tira todas as paredes da cena. */
+  @Delete(':sceneId/walls')
+  clearWalls(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Param('sceneId', ParseIdPipe) sceneId: number) {
+    return this.scenes.clearWalls(user.id, id, sceneId)
+  }
+
+  /** O que a pessoa acabou de ver com as suas peças (penumbra). Só na cena que todos veem. */
+  @Post(':sceneId/explored')
+  @HttpCode(204)
+  async explored(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('sceneId', ParseIdPipe) sceneId: number,
+    @Body() dto: SaveExploredDto,
+  ) {
+    await this.scenes.saveExplored(user.id, id, sceneId, dto)
   }
 
   /** Mapa de fundo da cena (multipart, campo `image`, até 5MB, JPG/PNG/WebP). */
