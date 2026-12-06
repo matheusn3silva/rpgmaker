@@ -1,10 +1,38 @@
 <template>
-  <!-- Peça selecionada: retrato, Vida/Centelha e ações -->
+  <!--
+    Peça selecionada: retrato, Vida/Centelha e ações.
+    Computador: arraste pelo topo para mover e pela alça de baixo para mudar a altura.
+    Celular: a alça de cima muda a altura. A largura não muda.
+  -->
   <section
-    class="pointer-events-auto max-h-[75dvh] w-full overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-3 shadow-xl sm:w-80"
+    ref="card"
+    class="pointer-events-auto flex max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl sm:w-80"
+    :style="style"
     :aria-label="`Peça: ${token.name}`"
   >
-    <div class="mb-3 flex items-center gap-3">
+    <!-- Celular: alça para mudar a altura -->
+    <div
+      class="flex shrink-0 cursor-ns-resize touch-none justify-center pt-1.5 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:hidden"
+      role="separator"
+      aria-orientation="horizontal"
+      tabindex="0"
+      aria-label="Altura do cartão da peça: arraste ou use as setas"
+      @pointerdown="startResize"
+      @keydown="resizeKey"
+    >
+      <span class="h-1.5 w-10 rounded-full bg-line-strong" />
+    </div>
+    <div class="flex shrink-0 items-center gap-3 px-3 pt-3 pb-3 sm:cursor-move sm:select-none" data-testid="token-card-header" @pointerdown="startMove">
+      <span
+        class="-mx-1 hidden self-center rounded p-0.5 text-fg-muted focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:block"
+        tabindex="0"
+        role="button"
+        aria-label="Mover o cartão da peça: arraste ou use as setas"
+        title="Arraste para mover"
+        @keydown="moveKey"
+      >
+        <AppIcon name="grip" :size="16" class="rotate-90" />
+      </span>
       <CharacterAvatar
         v-if="token.character"
         :src="token.character.photoUrl"
@@ -30,6 +58,16 @@
         </p>
       </div>
       <button
+        v-if="customized"
+        type="button"
+        class="self-start rounded-md p-1.5 text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        aria-label="Voltar o cartão ao lugar e tamanho de sempre"
+        title="Voltar ao lugar e tamanho de sempre"
+        @click="reset"
+      >
+        <AppIcon name="reset" :size="16" />
+      </button>
+      <button
         type="button"
         class="self-start rounded-md p-1.5 text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
         aria-label="Fechar"
@@ -39,145 +77,162 @@
       </button>
     </div>
 
-    <!-- Morte: com a Vida em 0, o Mestre decide (vale só nesta mesa) -->
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+      <!-- Morte: com a Vida em 0, o Mestre decide (vale só nesta mesa) -->
+      <div
+        v-if="token.dead || (isMaster && showHp && token.hp === 0)"
+        class="mb-3 flex items-center gap-2 rounded-lg border border-danger/40 bg-danger-soft p-2.5 text-sm text-fg"
+        role="status"
+      >
+        <AppIcon name="skull" :size="18" class="shrink-0 text-danger" />
+        <p class="flex-1">
+          <template v-if="token.dead">Morreu nesta sessão.</template>
+          <template v-else>Sem Vida. Morreu?</template>
+        </p>
+        <template v-if="isMaster">
+          <BaseButton v-if="token.dead" variant="secondary" size="sm" :disabled="busy" @click="$emit('death', false)">Reviver</BaseButton>
+          <BaseButton v-else variant="danger" size="sm" :disabled="busy" @click="$emit('death', true)">Morreu</BaseButton>
+        </template>
+      </div>
+
+      <div v-if="showHp" class="space-y-3">
+        <ResourceBar
+          label="Vida"
+          kind="hp"
+          :value="token.hp"
+          :max="token.maxHp"
+          :shield="token.shield"
+          :editable="canControl && !token.dead"
+          @change="$emit('update', { hp: $event })"
+        />
+        <ResourceBar
+          v-if="token.spark !== null && token.maxSpark !== null"
+          label="Centelha"
+          kind="spark"
+          :value="token.spark"
+          :max="token.maxSpark"
+          :editable="canControl && !token.dead"
+          @change="$emit('update', { spark: $event })"
+        />
+        <ResourceBar
+          v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
+          label="Brasa"
+          kind="embers"
+          :value="token.embers"
+          :max="token.maxEmbers"
+          :editable="canControl && !token.dead"
+          @change="$emit('update', { embers: $event })"
+        />
+      </div>
+
+      <!-- Combate: dano/cura, escudo e efeitos (os efeitos todos veem; mexe quem controla a peça) -->
+      <details v-if="canControl || token.effects.length" class="mt-3 rounded-lg border border-line" open>
+        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">
+          Combate<template v-if="token.effects.length"> · {{ token.effects.length }} {{ token.effects.length === 1 ? 'efeito' : 'efeitos' }}</template>
+        </summary>
+        <div class="px-3 pb-3">
+          <TokenCombat
+            :token="token"
+            :can-control="canControl"
+            :show-hp="showHp"
+            :busy="busy"
+            @hit="(input) => $emit('hit', input)"
+            @shield="(shield) => $emit('update', { shield })"
+            @add-effect="(input) => $emit('add-effect', input)"
+            @remove-effect="(id) => $emit('remove-effect', id)"
+          />
+        </div>
+      </details>
+
+      <!-- Tamanho: lado da peça em casas -->
+      <div v-if="canControl" class="mt-3 flex items-center gap-2">
+        <span class="flex-1 text-sm font-semibold text-fg">Tamanho</span>
+        <button type="button" :class="stepButton" aria-label="Diminuir a peça" :disabled="token.size <= TOKEN_SIZE.min" @click="$emit('update', { size: token.size - 1 })">
+          <AppIcon name="minus" :size="16" />
+        </button>
+        <span class="w-20 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ token.size }} × {{ token.size }} {{ token.size === 1 ? 'casa' : 'casas' }}</span>
+        <button type="button" :class="stepButton" aria-label="Aumentar a peça" :disabled="token.size >= TOKEN_SIZE.max" @click="$emit('update', { size: token.size + 1 })">
+          <AppIcon name="plus" :size="16" />
+        </button>
+      </div>
+
+      <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
+      <div v-if="isMaster" class="mt-3 flex items-center gap-2" data-testid="token-vision">
+        <span class="flex-1 text-sm font-semibold text-fg" title="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
+        <button
+          type="button"
+          :class="stepButton"
+          aria-label="Diminuir a visão"
+          :disabled="!token.vision"
+          @click="$emit('update', { vision: stepVision(token.vision, -1) })"
+        >
+          <AppIcon name="minus" :size="16" />
+        </button>
+        <span class="w-28 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ visionLabel(token.vision, METERS_PER_CELL) }}</span>
+        <button
+          type="button"
+          :class="stepButton"
+          aria-label="Aumentar a visão"
+          :disabled="(token.vision ?? 0) >= TOKEN_VISION.max"
+          @click="$emit('update', { vision: stepVision(token.vision, 1) })"
+        >
+          <AppIcon name="plus" :size="16" />
+        </button>
+      </div>
+
+      <!-- Ficha do bestiário: só o Mestre recebe -->
+      <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
+        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha</summary>
+        <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
+          <CreatureSheetView
+            :creature="creature"
+            :token="token"
+            :busy="busy"
+            @attack="(a) => $emit('attack', a)"
+            @ability="(a) => $emit('ability', a)"
+            @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
+          />
+        </div>
+      </details>
+
+      <div class="mt-3 flex flex-wrap gap-2">
+        <BaseButton variant="secondary" size="sm" @click="$emit('center')"><AppIcon name="locate" :size="14" /> Centralizar</BaseButton>
+        <BaseButton v-if="token.character && isMine" variant="secondary" size="sm" :to="`/characters/${token.character.id}`">
+          <AppIcon name="scroll" :size="14" /> Ficha
+        </BaseButton>
+        <BaseButton
+          v-if="canControl"
+          variant="secondary"
+          size="sm"
+          :title="token.character ? 'Criar uma cópia ao lado (clonagem): mesma ficha, Vida própria' : 'Colocar mais uma igual ao lado'"
+          @click="$emit('duplicate')"
+        >
+          <AppIcon name="copy" :size="14" /> Duplicar
+        </BaseButton>
+        <BaseButton v-if="canControl" variant="danger-ghost" size="sm" class="ml-auto" @click="$emit('remove')">
+          <AppIcon name="trash" :size="14" /> Tirar da mesa
+        </BaseButton>
+      </div>
+    </div>
+
+    <!-- Computador: alça para mudar a altura -->
     <div
-      v-if="token.dead || (isMaster && showHp && token.hp === 0)"
-      class="mb-3 flex items-center gap-2 rounded-lg border border-danger/40 bg-danger-soft p-2.5 text-sm text-fg"
-      role="status"
+      class="hidden h-3 shrink-0 cursor-ns-resize touch-none items-center justify-center border-t border-line focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:flex"
+      role="separator"
+      aria-orientation="horizontal"
+      tabindex="0"
+      aria-label="Altura do cartão da peça: arraste ou use as setas"
+      title="Arraste para mudar a altura"
+      @pointerdown="startResize"
+      @keydown="resizeKey"
     >
-      <AppIcon name="skull" :size="18" class="shrink-0 text-danger" />
-      <p class="flex-1">
-        <template v-if="token.dead">Morreu nesta sessão.</template>
-        <template v-else>Sem Vida. Morreu?</template>
-      </p>
-      <template v-if="isMaster">
-        <BaseButton v-if="token.dead" variant="secondary" size="sm" :disabled="busy" @click="$emit('death', false)">Reviver</BaseButton>
-        <BaseButton v-else variant="danger" size="sm" :disabled="busy" @click="$emit('death', true)">Morreu</BaseButton>
-      </template>
-    </div>
-
-    <div v-if="showHp" class="space-y-3">
-      <ResourceBar
-        label="Vida"
-        kind="hp"
-        :value="token.hp"
-        :max="token.maxHp"
-        :shield="token.shield"
-        :editable="canControl && !token.dead"
-        @change="$emit('update', { hp: $event })"
-      />
-      <ResourceBar
-        v-if="token.spark !== null && token.maxSpark !== null"
-        label="Centelha"
-        kind="spark"
-        :value="token.spark"
-        :max="token.maxSpark"
-        :editable="canControl && !token.dead"
-        @change="$emit('update', { spark: $event })"
-      />
-      <ResourceBar
-        v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
-        label="Brasa"
-        kind="embers"
-        :value="token.embers"
-        :max="token.maxEmbers"
-        :editable="canControl && !token.dead"
-        @change="$emit('update', { embers: $event })"
-      />
-    </div>
-
-    <!-- Combate: dano/cura, escudo e efeitos (os efeitos todos veem; mexe quem controla a peça) -->
-    <details v-if="canControl || token.effects.length" class="mt-3 rounded-lg border border-line" open>
-      <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">
-        Combate<template v-if="token.effects.length"> · {{ token.effects.length }} {{ token.effects.length === 1 ? 'efeito' : 'efeitos' }}</template>
-      </summary>
-      <div class="px-3 pb-3">
-        <TokenCombat
-          :token="token"
-          :can-control="canControl"
-          :show-hp="showHp"
-          :busy="busy"
-          @hit="(input) => $emit('hit', input)"
-          @shield="(shield) => $emit('update', { shield })"
-          @add-effect="(input) => $emit('add-effect', input)"
-          @remove-effect="(id) => $emit('remove-effect', id)"
-        />
-      </div>
-    </details>
-
-    <!-- Tamanho: lado da peça em casas -->
-    <div v-if="canControl" class="mt-3 flex items-center gap-2">
-      <span class="flex-1 text-sm font-semibold text-fg">Tamanho</span>
-      <button type="button" :class="stepButton" aria-label="Diminuir a peça" :disabled="token.size <= TOKEN_SIZE.min" @click="$emit('update', { size: token.size - 1 })">
-        <AppIcon name="minus" :size="16" />
-      </button>
-      <span class="w-20 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ token.size }} × {{ token.size }} {{ token.size === 1 ? 'casa' : 'casas' }}</span>
-      <button type="button" :class="stepButton" aria-label="Aumentar a peça" :disabled="token.size >= TOKEN_SIZE.max" @click="$emit('update', { size: token.size + 1 })">
-        <AppIcon name="plus" :size="16" />
-      </button>
-    </div>
-
-    <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
-    <div v-if="isMaster" class="mt-3 flex items-center gap-2" data-testid="token-vision">
-      <span class="flex-1 text-sm font-semibold text-fg" title="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
-      <button
-        type="button"
-        :class="stepButton"
-        aria-label="Diminuir a visão"
-        :disabled="!token.vision"
-        @click="$emit('update', { vision: stepVision(token.vision, -1) })"
-      >
-        <AppIcon name="minus" :size="16" />
-      </button>
-      <span class="w-28 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ visionLabel(token.vision, METERS_PER_CELL) }}</span>
-      <button
-        type="button"
-        :class="stepButton"
-        aria-label="Aumentar a visão"
-        :disabled="(token.vision ?? 0) >= TOKEN_VISION.max"
-        @click="$emit('update', { vision: stepVision(token.vision, 1) })"
-      >
-        <AppIcon name="plus" :size="16" />
-      </button>
-    </div>
-
-    <!-- Ficha do bestiário: só o Mestre recebe -->
-    <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
-      <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha</summary>
-      <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
-        <CreatureSheetView
-          :creature="creature"
-          :token="token"
-          :busy="busy"
-          @attack="(a) => $emit('attack', a)"
-          @ability="(a) => $emit('ability', a)"
-          @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
-        />
-      </div>
-    </details>
-
-    <div class="mt-3 flex flex-wrap gap-2">
-      <BaseButton variant="secondary" size="sm" @click="$emit('center')"><AppIcon name="locate" :size="14" /> Centralizar</BaseButton>
-      <BaseButton v-if="token.character && isMine" variant="secondary" size="sm" :to="`/characters/${token.character.id}`">
-        <AppIcon name="scroll" :size="14" /> Ficha
-      </BaseButton>
-      <BaseButton
-        v-if="canControl"
-        variant="secondary"
-        size="sm"
-        :title="token.character ? 'Criar uma cópia ao lado (clonagem): mesma ficha, Vida própria' : 'Colocar mais uma igual ao lado'"
-        @click="$emit('duplicate')"
-      >
-        <AppIcon name="copy" :size="14" /> Duplicar
-      </BaseButton>
-      <BaseButton v-if="canControl" variant="danger-ghost" size="sm" class="ml-auto" @click="$emit('remove')">
-        <AppIcon name="trash" :size="14" /> Tirar da mesa
-      </BaseButton>
+      <span class="h-1 w-10 rounded-full bg-line-strong" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -190,6 +245,7 @@ import { stepVision, TOKEN_VISION, visionLabel } from '@/domain/fog'
 import { METERS_PER_CELL } from '@/domain/ruler'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
+import { useMovablePanel } from '@/composables/useMovablePanel'
 
 defineProps<{
   token: BoardToken
@@ -219,6 +275,10 @@ defineEmits<{
   attack: [attack: CreatureAttack]
   ability: [ability: CreatureAbility]
 }>()
+
+/** Lugar e altura do cartão (um só para todas as peças), salvos no navegador. */
+const card = useTemplateRef<HTMLElement>('card')
+const { style, customized, reset, startMove, startResize, moveKey, resizeKey } = useMovablePanel(() => 'token-card', card)
 
 const stepButton =
   'flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-fg-muted hover:bg-raised hover:text-fg ' +

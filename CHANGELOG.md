@@ -243,6 +243,17 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Peças fora da vista (na névoa ou na penumbra) não aparecem mais para os jogadores, nem o nome ao passar o mouse.
 - **Cobrir tudo** faz todos esquecerem o que já tinham visto.
 
+**Mesa mais organizada**
+- **Rolagem repetida na animação:** `3#1d20+3` agora também aparece certinho nos dados que rolam no meio da mesa: uma linha por rolagem, cada uma com os seus dados e o seu total (antes, a animação mostrava só a primeira).
+- **No celular, os dados ficam na frente:** a animação dos dados e das habilidades aparece por cima dos painéis abertos (antes, ficava escondida atrás deles).
+- **Menus de cima sob medida:** os menus que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo. Os jogadores começam com **Peças**, **Jogadores** e **Mesa** guardados; o Mestre, com **Mesa**. A escolha fica salva no seu aparelho.
+- **Barra de baixo mais curta:**
+  - a **Borracha** agora fica dentro de **Desenhar** (toque em **Lápis** para voltar a desenhar), junto com **Limpar tudo**;
+  - as **Paredes** agora ficam dentro de **Névoa**.
+- **Ver como jogador** (Mestre): nas opções da **Névoa**, mostra a névoa como os jogadores a veem, com as paredes cortando a visão. Selecione uma peça para ver só pelos olhos dela; mova as peças para testar. Só você vê; **Sair** volta ao normal.
+- **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
+- **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
+
 **Névoa: pincel e visão das peças**
 - Na ferramenta **Névoa**, além de arrastar um retângulo, o Mestre agora tem um **pincel redondo** em três tamanhos (pequeno, médio e grande) para **Revelar** ou **Cobrir** pintando, como numa tela. Com o mouse, um círculo mostra o tamanho do pincel.
 - **Visão das peças:** no cartão da peça, o Mestre define a **Visão** (em casas; 1 casa = 1,5 m). Com a névoa ligada, o dono da peça enxerga esse raio em volta dela, mesmo onde o Mestre não revelou. Sem visão, aparece só a própria peça, como antes. A cópia de uma peça leva a mesma visão.

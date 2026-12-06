@@ -150,7 +150,7 @@
       v-show="fogVisible"
       ref="fogCanvas"
       class="pointer-events-none absolute inset-0 size-full"
-      :class="isMaster ? 'opacity-55' : ''"
+      :class="seeThrough ? 'opacity-55' : ''"
       aria-hidden="true"
       data-testid="fog"
     />
@@ -241,7 +241,10 @@ const props = defineProps<{
   fogBrush?: number | null
   /** Paredes que bloqueiam a visão (o Mestre as vê nas ferramentas Paredes e Névoa). */
   walls?: Wall[]
-  /** (Jogador, névoa ligada) O que as suas peças enxergam agora: polígonos em casas. */
+  /**
+   * (Jogador, névoa ligada) O que as suas peças enxergam agora: polígonos em casas.
+   * Com o Mestre, vem só em "Ver como jogador": ele passa a ver a névoa como os jogadores.
+   */
   visionAreas?: Point[][]
   /** (Jogador, névoa ligada) O que você já viu: faixas `[y, x0, x1, …]`, em penumbra. */
   explored?: number[]
@@ -340,6 +343,8 @@ const shownTokens = computed(() => {
   const hidden = props.hiddenTokenIds
   return hidden?.length ? props.tokens.filter((t) => !hidden.includes(t.id)) : props.tokens
 })
+/** Mestre vendo através da névoa (meio transparente). Em "Ver como jogador", vê como eles. */
+const seeThrough = computed(() => props.isMaster && !props.visionAreas)
 /** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
 const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog' || props.tool === 'walls')
 /** A sua régua enquanto mede (centro da casa de saída → centro da casa atual). */
@@ -902,7 +907,7 @@ function renderFog(width: number, height: number, dpr: number) {
   ctx.fillRect(0, 0, width, height)
 
   // Penumbra (jogador): o que já viu fica com o mapa à vista, mais escuro
-  const explored = props.isMaster ? [] : (props.explored ?? [])
+  const explored = seeThrough.value ? [] : (props.explored ?? [])
   if (explored.length) {
     ctx.globalCompositeOperation = 'destination-out'
     ctx.globalAlpha = PENUMBRA_CLEAR
@@ -919,7 +924,7 @@ function renderFog(width: number, height: number, dpr: number) {
     paintFogShape(ctx, cam, s)
   }
   ctx.globalCompositeOperation = 'destination-out'
-  if (!props.isMaster) {
+  if (!seeThrough.value) {
     if (props.visionAreas) {
       // O que as suas peças enxergam agora (cortado pelas paredes)
       for (const area of props.visionAreas) {

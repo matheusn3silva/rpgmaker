@@ -37,9 +37,33 @@ export function trayFormula(count: number, sides: number): string {
   return `${clampDiceCount(count)}d${sides}`
 }
 
-/** Dados de uma rolagem, na ordem, para desenhar (números somados ficam de fora). */
-export function rollFaces(roll: RollResult): DieFace[] {
+/** Linhas de uma rolagem repetida que cabem na animação (o resto fica no chat). */
+export const MAX_ANIMATED_LINES = 6
+/** Dados por linha na animação da rolagem repetida (o resto vira "+N"). */
+export const MAX_LINE_DICE = 6
+
+/** Uma repetição de `3#1d20+3`: os dados e o total dela. */
+export interface RollLine {
+  faces: DieFace[]
+  total: number
+}
+
+/** Dados de uma rolagem só (sem olhar as repetições). */
+function termFaces(roll: RollResult): DieFace[] {
   return roll.terms.flatMap((t) => (t.kind === 'dice' ? t.rolls.map((value, i) => ({ sides: t.sides, value, kept: t.kept[i] ?? true })) : []))
+}
+
+/**
+ * Dados de uma rolagem, na ordem, para desenhar (números somados ficam de fora).
+ * Na repetida (`3#1d20+3`), os dados de todas as repetições.
+ */
+export function rollFaces(roll: RollResult): DieFace[] {
+  return roll.repeat?.length ? roll.repeat.flatMap(termFaces) : termFaces(roll)
+}
+
+/** Rolagem repetida → uma linha por repetição, cada uma com o seu total (`null` = rolagem comum). */
+export function rollLines(roll: RollResult): RollLine[] | null {
+  return roll.repeat?.length ? roll.repeat.map((r) => ({ faces: termFaces(r), total: r.total })) : null
 }
 
 /** Dados "em branco" enquanto o servidor sorteia (a bandeja já sabe quantos e de quantos lados). */
