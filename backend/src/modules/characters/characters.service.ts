@@ -8,6 +8,7 @@ import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { hasPart, readBaseParts, readLifeField } from '../systems/domain/base-parts'
 import { TableEvents } from '../tables/realtime/table-events'
+import { sheetWorldId } from '../worlds/world-access'
 
 const DETAIL_INCLUDE = {
   attributes: true,
@@ -16,6 +17,7 @@ const DETAIL_INCLUDE = {
   proficiencies: { include: { proficiency: true } },
   class: { select: { name: true, archetype: true, sparkFormula: true } },
   system: { select: { id: true, name: true, key: true, sheetFields: true, baseParts: true, lifeField: true } },
+  world: { select: { id: true, name: true } },
 } satisfies Prisma.CharacterInclude
 
 export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
@@ -27,8 +29,14 @@ export class CharactersService {
     private readonly tableEvents: TableEvents,
   ) {}
 
-  async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number } = {}) {
-    const where = { userId, ...(filter.kind && { kind: filter.kind }), ...(filter.systemId && { systemId: filter.systemId }) }
+  async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number; worldId?: number } = {}) {
+    const where = {
+      userId,
+      ...(filter.kind && { kind: filter.kind }),
+      ...(filter.systemId && { systemId: filter.systemId }),
+      // 0 = só as fichas sem mundo
+      ...(filter.worldId !== undefined && { worldId: filter.worldId || null }),
+    }
 
     const [total, characters] = await Promise.all([
       this.prisma.character.count({ where }),
@@ -75,6 +83,7 @@ export class CharactersService {
     const systemId = await usableSystemId(this.prisma, userId, input.systemId, { forSheet: true })
     const { dto, archetype } = await this.withArchetype(systemId, input)
     const systemSheet = await systemSheetData(this.prisma, systemId, dto.systemSheet ?? {})
+    const worldId = (await sheetWorldId(this.prisma, userId, input.worldId)) ?? null
 
     // Uma única operação aninhada = atômica (antes as perícias eram gravadas depois, fora de transação)
     const character = await this.withFriendlyErrors(() =>
@@ -83,6 +92,7 @@ export class CharactersService {
           userId,
           systemId,
           systemSheet,
+          worldId,
           ...CharacterMapper.toCharacterData(dto),
           attributes: { create: CharacterMapper.toAttributes(dto) },
           status: { create: CharacterMapper.toStatus(dto, archetype) },
@@ -98,7 +108,7 @@ export class CharactersService {
   }
 
   async update(userId: number, id: number, input: CharacterInputDto): Promise<void> {
-    const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true } })
+    const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true, worldId: true } })
     if (!current) throw new NotFoundException(CHARACTER_NOT_FOUND)
     // Trocar de sistema exige um que o usuário possa usar; manter o mesmo sempre vale (mesmo que tenha virado privado)
     const systemId =
@@ -106,6 +116,8 @@ export class CharactersService {
         ? current.systemId
         : await usableSystemId(this.prisma, userId, input.systemId, { forSheet: true })
     const { dto, archetype } = await this.withArchetype(systemId, input)
+    // Manter o mundo sempre vale; trocar exige um seu ou o de uma mesa onde joga
+    const worldId = await sheetWorldId(this.prisma, userId, input.worldId, current.worldId)
 
     const systemSheet = dto.systemSheet === undefined ? undefined : await systemSheetData(this.prisma, systemId, dto.systemSheet)
     const attributes = CharacterMapper.toAttributes(dto)
@@ -119,6 +131,7 @@ export class CharactersService {
             ...CharacterMapper.toCharacterData(dto),
             systemId,
             systemSheet,
+            worldId,
             attributes: { upsert: { create: attributes, update: attributes } },
             status: { upsert: { create: status, update: status } },
           },

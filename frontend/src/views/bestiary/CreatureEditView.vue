@@ -35,6 +35,13 @@
         <ChoiceCards legend="Tipo de ficha" name="kind" :options="KIND_OPTIONS" :model-value="form.kind" @update:model-value="(k) => (form = changeKind(form, k))" />
 
         <BaseInput v-model="name" label="Nome" required :maxlength="CREATURE_LIMITS.name" placeholder="Ex.: Lobo Cinzento" :error="errors.name" />
+        <BaseSelect
+          v-if="worldChoices.length > 1"
+          v-model="worldId"
+          label="Mundo"
+          :options="worldChoices"
+          hint="Opcional. A criatura de um mundo só aparece nas mesas desse mundo (ou sem mundo)."
+        />
         <BaseTextarea v-model="form.description" label="Descrição" :rows="2" :maxlength="SHEET_LIMITS.description" placeholder="Como é, onde vive, o que quer…" />
         <BaseTextarea
           v-if="form.kind === 'CHEFE'"
@@ -123,6 +130,9 @@ import AbilityListEditor from '@/components/bestiary/AbilityListEditor.vue'
 import AttackListEditor from '@/components/bestiary/AttackListEditor.vue'
 import EffectPicker from '@/components/bestiary/EffectPicker.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import { worldsApi } from '@/api/worlds.api'
+import { worldIdPayload, worldOptions } from '@/domain/worlds'
+import type { TableWorld, WorldSummary } from '@/types/world.types'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -172,6 +182,15 @@ const isNew = computed(() => route.name === 'creature-new')
 const creatureId = computed(() => Number(route.params.id))
 
 const form = ref<CreatureInput>(emptyCreatureForm())
+/** Mundos do Mestre (a criatura só pode ser de um mundo seu); 0 = sem mundo. */
+const worlds = ref<WorldSummary[]>([])
+const currentWorld = ref<TableWorld | null>(null)
+const worldChoices = computed(() => worldOptions(worlds.value, currentWorld.value))
+const worldId = computed({
+  get: () => form.value.worldId ?? 0,
+  set: (value: number) => (form.value.worldId = worldIdPayload(value)),
+})
+worldsApi.list().then(({ data }) => (worlds.value = data), () => {})
 const errors = ref<CreatureFormErrors>({})
 const loading = ref(false)
 const loadError = ref('')
@@ -238,6 +257,7 @@ watch(
     try {
       const { data } = await creaturesApi.get(id)
       form.value = creatureToForm(data)
+      currentWorld.value = data.world
       savedImage.value = data.imageUrl
     } catch (err) {
       loadError.value = err instanceof Error ? err.message : 'Não foi possível abrir a criatura.'

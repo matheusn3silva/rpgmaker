@@ -48,7 +48,7 @@ export class WorldsService {
     return toWorldDetail(row, userId, await this.tablesOf(userId, id))
   }
 
-  /** As mesas continuam, só ficam sem mundo. */
+  /** As mesas, as fichas e as criaturas continuam, só ficam sem mundo. */
   async remove(userId: number, id: number) {
     await this.editable(userId, id)
     const tables = await this.prisma.gameTable.findMany({ where: { worldId: id }, select: { id: true } })

@@ -103,10 +103,12 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Ao **criar uma mesa**, escolha o mundo em **Mundo**. Numa mesa que já existe, troque no painel **Mesa**.',
       'Na página do mundo aparecem as **mesas** que se passam nele. Um mundo pode ter várias mesas (por exemplo, dois grupos na mesma campanha).',
       'Os jogadores das mesas do mundo encontram o mundo em **Mundos → Das mesas onde você joga** e podem ler o livro. Só você edita.',
+      'Na ficha do personagem e na criatura do bestiário, escolha o **Mundo**. A mesa de um mundo só aceita fichas e criaturas desse mundo (ou sem mundo).',
     ],
     tips: [
-      'Na lista de **Mesas**, use o filtro por mundo para achar as mesas de uma campanha.',
-      'Excluir um mundo não apaga as mesas: elas só ficam sem mundo.',
+      'Nas listas de **Mesas**, **Personagens** e **Bestiário**, use o filtro por mundo para achar o que é de cada campanha.',
+      'O jogador pode pôr a ficha num mundo dele ou no mundo de uma mesa onde joga.',
+      'Excluir um mundo não apaga nada: as mesas, as fichas e as criaturas só ficam sem mundo.',
     ],
   },
   {

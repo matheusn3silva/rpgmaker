@@ -45,9 +45,12 @@ describe('formulário da criatura', () => {
   })
 
   it('converte uma criatura salva em formulário (cópia, sem id e imagem)', () => {
-    const saved = { ...wolf(), id: 1, imageUrl: null, onBoard: 0, attacks: [{ name: 'Mordida', damage: '1d6', effect: '' }] }
+    const saved = { ...wolf(), id: 1, imageUrl: null, world: { id: 3, name: 'Terra' }, onBoard: 0, attacks: [{ name: 'Mordida', damage: '1d6', effect: '' }] }
     const form = creatureToForm(saved)
     expect(form).not.toHaveProperty('id')
+    // O mundo vira o id que vai para o servidor
+    expect(form).not.toHaveProperty('world')
+    expect(form.worldId).toBe(3)
     form.attacks[0]!.name = 'Outra'
     expect(saved.attacks[0]!.name).toBe('Mordida')
   })

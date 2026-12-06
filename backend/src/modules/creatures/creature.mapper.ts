@@ -1,12 +1,12 @@
 import type { Prisma } from '@prisma/client'
 import type { CreatureAbility, CreatureAttack, CreatureEffect, CreatureSheet } from './domain/creature-sheet'
 
-export const CREATURE_INCLUDE = { _count: { select: { tokens: true } } } satisfies Prisma.CreatureInclude
+export const CREATURE_INCLUDE = { _count: { select: { tokens: true } }, world: { select: { id: true, name: true } } } satisfies Prisma.CreatureInclude
 
 type CreatureRow = Prisma.CreatureGetPayload<{ include: typeof CREATURE_INCLUDE }>
 
 /** A ficha guardada no banco (as listas ficam em JSON). */
-export function sheetOf(row: Omit<CreatureRow, '_count'>): CreatureSheet {
+export function sheetOf(row: Omit<CreatureRow, '_count' | 'world'>): CreatureSheet {
   return {
     kind: row.kind,
     description: row.description,
@@ -31,6 +31,8 @@ export function toCreature(row: CreatureRow) {
     maxHp: row.maxHp,
     notes: row.notes,
     imageUrl: row.imageUrl,
+    /** Mundo da criatura (opcional). */
+    world: row.world,
     ...sheetOf(row),
     /** Peças desta criatura nas mesas agora. */
     onBoard: row._count.tokens,

@@ -38,7 +38,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
 
 **Mundos, sistemas, bestiário e conta**
-- **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história); cada mesa pode ser de um mundo, e quem joga nela lê o livro
+- **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história). Mesas, fichas e criaturas podem ser de um mundo (a mesa de um mundo só aceita as fichas e criaturas dele), e quem joga numa mesa do mundo lê o livro
 - **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha e a escolha de quais partes da ficha do RPG Maker usar)
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha

@@ -58,6 +58,43 @@ export function worldIdPayload(value: number): number | null {
   return value > 0 ? value : null
 }
 
+/**
+ * Opções do mundo de uma ficha: "Sem mundo" (0), os seus e os das mesas onde você joga.
+ * O mundo atual sempre aparece, mesmo que não esteja na lista.
+ */
+export function sheetWorldOptions(worlds: WorldSummary[], current?: TableWorld | null): { value: number; label: string }[] {
+  const options = worlds.map((w) => ({ value: w.id, label: w.isMine ? w.name : `${w.name} (de ${w.ownerName})` }))
+  if (current && !options.some((o) => o.value === current.id)) options.unshift({ value: current.id, label: current.name })
+  return [{ value: 0, label: 'Sem mundo' }, ...options]
+}
+
+// ── Filtro por mundo nas listas de fichas e de criaturas ──
+
+/** Valor do filtro: 0 = todos, -1 = sem mundo, senão o id do mundo. */
+export const NO_WORLD = -1
+
+export function worldSelectFilterOptions(worlds: { id: number; name: string }[]): { value: number; label: string }[] {
+  return [{ value: 0, label: 'Todos os mundos' }, ...worlds.map((w) => ({ value: w.id, label: w.name })), { value: NO_WORLD, label: 'Sem mundo' }]
+}
+
+/** Filtro → parâmetro `worldId` da lista de fichas (`0` no servidor = sem mundo; sem ele = todos). */
+export function worldQuery(filter: number): number | undefined {
+  if (filter === NO_WORLD) return 0
+  return filter > 0 ? filter : undefined
+}
+
+/** Filtra no navegador (bestiário). */
+export function matchesWorld(item: { world?: TableWorld | null }, filter: number): boolean {
+  if (filter === 0) return true
+  if (filter === NO_WORLD) return !item.world
+  return item.world?.id === filter
+}
+
+/** Cabe na mesa: a mesa ou o item sem mundo, ou o mesmo mundo (igual ao servidor). */
+export function fitsTableWorld(tableWorldId: number | null | undefined, item: { world?: TableWorld | null }): boolean {
+  return !tableWorldId || !item.world || item.world.id === tableWorldId
+}
+
 // ── Filtro das mesas por mundo ──
 
 /** `all`, `none` (sem mundo) ou `w<id>`. */

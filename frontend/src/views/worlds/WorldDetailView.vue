@@ -70,7 +70,7 @@
 
     <BaseModal v-if="confirmDelete && world" size="sm" title="Excluir mundo?" @close="confirmDelete = false">
       <p class="text-fg-muted">
-        <strong class="text-fg">{{ world.name }}</strong> e o livro dele serão excluídos. As mesas continuam, só ficam sem mundo.
+        <strong class="text-fg">{{ world.name }}</strong> e o livro dele serão excluídos. As mesas, as fichas e as criaturas continuam, só ficam sem mundo.
       </p>
       <template #footer>
         <BaseButton variant="secondary" class="flex-1" @click="confirmDelete = false">Cancelar</BaseButton>
