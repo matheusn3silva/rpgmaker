@@ -217,6 +217,16 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Na mesa, eles aparecem no fim do painel **Ficha**: tocar numa perícia do sistema rola o teste, e os recursos têm **−** e **+**.
 - O RPG Maker não muda: ele não tem campos extras.
 
+**Combate na mesa: dano, escudo e efeitos**
+- Toque numa peça e abra **Combate** no cartão dela:
+  - **Dano** e **Cura**: digite quantos pontos e toque no botão. O dano tira primeiro do **escudo** e depois da Vida; a cura devolve Vida até o máximo.
+  - **Escudo**: pontos extras que aparecem em **cinza** logo depois da barra de Vida, na peça e na ficha.
+  - **Efeitos** (bons ou ruins): toque em **Efeito** e escolha um modelo pronto (Envenenado, Sangrando, Cego, Atordoado, Abençoado, Fortalecido…) ou monte o seu. Um efeito pode aumentar ou diminuir a **Vida máxima** e a **Centelha máxima** e dar **vantagem** ou **desvantagem** nos testes.
+- A vantagem e a desvantagem dos efeitos entram sozinhas nos testes da peça. Se houver as duas, o teste é normal. O chat mostra qual efeito mudou o teste.
+- Bolinhas no canto da peça mostram os efeitos: verde é bom, vermelho é ruim.
+- O jogador mexe nas próprias peças; o Mestre, em todas. O escudo das criaturas e dos NPCs fica escondido dos jogadores, como a Vida.
+- A regra de **usar habilidade** foi confirmada e deixou de ser provisória.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.

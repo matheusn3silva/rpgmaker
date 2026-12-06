@@ -178,6 +178,37 @@
       </g>
     </g>
 
+    <!-- ── Combate: dano tira primeiro o escudo, depois a Vida; um efeito aparece na peça ── -->
+    <g v-else-if="topic === 'combat'" class="scene" style="--d: 7s">
+      <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
+      <g transform="translate(100 80)">
+        <circle r="16" stroke-width="3" class="fill-surface stroke-danger" />
+        <text y="4" text-anchor="middle" font-size="12" font-weight="700" class="fill-danger">L</text>
+        <circle cx="13" cy="-13" r="4.5" stroke-width="1.5" class="cb-dot fill-danger stroke-surface" />
+      </g>
+      <rect x="80" y="102" width="40" height="6" rx="3" class="fill-raised" />
+      <rect x="80" y="102" width="28" height="6" rx="3" class="cb-hp from-left fill-success" />
+      <rect x="108" y="102" width="12" height="6" rx="3" class="cb-shield from-left fill-shield" />
+
+      <rect x="176" y="24" width="136" height="132" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="188" y="43" font-weight="700" class="fill-fg">Lobo</text>
+      <rect x="188" y="54" width="30" height="20" rx="4" class="fill-raised stroke-line" />
+      <text x="203" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">5</text>
+      <g class="cb-press">
+        <rect x="224" y="54" width="38" height="20" rx="4" class="fill-danger" />
+        <text x="243" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-on-danger">Dano</text>
+      </g>
+      <rect x="266" y="54" width="38" height="20" rx="4" class="fill-raised" />
+      <text x="285" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Cura</text>
+      <text x="188" y="97" font-size="10" font-weight="700" class="fill-fg">Efeitos</text>
+      <text x="300" y="97" text-anchor="end" font-size="10" font-weight="700" class="cb-press-2 fill-accent">+ Efeito</text>
+      <g class="cb-chip">
+        <rect x="188" y="106" width="48" height="18" rx="9" class="fill-danger-soft stroke-danger" />
+        <text x="212" y="119" text-anchor="middle" font-size="10" font-weight="700" class="fill-danger">Cego</text>
+      </g>
+      <g class="cursor cb-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+    </g>
+
     <!-- ── Desenhar: traço, círculo e borracha ── -->
     <g v-else-if="topic === 'drawing'" class="scene" style="--d: 7s">
       <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
@@ -649,6 +680,32 @@ const PLAYERS = [
   36%, 45% { transform: translate(-60px, -20px); }
   70%, 80% { transform: translate(0, 0); opacity: 1; }
   88%, 100% { transform: translate(0, 0); opacity: 0; }
+}
+
+/* Combate */
+.cb-shield { animation-name: cb-shield; }
+@keyframes cb-shield { 0%, 24% { transform: scaleX(1); } 30%, 100% { transform: scaleX(0); } }
+.cb-hp { animation-name: cb-hp; }
+@keyframes cb-hp { 0%, 28% { transform: scaleX(1); } 36%, 100% { transform: scaleX(0.75); } }
+.cb-press { animation-name: cb-press; }
+@keyframes cb-press { 0%, 19% { transform: scale(1); } 22% { transform: scale(0.88); } 25%, 100% { transform: scale(1); } }
+.cb-press-2 { animation-name: cb-press-2; }
+@keyframes cb-press-2 { 0%, 52% { transform: scale(1); } 55% { transform: scale(0.88); } 58%, 100% { transform: scale(1); } }
+.cb-chip { animation-name: cb-chip; }
+@keyframes cb-chip { 0%, 58% { transform: scale(0); opacity: 0; } 64%, 100% { transform: scale(1); opacity: 1; } }
+.cb-dot { animation-name: cb-dot; }
+@keyframes cb-dot { 0%, 62% { transform: scale(0); } 68% { transform: scale(1.3); } 72%, 100% { transform: scale(1); } }
+.cb-cursor { animation-name: cb-cursor; }
+@keyframes cb-cursor {
+  0% { transform: translate(250px, 150px); opacity: 0; }
+  6% { transform: translate(250px, 150px); opacity: 1; }
+  18% { transform: translate(240px, 62px); }
+  21% { transform: translate(240px, 62px) scale(0.85); }
+  24% { transform: translate(240px, 62px); }
+  48% { transform: translate(278px, 90px); }
+  55% { transform: translate(278px, 90px) scale(0.85); }
+  58%, 80% { transform: translate(278px, 90px); opacity: 1; }
+  88%, 100% { transform: translate(278px, 90px); opacity: 0; }
 }
 
 /* Desenhar */

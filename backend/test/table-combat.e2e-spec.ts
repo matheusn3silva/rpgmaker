@@ -1,0 +1,132 @@
+import type { INestApplication } from '@nestjs/common'
+import request from 'supertest'
+import type { PrismaService } from '../src/prisma/prisma.service'
+import { clearDatabase, createTestApp, ensureClass, ensureProficiency, loginAs } from './helpers'
+
+let app: INestApplication
+let prisma: PrismaService
+const http = () => request(app.getHttpServer())
+
+beforeAll(async () => {
+  ;({ app, prisma } = await createTestApp())
+})
+
+beforeEach(() => clearDatabase(prisma))
+
+afterAll(() => app.close())
+
+/** Mestre + jogador; o jogador tem a Iris (Vida 10, Centelha 10) e o Mestre um Lobo (Vida 12). */
+async function setup() {
+  const master = await loginAs(app, prisma, 'mestre@test.com')
+  const player = await loginAs(app, prisma, 'jogador@test.com')
+  const outsider = await loginAs(app, prisma, 'fora@test.com')
+  const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa' }).expect(201)).body as { id: number; inviteCode: string }
+  await http().post('/tables/join').set('Cookie', player).send({ code: table.inviteCode }).expect(200)
+
+  const rpgClass = await ensureClass(prisma)
+  const prof = await ensureProficiency(prisma)
+  const character = (
+    await http()
+      .post('/characters')
+      .set('Cookie', player)
+      .send({ name: 'Iris', race: 'Humana', classId: rpgClass.id, proficiencies: [{ proficiencyId: prof.id, value: 7 }] })
+      .expect(201)
+  ).body as { id: number }
+  const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', player).send({ characterId: character.id, x: 0, y: 0 }).expect(201))
+    .body as { id: number; maxHp: number; maxSpark: number }
+  const wolf = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ name: 'Lobo', maxHp: 12, x: 3, y: 0 }).expect(201))
+    .body as { id: number }
+  return { master, player, outsider, tableId: table.id, token, wolfId: wolf.id, profId: prof.id }
+}
+
+describe('escudo e dano/cura', () => {
+  it('o escudo absorve o dano antes da Vida; a cura não passa do máximo', async () => {
+    const { master, tableId, wolfId } = await setup()
+    const base = `/tables/${tableId}/tokens/${wolfId}`
+    await http().patch(base).set('Cookie', master).send({ shield: 5 }).expect(200)
+
+    let res = await http().post(`${base}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 3 }).expect(201)
+    expect(res.body).toMatchObject({ hp: 12, shield: 2 })
+    res = await http().post(`${base}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 6 }).expect(201)
+    expect(res.body).toMatchObject({ hp: 8, shield: 0 })
+    res = await http().post(`${base}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 50 }).expect(201)
+    expect(res.body).toMatchObject({ hp: 0 })
+    res = await http().post(`${base}/hit`).set('Cookie', master).send({ kind: 'CURA', amount: 99 }).expect(201)
+    expect(res.body).toMatchObject({ hp: 12, shield: 0 })
+  })
+
+  it('valida o pedido e só quem controla a peça mexe nela', async () => {
+    const { master, player, outsider, tableId, token, wolfId } = await setup()
+    await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 0 }).expect(400)
+    await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', master).send({ kind: 'SOCO', amount: 2 }).expect(400)
+    await http().patch(`/tables/${tableId}/tokens/${wolfId}`).set('Cookie', master).send({ shield: -1 }).expect(400)
+
+    await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 2 }).expect(403)
+    await http().post(`/tables/${tableId}/tokens/${token.id}/hit`).set('Cookie', outsider).send({ kind: 'DANO', amount: 2 }).expect(404)
+    // O dono e o Mestre mexem na peça do personagem
+    await http().post(`/tables/${tableId}/tokens/${token.id}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 2 }).expect(201)
+    const res = await http().post(`/tables/${tableId}/tokens/${token.id}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 1 }).expect(201)
+    expect(res.body.hp).toBe(token.maxHp - 3)
+  })
+
+  it('dois danos ao mesmo tempo não se perdem', async () => {
+    const { master, tableId, wolfId } = await setup()
+    const hit = () => http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 2 })
+    await Promise.all([hit(), hit(), hit()])
+    const row = await prisma.tableToken.findUniqueOrThrow({ where: { id: wolfId } })
+    expect(row.hp).toBe(6)
+  })
+})
+
+describe('efeitos', () => {
+  it('Vida máxima a mais sobe o máximo e o atual; tirar o efeito volta ao normal', async () => {
+    const { player, tableId, token } = await setup()
+    const base = `/tables/${tableId}/tokens/${token.id}`
+    await http().post(`${base}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 4 }).expect(201)
+
+    const added = await http().post(`${base}/effects`).set('Cookie', player).send({ name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2 }).expect(201)
+    expect(added.body).toMatchObject({ maxHp: token.maxHp + 5, hp: token.maxHp + 1, maxSpark: token.maxSpark + 2, spark: token.maxSpark + 2 })
+    const effect = added.body.effects[0] as { id: string }
+    expect(added.body.effects).toEqual([{ id: effect.id, name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2, test: null }])
+
+    const removed = await http().delete(`${base}/effects/${effect.id}`).set('Cookie', player).expect(200)
+    expect(removed.body).toMatchObject({ maxHp: token.maxHp, hp: token.maxHp, effects: [] })
+    await http().delete(`${base}/effects/${effect.id}`).set('Cookie', player).expect(404)
+    await http().delete(`${base}/effects/NAO-EXISTE`).set('Cookie', player).expect(404)
+  })
+
+  it('valida o efeito, limita a quantidade e criaturas não ganham Centelha', async () => {
+    const { master, player, tableId, wolfId } = await setup()
+    const url = `/tables/${tableId}/tokens/${wolfId}/effects`
+    await http().post(url).set('Cookie', master).send({ name: '', kind: 'BUFF' }).expect(400)
+    await http().post(url).set('Cookie', master).send({ name: 'X', kind: 'BOM' }).expect(400)
+    await http().post(url).set('Cookie', master).send({ name: 'X', kind: 'BUFF', test: 'TALVEZ' }).expect(400)
+    await http().post(url).set('Cookie', player).send({ name: 'X', kind: 'BUFF' }).expect(403)
+
+    const res = await http().post(url).set('Cookie', master).send({ name: 'Raiva', kind: 'BUFF', maxSpark: 3 }).expect(201)
+    expect(res.body.effects[0]).toMatchObject({ maxSpark: 0 })
+    for (let i = 1; i < 12; i++) await http().post(url).set('Cookie', master).send({ name: `E${i}`, kind: 'DEBUFF' }).expect(201)
+    await http().post(url).set('Cookie', master).send({ name: 'Demais', kind: 'DEBUFF' }).expect(400)
+  })
+
+  it('a desvantagem de um efeito entra no teste e anula a vantagem pedida', async () => {
+    const { player, tableId, token, profId } = await setup()
+    await http().post(`/tables/${tableId}/tokens/${token.id}/effects`).set('Cookie', player).send({ name: 'Cego', kind: 'DEBUFF', test: 'DESVANTAGEM' }).expect(201)
+
+    let roll = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId: token.id, proficiencyId: profId }).expect(201)
+    expect(roll.body.roll.test).toMatchObject({ mode: 'DESVANTAGEM', effects: ['Cego'] })
+    roll = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId: token.id, proficiencyId: profId, mode: 'VANTAGEM' }).expect(201)
+    expect(roll.body.roll.test).toMatchObject({ mode: 'NORMAL', effects: ['Cego'] })
+  })
+
+  it('Vida secreta: o jogador vê o nome do efeito do Lobo, mas não o escudo nem os números', async () => {
+    const { master, player, tableId, wolfId } = await setup()
+    await http().patch(`/tables/${tableId}/tokens/${wolfId}`).set('Cookie', master).send({ shield: 4 }).expect(200)
+    await http().post(`/tables/${tableId}/tokens/${wolfId}/effects`).set('Cookie', master).send({ name: 'Fúria', kind: 'BUFF', maxHp: 6 }).expect(201)
+
+    const seen = (await http().get(`/tables/${tableId}`).set('Cookie', player).expect(200)).body.board.tokens.find((t: { id: number }) => t.id === wolfId)
+    expect(seen).toMatchObject({ hp: 0, maxHp: 0, shield: 0, effects: [expect.objectContaining({ name: 'Fúria', maxHp: 0 })] })
+    const master_ = (await http().get(`/tables/${tableId}`).set('Cookie', master).expect(200)).body.board.tokens.find((t: { id: number }) => t.id === wolfId)
+    expect(master_).toMatchObject({ hp: 18, maxHp: 18, shield: 4 })
+  })
+})

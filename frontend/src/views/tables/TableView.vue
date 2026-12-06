@@ -279,10 +279,13 @@
               :can-control="canControl(selected)"
               :show-hp="hpVisible(selected, canControl(selected))"
               :creature="selectedCreature"
-              :busy="rolling"
+              :busy="rolling || combatBusy"
               @close="selectedToken = null"
               @center="centerOnToken(selected)"
               @update="(input) => updateToken(selected!.id, input)"
+              @hit="(input) => hitToken(selected!.id, input)"
+              @add-effect="(input) => addEffect(selected!.id, input)"
+              @remove-effect="(effectId) => removeEffect(selected!.id, effectId)"
               @remove="removeToken(selected)"
               @duplicate="duplicateCreature(selected)"
               @attack="(a) => creatureAttack(selected!, a)"
@@ -453,10 +456,12 @@ import type {
   BoardToken,
   DrawingInput,
   DrawingShape,
+  EffectInput,
   PlaceTokenInput,
   TableDetail,
   TableInput,
   TableMember,
+  TokenHitInput,
   TokenUpdateInput,
 } from '@/types/table.types'
 
@@ -657,6 +662,36 @@ async function updateToken(id: number, input: TokenUpdateInput) {
   } finally {
     markPending(id, -1)
   }
+}
+
+// ── Combate (dano/cura e efeitos: o servidor calcula, a resposta traz a peça pronta) ──
+
+const combatBusy = ref(false)
+
+async function combatAction(id: number, action: () => Promise<{ data: BoardToken }>, failure: string) {
+  combatBusy.value = true
+  markPending(id, 1)
+  try {
+    const { data } = await action()
+    setTokens((tokens) => upsertById(tokens, data))
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : failure)
+  } finally {
+    markPending(id, -1)
+    combatBusy.value = false
+  }
+}
+
+function hitToken(id: number, input: TokenHitInput) {
+  return combatAction(id, () => tablesApi.hitToken(tableId.value, id, input), input.kind === 'DANO' ? 'Não foi possível aplicar o dano.' : 'Não foi possível curar.')
+}
+
+function addEffect(id: number, input: EffectInput) {
+  return combatAction(id, () => tablesApi.addEffect(tableId.value, id, input), 'Não foi possível pôr o efeito.')
+}
+
+function removeEffect(id: number, effectId: string) {
+  return combatAction(id, () => tablesApi.removeEffect(tableId.value, id, effectId), 'Não foi possível tirar o efeito.')
 }
 
 /** Mais uma criatura igual, na casa livre mais perto dela. */
@@ -1164,7 +1199,7 @@ async function updateSheetResource(fieldId: string, current: number) {
 
 /**
  * Usar habilidade: o servidor gasta a Centelha (e a Brasa, se aprimorada), rola o teste do
- * atributo do arquétipo e, se der certo, o dano (regra provisória, ver `skill-use.ts` no backend).
+ * atributo do arquétipo e, se der certo, o dano (ver `skill-use.ts` no backend).
  */
 async function useSkill(skill: SheetSkill, upgrade = false) {
   const token = sheetToken.value

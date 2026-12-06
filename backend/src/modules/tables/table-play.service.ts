@@ -13,6 +13,17 @@ import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
 import { npcOf } from '../characters/domain/npc-sheet'
 import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
+import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
+
+/** Teste de perícia/atributo pedido. `effects` = efeitos da peça que mexem na vantagem/desvantagem. */
+type TestRequest = { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode; effects?: string[] }
+
+/** Tipo de teste com os efeitos da peça (vantagem e desvantagem se anulam) e os nomes deles. */
+function modeFor(token: { effects: Prisma.JsonValue }, requested: TestMode = 'NORMAL'): Pick<TestRequest, 'mode' | 'effects'> {
+  const effects = readEffects(token.effects)
+  const names = testEffectNames(effects)
+  return { mode: testModeWithEffects(requested, effects), ...(names.length ? { effects: names } : {}) }
+}
 
 /** Mensagens por página do chat. */
 export const MESSAGES_PAGE = 50
@@ -58,30 +69,30 @@ export class TablePlayService {
     let label = dto.label || null
     let characterName: string | null = null
     /** Teste de perícia/atributo: o resultado sai da tabela do sistema. */
-    let test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode } | null = null
+    let test: TestRequest | null = null
 
     if (dto.tokenId !== undefined) {
       const token = await this.access.controllableToken(userId, tableId, dto.tokenId)
       characterName = toBoardToken(token).name
       if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
-        const mode = dto.mode ?? 'NORMAL'
+        const mode = modeFor(token, dto.mode)
         if (dto.proficiencyId !== undefined) {
           const proficiency = await this.prisma.proficiency.findUnique({ where: { id: dto.proficiencyId } })
           if (!proficiency) throw new NotFoundException('Perícia não encontrada')
           const own = await this.prisma.characterProficiency.findUnique({
             where: { characterId_proficiencyId: { characterId: token.characterId, proficiencyId: proficiency.id } },
           })
-          test = { kind: 'PERICIA', name: proficiency.name, value: own?.value ?? 0, mode }
+          test = { kind: 'PERICIA', name: proficiency.name, value: own?.value ?? 0, ...mode }
         } else if (dto.attribute !== undefined) {
           const attributes = await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } })
           const key: AttributeKey = dto.attribute
-          test = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: attributes?.[key] ?? 0, mode }
+          test = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: attributes?.[key] ?? 0, ...mode }
         } else if (dto.sheetField !== undefined) {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
           if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
-          test = { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', name: field.label, value: numericValue(values, field.id), mode }
+          test = { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', name: field.label, value: numericValue(values, field.id), ...mode }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')
@@ -113,7 +124,7 @@ export class TablePlayService {
   }
 
   /**
-   * Usar habilidade (regra provisória, `domain/skill-use.ts`): gasta a Centelha da peça,
+   * Usar habilidade (`domain/skill-use.ts`): gasta a Centelha da peça,
    * testa o atributo do arquétipo pela regra do sistema e, se der certo, rola o dano escrito
    * na descrição. Tudo numa mensagem só no chat.
    */
@@ -151,7 +162,7 @@ export class TablePlayService {
     const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
     const rule = table.system.testRule as TestRule
     const key = skillTestAttribute(character.class.archetype)
-    const test = { kind: 'ATRIBUTO' as const, name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, mode: dto.mode ?? 'NORMAL' }
+    const test: TestRequest = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, ...modeFor(token, dto.mode) }
     const parsed = parseFormula(testFormula(rule, test.mode, test.value))
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const result = rollTerms(parsed.formula, parsed.terms)
@@ -299,7 +310,7 @@ export class TablePlayService {
  */
 function testResult(
   rule: TestRule,
-  test: { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode },
+  test: TestRequest,
   result: ReturnType<typeof rollTerms>,
 ) {
   const dice = result.terms[0]

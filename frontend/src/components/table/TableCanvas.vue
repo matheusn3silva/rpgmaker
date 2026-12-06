@@ -78,9 +78,23 @@
         <!-- Barra de Vida (criaturas: só o Mestre vê) -->
         <span
           v-if="showHp(token)"
-          class="pointer-events-none absolute right-1.5 bottom-0 left-1.5 h-[7px] overflow-hidden rounded-full border border-black/40 bg-black/45"
+          class="pointer-events-none absolute right-1.5 bottom-0 left-1.5 flex h-[7px] overflow-hidden rounded-full border border-black/40 bg-black/45"
         >
-          <span class="block h-full" :class="HP_BAR[hpTone(token.hp, token.maxHp)]" :style="{ width: `${resourcePercent(token.hp, token.maxHp)}%` }" />
+          <span class="block h-full shrink-0" :class="HP_BAR[hpTone(token.hp, token.maxHp)]" :style="{ width: `${hpBar(token).hp}%` }" />
+          <span v-if="token.shield" class="block h-full shrink-0 bg-shield" :style="{ width: `${hpBar(token).shield}%` }" />
+        </span>
+
+        <!-- Efeitos: uma bolinha por efeito (verde = bom, vermelha = ruim), até 3 e o resto em número -->
+        <span v-if="token.effects.length" class="pointer-events-none absolute -top-0.5 -right-0.5 flex items-center gap-0.5" data-testid="token-effects">
+          <span
+            v-for="effect in token.effects.slice(0, 3)"
+            :key="effect.id"
+            class="size-3.5 rounded-full border-2 border-surface shadow"
+            :class="effect.kind === 'BUFF' ? 'bg-success' : 'bg-danger'"
+          />
+          <span v-if="token.effects.length > 3" class="rounded-full border border-line bg-surface px-1 text-[11px] leading-4 font-bold text-fg">
+            +{{ token.effects.length - 3 }}
+          </span>
         </span>
 
         <!-- Nome: ao passar o mouse, focar ou selecionar -->
@@ -123,6 +137,7 @@ import {
   type Point,
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
+import { hpWithShield } from '@/domain/token-effects'
 import { fogRectFromDrag } from '@/domain/fog'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
@@ -276,9 +291,16 @@ function showHp(token: BoardToken) {
   return hpVisible(token, props.canControl(token))
 }
 
+/** Larguras (%) da Vida e do escudo na barra da peça. */
+function hpBar(token: BoardToken) {
+  return token.shield ? hpWithShield(token.hp, token.shield, token.maxHp) : { hp: resourcePercent(token.hp, token.maxHp), shield: 0 }
+}
+
 function tokenLabel(token: BoardToken) {
   const where = `coluna ${token.x}, linha ${token.y}`
-  const life = showHp(token) ? `, Vida ${token.hp} de ${token.maxHp}` : ''
+  const shield = token.shield ? ` e ${token.shield} de escudo` : ''
+  const effects = token.effects.length ? `, efeitos: ${token.effects.map((e) => e.name).join(', ')}` : ''
+  const life = (showHp(token) ? `, Vida ${token.hp} de ${token.maxHp}${shield}` : '') + effects
   const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
   return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}, ${where}${life}${hint}`
 }

@@ -14,7 +14,15 @@
 
       <!-- Vida, Centelha e Brasa da mesa (editáveis) -->
       <div class="space-y-3">
-        <ResourceBar label="Vida" kind="hp" :value="token.hp" :max="token.maxHp" editable @change="$emit('update', { hp: $event })" />
+        <ResourceBar
+          label="Vida"
+          kind="hp"
+          :value="token.hp"
+          :max="token.maxHp"
+          :shield="token.shield"
+          editable
+          @change="$emit('update', { hp: $event })"
+        />
         <ResourceBar
           v-if="token.spark !== null && token.maxSpark !== null"
           label="Centelha"
@@ -70,6 +78,11 @@
             {{ TEST_MODE_LABELS[m].label }}
           </button>
         </div>
+        <p v-if="effectsOnTests.length" class="mt-1.5 text-xs text-fg-muted" data-testid="test-effects">
+          Efeitos nos testes:
+          <strong v-for="(e, i) in effectsOnTests" :key="e.id" class="text-fg">{{ i ? ', ' : '' }}{{ e.name }} ({{ TEST_MODE_LABELS[e.test!].label.toLowerCase() }})</strong>.
+          Vantagem e desvantagem se anulam.
+        </p>
       </div>
 
       <!-- Atributos (toque = teste) -->
@@ -180,6 +193,7 @@ import { damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
 import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestMode } from '@/domain/test-rules'
 import { groupSheetFields, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
+import { testEffects } from '@/domain/token-effects'
 import type { CharacterAttributes, NpcSheet, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
@@ -212,6 +226,9 @@ const tokenId = defineModel<number | null>('tokenId', { required: true })
  * então volta para "Normal" depois de rolar.
  */
 const mode = ref<TestMode>('NORMAL')
+
+/** Efeitos da peça que dão vantagem/desvantagem (o servidor junta com o tipo escolhido). */
+const effectsOnTests = computed(() => testEffects(props.token?.effects ?? []))
 
 function test(event: 'roll-proficiency', id: number): void
 function test(event: 'roll-attribute', id: keyof CharacterAttributes): void

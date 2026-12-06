@@ -8,7 +8,9 @@ import type {
   FogInput,
   SceneSummary,
   DrawingInput,
+  EffectInput,
   PlaceTokenInput,
+  TokenHitInput,
   TableDetail,
   TableInput,
   TableSummary,
@@ -112,6 +114,20 @@ export const tablesApi = {
 
   removeToken(id: number, tokenId: number) {
     return api.delete(`/tables/${id}/tokens/${tokenId}`)
+  },
+
+  // ── Combate (dono da peça ou Mestre) ──
+  /** Dano (o escudo absorve primeiro) ou cura. */
+  hitToken(id: number, tokenId: number, input: TokenHitInput) {
+    return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/hit`, input)
+  },
+
+  addEffect(id: number, tokenId: number, input: EffectInput) {
+    return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/effects`, input)
+  },
+
+  removeEffect(id: number, tokenId: number, effectId: string) {
+    return api.delete<BoardToken>(`/tables/${id}/tokens/${tokenId}/effects/${effectId}`)
   },
 
   // ── Desenhos ──

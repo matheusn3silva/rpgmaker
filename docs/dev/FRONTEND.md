@@ -13,7 +13,7 @@ Os temas (claro, escuro e roxo) são feitos com **CSS vars** em [`src/assets/mai
 | Texto | `text-fg`, `text-fg-muted`, `text-fg-faint` |
 | Destaque (latão suave) | `text-accent`, `bg-accent-soft`, `bg-accent-bg` + `text-on-accent` (botão principal) |
 | Estados | `danger`, `success`, `info` (cada um com `-soft` para fundos); fundo forte `bg-danger-bg` + `text-on-danger` |
-| Recursos do jogo | `text-vitality`, `text-spark`, `text-ember`, `text-soul` |
+| Recursos do jogo | `text-vitality`, `text-spark`, `text-ember`, `text-soul`; `bg-shield` (escudo: trecho cinza depois da barra de Vida, na Mesa) |
 | Arquétipos | `text-ashen`, `text-shard`, `text-lumen` |
 | Fontes | `font-sans` = Source Sans 3 (texto, padrão), `font-display` = Cinzel (títulos, botões, abas), `font-decorative` = Cinzel Decorative (só o logotipo). Todas servidas localmente via `@fontsource` |
 | Superfícies especiais | `frame` (painel: cards, modais, toasts), `board` (fundo de tabuleiro com grade), grade da Mesa desenhada em canvas por `TableCanvas` (tokens `--grid-line` e `--grid-line-strong`, linha forte a cada 5 casas), `wood` (madeira do menu; texto com `text-wood-fg` / `text-wood-fg-muted`) |

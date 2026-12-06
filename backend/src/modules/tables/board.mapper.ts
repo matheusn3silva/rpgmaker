@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { currentResource } from './domain/board-rules'
 import { readFog } from './domain/scene-rules'
 import { clampUses } from '../creatures/domain/creature-sheet'
+import { effectModifiers, modifiedMax, readEffects } from './domain/token-effects'
 
 /** O que cada peça carrega do banco para virar `BoardToken`. */
 export const TOKEN_INCLUDE = {
@@ -26,13 +27,24 @@ export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLU
 /** Vida padrão de uma criatura sem Vida informada. */
 export const DEFAULT_CREATURE_HP = 10
 
-/** Máximos da peça: os da ficha (personagem) ou os da própria peça (criatura). */
-export function tokenMaximums(row: Pick<TokenRow, 'character' | 'maxHp'>) {
+/** Máximos sem os efeitos: os da ficha (personagem) ou os da própria peça (criatura). */
+export function baseMaximums(row: Pick<TokenRow, 'character' | 'maxHp'>) {
   if (row.character) {
     const status = row.character.status
     return { maxHp: status?.vitality ?? 0, maxSpark: status?.spark ?? 0, maxEmbers: status?.embers ?? 0 }
   }
   return { maxHp: row.maxHp ?? DEFAULT_CREATURE_HP, maxSpark: null, maxEmbers: null }
+}
+
+/** Máximos da peça na mesa: os da ficha/peça somados aos modificadores dos efeitos. */
+export function tokenMaximums(row: Pick<TokenRow, 'character' | 'maxHp' | 'effects'>) {
+  const base = baseMaximums(row)
+  const mods = effectModifiers(readEffects(row.effects))
+  return {
+    maxHp: modifiedMax(base.maxHp, mods.maxHp),
+    maxSpark: base.maxSpark === null ? null : modifiedMax(base.maxSpark, mods.maxSpark),
+    maxEmbers: base.maxEmbers,
+  }
 }
 
 /**
@@ -63,6 +75,10 @@ export function toBoardToken(row: TokenRow) {
     /** Usos de Pulso neste combate (só criaturas do bestiário com Pulso). */
     pulses: row.creature?.pulses ? { used: clampUses(row.pulsesUsed, row.creature.pulses), max: row.creature.pulses } : null,
     emberPulses: row.creature?.emberPulses ? { used: clampUses(row.emberPulsesUsed, row.creature.emberPulses), max: row.creature.emberPulses } : null,
+    /** Escudo: absorve o dano antes da Vida. */
+    shield: Math.max(row.shield, 0),
+    /** Efeitos (buffs/debuffs); os máximos acima já somam os modificadores. */
+    effects: readEffects(row.effects),
   }
 }
 
@@ -88,9 +104,13 @@ export function hpPublic(token: Pick<BoardToken, 'character'>): boolean {
   return token.character !== null && token.character.kind !== 'NPC'
 }
 
-/** A peça como `viewer` deve recebê-la: sem a Vida, se ela for segredo (0/0 = barra escondida). */
+/**
+ * A peça como `viewer` deve recebê-la: sem a Vida, se ela for segredo (0/0 = barra escondida).
+ * O escudo e os números dos efeitos também revelam a Vida, então somem; o nome do efeito fica.
+ */
 export function tokenForViewer(token: BoardToken, viewer: BoardViewer): BoardToken {
-  return hpVisibleTo(token, viewer) ? token : { ...token, hp: 0, maxHp: 0 }
+  if (hpVisibleTo(token, viewer)) return token
+  return { ...token, hp: 0, maxHp: 0, shield: 0, effects: token.effects.map((e) => ({ ...e, maxHp: 0, maxSpark: 0 })) }
 }
 
 /** Desenho como o frontend recebe. */

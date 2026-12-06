@@ -164,6 +164,14 @@ export class UpdateTokenDto {
   @Min(0, { message: 'Pulsos de Brasa inválidos' })
   @Max(10, { message: 'Pulsos de Brasa inválidos' })
   emberPulsesUsed?: number
+
+  /** Escudo: pontos que absorvem o dano antes da Vida (0 = sem escudo). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Escudo inválido' })
+  @Min(0, { message: 'O escudo não pode ser negativo' })
+  @Max(9999, { message: 'Escudo alto demais' })
+  shield?: number
 }
 
 /** Posição do mapa, em casas (pode ser fracionada). */

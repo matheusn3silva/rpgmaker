@@ -4,13 +4,13 @@ import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '../../characters/domain/spark-calcu
 import type { TestOutcome } from '../../systems/domain/test-rules'
 
 /**
- * Usar uma habilidade na Mesa (regra PROVISÓRIA, definida a partir do que o sistema
- * RPG Maker já diz; o autor vai conferir):
+ * Usar uma habilidade na Mesa (regra definida a partir do que o sistema RPG Maker já diz;
+ * confirmada pelo autor em 2026-12-05):
  *  1. gasta a Centelha da habilidade (gasta mesmo se falhar, como diz o livro);
  *  2. rola um teste do ATRIBUTO DO ARQUÉTIPO (FOR no Ashen, DES no Shard, INT no Lumen,
  *     o mesmo que entra na fórmula da Centelha) pela regra de teste do sistema da mesa;
  *  3. se deu certo e a descrição traz um dado (ex.: "Dano 1d8"), rola esse dano também.
- * Aprimorada (também PROVISÓRIO): gasta ainda a Brasa da habilidade (`emberCost`), mesmo se
+ * Aprimorada: gasta ainda a Brasa da habilidade (`emberCost`), mesmo se
  * falhar, como a Centelha; o dano vem do texto do aprimoramento (se ele tiver um dado) ou da
  * descrição.
  */

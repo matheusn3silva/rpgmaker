@@ -62,6 +62,8 @@
   --color-spark: var(--c-spark);
   --color-ember: var(--c-ember);
   --color-soul: var(--c-soul);
+  /* Escudo (barra cinza depois da Vida, na Mesa) */
+  --color-shield: var(--c-shield);
 
   /* Arquétipos */
   --color-ashen: var(--c-ashen);
@@ -112,6 +114,7 @@
   --c-spark: #4a6c82;
   --c-ember: #866443;
   --c-soul: #675f85;
+  --c-shield: #8b9099;
 
   --c-ashen: #8a604a;
   --c-shard: #655e85;
@@ -183,6 +186,7 @@
   --c-spark: #a3bccd;
   --c-ember: #cdb497;
   --c-soul: #b5aecb;
+  --c-shield: #a3a9b2;
 
   --c-ashen: #cba792;
   --c-shard: #b2abca;
@@ -240,6 +244,7 @@
   --c-spark: #a2c2e6;
   --c-ember: #e3c394;
   --c-soul: #c8b4f0;
+  --c-shield: #aeb2c6;
 
   --c-ashen: #e0b096;
   --c-shard: #c6b8ea;
