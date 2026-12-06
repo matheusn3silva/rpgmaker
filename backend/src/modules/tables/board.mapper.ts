@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { currentResource } from './domain/board-rules'
+import { clampTokenSize, currentResource } from './domain/board-rules'
 import { readFog } from './domain/scene-rules'
 import { clampUses } from '../creatures/domain/creature-sheet'
 import { effectModifiers, modifiedMax, readEffects } from './domain/token-effects'
@@ -60,6 +60,10 @@ export function toBoardToken(row: TokenRow) {
     sceneId: row.sceneId,
     x: row.x,
     y: row.y,
+    /** Lado em casas: a peça ocupa `size` × `size` casas a partir de (x, y). */
+    size: clampTokenSize(row.size),
+    /** Morta nesta mesa (o Mestre confirmou). */
+    dead: row.dead,
     ownerId: row.ownerId,
     name: row.character?.name ?? row.name ?? 'Criatura',
     hp: currentResource(row.hp, maxHp),

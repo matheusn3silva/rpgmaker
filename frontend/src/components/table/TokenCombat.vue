@@ -1,7 +1,8 @@
 <template>
   <!-- Combate da peça: dano/cura (o escudo absorve primeiro), escudo e efeitos (buffs/debuffs) -->
   <div class="space-y-3">
-    <template v-if="canControl && showHp">
+    <!-- Peça morta: sem dano, cura nem escudo até o Mestre reviver -->
+    <template v-if="canControl && showHp && !token.dead">
       <form class="flex items-center gap-2" aria-label="Dano ou cura" @submit.prevent="hit('DANO')">
         <input
           v-model="amount"

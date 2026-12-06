@@ -117,10 +117,10 @@ model Character {
   class   RPGClass @relation(fields: [classId], references: [id])
 
   /// Sistema de RPG da ficha (padrão: o oficial). A mesa só aceita fichas do sistema dela.
-  systemId Int
-  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  systemId    Int
+  system      RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
   /// Valores dos campos próprios do sistema: { [campo]: número | texto | { current, max } }.
-  systemSheet Json @default("{}")
+  systemSheet Json      @default("{}")
 
   attributes    CharacterAttributes?
   status        CharacterStatus?
@@ -324,9 +324,14 @@ model TableScene {
 /// do Mestre (sem personagem: nome e Vida máxima na própria peça).
 /// Posição em casas; a grade é infinita (pode ser negativa).
 model TableToken {
-  id Int @id @default(autoincrement())
-  x  Int
-  y  Int
+  id   Int     @id @default(autoincrement())
+  /// Canto de cima à esquerda; a peça ocupa `size` × `size` casas a partir dele.
+  x    Int
+  y    Int
+  /// Lado da peça em casas (1 a 5).
+  size Int     @default(1)
+  /// O Mestre confirmou a morte (só nesta mesa; a ficha não muda). Só com a Vida em 0.
+  dead Boolean @default(false)
 
   /// Vida e Centelha atuais NA MESA. `null` = cheia (o máximo vem da ficha).
   hp     Int?

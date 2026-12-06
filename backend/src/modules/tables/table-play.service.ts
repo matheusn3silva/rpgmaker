@@ -14,6 +14,7 @@ import { TableAccess } from './table-access.service'
 import { npcOf } from '../characters/domain/npc-sheet'
 import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
+import { DEAD_TOKEN } from './domain/token-death'
 
 /** Teste de perícia/atributo pedido. `effects` = efeitos da peça que mexem na vantagem/desvantagem. */
 type TestRequest = { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode; effects?: string[] }
@@ -76,6 +77,7 @@ export class TablePlayService {
       characterName = toBoardToken(token).name
       if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
+        if (token.dead) throw new BadRequestException(DEAD_TOKEN)
         const mode = modeFor(token, dto.mode)
         if (dto.proficiencyId !== undefined) {
           const proficiency = await this.prisma.proficiency.findUnique({ where: { id: dto.proficiencyId } })
@@ -131,6 +133,7 @@ export class TablePlayService {
   private async useSkill(userId: number, tableId: number, dto: RollDto) {
     if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
     const token = await this.access.controllableCharacterToken(userId, tableId, dto.tokenId)
+    if (token.dead) throw new BadRequestException(DEAD_TOKEN)
     const character = await this.prisma.character.findUniqueOrThrow({
       where: { id: token.characterId },
       select: { classId: true, class: { select: { archetype: true } }, attributes: true },

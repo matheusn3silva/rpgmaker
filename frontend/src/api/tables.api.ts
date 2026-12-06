@@ -122,6 +122,11 @@ export const tablesApi = {
     return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/hit`, input)
   },
 
+  /** (Mestre) A peça sem Vida morreu, ou volta à vida. */
+  setTokenDeath(id: number, tokenId: number, dead: boolean) {
+    return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/death`, { dead })
+  },
+
   addEffect(id: number, tokenId: number, input: EffectInput) {
     return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/effects`, input)
   },

@@ -1,4 +1,4 @@
-import { clampResource, currentResource, isOccupied, isValidCell, nearestFreeCell, BOARD_LIMIT } from './board-rules'
+import { clampResource, clampTokenSize, currentResource, isOccupied, isValidCell, nearestFreeCell, overlaps, BOARD_LIMIT } from './board-rules'
 
 describe('isValidCell', () => {
   it('aceita casas inteiras, inclusive negativas (grade infinita)', () => {
@@ -42,6 +42,44 @@ describe('nearestFreeCell', () => {
       { x: 0, y: -1 },
     ]
     expect(nearestFreeCell({ x: 0, y: 0 }, ring)).toEqual({ x: 1, y: -1 })
+  })
+})
+
+describe('peças grandes (tamanho N = N×N casas)', () => {
+  it('tamanho entre 1 e 5; o que vier estranho vira 1', () => {
+    expect(clampTokenSize(3)).toBe(3)
+    expect(clampTokenSize(9)).toBe(5)
+    expect(clampTokenSize(0)).toBe(1)
+    expect(clampTokenSize(null)).toBe(1)
+    expect(clampTokenSize(2.4)).toBe(2)
+  })
+
+  it('sobreposição considera o lado das duas peças', () => {
+    const ogre = { x: 0, y: 0, size: 2 }
+    expect(overlaps(ogre, { x: 1, y: 1 })).toBe(true)
+    expect(overlaps(ogre, { x: 2, y: 0 })).toBe(false)
+    expect(overlaps(ogre, { x: -1, y: -1, size: 2 })).toBe(true)
+    expect(overlaps(ogre, { x: -2, y: 0, size: 2 })).toBe(false)
+  })
+
+  it('isOccupied: a área inteira da peça grande conta', () => {
+    const tokens = [{ id: 1, x: 0, y: 0, size: 3 }]
+    expect(isOccupied({ x: 2, y: 2 }, tokens)).toBe(true)
+    expect(isOccupied({ x: 3, y: 0 }, tokens)).toBe(false)
+    // Crescer para 2×2 encostando no ogro
+    expect(isOccupied({ x: 3, y: 0, size: 2 }, tokens)).toBe(false)
+    expect(isOccupied({ x: 2, y: 2, size: 2 }, tokens)).toBe(true)
+    expect(isOccupied({ x: 2, y: 3, size: 2 }, tokens)).toBe(false)
+  })
+
+  it('nearestFreeCell acha lugar onde a peça grande cabe inteira', () => {
+    const tokens = [{ x: 1, y: 0 }]
+    // 2×2 em (0,0) bateria na peça de (1,0)
+    expect(nearestFreeCell({ x: 0, y: 0 }, tokens, 2)).toEqual({ x: -1, y: -1 })
+    // Uma casa só cabe no próprio ponto
+    expect(nearestFreeCell({ x: 0, y: 0 }, tokens)).toEqual({ x: 0, y: 0 })
+    // Peça grande já no tabuleiro bloqueia todas as suas casas
+    expect(nearestFreeCell({ x: 1, y: 1 }, [{ x: 0, y: 0, size: 2 }])).toEqual({ x: 2, y: 0 })
   })
 })
 

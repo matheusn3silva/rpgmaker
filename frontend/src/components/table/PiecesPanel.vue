@@ -108,8 +108,9 @@
         >
           <CreatureImage v-if="t.creature?.imageUrl" :src="t.creature.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
           <AppIcon v-else :name="t.character ? 'user' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : 'text-danger'" />
-          <span class="min-w-0 flex-1 truncate font-semibold text-fg">{{ t.name }}</span>
-          <span v-if="hpVisible(t, canControl(t))" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
+          <span class="min-w-0 flex-1 truncate font-semibold" :class="t.dead ? 'text-fg-muted line-through' : 'text-fg'">{{ t.name }}</span>
+          <span v-if="t.dead" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="skull" :size="14" /> morto</span>
+          <span v-else-if="hpVisible(t, canControl(t))" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
         </button>
       </li>
     </ul>

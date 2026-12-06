@@ -167,6 +167,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Peças** e toque num dos seus personagens. Ele aparece no meio da tela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
+      '**Tamanho:** no cartão da peça, use **−** e **+** para ela ocupar de 1×1 até 5×5 casas (um ogro, um dragão). Ela só cresce se houver espaço livre.',
     ],
     tips: [
       'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.',
@@ -187,13 +188,15 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Escudo:** use **−** e **+** ou digite o valor. Ele aparece em cinza logo depois da barra de Vida.',
       '**Efeitos:** toque em **Efeito**, escolha um **Modelo** (Envenenado, Cego, Abençoado…) ou monte o seu e toque em **Pôr efeito**. Toque no **x** para tirar.',
       'Um efeito pode mudar a **Vida máx.** e a **Centelha máx.** e dar **Vantagem** ou **Desvantagem** nos testes da peça.',
+      '**Morte:** quando a Vida chega a 0, o Mestre decide. A peça morta ganha uma **caveira**, fica riscada em **Peças** e não rola testes até ser revivida.',
     ],
     tips: [
       'Vantagem e desvantagem se anulam: um personagem **Cego** que ganha vantagem do Mestre rola normal. O chat mostra qual efeito entrou no teste.',
       'As bolinhas no canto da peça mostram os efeitos: verde é bom, vermelho é ruim. Todos veem os nomes.',
       'Ganhou Vida máxima com um efeito? A Vida atual sobe junto. Ao tirar o efeito, ela só não passa do máximo.',
     ],
-    master: 'O Mestre mexe no combate de qualquer peça; o jogador, só nas dele. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida.',
+    master:
+      'O Mestre mexe no combate de qualquer peça; o jogador, só nas dele. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida. Com a Vida em 0, o cartão da peça mostra **Morreu?**: toque em **Morreu** para confirmar (o chat avisa) ou, depois, em **Reviver** para desfazer. Vale só nesta mesa: a ficha continua igual.',
   },
   {
     id: 'drawing',

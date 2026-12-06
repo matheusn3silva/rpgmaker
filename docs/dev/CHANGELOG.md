@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: morte e tamanho das peças  (branch `feat/mesa-morte-e-tamanho`)
+- **Onde:**
+  - **Banco:** `TableToken.dead` (bool, false) e `TableToken.size` (int, 1). Migration `20261219000000_morte_e_tamanho_da_peca` (aditiva).
+  - **Backend:** `tables/domain/token-death.ts` (+ spec: `deathError`, `deathMessage`, `DEAD_TOKEN`); `board-rules.ts` (`TOKEN_SIZE`, `clampTokenSize`, `overlaps`; `isOccupied` e `nearestFreeCell` consideram a área N×N; + spec). `TableCombatService.setDeath` + `POST /tables/:id/tokens/:tokenId/death` (`TokenDeathDto`). `tables.service.ts`: `UpdateTokenDto.size` e `PlaceTokenDto.size` (checa a área inteira; 409 se não couber), recursos bloqueados em peça morta; `bringToken` e `table-scenes.service.ts` (`activate`) levam o tamanho. `table-combat.service.ts`: dano/cura recusados em peça morta. `table-play.service.ts`: testes, rolagens prontas e usar habilidade recusados em peça morta. Mapper com `size` e `dead`. E2e em `table-combat`.
+  - **Frontend:** `domain/board.ts` (`TOKEN_SIZE`, `tokenSize`, `overlaps`, `isOccupied` com área, `centerOn` no meio da peça grande; + testes), `TableCanvas` (peça N×N, área de destino do arrasto, caveira e cinza na peça morta, sem barra de Vida, furo da névoa proporcional), `TokenCard` (aviso **Morreu?** / **Reviver** do Mestre, selo **Morto**, nome riscado, controle **Tamanho**; + teste `token-card`), `TokenCombat` (sem dano/cura/escudo na peça morta), `PiecesPanel` (riscado + "morto"), `PlayersPanel` ("(morto)"), `TableView` (`setDeath`; duplicar mantém o tamanho), `tables.api.ts`, tipos, tutorial (Peças e Combate).
+- **O quê:**
+  - **Morte (regra do autor):** com a Vida em 0, o Mestre decide; vale só para a peça nesta mesa (a ficha não muda) e pode ser desfeita. Peça morta não muda Vida/Centelha/Brasa/escudo (400) e não rola testes nem usa habilidade (400); ainda move e recebe efeitos. Marcar/desmarcar publica no chat ("X morreu." / "X voltou à vida."), só quando o estado muda.
+  - **Tamanho:** lado de 1 a 5 casas a partir de (x, y). Duas peças não se sobrepõem; crescer, mover, colocar e trazer de outra cena procuram/checam a área inteira.
+- **Por quê:** PR 2 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva;
+  - nova rota `POST /tables/:id/tokens/:tokenId/death { dead }` (Mestre);
+  - `PATCH /tables/:id/tokens/:tokenId` e `POST /tables/:id/tokens` aceitam `size`;
+  - a peça ganhou `size` e `dead`; `isOccupied`/`nearestFreeCell` agora recebem áreas (`size` opcional, padrão 1).
+
 ### feat: combate na mesa — escudo, dano/cura e efeitos  (branch `feat/mesa-efeitos`)
 - **Onde:**
   - **Banco:** `TableToken.shield` (int, 0) e `TableToken.effects` (JSON, `[]`). Migration `20261218000000_escudo_e_efeitos` (aditiva).

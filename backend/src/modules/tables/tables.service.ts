@@ -4,6 +4,7 @@ import { ONLY_MASTER, type SceneTarget, TableAccess } from './table-access.servi
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
+import { DEAD_TOKEN } from './domain/token-death'
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { readQuickRolls } from '../systems/domain/system-policy'
@@ -192,10 +193,10 @@ export class TablesService {
       // Fichas são separadas por sistema: a mesa só aceita as do sistema dela
       const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
       if (character.systemId !== table.systemId) throw new BadRequestException(OTHER_SYSTEM)
-      const already = await this.prisma.tableToken.findFirst({ where: { tableId, characterId: dto.characterId }, select: { id: true, sceneId: true } })
+      const already = await this.prisma.tableToken.findFirst({ where: { tableId, characterId: dto.characterId }, select: { id: true, sceneId: true, size: true } })
       if (already?.sceneId === scene.id) throw new ConflictException('Esse personagem já está no tabuleiro')
       // Ficou numa cena antiga: vem para esta (um personagem fica em uma cena só)
-      if (already) return this.bringToken(userId, tableId, already.id, scene, dto)
+      if (already) return this.bringToken(userId, tableId, already, scene, dto)
       data = { tableId, sceneId: scene.id, ownerId: userId, characterId: dto.characterId, x: 0, y: 0 }
     } else {
       if (!TablePolicy.canAddCreature(me.role)) throw new ForbiddenException('Só o Mestre coloca criaturas')
@@ -209,10 +210,11 @@ export class TablesService {
       }
     }
 
-    const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true } })
-    const cell = nearestFreeCell({ x: dto.x, y: dto.y }, taken)
+    const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true, size: true } })
+    const size = dto.size ?? 1
+    const cell = nearestFreeCell({ x: dto.x, y: dto.y }, taken, size)
     const row = await this.withFriendlyTokenErrors(() =>
-      this.prisma.tableToken.create({ data: { ...data, ...cell }, include: TOKEN_INCLUDE }),
+      this.prisma.tableToken.create({ data: { ...data, ...cell, size }, include: TOKEN_INCLUDE }),
     )
     const token = toBoardToken(row)
     this.events.tokenAdded(tableId, token, userId, scene.audience)
@@ -220,27 +222,38 @@ export class TablesService {
   }
 
   /** Traz para `scene` a peça de um personagem que tinha ficado em outra cena. */
-  private async bringToken(userId: number, tableId: number, tokenId: number, scene: SceneTarget, to: { x: number; y: number }) {
-    const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true } })
-    const cell = nearestFreeCell(to, taken)
-    const row = await this.prisma.tableToken.update({ where: { id: tokenId }, data: { sceneId: scene.id, ...cell }, include: TOKEN_INCLUDE })
+  private async bringToken(
+    userId: number,
+    tableId: number,
+    moving: { id: number; size: number },
+    scene: SceneTarget,
+    to: { x: number; y: number },
+  ) {
+    const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true, size: true } })
+    const cell = nearestFreeCell(to, taken, moving.size)
+    const row = await this.prisma.tableToken.update({ where: { id: moving.id }, data: { sceneId: scene.id, ...cell }, include: TOKEN_INCLUDE })
     const token = toBoardToken(row)
     this.events.tokensRemoved(tableId, [token.id], userId)
     this.events.tokenAdded(tableId, token, userId, scene.audience)
     return token
   }
 
-  /** Move e/ou muda a Vida/Centelha atuais (Mestre: qualquer peça; Jogador: as suas). */
+  /** Move, muda o tamanho e/ou a Vida/Centelha atuais (Mestre: qualquer peça; Jogador: as suas). */
   async updateToken(userId: number, tableId: number, tokenId: number, dto: UpdateTokenDto) {
     const row = await this.controllableToken(userId, tableId, tokenId)
     if ((dto.x === undefined) !== (dto.y === undefined)) throw new BadRequestException('Informe x e y juntos')
+    const changesResources = [dto.hp, dto.spark, dto.embers, dto.shield].some((v) => v !== undefined)
+    if (row.dead && changesResources) throw new BadRequestException(DEAD_TOKEN)
 
     const data: Prisma.TableTokenUpdateInput = {}
-    if (dto.x !== undefined && dto.y !== undefined) {
-      const others = await this.prisma.tableToken.findMany({ where: { sceneId: row.sceneId }, select: { id: true, x: true, y: true } })
-      const to = { x: dto.x, y: dto.y }
-      if (isOccupied(to, others, row.id)) throw new ConflictException('Essa casa já está ocupada')
-      Object.assign(data, to)
+    if (dto.x !== undefined || dto.size !== undefined) {
+      // Mover ou crescer: a área inteira da peça precisa estar livre
+      const area = { x: dto.x ?? row.x, y: dto.y ?? row.y, size: dto.size ?? row.size }
+      const others = await this.prisma.tableToken.findMany({ where: { sceneId: row.sceneId }, select: { id: true, x: true, y: true, size: true } })
+      if (isOccupied(area, others, row.id)) {
+        throw new ConflictException(dto.x !== undefined ? 'Essa casa já está ocupada' : 'Não cabe aqui: outra peça está no caminho')
+      }
+      Object.assign(data, area)
     }
     const { maxHp, maxSpark, maxEmbers } = tokenMaximums(row)
     if (dto.hp !== undefined) data.hp = clampResource(dto.hp, maxHp)

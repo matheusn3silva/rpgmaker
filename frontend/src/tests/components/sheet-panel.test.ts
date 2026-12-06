@@ -24,6 +24,8 @@ const token: BoardToken = {
   creature: null,
   pulses: null,
   emberPulses: null,
+  size: 1,
+  dead: false,
   shield: 0,
   effects: [],
 }

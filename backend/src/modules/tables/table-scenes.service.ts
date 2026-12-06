@@ -116,13 +116,13 @@ export class TableScenesService {
       const travellers = await tx.tableToken.findMany({
         where: { tableId, sceneId: { not: target.id }, character: { kind: 'PERSONAGEM' } },
         orderBy: { id: 'asc' },
-        select: { id: true, x: true, y: true },
+        select: { id: true, x: true, y: true, size: true },
       })
       if (!travellers.length) return
-      const taken = await tx.tableToken.findMany({ where: { sceneId: target.id }, select: { x: true, y: true } })
+      const taken = await tx.tableToken.findMany({ where: { sceneId: target.id }, select: { x: true, y: true, size: true } })
       for (const token of travellers) {
-        const cell = nearestFreeCell(token, taken)
-        taken.push(cell)
+        const cell = nearestFreeCell(token, taken, token.size)
+        taken.push({ ...cell, size: token.size })
         await tx.tableToken.update({ where: { id: token.id }, data: { sceneId: target.id, ...cell } })
       }
     })

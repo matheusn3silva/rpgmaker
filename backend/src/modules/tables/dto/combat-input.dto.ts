@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { EFFECT_KINDS, EFFECT_LIMITS, EFFECT_TESTS, type EffectKind, type EffectTest } from '../domain/token-effects'
 
@@ -51,4 +51,10 @@ export class AddEffectDto {
   @ValidateIf((dto: AddEffectDto) => dto.test !== undefined && dto.test !== null)
   @IsIn(EFFECT_TESTS as unknown as string[], { message: 'Escolha: vantagem ou desvantagem' })
   test?: EffectTest | null
+}
+
+/** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
+export class TokenDeathDto {
+  @IsBoolean({ message: 'Informe se a peça morreu' })
+  dead: boolean
 }

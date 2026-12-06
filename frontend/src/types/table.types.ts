@@ -54,8 +54,13 @@ export interface BoardToken {
   id: number
   /** Cena onde a peça está (avisos de outras cenas são ignorados). */
   sceneId: number
+  /** Canto de cima à esquerda; a peça ocupa `size` × `size` casas a partir dele. */
   x: number
   y: number
+  /** Lado da peça em casas (1 a 5). */
+  size: number
+  /** Morta nesta mesa (o Mestre confirmou; a ficha não muda). */
+  dead: boolean
   /** Quem controla a peça (dono do personagem ou o Mestre que criou a criatura). */
   ownerId: number
   name: string
@@ -183,7 +188,14 @@ export interface TableInput {
 }
 
 /** Colocar peça: um personagem seu, ou (Mestre) uma criatura. */
-export type PlaceTokenInput = { x: number; y: number; /** Cena (padrão: a ativa; outra, só o Mestre). */ sceneId?: number } & (
+export type PlaceTokenInput = {
+  x: number
+  y: number
+  /** Cena (padrão: a ativa; outra, só o Mestre). */
+  sceneId?: number
+  /** Lado em casas (padrão 1). */
+  size?: number
+} & (
   | { characterId: number }
   | { name: string; maxHp?: number }
   | { creatureId: number; name?: string; maxHp?: number }
@@ -198,6 +210,7 @@ export interface TokenUpdateInput {
   pulsesUsed?: number
   emberPulsesUsed?: number
   shield?: number
+  size?: number
 }
 
 /** Dano (o escudo absorve primeiro) ou cura (até a Vida máxima). */

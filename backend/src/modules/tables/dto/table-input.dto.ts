@@ -18,7 +18,7 @@ import {
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { BACKGROUND_LIMITS } from '../domain/background-rules'
-import { BOARD_LIMIT } from '../domain/board-rules'
+import { BOARD_LIMIT, TOKEN_SIZE } from '../domain/board-rules'
 import { COLOR_PATTERN, DRAWING_LIMITS, DRAWING_SHAPES, type DrawingShape } from '../domain/drawing-rules'
 
 export class CreateTableDto {
@@ -115,6 +115,14 @@ export class PlaceTokenDto {
   @IsInt({ message: 'Cena inválida' })
   @Min(1, { message: 'Cena inválida' })
   sceneId?: number
+
+  /** Tamanho da peça (lado em casas, 1 a 5). Padrão: 1. */
+  @ApiPropertyOptional({ minimum: TOKEN_SIZE.min, maximum: TOKEN_SIZE.max })
+  @IsOptional()
+  @IsInt({ message: 'Tamanho inválido' })
+  @Min(TOKEN_SIZE.min, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
+  @Max(TOKEN_SIZE.max, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
+  size?: number
 }
 
 /** Muda a posição e/ou a Vida/Centelha atuais da peça (só o que for enviado). */
@@ -164,6 +172,14 @@ export class UpdateTokenDto {
   @Min(0, { message: 'Pulsos de Brasa inválidos' })
   @Max(10, { message: 'Pulsos de Brasa inválidos' })
   emberPulsesUsed?: number
+
+  /** Tamanho da peça: lado em casas (1 a 5). */
+  @ApiPropertyOptional({ minimum: TOKEN_SIZE.min, maximum: TOKEN_SIZE.max })
+  @IsOptional()
+  @IsInt({ message: 'Tamanho inválido' })
+  @Min(TOKEN_SIZE.min, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
+  @Max(TOKEN_SIZE.max, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
+  size?: number
 
   /** Escudo: pontos que absorvem o dano antes da Vida (0 = sem escudo). */
   @ApiPropertyOptional()

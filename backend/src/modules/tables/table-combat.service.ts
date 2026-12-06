@@ -1,8 +1,11 @@
 import { randomBytes } from 'node:crypto'
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardToken, tokenMaximums, type TokenRow } from './board.mapper'
+import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
+import { DEAD_TOKEN, deathError, deathMessage } from './domain/token-death'
+import { TablePolicy } from './domain/table-policy'
 import { applyDamage, applyHealing, EFFECT_LIMITS, normalizeEffect, readEffects, storedAfterMaxChange, type TokenEffect } from './domain/token-effects'
 import type { AddEffectDto, HitTokenDto } from './dto/combat-input.dto'
 import { TableEvents } from './realtime/table-events'
@@ -29,6 +32,7 @@ export class TableCombatService {
   /** Dano (tira do escudo e depois da Vida) ou cura (até a Vida máxima). */
   hit(userId: number, tableId: number, tokenId: number, dto: HitTokenDto) {
     return this.mutate(userId, tableId, tokenId, (row) => {
+      if (row.dead) throw new BadRequestException(DEAD_TOKEN)
       const token = toBoardToken(row)
       if (dto.kind === 'CURA') return { hp: applyHealing(token.hp, token.maxHp, dto.amount) }
       const result = applyDamage({ hp: token.hp, shield: token.shield }, dto.amount)
@@ -66,6 +70,30 @@ export class TableCombatService {
         effects.filter((e) => e.id !== effectId),
       )
     })
+  }
+
+  /**
+   * (Mestre) Confirma que a peça sem Vida morreu, ou desfaz (reviver). Vale só nesta mesa:
+   * a ficha não muda. Avisa no chat, para ficar no registro da sessão.
+   */
+  async setDeath(userId: number, tableId: number, tokenId: number, dead: boolean) {
+    const me = await this.access.membership(userId, tableId)
+    if (!TablePolicy.canManage(me.role)) throw new ForbiddenException('Só o Mestre decide se uma peça morreu')
+    let changed = false
+    const token = await this.mutate(userId, tableId, tokenId, (row) => {
+      const problem = deathError(dead, toBoardToken(row).hp)
+      if (problem) throw new BadRequestException(problem)
+      changed = row.dead !== dead
+      return { dead }
+    })
+    if (changed) {
+      const row = await this.prisma.tableMessage.create({
+        data: { tableId, authorId: userId, text: deathMessage(token.name, dead) },
+        include: MESSAGE_INCLUDE,
+      })
+      this.events.chatMessage(tableId, toChatMessage(row))
+    }
+    return token
   }
 
   /**

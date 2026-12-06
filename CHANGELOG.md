@@ -227,6 +227,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - O jogador mexe nas próprias peças; o Mestre, em todas. O escudo das criaturas e dos NPCs fica escondido dos jogadores, como a Vida.
 - A regra de **usar habilidade** foi confirmada e deixou de ser provisória.
 
+**Morte e tamanho das peças**
+- Quando a Vida de uma peça chega a 0, o Mestre vê **Morreu?** no cartão dela. Ao tocar em **Morreu**, a peça ganha uma **caveira**, fica em cinza e aparece **riscada** na lista de **Peças**; o chat avisa "… morreu.".
+- A peça morta não recebe dano, cura nem escudo e não faz testes. Ainda dá para arrastá-la.
+- O Mestre pode desfazer com **Reviver**. A morte vale só para aquela mesa: a ficha do personagem continua igual.
+- **Tamanho da peça:** no cartão, **−** e **+** mudam a peça de 1×1 até 5×5 casas (um ogro, um dragão). Ela só cresce se houver espaço, e duplicar uma criatura grande gera outra do mesmo tamanho.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.

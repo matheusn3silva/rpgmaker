@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { describe, expect, test } from 'vitest'
+import { mount } from '@vue/test-utils'
+import TokenCard from '@/components/table/TokenCard.vue'
+import type { BoardToken } from '@/types/table.types'
+
+const base: BoardToken = {
+  id: 4,
+  sceneId: 1,
+  x: 0,
+  y: 0,
+  size: 1,
+  dead: false,
+  ownerId: 2,
+  name: 'Lobo',
+  hp: 0,
+  maxHp: 10,
+  spark: null,
+  maxSpark: null,
+  embers: null,
+  maxEmbers: null,
+  character: null,
+  creature: null,
+  pulses: null,
+  emberPulses: null,
+  shield: 0,
+  effects: [],
+}
+
+function mountCard(token: Partial<BoardToken> = {}, props: Partial<{ isMaster: boolean; canControl: boolean; showHp: boolean }> = {}) {
+  return mount(TokenCard, {
+    props: { token: { ...base, ...token }, ownerName: 'Mestre', isMine: true, canControl: true, showHp: true, isMaster: true, ...props },
+    global: { stubs: { RouterLink: true } },
+  })
+}
+
+describe('TokenCard — morte', () => {
+  test('sem Vida, o Mestre vê "Morreu?" e confirma', async () => {
+    const wrapper = mountCard()
+    expect(wrapper.text()).toContain('Sem Vida. Morreu?')
+    await wrapper.findAll('button').find((b) => b.text() === 'Morreu')!.trigger('click')
+    expect(wrapper.emitted('death')).toEqual([[true]])
+  })
+
+  test('com Vida, o aviso não aparece', () => {
+    expect(mountCard({ hp: 4 }).text()).not.toContain('Morreu?')
+  })
+
+  test('o jogador não decide a morte', () => {
+    const wrapper = mountCard({}, { isMaster: false })
+    expect(wrapper.text()).not.toContain('Morreu?')
+  })
+
+  test('morta: selo "Morto", nome riscado, sem editar a Vida; o Mestre pode reviver', async () => {
+    const wrapper = mountCard({ dead: true })
+    expect(wrapper.find('[data-testid="dead-badge"]').text()).toContain('Morto')
+    expect(wrapper.text()).toContain('Morreu nesta sessão.')
+    expect(wrapper.find('button[aria-label="Aumentar Vida"]').exists()).toBe(false)
+    expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(false)
+    await wrapper.findAll('button').find((b) => b.text() === 'Reviver')!.trigger('click')
+    expect(wrapper.emitted('death')).toEqual([[false]])
+  })
+
+  test('o jogador vê que a peça morreu, sem o botão', () => {
+    const wrapper = mountCard({ dead: true }, { isMaster: false, canControl: false, showHp: false })
+    expect(wrapper.text()).toContain('Morreu nesta sessão.')
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Reviver')).toBe(false)
+  })
+})
+
+describe('TokenCard — tamanho', () => {
+  test('− e + mudam o lado da peça, dentro de 1 a 5', async () => {
+    const wrapper = mountCard({ size: 2, hp: 5 })
+    expect(wrapper.text()).toContain('2 × 2 casas')
+    await wrapper.find('button[aria-label="Aumentar a peça"]').trigger('click')
+    await wrapper.find('button[aria-label="Diminuir a peça"]').trigger('click')
+    expect(wrapper.emitted('update')).toEqual([[{ size: 3 }], [{ size: 1 }]])
+    expect(mountCard({ size: 1 }).find('button[aria-label="Diminuir a peça"]').attributes('disabled')).toBeDefined()
+    expect(mountCard({ size: 5 }).find('button[aria-label="Aumentar a peça"]').attributes('disabled')).toBeDefined()
+  })
+
+  test('quem não controla a peça não muda o tamanho', () => {
+    expect(mountCard({}, { canControl: false, isMaster: false }).find('button[aria-label="Aumentar a peça"]').exists()).toBe(false)
+  })
+})

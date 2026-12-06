@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
-import { AddEffectDto, HitTokenDto } from './dto/combat-input.dto'
+import { AddEffectDto, HitTokenDto, TokenDeathDto } from './dto/combat-input.dto'
 import { TableCombatService } from './table-combat.service'
 
 /** Combate na mesa: dano/cura e efeitos (buffs/debuffs) das peças. Dono da peça ou Mestre. */
@@ -22,6 +22,17 @@ export class TableCombatController {
     @Body() dto: HitTokenDto,
   ) {
     return this.combat.hit(user.id, id, tokenId, dto)
+  }
+
+  /** (Mestre) A peça sem Vida morreu, ou volta à vida. */
+  @Post('death')
+  setDeath(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('tokenId', ParseIdPipe) tokenId: number,
+    @Body() dto: TokenDeathDto,
+  ) {
+    return this.combat.setDeath(user.id, id, tokenId, dto.dead)
   }
 
   /** Põe um efeito na peça. */
