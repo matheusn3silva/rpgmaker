@@ -38,7 +38,9 @@ export function useMovablePanel(key: () => string, el: Ref<HTMLElement | null>) 
     const { place, height, sheetHeight } = layout.value
     if (!desktop.value) return sheetHeight ? { height: `${sheetHeight}px`, maxHeight: 'none' } : {}
     return {
-      ...(place && { position: 'fixed', left: `${place.x}px`, top: `${place.y}px`, right: 'auto', bottom: 'auto' }),
+      // `margin: 0`: a margem que desvia do chat (`sm:ml-…` no TableView) empurraria a janela
+      // solta para a direita, e ela nunca passaria para o lado esquerdo do chat
+      ...(place && { position: 'fixed', left: `${place.x}px`, top: `${place.y}px`, right: 'auto', bottom: 'auto', margin: '0' }),
       ...(height && { height: `${height}px`, maxHeight: 'none' }),
     }
   })
