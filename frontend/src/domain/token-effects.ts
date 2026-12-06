@@ -6,7 +6,7 @@ import type { EffectInput, TokenEffect } from '@/types/table.types'
  * Espelho de `tables/domain/token-effects.ts` no backend (quem decide é o servidor;
  * aqui é para mostrar e validar antes de enviar).
  */
-export const EFFECT_LIMITS = { perToken: 12, name: 30, modifier: 999, amount: 9999 } as const
+export const EFFECT_LIMITS = { perToken: 12, name: 30, modifier: 999, amount: 9999, perTurn: 999, turns: 99 } as const
 
 export const EFFECT_KIND_LABELS: Record<TokenEffect['kind'], string> = { BUFF: 'Bom (buff)', DEBUFF: 'Ruim (debuff)' }
 
@@ -15,26 +15,41 @@ export const EFFECT_TEST_LABELS: Record<NonNullable<TokenEffect['test']>, string
   DESVANTAGEM: 'Desvantagem nos testes',
 }
 
-/** Modelos prontos: o formulário vem preenchido e dá para mudar antes de pôr. */
+/** Modelo pronto (o formulário vem preenchido e dá para mudar antes de pôr). */
+const preset = (name: string, kind: TokenEffect['kind'], over: Partial<EffectInput> = {}): EffectInput => ({
+  name,
+  kind,
+  maxHp: 0,
+  maxSpark: 0,
+  test: null,
+  perTurn: 0,
+  turns: null,
+  ...over,
+})
+
+/**
+ * Modelos prontos. Os de dano/cura por turno e as durações são sugestões: o Mestre pode mudar
+ * antes de pôr. Por turno = no início do turno do alvo; duração = turnos do alvo.
+ */
 export const EFFECT_PRESETS: readonly EffectInput[] = [
-  { name: 'Envenenado', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM' },
-  { name: 'Sangrando', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null },
-  { name: 'Queimando', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null },
-  { name: 'Atordoado', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM' },
-  { name: 'Cego', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM' },
-  { name: 'Amedrontado', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM' },
-  { name: 'Caído', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null },
-  { name: 'Enfraquecido', kind: 'DEBUFF', maxHp: -5, maxSpark: 0, test: null },
-  { name: 'Abençoado', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: 'VANTAGEM' },
-  { name: 'Concentrado', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: 'VANTAGEM' },
-  { name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 0, test: null },
-  { name: 'Inspirado', kind: 'BUFF', maxHp: 0, maxSpark: 3, test: null },
-  { name: 'Regenerando', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null },
-  { name: 'Invisível', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: 'VANTAGEM' },
+  preset('Envenenado', 'DEBUFF', { test: 'DESVANTAGEM', perTurn: -2, turns: 3 }),
+  preset('Sangrando', 'DEBUFF', { perTurn: -2, turns: 3 }),
+  preset('Queimando', 'DEBUFF', { perTurn: -3, turns: 2 }),
+  preset('Atordoado', 'DEBUFF', { test: 'DESVANTAGEM', turns: 1 }),
+  preset('Cego', 'DEBUFF', { test: 'DESVANTAGEM', turns: 2 }),
+  preset('Amedrontado', 'DEBUFF', { test: 'DESVANTAGEM', turns: 2 }),
+  preset('Caído', 'DEBUFF'),
+  preset('Enfraquecido', 'DEBUFF', { maxHp: -5 }),
+  preset('Abençoado', 'BUFF', { test: 'VANTAGEM', turns: 3 }),
+  preset('Concentrado', 'BUFF', { test: 'VANTAGEM' }),
+  preset('Fortalecido', 'BUFF', { maxHp: 5 }),
+  preset('Inspirado', 'BUFF', { maxSpark: 3 }),
+  preset('Regenerando', 'BUFF', { perTurn: 2, turns: 3 }),
+  preset('Invisível', 'BUFF', { test: 'VANTAGEM' }),
 ]
 
 export function emptyEffect(): EffectInput {
-  return { name: '', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null }
+  return preset('', 'DEBUFF')
 }
 
 /** Erro do formulário de efeito, ou `null` se dá para enviar. */
@@ -48,6 +63,11 @@ export function effectError(input: EffectInput): string | null {
     if (!Number.isInteger(value)) return `Modificador de ${label} inválido`
     if (Math.abs(value) > EFFECT_LIMITS.modifier) return `Modificador de ${label} alto demais`
   }
+  if (!Number.isInteger(input.perTurn)) return 'Dano/cura por turno inválido'
+  if (Math.abs(input.perTurn) > EFFECT_LIMITS.perTurn) return 'Dano/cura por turno alto demais'
+  if (input.turns !== null && (!Number.isInteger(input.turns) || input.turns < 1 || input.turns > EFFECT_LIMITS.turns)) {
+    return `A duração vai de 1 a ${EFFECT_LIMITS.turns} turnos`
+  }
   return null
 }
 
@@ -58,12 +78,19 @@ export function effectPayload(input: EffectInput, hasSpark: boolean): EffectInpu
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
-/** O que o efeito faz, em poucas palavras ("Vida máx. +5 · Desvantagem nos testes"). */
-export function effectSummary(effect: Pick<TokenEffect, 'maxHp' | 'maxSpark' | 'test'>): string {
+/** "2 de dano por turno" / "1 turno": o que o efeito faz na batalha. */
+export function turnsLabel(turns: number): string {
+  return `${turns} ${turns === 1 ? 'turno' : 'turnos'}`
+}
+
+/** O que o efeito faz, em poucas palavras ("Vida máx. +5 · Desvantagem nos testes · 2 de dano por turno · 3 turnos"). */
+export function effectSummary(effect: Pick<TokenEffect, 'maxHp' | 'maxSpark' | 'test'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns'>>): string {
   const parts: string[] = []
   if (effect.maxHp) parts.push(`Vida máx. ${signed(effect.maxHp)}`)
   if (effect.maxSpark) parts.push(`Centelha máx. ${signed(effect.maxSpark)}`)
   if (effect.test) parts.push(EFFECT_TEST_LABELS[effect.test])
+  if (effect.perTurn) parts.push(`${Math.abs(effect.perTurn)} de ${effect.perTurn < 0 ? 'dano' : 'cura'} por turno`)
+  if (effect.turns) parts.push(turnsLabel(effect.turns))
   return parts.join(' · ')
 }
 

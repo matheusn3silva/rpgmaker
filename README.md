@@ -31,6 +31,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Tabuleiro infinito com **cenas**, mapa de fundo, grade opcional e **névoa de guerra**
 - Peças de personagens e criaturas: mover, **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
 - **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
+- **Batalha:** fila de **iniciativa** pela ficha, rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
 - Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
@@ -49,7 +50,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 |---|---|
 | Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4, axios, marked + DOMPurify |
 | Backend | Node.js 22, NestJS 11, TypeScript, Prisma, PostgreSQL 16 |
-| Tempo real | Socket.IO (avisos da mesa e a régua) |
+| Tempo real | Socket.IO (avisos da mesa, a batalha e a régua) |
 | Auth | JWT (cookie HttpOnly), Passport, Google OAuth |
 | Email | Resend (produção), Mailpit (teste local) |
 | Arquivos | Fotos e mapas em disco ou no Supabase Storage |
@@ -243,6 +244,7 @@ rpgmaker/
 |---|---|
 | `/tables`, `/tables/join`, `/tables/:id` | Criar, entrar por convite, ver e editar mesas |
 | `/tables/:id/tokens[/:tokenId]` | Colocar, mover, redimensionar e tirar peças (`/copy`, `/hit`, `/death`, `/effects` no combate) |
+| `/tables/:id/combat` (`/end-turn`, `/next-round`, `/entries`) | Batalha: começar e terminar, passar a vez e a rodada, organizar a fila |
 | `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa e mapa de fundo |
 | `/tables/:id/messages`, `/rolls` | Chat e rolagens |
 | `/systems`, `/creatures` | Sistemas de RPG e bestiário do usuário |

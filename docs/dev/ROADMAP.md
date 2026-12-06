@@ -154,7 +154,7 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] Escudo, dano/cura e efeitos (buffs/debuffs) com Vida/Centelha máx. ± e vantagem/desvantagem nos testes (branch `feat/mesa-efeitos`)
 - [x] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças de 1×1 a 5×5, também pela alça do canto, e cópias de qualquer peça (clonagem) (branch `feat/mesa-morte-e-tamanho`)
 - [x] Régua de distância estilo Owlbear, vista por todos em tempo real, e **Ctrl+Z** nos desenhos (branch `feat/mesa-regua`)
-- [ ] Fila de iniciativa e rodadas (finalizar ação, passar rodada, automática quando todos agiram, finalizar batalha) + duração e dano/cura por turno dos efeitos (branch `feat/mesa-combate`)
+- [x] Fila de iniciativa e rodadas (finalizar ação, passar rodada, automática quando todos agiram, finalizar batalha) + duração e dano/cura por turno dos efeitos (branch `feat/mesa-combate`)
 - [ ] Névoa: pincel circular do Mestre e raio de visão por peça (branch `feat/nevoa-pincel-e-visao`)
 - [ ] Névoa: obstáculos com linha de visão e penumbra do que já foi visto (branch `feat/nevoa-obstaculos`)
 

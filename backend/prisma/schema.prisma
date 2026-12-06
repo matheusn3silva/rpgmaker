@@ -314,10 +314,31 @@ model TableScene {
 
   tokens   TableToken[]
   drawings TableDrawing[]
+  /// Batalha em andamento nesta cena (fila de iniciativa e rodadas).
+  combat   TableCombat?
 
   createdAt DateTime @default(now())
 
   @@index([tableId])
+}
+
+/// Batalha de uma cena: fila de iniciativa, rodada e de quem é a vez. Sem linha = sem batalha.
+/// Regras em `tables/domain/initiative.ts`.
+model TableCombat {
+  id      Int        @id @default(autoincrement())
+  sceneId Int        @unique
+  scene   TableScene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  /// Rodada atual (começa em 1).
+  round   Int  @default(1)
+  /// Posição na fila de quem está na vez.
+  turn    Int  @default(0)
+  /// Fila na ordem em que agem: `[{ tokenId, initiative, dexterity }]`.
+  entries Json @default("[]")
+
+  createdAt DateTime @default(now())
+  /// Concorrência otimista: duas pessoas passando a vez ao mesmo tempo não pulam ninguém.
+  updatedAt DateTime @updatedAt
 }
 
 /// Peça no tabuleiro: um personagem (de um jogador ou do Mestre) ou uma criatura

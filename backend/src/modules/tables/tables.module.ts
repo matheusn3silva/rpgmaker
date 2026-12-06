@@ -3,6 +3,8 @@ import { StorageModule } from '../storage/storage.module'
 import { TableEvents } from './realtime/table-events'
 import { TablesGateway } from './realtime/tables.gateway'
 import { TableAccess } from './table-access.service'
+import { TableBattleController } from './table-battle.controller'
+import { TableBattleService } from './table-battle.service'
 import { TableCombatController } from './table-combat.controller'
 import { TableCombatService } from './table-combat.service'
 import { TableContentsController } from './table-contents.controller'
@@ -18,12 +20,13 @@ import { TablesService } from './tables.service'
 
 @Module({
   imports: [StorageModule],
-  controllers: [TablesController, TablePlayController, TableCombatController, TableContentsController, TableJournalController, TableScenesController],
+  controllers: [TablesController, TablePlayController, TableCombatController, TableBattleController, TableContentsController, TableJournalController, TableScenesController],
   providers: [
     TableAccess,
     TablesService,
     TablePlayService,
     TableCombatService,
+    TableBattleService,
     TableContentsService,
     TableJournalService,
     TableScenesService,

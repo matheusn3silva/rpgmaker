@@ -105,6 +105,12 @@
           <BaseInput v-if="hasSpark" v-model="form.maxSpark" type="number" label="Centelha máx. (±)" :min="-EFFECT_LIMITS.modifier" :max="EFFECT_LIMITS.modifier" />
         </div>
         <BaseSelect v-model="testChoice" label="Testes" :options="testOptions" />
+        <!-- Na batalha: dano/cura no começo de cada turno do alvo e duração em turnos -->
+        <div class="grid grid-cols-2 gap-2">
+          <BaseSelect v-model="turnKind" label="Por turno" :options="turnOptions" />
+          <BaseInput v-if="turnKind" v-model="turnAmount" type="number" label="Quanto" :min="1" :max="EFFECT_LIMITS.perTurn" />
+        </div>
+        <BaseInput v-model="turnsText" type="number" label="Duração (turnos)" placeholder="Até tirar" :min="1" :max="EFFECT_LIMITS.turns" />
         <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
         <div class="flex justify-end gap-2">
           <BaseButton variant="ghost" size="sm" @click="adding = false">Cancelar</BaseButton>
@@ -194,6 +200,33 @@ const testOptions = [
   { value: 'DESVANTAGEM', label: EFFECT_TEST_LABELS.DESVANTAGEM },
 ]
 
+const turnOptions = [
+  { value: '', label: 'Nada' },
+  { value: 'DANO', label: 'Dano' },
+  { value: 'CURA', label: 'Cura' },
+]
+
+/** Por turno: o formulário guarda um número só (negativo = dano, positivo = cura). */
+const turnKind = computed({
+  get: () => (form.value.perTurn < 0 ? 'DANO' : form.value.perTurn > 0 ? 'CURA' : ''),
+  set: (kind: string) => {
+    const amount = Math.abs(form.value.perTurn) || 1
+    form.value.perTurn = kind === 'DANO' ? -amount : kind === 'CURA' ? amount : 0
+  },
+})
+const turnAmount = computed({
+  get: () => Math.abs(form.value.perTurn),
+  set: (value: number | string) => {
+    const amount = Math.abs(Math.round(Number(value))) || 0
+    form.value.perTurn = form.value.perTurn < 0 ? -amount : amount
+  },
+})
+/** Duração: vazio (o campo devolve 0) = até alguém tirar. */
+const turnsText = computed({
+  get: () => (form.value.turns === null ? '' : form.value.turns),
+  set: (value: number | string) => (form.value.turns = String(value).trim() === '' || Number(value) === 0 ? null : Number(value)),
+})
+
 /** O select trabalha com texto; o formulário guarda `null` para "sem mudança". */
 const testChoice = computed({
   get: () => form.value.test ?? '',
@@ -214,7 +247,13 @@ function applyPreset(name: string) {
 }
 
 function submit() {
-  const input = { ...form.value, maxHp: Number(form.value.maxHp) || 0, maxSpark: Number(form.value.maxSpark) || 0 }
+  const input = {
+    ...form.value,
+    maxHp: Number(form.value.maxHp) || 0,
+    maxSpark: Number(form.value.maxSpark) || 0,
+    perTurn: Number(form.value.perTurn) || 0,
+    turns: form.value.turns === null ? null : Number(form.value.turns),
+  }
   error.value = effectError(input)
   if (error.value) return
   emit('add-effect', effectPayload(input, hasSpark.value))

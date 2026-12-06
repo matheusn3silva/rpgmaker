@@ -6,7 +6,18 @@ import { TOKEN_INCLUDE, toBoardToken, tokenMaximums, type TokenRow } from './boa
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { DEAD_TOKEN, deathError, deathMessage } from './domain/token-death'
 import { TablePolicy } from './domain/table-policy'
-import { applyDamage, applyHealing, EFFECT_LIMITS, normalizeEffect, readEffects, storedAfterMaxChange, type TokenEffect } from './domain/token-effects'
+import {
+  applyDamage,
+  applyHealing,
+  EFFECT_LIMITS,
+  endOfTurn,
+  normalizeEffect,
+  readEffects,
+  startOfTurn,
+  storedAfterMaxChange,
+  type TokenEffect,
+  type TurnTick,
+} from './domain/token-effects'
 import type { AddEffectDto, HitTokenDto } from './dto/combat-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
@@ -54,6 +65,8 @@ export class TableCombatService {
         // Criaturas não têm Centelha
         maxSpark: row.characterId === null ? 0 : (dto.maxSpark ?? 0),
         test: dto.test ?? null,
+        perTurn: dto.perTurn ?? 0,
+        turns: dto.turns ?? null,
       })
       return withEffects(row, [...effects, effect])
     })
@@ -97,13 +110,59 @@ export class TableCombatService {
   }
 
   /**
+   * Batalha: começou o turno da peça. Os efeitos por turno agem (dano/cura), mesmo que quem
+   * passou a vez não controle a peça. Devolve a peça e o que aconteceu (`null` = nada).
+   */
+  async turnStart(userId: number, tableId: number, tokenId: number) {
+    let ticks: TurnTick[] = []
+    const token = await this.write(userId, tableId, () => this.battleToken(tableId, tokenId), (row) => {
+      const current = toBoardToken(row)
+      const result = startOfTurn({ hp: current.hp, shield: current.shield, maxHp: current.maxHp, dead: row.dead }, readEffects(row.effects))
+      ticks = result.ticks
+      return ticks.length ? { hp: result.hp, shield: result.shield } : null
+    })
+    return token && ticks.length ? { token, ticks } : null
+  }
+
+  /** Batalha: terminou o turno da peça. Os efeitos com duração perdem um turno; devolve os que acabaram. */
+  async turnEnd(userId: number, tableId: number, tokenId: number) {
+    let expired: string[] = []
+    const token = await this.write(userId, tableId, () => this.battleToken(tableId, tokenId), (row) => {
+      const result = endOfTurn(readEffects(row.effects))
+      expired = result.expired
+      const changed = result.effects.length !== readEffects(row.effects).length || result.effects.some((e) => e.turns !== null)
+      return changed ? withEffects(row, result.effects) : null
+    })
+    return token && expired.length ? { token, expired } : null
+  }
+
+  /** Peça da batalha (quem chama já conferiu a mesa; `null` = saiu do tabuleiro). */
+  private battleToken(tableId: number, tokenId: number) {
+    return this.prisma.tableToken.findFirst({ where: { id: tokenId, tableId }, include: TOKEN_INCLUDE })
+  }
+
+  /**
    * Lê a peça, calcula a mudança e grava só se ninguém mexeu nela no meio tempo
    * (dois danos ao mesmo tempo não se perdem). Depois avisa a mesa.
    */
   private async mutate(userId: number, tableId: number, tokenId: number, change: (row: TokenRow) => Prisma.TableTokenUpdateManyMutationInput) {
+    const token = await this.write(userId, tableId, () => this.access.controllableToken(userId, tableId, tokenId), change)
+    return token!
+  }
+
+  /** Grava com concorrência otimista. `change` devolve `null` = nada a mudar (não grava nem avisa). */
+  private async write(
+    userId: number,
+    tableId: number,
+    load: () => Promise<TokenRow | null>,
+    change: (row: TokenRow) => Prisma.TableTokenUpdateManyMutationInput | null,
+  ) {
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      const row = await this.access.controllableToken(userId, tableId, tokenId)
-      const { count } = await this.prisma.tableToken.updateMany({ where: { id: row.id, updatedAt: row.updatedAt }, data: change(row) })
+      const row = await load()
+      if (!row) return null
+      const data = change(row)
+      if (!data) return toBoardToken(row)
+      const { count } = await this.prisma.tableToken.updateMany({ where: { id: row.id, updatedAt: row.updatedAt }, data })
       if (count === 0) continue
       const updated = await this.prisma.tableToken.findUniqueOrThrow({ where: { id: row.id }, include: TOKEN_INCLUDE })
       const token = toBoardToken(updated)

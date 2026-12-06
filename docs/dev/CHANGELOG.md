@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: batalha — fila de iniciativa, rodadas e efeitos por turno  (branch `feat/mesa-combate`)
+- **Onde:**
+  - **Banco:** modelo `TableCombat` (um por cena, `sceneId` único, cascade; `round`, `turn`, `entries` JSON, `updatedAt` para concorrência otimista). Migration `20261221000000_batalha_e_iniciativa` (aditiva). Os efeitos (JSON) ganharam `perTurn` e `turns` (sem migration: lidos com padrão 0/null).
+  - **Backend:** `tables/domain/initiative.ts` (+ spec: `startCombat`, `endTurn`, `nextRound`, `addEntry`, `removeEntry`, `pruneEntries`, `moveEntry`, `setInitiative`, `turnChanged`, `combatMessages`); `token-effects.ts` (`perTurn`, `turns`, `startOfTurn`, `endOfTurn`, `tickMessage`; + spec). `combat.mapper.ts` (`BATTLE_TOKEN_SELECT`, `entryFor`, `liveCombat`, `toBoardCombat`, `boardCombat`). `TableBattleService` + `TableBattleController` (`/tables/:id/combat`). `TableCombatService`: `turnStart`/`turnEnd` (sem checar quem controla) e `write` com `null` = nada a gravar; `AddEffectDto.perTurn/turns`. `TablesService.removeToken` tira a peça da fila (`battle.tokensGone`). `table-scenes.service.ts`: o tabuleiro leva `combat`. `board.mapper.ts`: `tokenName` exportado; `tokenForViewer` zera `perTurn` na Vida secreta. Evento `combat:changed`. E2e: `test/table-battle.e2e-spec.ts` (novo) e um caso em `tables.realtime.e2e-spec`.
+  - **Frontend:** `domain/battle.ts` (+ teste), `domain/token-effects.ts` (modelos com dano/cura por turno e duração, `effectSummary`, `effectError`; + testes), `BattlePanel.vue` (novo painel **Batalha**; + teste), `BattleBar.vue` (barra "Rodada · Vez de…" com **Finalizar ação**), `TokenCombat` (campos **Por turno**, **Quanto** e **Duração (turnos)**), `TableCanvas` (anel tracejado na peça da vez), `TableView` (`combat`, `battleAction`, `startBattle`, `endTurn`, `nextRound`, `endBattle`, aviso "Sua vez", modal **Finalizar batalha**), `tables.api.ts`, `useTableRealtime` (`onCombat`), tipos (`BoardCombat`, `TokenEffect.perTurn/turns`), tutorial (tópico **Batalha** + animação; Combate cita os efeitos por turno).
+- **O quê:**
+  - **Fila (regras do autor):** ordem pela Iniciativa da ficha, empate pela DES; criaturas começam em 0 e o Mestre digita (a peça muda de lugar sozinha); o Mestre reordena à mão. 1 rodada = todos agiram: depois do último, a rodada vira sozinha. Peça morta fica na fila, mas a vez pula por ela. Peça que sai do tabuleiro sai da fila (se era a vez dela, a vez passa adiante).
+  - **Quem faz o quê:** o Mestre começa, organiza, passa a rodada e termina; quem controla a peça da vez (ou o Mestre) finaliza a ação. `end-turn` leva o `tokenId` da vez e `next-round` a rodada atual (409 se já passou: dois cliques não pulam ninguém).
+  - **Efeitos por turno:** dano (negativo, passa pelo escudo) ou cura no **início do turno do alvo**; a duração conta os turnos do alvo e acaba no **fim** do último. O chat registra o começo, as rodadas, o que os efeitos fizeram (sem números na Vida secreta) e o fim. Batalha numa cena em preparo não escreve no chat.
+- **Por quê:** PR 4 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva; rotas novas `POST|DELETE /tables/:id/combat`, `POST …/combat/end-turn`, `POST …/combat/next-round`, `POST …/combat/entries`, `PATCH|DELETE …/combat/entries/:tokenId` (todas aceitam `?sceneId=`);
+  - `board.combat` no `GET /tables/:id`; evento `combat:changed { sceneId, combat | null, byUserId }`;
+  - efeitos agora têm `perTurn` e `turns` (os antigos chegam com 0 e `null`).
+
 ### feat: régua, Ctrl+Z nos desenhos e README  (branch `feat/mesa-regua`)
 - **Onde:**
   - **Banco:** `TableDrawing.removedAt` (DateTime?) e `TableDrawing.cleared` (bool, false). Migration `20261220000000_lixeira_de_desenhos` (aditiva).

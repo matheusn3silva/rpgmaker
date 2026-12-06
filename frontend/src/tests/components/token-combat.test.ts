@@ -26,7 +26,7 @@ const token: BoardToken = {
   dead: false,
   clone: false,
   shield: 3,
-  effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM' }],
+  effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2 }],
 }
 
 function mountCombat(props: Partial<{ token: BoardToken; canControl: boolean; showHp: boolean }> = {}) {
@@ -72,7 +72,26 @@ describe('TokenCombat', () => {
     await wrapper.findAll('button').find((b) => b.text() === 'Efeito')!.trigger('click')
     await wrapper.find('form[aria-label="Novo efeito"] select').setValue('Fortalecido')
     await wrapper.find('form[aria-label="Novo efeito"]').trigger('submit')
-    expect(wrapper.emitted('add-effect')).toEqual([[{ name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 0, test: null }]])
+    expect(wrapper.emitted('add-effect')).toEqual([[{ name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 0, test: null, perTurn: 0, turns: null }]])
+  })
+
+  test('efeito por turno: dano no começo do turno e duração (modelo Sangrando, depois ajustado)', async () => {
+    const wrapper = mountCombat()
+    await wrapper.findAll('button').find((b) => b.text() === 'Efeito')!.trigger('click')
+    const form = wrapper.find('form[aria-label="Novo efeito"]')
+    await form.findAll('select')[0]!.setValue('Sangrando')
+    const amount = form.findAll('input').find((i) => i.attributes('max') === '999' && i.attributes('min') === '1')!
+    await amount.setValue('4')
+    const turns = form.findAll('input').find((i) => i.attributes('placeholder') === 'Até tirar')!
+    await turns.setValue('')
+    await form.trigger('submit')
+    expect(wrapper.emitted('add-effect')![0]![0]).toMatchObject({ name: 'Sangrando', perTurn: -4, turns: null })
+  })
+
+  test('o chip mostra o dano por turno e os turnos que faltam', () => {
+    const wrapper = mountCombat({ token: { ...token, effects: [{ ...token.effects[0]!, name: 'Veneno', perTurn: -2, turns: 3 }] } })
+    expect(wrapper.text()).toContain('2 de dano por turno')
+    expect(wrapper.text()).toContain('3 turnos')
   })
 
   test('efeito sem nome mostra o erro e não envia', async () => {

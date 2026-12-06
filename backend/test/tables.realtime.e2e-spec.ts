@@ -199,6 +199,21 @@ describe('tempo real da Mesa (/tables)', () => {
     expect(echo).toBe(false)
   })
 
+  it('batalha: começar e passar a vez chegam para todos (combat:changed)', async () => {
+    const { master, player, tableId, tokenId } = await setup()
+    const playerSocket = connect(player)
+    await next(playerSocket, 'connect')
+    await watch(playerSocket, tableId)
+
+    const started = next<{ combat: { round: number; currentTokenId: number } }>(playerSocket, 'combat:changed')
+    await http().post(`/tables/${tableId}/combat`).set('Cookie', master).send({}).expect(201)
+    expect((await started).combat).toMatchObject({ round: 1, currentTokenId: tokenId })
+
+    const ended = next<{ combat: null }>(playerSocket, 'combat:changed')
+    await http().delete(`/tables/${tableId}/combat`).set('Cookie', master).expect(204)
+    expect((await ended).combat).toBeNull()
+  })
+
   it('régua do Mestre numa cena em preparo não chega aos jogadores', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

@@ -14,6 +14,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'board',
   'pieces',
   'combat',
+  'battle',
   'drawing',
   'ruler',
   'map',
@@ -189,7 +190,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Dano:** digite quantos pontos e toque em **Dano**. O **escudo** absorve primeiro; o que sobrar sai da Vida. **Cura** devolve Vida até o máximo.',
       '**Escudo:** use **−** e **+** ou digite o valor. Ele aparece em cinza logo depois da barra de Vida.',
       '**Efeitos:** toque em **Efeito**, escolha um **Modelo** (Envenenado, Cego, Abençoado…) ou monte o seu e toque em **Pôr efeito**. Toque no **x** para tirar.',
-      'Um efeito pode mudar a **Vida máx.** e a **Centelha máx.** e dar **Vantagem** ou **Desvantagem** nos testes da peça.',
+      'Um efeito pode mudar a **Vida máx.** e a **Centelha máx.** e dar **Vantagem** ou **Desvantagem** nos testes da peça. Na batalha, ele também pode dar **dano ou cura por turno** e ter uma **duração** em turnos.',
       '**Morte:** quando a Vida chega a 0, o Mestre decide. A peça morta ganha uma **caveira**, fica riscada em **Peças** e não rola testes até ser revivida.',
     ],
     tips: [
@@ -199,6 +200,28 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
     master:
       'O Mestre mexe no combate de qualquer peça; o jogador, só nas dele. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida. Com a Vida em 0, o cartão da peça mostra **Morreu?**: toque em **Morreu** para confirmar (o chat avisa) ou, depois, em **Reviver** para desfazer. Vale só nesta mesa: a ficha continua igual.',
+  },
+  {
+    id: 'battle',
+    label: 'Batalha',
+    title: 'Turnos e rodadas',
+    icon: 'swords',
+    group: 'mesa',
+    summary: 'A fila de iniciativa mostra de quem é a vez. Uma rodada acaba quando todos agiram.',
+    steps: [
+      'Quando o Mestre começa a batalha, aparece a barra **Rodada · Vez de…** embaixo, e a peça da vez ganha um anel tracejado.',
+      'A ordem segue a **Iniciativa** da ficha (empate: maior DES).',
+      'Na sua vez, faça a sua ação e toque em **Finalizar ação**. A vez passa para o próximo.',
+      'Depois do último da fila, a próxima rodada começa sozinha.',
+      'Efeitos por turno (**Sangrando**, **Envenenado**, **Regenerando**…) agem no começo do turno de quem os tem, e o chat conta o que aconteceu. A duração conta os turnos dessa peça.',
+    ],
+    tips: [
+      'Toque na barra da batalha para ver a fila inteira no painel **Batalha**.',
+      'Peças mortas continuam na fila, riscadas, mas a vez pula por elas.',
+      'Quando a vez chega no seu personagem, o app avisa: **Sua vez**.',
+    ],
+    master:
+      'Abra **Batalha**, marque quem entra e toque em **Começar batalha**. Criaturas começam com Iniciativa 0: digite a delas na fila (a peça muda de lugar sozinha). Use as setas para reordenar, **Pôr** para colocar mais uma peça e o **x** para tirar. **Passar rodada** pula quem ainda não agiu; **Finalizar batalha** encerra a fila (as peças e os efeitos ficam). Você também pode finalizar a ação de qualquer peça.',
   },
   {
     id: 'drawing',
@@ -420,6 +443,7 @@ export function topicsOf(group: TutorialTopic['group']): TutorialTopic[] {
 /** Painel da Mesa → tema do tutorial. Sem painel aberto, ensina a andar pelo tabuleiro. */
 const PANEL_TOPICS: Record<string, TutorialTopicId> = {
   pieces: 'pieces',
+  battle: 'battle',
   sheet: 'sheet',
   skills: 'skills',
   inventory: 'inventory',

@@ -3,6 +3,9 @@ import {
   applyHealing,
   effectModifiers,
   EFFECT_LIMITS,
+  endOfTurn,
+  startOfTurn,
+  tickMessage,
   modifiedMax,
   normalizeEffect,
   readEffects,
@@ -12,7 +15,7 @@ import {
   type TokenEffect,
 } from './token-effects'
 
-const effect = (over: Partial<TokenEffect> = {}): TokenEffect => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null, ...over })
+const effect = (over: Partial<TokenEffect> = {}): TokenEffect => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, ...over })
 
 describe('applyDamage (escudo absorve primeiro)', () => {
   it('sem escudo, tira da Vida', () => {
@@ -104,7 +107,7 @@ describe('testModeWithEffects (vantagem e desvantagem se anulam)', () => {
 describe('normalizeEffect e readEffects', () => {
   it('apara o nome e limita os números', () => {
     const e = normalizeEffect('x1', { name: '  Fúria  ', kind: 'BUFF', maxHp: 5000, maxSpark: -5000, test: 'VANTAGEM' })
-    expect(e).toEqual({ id: 'x1', name: 'Fúria', kind: 'BUFF', maxHp: EFFECT_LIMITS.modifier, maxSpark: -EFFECT_LIMITS.modifier, test: 'VANTAGEM' })
+    expect(e).toEqual({ id: 'x1', name: 'Fúria', kind: 'BUFF', maxHp: EFFECT_LIMITS.modifier, maxSpark: -EFFECT_LIMITS.modifier, test: 'VANTAGEM', perTurn: 0, turns: null })
   })
 
   it('tipo ou teste desconhecidos viram ruim / nenhum', () => {
@@ -118,6 +121,56 @@ describe('normalizeEffect e readEffects', () => {
   })
 
   it('números faltando viram 0', () => {
-    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])).toEqual([{ id: 'c', name: 'Caído', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null }])
+    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])).toEqual([{ id: 'c', name: 'Caído', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }])
+  })
+})
+
+describe('efeitos por turno (início do turno do alvo)', () => {
+  const bleed = effect({ id: 'b', name: 'Sangrando', kind: 'DEBUFF', perTurn: -3, turns: 2 })
+  const regen = effect({ id: 'r', name: 'Regenerando', perTurn: 2 })
+
+  it('normaliza dano/cura por turno e a duração', () => {
+    expect(normalizeEffect('x', { name: 'Veneno', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null, perTurn: -5000, turns: 0 })).toMatchObject({
+      perTurn: -EFFECT_LIMITS.perTurn,
+      turns: 1,
+    })
+    expect(normalizeEffect('x', { name: 'Veneno', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null, turns: 500 }).turns).toBe(EFFECT_LIMITS.turns)
+    expect(normalizeEffect('x', { name: 'Veneno', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null })).toMatchObject({ perTurn: 0, turns: null })
+  })
+
+  it('o dano passa pelo escudo; a cura não passa do máximo; em ordem', () => {
+    expect(startOfTurn({ hp: 8, shield: 1, maxHp: 10, dead: false }, [bleed, regen])).toEqual({
+      hp: 8,
+      shield: 0,
+      ticks: [
+        { name: 'Sangrando', amount: -3 },
+        { name: 'Regenerando', amount: 2 },
+      ],
+    })
+    expect(startOfTurn({ hp: 9, shield: 0, maxHp: 10, dead: false }, [regen]).hp).toBe(10)
+  })
+
+  it('efeito sem dano/cura por turno e peça morta não fazem nada', () => {
+    expect(startOfTurn({ hp: 5, shield: 0, maxHp: 10, dead: false }, [effect()]).ticks).toEqual([])
+    expect(startOfTurn({ hp: 0, shield: 0, maxHp: 10, dead: true }, [regen])).toEqual({ hp: 0, shield: 0, ticks: [] })
+  })
+
+  it('no fim do turno a duração cai; quem chega a 0 acaba; sem duração fica', () => {
+    const first = endOfTurn([bleed, regen])
+    expect(first.effects).toEqual([{ ...bleed, turns: 1 }, regen])
+    expect(first.expired).toEqual([])
+    const second = endOfTurn(first.effects)
+    expect(second.effects).toEqual([regen])
+    expect(second.expired).toEqual(['Sangrando'])
+  })
+
+  it('mensagem do chat (sem números quando a Vida é segredo)', () => {
+    const ticks = [
+      { name: 'Sangrando', amount: -3 },
+      { name: 'Regenerando', amount: 2 },
+    ]
+    expect(tickMessage('Iris', ticks, true)).toBe('Iris: Sangrando, 3 de dano; Regenerando, 2 de cura.')
+    expect(tickMessage('Lobo', ticks, false)).toBe('Lobo: Sangrando; Regenerando.')
+    expect(tickMessage('Lobo', [], true)).toBeNull()
   })
 })

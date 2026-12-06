@@ -25,6 +25,7 @@ import type {
 } from './dto/table-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableScenesService } from './table-scenes.service'
+import { TableBattleService } from './table-battle.service'
 
 export { TABLE_NOT_FOUND } from './table-access.service'
 export const INVALID_INVITE = 'Convite inválido ou expirado'
@@ -38,6 +39,7 @@ export class TablesService {
     private readonly events: TableEvents,
     private readonly access: TableAccess,
     private readonly scenes: TableScenesService,
+    private readonly battle: TableBattleService,
   ) {}
 
   /** Mesas de que o usuário participa (mais recentes primeiro). */
@@ -329,6 +331,8 @@ export class TablesService {
     const row = await this.controllableToken(userId, tableId, tokenId)
     await this.prisma.tableToken.delete({ where: { id: row.id } })
     this.events.tokensRemoved(tableId, [row.id], userId)
+    // Se estava na batalha, sai da fila (e a vez passa adiante, se era dela)
+    await this.battle.tokensGone(userId, tableId, row.sceneId)
   }
 
   // ── Desenhos ──────────────────────────────────────────────

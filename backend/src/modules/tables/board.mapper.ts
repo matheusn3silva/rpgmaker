@@ -47,6 +47,11 @@ export function tokenMaximums(row: Pick<TokenRow, 'character' | 'maxHp' | 'effec
   }
 }
 
+/** Nome da peça: a cópia de personagem usa o próprio ("Iris 2"); a original, o da ficha. */
+export function tokenName(row: { clone: boolean; name: string | null; character: { name: string } | null }): string {
+  return (row.clone && row.name) || (row.character?.name ?? row.name ?? 'Criatura')
+}
+
 /**
  * Peça como o frontend recebe. Vida/Centelha atuais já resolvidas
  * (`null` no banco = cheia). Criaturas não têm Centelha.
@@ -66,7 +71,7 @@ export function toBoardToken(row: TokenRow) {
     dead: row.dead,
     ownerId: row.ownerId,
     /** Cópia de personagem guarda o próprio nome ("Iris 2"); a original usa o da ficha. */
-    name: (row.clone && row.name) || (row.character?.name ?? row.name ?? 'Criatura'),
+    name: tokenName(row),
     /** Cópia de um personagem (clonagem): mesma ficha, Vida/Centelha próprias. */
     clone: row.clone,
     hp: currentResource(row.hp, maxHp),
@@ -117,7 +122,7 @@ export function hpPublic(token: Pick<BoardToken, 'character'>): boolean {
  */
 export function tokenForViewer(token: BoardToken, viewer: BoardViewer): BoardToken {
   if (hpVisibleTo(token, viewer)) return token
-  return { ...token, hp: 0, maxHp: 0, shield: 0, effects: token.effects.map((e) => ({ ...e, maxHp: 0, maxSpark: 0 })) }
+  return { ...token, hp: 0, maxHp: 0, shield: 0, effects: token.effects.map((e) => ({ ...e, maxHp: 0, maxSpark: 0, perTurn: 0 })) }
 }
 
 /** Desenho como o frontend recebe. */

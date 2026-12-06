@@ -2,6 +2,7 @@ import api from './axios.instance'
 import type {
   BackgroundInput,
   Board,
+  BoardCombat,
   BoardDrawing,
   BoardScene,
   BoardToken,
@@ -147,6 +148,43 @@ export const tablesApi = {
 
   removeDrawing(id: number, drawingId: number) {
     return api.delete(`/tables/${id}/drawings/${drawingId}`)
+  },
+
+  // ── Batalha (fila de iniciativa e rodadas); `params.sceneId` = cena em preparo (Mestre) ──
+
+  /** (Mestre) Começa a batalha (sem `tokenIds`: todas as peças vivas da cena). */
+  startCombat(id: number, tokenIds: number[] | undefined, params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat`, { tokenIds }, { params })
+  },
+
+  /** (Mestre) Termina a batalha. */
+  endCombat(id: number, params: { sceneId?: number } = {}) {
+    return api.delete(`/tables/${id}/combat`, { params })
+  },
+
+  /** Finaliza a ação de quem está na vez (`tokenId` = de quem é a vez que termina). */
+  endTurn(id: number, tokenId: number, params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/end-turn`, { tokenId }, { params })
+  },
+
+  /** (Mestre) Passa a rodada (`round` = a que termina). */
+  nextRound(id: number, round: number, params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/next-round`, { round }, { params })
+  },
+
+  /** (Mestre) Põe uma peça na batalha. */
+  addCombatant(id: number, tokenId: number, params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/entries`, { tokenId }, { params })
+  },
+
+  /** (Mestre) Muda a Iniciativa ou a posição de uma peça na fila. */
+  updateCombatant(id: number, tokenId: number, input: { initiative?: number; position?: number }, params: { sceneId?: number } = {}) {
+    return api.patch<BoardCombat>(`/tables/${id}/combat/entries/${tokenId}`, input, { params })
+  },
+
+  /** (Mestre) Tira uma peça da batalha (ela continua no tabuleiro). */
+  removeCombatant(id: number, tokenId: number, params: { sceneId?: number } = {}) {
+    return api.delete<BoardCombat>(`/tables/${id}/combat/entries/${tokenId}`, { params })
   },
 
   /** Ctrl+Z da borracha: devolve o desenho da lixeira. */

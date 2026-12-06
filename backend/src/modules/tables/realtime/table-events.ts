@@ -28,6 +28,8 @@ export const TABLE_EVENTS = {
   drawingsCleared: 'drawing:cleared',
   /** O Mestre desfez a limpeza: `{ sceneId, drawings, byUserId }` (a lista inteira da cena). */
   drawingsRestored: 'drawing:restored',
+  /** Batalha da cena começou, mudou (vez, rodada, fila) ou terminou: `{ sceneId, combat | null, byUserId }`. */
+  combatChanged: 'combat:changed',
   /** Régua de alguém (não é salva): `{ id, userId, ruler }`; `ruler: null` = parou de medir. `id` = a conexão. */
   ruler: 'ruler',
   /** Mensagem nova no chat (texto ou rolagem): `{ message }`. */
@@ -165,6 +167,10 @@ export class TableEvents {
     void this.eachSocket(tableId, (socket, viewer) => {
       if (viewer.isMaster && socket.id !== from.id) socket.emit(TABLE_EVENTS.ruler, payload)
     })
+  }
+
+  combatChanged(tableId: number, sceneId: number, combat: object | null, byUserId: number, audience: SceneAudience = 'all') {
+    this.emitScoped(tableId, audience, TABLE_EVENTS.combatChanged, { sceneId, combat, byUserId })
   }
 
   chatMessage(tableId: number, message: object) {
