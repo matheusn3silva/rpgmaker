@@ -1,4 +1,4 @@
-import { evaluateTest, percentThresholds, successThresholds, testFormula, testOutcome, testThresholds } from './test-rules'
+import { abilityModifier, evaluateTest, percentThresholds, successThresholds, testFormula, testOutcome, testThresholds } from './test-rules'
 
 /** Tabela do PDF "Sistemas Importantes": valor → [Normal, Bom, Extremo] (null = "x"). */
 const PDF_TABLE: [number, number | null, number | null, number | null][] = [
@@ -146,5 +146,54 @@ describe('evaluateTest', () => {
     expect(evaluateTest('DADOS_2D6', 0, 7, 7)).toBe('PARCIAL')
     expect(evaluateTest('DADOS_2D6', 0, 9, 9)).toBe('PARCIAL')
     expect(evaluateTest('DADOS_2D6', 0, 6, 6)).toBe('FRACASSO')
+  })
+})
+
+describe('D20_MODIFICADOR (5ª edição)', () => {
+  it('modificador do atributo: (valor − 10) ÷ 2, para baixo', () => {
+    expect([1, 8, 9, 10, 11, 12, 15, 20].map(abilityModifier)).toEqual([-5, -1, -1, 0, 0, 1, 2, 5])
+  })
+
+  it('atributo soma o modificador; perícia, o bônus e o modificador do atributo dela', () => {
+    expect(testFormula('D20_MODIFICADOR', 'NORMAL', 14)).toBe('1d20+2')
+    expect(testFormula('D20_MODIFICADOR', 'NORMAL', 8, { kind: 'ATRIBUTO' })).toBe('1d20-1')
+    expect(testFormula('D20_MODIFICADOR', 'NORMAL', 10)).toBe('1d20')
+    expect(testFormula('D20_MODIFICADOR', 'VANTAGEM', 2, { kind: 'PERICIA', attribute: 16 })).toBe('2d20kh1+5')
+    expect(testFormula('D20_MODIFICADOR', 'DESVANTAGEM', 0, { kind: 'PERICIA', attribute: 6 })).toBe('2d20kl1-2')
+    // Perícia sem atributo: só o valor
+    expect(testFormula('D20_MODIFICADOR', 'NORMAL', 3, { kind: 'PERICIA' })).toBe('1d20+3')
+  })
+
+  it('20 natural é Crítico e 1 é Desastre; o resto o Mestre decide pela CD', () => {
+    expect(evaluateTest('D20_MODIFICADOR', 14, 20, 22)).toBe('CRITICO')
+    expect(evaluateTest('D20_MODIFICADOR', 14, 1, 3)).toBe('DESASTRE')
+    expect(evaluateTest('D20_MODIFICADOR', 14, 12, 14)).toBeNull()
+    expect(testThresholds('D20_MODIFICADOR', 14)).toBeNull()
+  })
+})
+
+describe('D20_DADOS_ATRIBUTO (Ordem Paranormal)', () => {
+  it('um d20 por ponto do atributo, fica o maior; 0 = 2d20, fica o menor', () => {
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', 1)).toBe('1d20')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', 3)).toBe('3d20kh1')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', 0)).toBe('2d20kl1')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', -1)).toBe('3d20kl1')
+  })
+
+  it('vantagem = +1 dado; desvantagem = −1 dado', () => {
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'VANTAGEM', 2)).toBe('3d20kh1')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'DESVANTAGEM', 1)).toBe('2d20kl1')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'VANTAGEM', 0)).toBe('1d20')
+  })
+
+  it('perícia rola os dados do atributo dela e soma o treino (sem atributo, 1 dado)', () => {
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', 5, { kind: 'PERICIA', attribute: 2 })).toBe('2d20kh1+5')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', 10, { kind: 'PERICIA', attribute: 0 })).toBe('2d20kl1+10')
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'NORMAL', 0, { kind: 'PERICIA' })).toBe('1d20')
+  })
+
+  it('no máximo 20 dados; o Mestre decide pela DT', () => {
+    expect(testFormula('D20_DADOS_ATRIBUTO', 'VANTAGEM', 99)).toBe('20d20kh1')
+    expect(evaluateTest('D20_DADOS_ATRIBUTO', 3, 20, 20)).toBeNull()
   })
 })

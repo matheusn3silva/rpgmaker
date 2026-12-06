@@ -16,6 +16,8 @@ export interface RollTest {
   mode: TestMode
   /** Efeitos da peça que mexem na vantagem/desvantagem (ex.: "Cego"); o `mode` já os considera. */
   effects?: string[]
+  /** Perícia da ficha do sistema: valor do atributo dela (D&D, Ordem Paranormal). */
+  attribute?: number | null
   /** Regra do sistema no momento da rolagem (mensagens antigas não têm: eram da tabela d20). */
   rule?: TestRule
   /** Os dados que valeram (na vantagem/desvantagem, o que ficou; no 2d6, a soma). */

@@ -95,9 +95,11 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'O sistema traz as regras da mesa: como os testes são rolados, as rolagens rápidas e o livro de regras.',
     steps: [
       'Abra **Sistemas** no menu. O **RPG Maker** é o oficial, com todas as regras e tabelas.',
+      'Em **Prontos para usar** estão **D&D 5ª edição**, **Ordem Paranormal** e **Chamado de Cthulhu**, com a ficha montada. Escolha um ao criar a mesa, ou toque em **Fazer uma cópia** para adaptar.',
       'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
       'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade), **Número** (como Defesa) e **Texto** (como Antecedente).',
+      'Escolha o **atributo** de cada perícia (por exemplo, Furtividade → Destreza). As regras **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo** (estilo Ordem Paranormal) usam esse atributo no teste.',
       'Em **Ficha base do RPG Maker**, escolha quais partes da ficha do RPG Maker o seu sistema usa: **Arquétipo**, **Atributos**, **Perícias** e **Habilidades**. Sem os Atributos, escolha em **Vida na mesa** o Recurso que vira a Vida da peça.',
       'Marque **Compartilhar com a comunidade** para que outras pessoas possam ver e usar o seu sistema.',
       'Gostou de um sistema? Toque em **Fazer uma cópia** para adaptar do seu jeito.',

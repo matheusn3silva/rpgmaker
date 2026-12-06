@@ -184,3 +184,33 @@ export function newFieldId(taken: readonly (string | undefined)[]): string {
   while (taken.includes(`c${n}`)) n++
   return `c${n}`
 }
+
+// ── Atributo de cada perícia (regras D20_MODIFICADOR e D20_DADOS_ATRIBUTO) ──
+
+/** Atributos da lista que uma perícia pode usar (com nome). */
+export function attributeOptions(fields: readonly SheetField[]): { id: string; label: string }[] {
+  return fields.filter((f): f is SavedSheetField => f.type === 'ATRIBUTO' && !!f.id && !!f.label.trim()).map((f) => ({ id: f.id, label: f.label.trim() }))
+}
+
+/** Atributo da perícia, se ainda valer (só perícias, e só um atributo da lista). */
+export function fieldAttribute(fields: readonly SheetField[], field: SheetField): string | undefined {
+  if (field.type !== 'PERICIA' || !field.attribute) return undefined
+  return fields.some((f) => f.id === field.attribute && f.type === 'ATRIBUTO') ? field.attribute : undefined
+}
+
+/** Nome do atributo da perícia, para mostrar ao lado dela ("Furtividade · Destreza"). */
+export function fieldAttributeLabel(fields: readonly SheetField[], field: SheetField): string | null {
+  const id = fieldAttribute(fields, field)
+  return id ? (fields.find((f) => f.id === id)?.label.trim() ?? null) : null
+}
+
+/**
+ * Sigla do atributo da perícia, para a ficha da mesa (pouco espaço): a que estiver entre
+ * parênteses no nome ("Força (FOR)") ou as 3 primeiras letras ("Destreza" → "DES").
+ */
+export function fieldAttributeShort(fields: readonly SheetField[], field: SheetField): string | null {
+  const label = fieldAttributeLabel(fields, field)
+  if (!label) return null
+  const inParens = /\(([^)]{1,6})\)\s*$/.exec(label)
+  return (inParens ? inParens[1]! : label.slice(0, 3)).toLocaleUpperCase('pt-BR')
+}

@@ -18,6 +18,11 @@ export interface SheetField {
   id: string
   label: string
   type: SheetFieldType
+  /**
+   * Só em PERICIA: id do ATRIBUTO da mesma ficha em que a perícia se apoia. As regras
+   * `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO` usam o valor dele no teste.
+   */
+  attribute?: string
 }
 
 export interface ResourceValue {
@@ -50,7 +55,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string }
  * ids inválidos ou repetidos são trocados por novos (`c1`, `c2`…), sem reaproveitar
  * um id que já está em uso na lista.
  */
-export function normalizeSheetFields(input: { id?: string | null; label: string; type: string }[]): Result<SheetField[]> {
+export function normalizeSheetFields(input: { id?: string | null; label: string; type: string; attribute?: string | null }[]): Result<SheetField[]> {
   if (input.length > SHEET_LIMITS.fields) return { ok: false, error: `A ficha pode ter até ${SHEET_LIMITS.fields} campos` }
   const taken = new Set(input.map((f) => f.id).filter((id): id is string => typeof id === 'string' && ID_PATTERN.test(id)))
   const used = new Set<string>()
@@ -69,13 +74,20 @@ export function normalizeSheetFields(input: { id?: string | null; label: string;
     used.add(id)
     fields.push({ id, label, type: raw.type as SheetFieldType })
   }
+  // Atributo da perícia: só um ATRIBUTO da lista (pelo id enviado, que pode ter sido trocado)
+  input.forEach((raw, i) => {
+    const field = fields[i]!
+    if (field.type !== 'PERICIA' || !raw.attribute) return
+    const target = input.findIndex((other) => other.id === raw.attribute)
+    if (target >= 0 && fields[target]!.type === 'ATRIBUTO') field.attribute = fields[target]!.id
+  })
   return { ok: true, value: fields }
 }
 
 /** Lê os campos guardados no banco (JSON), ignorando o que estiver fora do formato. */
 export function readSheetFields(json: unknown): SheetField[] {
   if (!Array.isArray(json)) return []
-  return json.filter(
+  const fields = json.filter(
     (f): f is SheetField =>
       !!f &&
       typeof f === 'object' &&
@@ -83,6 +95,13 @@ export function readSheetFields(json: unknown): SheetField[] {
       typeof (f as SheetField).label === 'string' &&
       (SHEET_FIELD_TYPES as readonly string[]).includes((f as SheetField).type),
   )
+  const attributes = new Set(fields.filter((f) => f.type === 'ATRIBUTO').map((f) => f.id))
+  return fields.map(({ id, label, type, attribute }) => ({
+    id,
+    label,
+    type,
+    ...(type === 'PERICIA' && typeof attribute === 'string' && attributes.has(attribute) ? { attribute } : {}),
+  }))
 }
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.trunc(n)))

@@ -22,24 +22,28 @@ const base: SystemSummary = {
   testRule: 'D20_TABELA',
   isPublic: false,
   official: false,
+  builtIn: false,
   isMine: false,
   ownerName: null,
   tableCount: null,
 }
-const official = { ...base, id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, isPublic: true }
+const official = { ...base, id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, builtIn: true, isPublic: true }
+const ready = { ...base, id: 4, key: 'DND5E', name: 'D&D', builtIn: true, isPublic: true }
 const mine = { ...base, id: 2, name: 'Zumbis', isMine: true, tableCount: 0 }
 const community = { ...base, id: 3, name: 'Aberto', isPublic: true, ownerName: 'Bia' }
 
 describe('grupos e selos', () => {
-  it('separa oficial, meus e da comunidade', () => {
-    const groups = groupSystems([official, mine, community])
+  it('separa oficial, prontos, meus e da comunidade', () => {
+    const groups = groupSystems([official, ready, mine, community])
     expect(groups.official).toEqual([official])
+    expect(groups.ready).toEqual([ready])
     expect(groups.mine).toEqual([mine])
     expect(groups.community).toEqual([community])
   })
 
   it('selo do card', () => {
     expect(systemBadge(official)).toBe('Oficial')
+    expect(systemBadge(ready)).toBe('Pronto')
     expect(systemBadge(mine)).toBe('Privado')
     expect(systemBadge({ ...mine, isPublic: true })).toBe('Público')
     expect(systemBadge(community)).toBe('de Bia')
@@ -49,8 +53,9 @@ describe('grupos e selos', () => {
 
 describe('systemOptions', () => {
   it('rótulos por grupo', () => {
-    expect(systemOptions([official, mine, community])).toEqual([
+    expect(systemOptions([official, ready, mine, community])).toEqual([
       { value: 1, label: 'RPG Maker (oficial)' },
+      { value: 4, label: 'D&D' },
       { value: 2, label: 'Zumbis' },
       { value: 3, label: 'Aberto — de Bia' },
     ])
@@ -140,6 +145,8 @@ describe('fichas por sistema', () => {
   it('a mesa só mostra as fichas do sistema dela', () => {
     expect(charactersOfSystem(list, { id: 1, key: 'RPGMAKER' }).map((c) => c.name)).toEqual(['Iris', 'Antiga'])
     expect(charactersOfSystem(list, { id: 5, key: null }).map((c) => c.name)).toEqual(['Tomé'])
+    // Ficha sem sistema é do oficial, não de um pronto
+    expect(charactersOfSystem(list, { id: 7, key: 'DND5E' })).toEqual([])
   })
 
   it('o filtro da lista começa com "Todos os sistemas"', () => {

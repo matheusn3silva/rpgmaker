@@ -37,6 +37,13 @@ export class SheetFieldDto {
 
   @IsIn(SHEET_FIELD_TYPES, { message: 'Escolha o tipo de cada campo' })
   type: SheetFieldType
+
+  /** Perícia: id do atributo dela (na mesma lista). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Atributo da perícia inválido' })
+  @MaxLength(20, { message: 'Atributo da perícia inválido' })
+  attribute?: string | null
 }
 
 export class CreateSystemDto {

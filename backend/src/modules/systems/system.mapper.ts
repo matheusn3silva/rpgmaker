@@ -18,6 +18,8 @@ export function toSystemSummary(s: SystemRow, userId: number) {
     testRule: s.testRule,
     isPublic: s.isPublic,
     official: SystemPolicy.isOfficial(s),
+    /** Veio com o app (o oficial e os prontos): ninguém edita, todos usam e copiam. */
+    builtIn: SystemPolicy.isBuiltIn(s),
     isMine,
     ownerName: s.owner?.name ?? null,
     /** Em quantas mesas o sistema está (só para o dono). */

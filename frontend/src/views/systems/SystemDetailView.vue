@@ -22,7 +22,7 @@
           <div class="min-w-0">
             <h1 class="break-words font-display text-2xl font-bold text-fg sm:text-3xl">{{ system.name }}</h1>
             <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-              <BaseBadge :tone="system.official ? 'accent' : system.isPublic ? 'success' : 'neutral'">{{ systemBadge(system) }}</BaseBadge>
+              <BaseBadge :tone="system.official ? 'accent' : system.builtIn ? 'info' : system.isPublic ? 'success' : 'neutral'">{{ systemBadge(system) }}</BaseBadge>
               <span v-if="system.isMine && system.isPublic">Todos podem ver e usar</span>
               <span v-else-if="system.isMine">Só você vê e usa</span>
             </p>
@@ -78,7 +78,9 @@
             <div v-for="group in groupSheetFields(system.sheetFields)" :key="group.info.type">
               <dt class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</dt>
               <dd class="mt-1 flex flex-wrap gap-1.5">
-                <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">{{ field.label }}</span>
+                <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">
+                  {{ field.label }}<span v-if="fieldAttributeLabel(system.sheetFields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(system.sheetFields, field) }}</span>
+                </span>
               </dd>
             </div>
           </dl>
@@ -135,7 +137,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { systemBadge } from '@/domain/systems'
-import { basePartLabel, groupSheetFields, partsOf } from '@/domain/system-sheet'
+import { basePartLabel, fieldAttributeLabel, groupSheetFields, partsOf } from '@/domain/system-sheet'
 import { TEST_MODE_LABELS, TEST_MODES, testRuleInfo } from '@/domain/test-rules'
 import { renderMarkdown } from '@/utils/markdown'
 import type { SystemDetail } from '@/types/system.types'

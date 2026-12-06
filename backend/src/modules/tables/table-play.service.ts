@@ -23,7 +23,8 @@ function requirePart(parts: readonly BasePart[], part: BasePart) {
 }
 
 /** Teste de perícia/atributo pedido. `effects` = efeitos da peça que mexem na vantagem/desvantagem. */
-type TestRequest = { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode; effects?: string[] }
+/** `attribute`: valor do atributo da perícia (ficha do sistema), para as regras que o usam. */
+type TestRequest = { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode; effects?: string[]; attribute?: number | null }
 
 /** Tipo de teste com os efeitos da peça (vantagem e desvantagem se anulam) e os nomes deles. */
 function modeFor(token: { effects: Prisma.JsonValue }, requested: TestMode = 'NORMAL'): Pick<TestRequest, 'mode' | 'effects'> {
@@ -103,7 +104,13 @@ export class TablePlayService {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
           if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
-          test = { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', name: field.label, value: numericValue(values, field.id), ...mode }
+          test = {
+            kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO',
+            name: field.label,
+            value: numericValue(values, field.id),
+            ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
+            ...mode,
+          }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')
@@ -117,7 +124,7 @@ export class TablePlayService {
     if (test) {
       const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
       rule = table.system.testRule as TestRule
-      formula = testFormula(rule, test.mode, test.value)
+      formula = testFormula(rule, test.mode, test.value, test)
       label = test.name
     }
 
@@ -180,7 +187,7 @@ export class TablePlayService {
     const rule = table.system.testRule as TestRule
     const key = skillTestAttribute(character.class.archetype)
     const test: TestRequest = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, ...modeFor(token, dto.mode) }
-    const parsed = parseFormula(testFormula(rule, test.mode, test.value))
+    const parsed = parseFormula(testFormula(rule, test.mode, test.value, test))
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const result = rollTerms(parsed.formula, parsed.terms)
     const outcome = testResult(rule, test, result)

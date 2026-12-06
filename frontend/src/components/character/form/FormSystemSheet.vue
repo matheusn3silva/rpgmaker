@@ -48,7 +48,9 @@
 
       <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label v-for="field in group.fields" :key="field.id" class="flex items-center gap-3 rounded-md border border-line bg-raised px-3 py-1.5">
-          <span class="flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+          <span class="flex-1 truncate text-sm text-fg">
+            {{ field.label }}<span v-if="fieldAttributeLabel(fields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(fields, field) }}</span>
+          </span>
           <input
             :value="numberValue(values, field.id)"
             type="number"
@@ -68,7 +70,7 @@
 import { computed } from 'vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
-import { groupSheetFields, numberValue, resourceValue, SHEET_LIMITS, textValue } from '@/domain/system-sheet'
+import { fieldAttributeLabel, groupSheetFields, numberValue, resourceValue, SHEET_LIMITS, textValue } from '@/domain/system-sheet'
 import type { SavedSheetField, SheetValues } from '@/types/system.types'
 
 const values = defineModel<SheetValues>('values', { required: true })

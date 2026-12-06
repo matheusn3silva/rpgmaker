@@ -24,12 +24,16 @@ export interface SystemAccessInfo {
 
 /**
  * Quem pode fazer o quê com um sistema de RPG.
- * - O oficial é de todos e ninguém edita (as regras dele vêm do código).
+ * - O oficial (RPG Maker) e os prontos (D&D, Ordem Paranormal, Chamado de Cthulhu) vêm
+ *   com o app (`key` preenchida): são de todos e ninguém edita; dá para fazer uma cópia.
  * - Um sistema privado só aparece para o dono; um público, para todos.
  * - Quem joga numa mesa vê o sistema dela, mesmo que seja privado de outra pessoa.
  */
 export const SystemPolicy = {
-  isOfficial: (s: SystemAccessInfo) => s.key !== null,
+  /** O sistema autoral do app (RPG Maker). */
+  isOfficial: (s: SystemAccessInfo) => s.key === OFFICIAL_SYSTEM_KEY,
+  /** Veio com o app (o oficial e os prontos). */
+  isBuiltIn: (s: SystemAccessInfo) => s.key !== null,
   isOwner: (s: SystemAccessInfo, userId: number) => s.ownerId !== null && s.ownerId === userId,
   canEdit: (s: SystemAccessInfo, userId: number) => s.key === null && SystemPolicy.isOwner(s, userId),
   /** Escolher para uma mesa (nova ou trocar): oficial, público ou seu. */

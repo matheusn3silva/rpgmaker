@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: sistemas prontos (D&D 5e SRD, Ordem Paranormal, Chamado de Cthulhu) e atributo das perícias  (branch `feat/sistemas-prontos`)
+- **Onde:**
+  - migration `20261226000000_sistemas_prontos`: insere `DND5E`, `ORDEM_PARANORMAL` e `CTHULHU7` em `RpgSystem` (sem dono, `baseParts = []`, `lifeField = 'pv'`, campos, rolagens rápidas e livro com créditos; `ON CONFLICT DO NOTHING`);
+  - `systems/domain/system-policy.ts` (+ spec): `isOfficial` = só `RPGMAKER`; novo `isBuiltIn` (`key` preenchida); `systems.service.ts` recusa editar/excluir pronto (403) e ordena oficial → prontos → seus → comunidade; `system.mapper.ts` devolve `builtIn`;
+  - `systems/domain/test-rules.ts` (+ spec): `D20_MODIFICADOR` (1d20 + ⌊(v−10)/2⌋; perícia = valor + modificador do atributo dela; 20/1 decidem) e `D20_DADOS_ATRIBUTO` (v d20, fica o maior; 0 → 2d20 fica o menor; vantagem ±1 dado; perícia = dados do atributo + valor; até 20 dados; o Mestre decide); `testFormula` recebe `TestContext { kind, attribute }`;
+  - `systems/domain/sheet-template.ts` (+ spec) e DTO: `SheetField.attribute` (só PERICIA, aponta para um ATRIBUTO da lista; segue o id trocado; ligação inválida some);
+  - `tables/table-play.service.ts`: teste de perícia do sistema leva o valor do atributo dela (`test.attribute`);
+  - frontend: `domain/test-rules.ts` (+ teste: regras, `abilityModifier`, `modifierBonus`, `attributeDiceCount`, `describeTest` com contexto), `domain/system-sheet.ts` (+ teste: `attributeOptions`, `fieldAttribute`, `fieldAttributeLabel`, `fieldAttributeShort`), `domain/systems.ts` (+ teste: grupo `ready` "Prontos para usar", selo "Pronto", `OFFICIAL_SYSTEM_KEY`, ficha sem sistema só conta como do oficial), `SystemEditView` (select **Atributo** nas perícias), `SystemListView`/`SystemDetailView`, `SheetPanel` (sigla do atributo e descrição pelo contexto), `RollResultView`, `FormSystemSheet`, `CharacterCard`, tipos.
+- **O quê:** três sistemas prontos, só leitura e copiáveis, e duas regras de teste que dependem do atributo de cada perícia.
+- **Por quê:** pedido do autor ("Coloque os sistemas de D&D, Ordem paranormal e outro famoso"). O terceiro escolhido foi Chamado de Cthulhu, que usa a regra d100 que já existia (e inspira o RPG Maker). D&D e Ordem Paranormal precisavam do atributo da perícia para rolar certo.
+- **Impacto:** migration (só insere). `official` passa a ser só o RPG Maker; quem precisa de "veio com o app" usa `builtIn`. Conteúdo: o D&D usa termos do SRD 5.1 (CC BY 4.0, com a atribuição no livro); Ordem Paranormal e Chamado de Cthulhu trazem só nomes de campos e um resumo próprio de como rolar no app (fichas não oficiais, sem texto dos livros). Testes: `test-rules.spec.ts`, `sheet-template.spec.ts`, `system-policy.spec.ts`, `test/ready-systems.e2e-spec.ts`, `test/systems.e2e-spec.ts`, `test-rules.test.ts`, `system-sheet.test.ts`, `systems.test.ts`.
+
 ### feat: o sistema escolhe as partes da ficha base  (branch `feat/sistemas-partes-da-ficha`)
 - **Onde:**
   - `prisma/schema.prisma` + migration `20261225000000_partes_da_ficha_por_sistema`: `RpgSystem.baseParts TEXT[]` (padrão: as 4 partes), `RpgSystem.lifeField VARCHAR(20)`, `Character.classId` opcional (FK `ON DELETE SET NULL`);
