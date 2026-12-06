@@ -356,6 +356,9 @@ model TableToken {
   /// Cópia de um personagem (habilidade de clonagem): mesma ficha, Vida/Centelha próprias.
   /// O personagem "de verdade" (clone = false) fica uma vez por mesa.
   clone Boolean @default(false)
+  /// Raio de visão na névoa, em casas a partir da borda da peça (o Mestre define).
+  /// `null` = sem visão própria: o jogador vê só a própria peça e o que o Mestre revelou.
+  vision Int?
 
   /// Vida e Centelha atuais NA MESA. `null` = cheia (o máximo vem da ficha).
   hp     Int?

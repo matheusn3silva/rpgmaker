@@ -130,4 +130,34 @@ describe('névoa de guerra', () => {
     const { master, tableId, firstSceneId } = await setup()
     await http().patch(`/tables/${tableId}/scenes/${firstSceneId}/fog`).set('Cookie', master).send({ rect: { x: 'a', y: 0, w: 1, h: 1, reveal: true } }).expect(400)
   })
+
+  it('pincel redondo: revela um traço; pontos e raio são conferidos', async () => {
+    const { master, player, tableId, firstSceneId } = await setup()
+    const url = `/tables/${tableId}/scenes/${firstSceneId}/fog`
+    const brush = { points: [1.234, 2, 4, 2], r: 1.5, reveal: true }
+    await http().patch(url).set('Cookie', player).send({ brush }).expect(403)
+    const saved = (await http().patch(url).set('Cookie', master).send({ enabled: true, brush }).expect(200)).body
+    expect(saved.fog.rects).toEqual([{ shape: 'brush', points: [1.23, 2, 4, 2], r: 1.5, reveal: true }])
+    expect((await get(player, tableId)).body.board.fog).toEqual(saved.fog)
+
+    await http().patch(url).set('Cookie', master).send({ brush: { points: [], r: 1, reveal: true } }).expect(400)
+    await http().patch(url).set('Cookie', master).send({ brush: { points: [1, 'x'], r: 1, reveal: true } }).expect(400)
+    await http().patch(url).set('Cookie', master).send({ brush: { points: [1, 1], r: 50, reveal: true } }).expect(400)
+  })
+})
+
+describe('visão das peças', () => {
+  it('só o Mestre define o raio de visão; vazio volta a "sem visão própria"; a cópia leva junto', async () => {
+    const { master, player, tableId, tokenId } = await setup()
+    const url = `/tables/${tableId}/tokens/${tokenId}`
+    await http().patch(url).set('Cookie', player).send({ vision: 6 }).expect(403)
+    await http().patch(url).set('Cookie', master).send({ vision: 99 }).expect(400)
+    expect((await http().patch(url).set('Cookie', master).send({ vision: 6 }).expect(200)).body.vision).toBe(6)
+
+    const copy = (await http().post(`${url}/copy`).set('Cookie', player).expect(201)).body
+    expect(copy.vision).toBe(6)
+    expect((await get(player, tableId)).body.board.tokens.find((t: { id: number }) => t.id === tokenId).vision).toBe(6)
+
+    expect((await http().patch(url).set('Cookie', master).send({ vision: null }).expect(200)).body.vision).toBeNull()
+  })
 })

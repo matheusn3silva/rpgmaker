@@ -117,6 +117,30 @@
       </button>
     </div>
 
+    <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
+    <div v-if="isMaster" class="mt-3 flex items-center gap-2" data-testid="token-vision">
+      <span class="flex-1 text-sm font-semibold text-fg" title="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
+      <button
+        type="button"
+        :class="stepButton"
+        aria-label="Diminuir a visão"
+        :disabled="!token.vision"
+        @click="$emit('update', { vision: stepVision(token.vision, -1) })"
+      >
+        <AppIcon name="minus" :size="16" />
+      </button>
+      <span class="w-28 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ visionLabel(token.vision, METERS_PER_CELL) }}</span>
+      <button
+        type="button"
+        :class="stepButton"
+        aria-label="Aumentar a visão"
+        :disabled="(token.vision ?? 0) >= TOKEN_VISION.max"
+        @click="$emit('update', { vision: stepVision(token.vision, 1) })"
+      >
+        <AppIcon name="plus" :size="16" />
+      </button>
+    </div>
+
     <!-- Ficha do bestiário: só o Mestre recebe -->
     <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
       <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha</summary>
@@ -162,6 +186,8 @@ import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
 import TokenCombat from './TokenCombat.vue'
 import { TOKEN_SIZE } from '@/domain/board'
+import { stepVision, TOKEN_VISION, visionLabel } from '@/domain/fog'
+import { METERS_PER_CELL } from '@/domain/ruler'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
 

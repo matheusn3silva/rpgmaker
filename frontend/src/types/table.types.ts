@@ -67,6 +67,8 @@ export interface BoardToken {
   dead: boolean
   /** Cópia de um personagem (clonagem): mesma ficha, Vida/Centelha próprias. */
   clone: boolean
+  /** Raio de visão na névoa, em casas a partir da borda (o Mestre define; `null` = só a própria peça). */
+  vision: number | null
   /** Quem controla a peça (dono do personagem ou o Mestre que criou a criatura). */
   ownerId: number
   name: string
@@ -120,10 +122,24 @@ export interface FogRect {
   reveal: boolean
 }
 
+/**
+ * Pincelada redonda da névoa: traço grosso com pontas redondas (um ponto só = um círculo).
+ * `points` = [x0, y0, x1, y1, …] em casas; `r` = raio do pincel, em casas.
+ */
+export interface FogBrush {
+  shape: 'brush'
+  points: number[]
+  r: number
+  reveal: boolean
+}
+
+export type FogShape = FogRect | FogBrush
+
 /** Névoa de guerra: cobre a cena inteira, menos o que foi revelado. Só visual. */
 export interface BoardFog {
   enabled: boolean
-  rects: FogRect[]
+  /** Retângulos e pinceladas, em ordem (a última vale onde se cruzam). */
+  rects: FogShape[]
 }
 
 /** Cena: mapa de fundo, grade e névoa (o que as rotas de mapa e névoa devolvem). */
@@ -147,6 +163,7 @@ export interface SceneSummary {
 export interface FogInput {
   enabled?: boolean
   rect?: FogRect
+  brush?: Omit<FogBrush, 'shape'>
   /** Cobre tudo de novo. */
   reset?: boolean
 }
@@ -219,6 +236,8 @@ export interface TokenUpdateInput {
   emberPulsesUsed?: number
   shield?: number
   size?: number
+  /** (Mestre) Raio de visão; `null` = só a própria peça. */
+  vision?: number | null
 }
 
 /** Dano (o escudo absorve primeiro) ou cura (até a Vida máxima). */

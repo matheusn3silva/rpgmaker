@@ -30,12 +30,13 @@
           :show-grid="table.board.showGrid"
           :fog="table.board.fog"
           :fog-reveal="fogReveal"
+          :fog-brush="fogBrush"
           :rulers="remoteRulers"
           :current-token-id="combat?.currentTokenId ?? null"
           @move="(id, cell) => updateToken(id, cell)"
           @resize="(id, size) => updateToken(id, { size })"
           @move-map="moveMap"
-          @fog="(rect) => updateFog({ rect })"
+          @fog="onFogShape"
           @draw="addDrawing"
           @erase="eraseDrawing"
           @blocked="toast.error('Essa casa já está ocupada')"
@@ -332,6 +333,7 @@
               v-model:width="drawWidth"
               v-model:dice="diceOpen"
               v-model:fog-reveal="fogReveal"
+              v-model:fog-brush="fogBrush"
               class="sm:self-center"
               :is-master="isMaster"
               :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
@@ -490,7 +492,7 @@ import type { RulerLine } from '@/domain/ruler'
 import { readImageAspect } from '@/utils/image'
 import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
-import { pushFogRect } from '@/domain/fog'
+import { isBrush, pushFogShape } from '@/domain/fog'
 import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
@@ -505,6 +507,7 @@ import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
   FogInput,
+  FogShape,
   BoardCombat,
   BoardDrawing,
   BoardScene,
@@ -1082,12 +1085,20 @@ function removeMap() {
 
 /** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
 const fogReveal = ref(true)
+/** Ferramenta névoa: raio do pincel em casas (`null` = arrastar um retângulo). */
+const fogBrush = ref<number | null>(null)
+
+/** Retângulo ou pincelada que o Mestre acabou de fazer no tabuleiro. */
+function onFogShape(shape: FogShape) {
+  void updateFog(isBrush(shape) ? { brush: { points: shape.points, r: shape.r, reveal: shape.reveal } } : { rect: shape })
+}
 
 /** Liga/desliga, revela/cobre: na hora (otimista) e confirma na API. */
 async function updateFog(input: FogInput) {
   const before = currentScene()
   if (!before) return
-  const rects = input.reset ? [] : input.rect ? pushFogRect(before.fog.rects, input.rect) : before.fog.rects
+  const shape: FogShape | undefined = input.rect ?? (input.brush && { shape: 'brush', ...input.brush })
+  const rects = input.reset ? [] : shape ? pushFogShape(before.fog.rects, shape) : before.fog.rects
   setScene({ ...before, fog: { enabled: input.enabled ?? before.fog.enabled, rects } })
   if (input.enabled !== undefined) toast.info(input.enabled ? 'Névoa ligada: os jogadores só veem o que você revelar.' : 'Névoa desligada.')
   scenePending++

@@ -18,7 +18,7 @@ import {
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { BACKGROUND_LIMITS } from '../domain/background-rules'
-import { BOARD_LIMIT, TOKEN_SIZE } from '../domain/board-rules'
+import { BOARD_LIMIT, TOKEN_SIZE, TOKEN_VISION } from '../domain/board-rules'
 import { COLOR_PATTERN, DRAWING_LIMITS, DRAWING_SHAPES, type DrawingShape } from '../domain/drawing-rules'
 
 export class CreateTableDto {
@@ -180,6 +180,14 @@ export class UpdateTokenDto {
   @Min(TOKEN_SIZE.min, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
   @Max(TOKEN_SIZE.max, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
   size?: number
+
+  /** (Mestre) Raio de visão na névoa, em casas (`null` = sem visão própria). */
+  @ApiPropertyOptional({ minimum: TOKEN_VISION.min, maximum: TOKEN_VISION.max, nullable: true })
+  @IsOptional()
+  @IsInt({ message: 'Visão inválida' })
+  @Min(TOKEN_VISION.min, { message: `A visão vai de ${TOKEN_VISION.min} a ${TOKEN_VISION.max} casas` })
+  @Max(TOKEN_VISION.max, { message: `A visão vai de ${TOKEN_VISION.min} a ${TOKEN_VISION.max} casas` })
+  vision?: number | null
 
   /** Escudo: pontos que absorvem o dano antes da Vida (0 = sem escudo). */
   @ApiPropertyOptional()

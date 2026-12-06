@@ -2,8 +2,8 @@ import { BOARD_LIMIT } from './board-rules'
 
 /**
  * Cenas e névoa de guerra.
- * A névoa cobre a cena inteira; o Mestre revela (ou esconde de novo) retângulos de casas.
- * Os retângulos são aplicados em ordem: o último vale onde eles se cruzam.
+ * A névoa cobre a cena inteira; o Mestre revela (ou esconde de novo) retângulos de casas
+ * ou passa um pincel redondo. As formas são aplicadas em ordem: a última vale onde elas se cruzam.
  */
 export const SCENE_LIMITS = {
   name: 50,
@@ -12,6 +12,12 @@ export const SCENE_LIMITS = {
   fogRects: 300,
   /** Lado máximo de um retângulo, em casas. */
   fogSide: 1000,
+  /** Pontos de uma pincelada (o cliente já pula os muito próximos). */
+  brushPoints: 400,
+  /** Pontos de pincel somados na cena inteira (o JSON não cresce sem fim). */
+  brushTotal: 20_000,
+  /** Raio do pincel, em casas. */
+  brushRadius: { min: 0.5, max: 10 },
 } as const
 
 export interface FogRect {
@@ -21,6 +27,23 @@ export interface FogRect {
   h: number
   /** true = revela; false = cobre de novo. */
   reveal: boolean
+}
+
+/**
+ * Pincelada redonda: um traço grosso com pontas redondas (um ponto só = um círculo).
+ * `points` = [x0, y0, x1, y1, …] em casas (podem ser fracionadas); `r` = raio do pincel.
+ */
+export interface FogBrush {
+  shape: 'brush'
+  points: number[]
+  r: number
+  reveal: boolean
+}
+
+export type FogShape = FogRect | FogBrush
+
+export function isBrush(shape: FogShape): shape is FogBrush {
+  return (shape as FogBrush).shape === 'brush'
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
@@ -42,31 +65,75 @@ export function normalizeFogRect(rect: FogRect): FogRect {
   }
 }
 
+/** Pincelada com os pontos dentro do tabuleiro, arredondados a 1/100 de casa e sem repetidos seguidos. `null` = sem pontos. */
+export function normalizeFogBrush(brush: Omit<FogBrush, 'shape'>): FogBrush | null {
+  const { min, max } = SCENE_LIMITS.brushRadius
+  const r = Math.round(clamp(Number.isFinite(brush.r) ? brush.r : min, min, max) * 100) / 100
+  const points: number[] = []
+  const raw = Array.isArray(brush.points) ? brush.points : []
+  for (let i = 0; i + 1 < raw.length && points.length < SCENE_LIMITS.brushPoints * 2; i += 2) {
+    const [x, y] = [raw[i], raw[i + 1]]
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) continue
+    const px = Math.round(clamp(x, -BOARD_LIMIT, BOARD_LIMIT) * 100) / 100
+    const py = Math.round(clamp(y, -BOARD_LIMIT, BOARD_LIMIT) * 100) / 100
+    if (points.length && points[points.length - 2] === px && points[points.length - 1] === py) continue
+    points.push(px, py)
+  }
+  return points.length ? { shape: 'brush', points, r, reveal: brush.reveal } : null
+}
+
+/** Caixa (em casas) que contém a forma inteira. */
+export function fogBounds(shape: FogShape): Omit<FogRect, 'reveal'> {
+  if (!isBrush(shape)) return { x: shape.x, y: shape.y, w: shape.w, h: shape.h }
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (let i = 0; i < shape.points.length; i += 2) {
+    x0 = Math.min(x0, shape.points[i]!)
+    x1 = Math.max(x1, shape.points[i]!)
+    y0 = Math.min(y0, shape.points[i + 1]!)
+    y1 = Math.max(y1, shape.points[i + 1]!)
+  }
+  return { x: x0 - shape.r, y: y0 - shape.r, w: x1 - x0 + 2 * shape.r, h: y1 - y0 + 2 * shape.r }
+}
+
+/** Pontos de pincel guardados na cena. */
+export function brushPointCount(shapes: FogShape[]): number {
+  return shapes.reduce((sum, s) => sum + (isBrush(s) ? s.points.length / 2 : 0), 0)
+}
+
 /** `inner` fica inteiro dentro de `outer`? */
 export function fogRectCovers(outer: Omit<FogRect, 'reveal'>, inner: Omit<FogRect, 'reveal'>): boolean {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h
 }
 
 /**
- * Junta um retângulo novo à névoa. Os anteriores que ficam inteiros por baixo dele
- * deixam de importar e saem (assim a lista não cresce à toa). `null` = passou do limite.
+ * Junta uma forma nova à névoa. As anteriores que ficam inteiras por baixo de um retângulo
+ * novo deixam de importar e saem (assim a lista não cresce à toa). `null` = passou do limite.
  */
-export function pushFogRect(rects: FogRect[], rect: FogRect, limit: number = SCENE_LIMITS.fogRects): FogRect[] | null {
-  const next = normalizeFogRect(rect)
-  const kept = rects.filter((r) => !fogRectCovers(next, r))
+export function pushFogShape(shapes: FogShape[], shape: FogShape, limit: number = SCENE_LIMITS.fogRects): FogShape[] | null {
+  const next = isBrush(shape) ? normalizeFogBrush(shape) : normalizeFogRect(shape)
+  if (!next) return shapes
+  const kept = isBrush(next) ? shapes : shapes.filter((s) => !fogRectCovers(next, fogBounds(s)))
   // Cobrir de novo uma área sem nada revelado não muda nada: a névoa já está lá
-  if (!next.reveal && !kept.some((r) => r.reveal)) return kept
+  if (!next.reveal && !kept.some((s) => s.reveal)) return kept
   if (kept.length >= limit) return null
+  if (isBrush(next) && brushPointCount(kept) + next.points.length / 2 > SCENE_LIMITS.brushTotal) return null
   return [...kept, next]
 }
 
-/** Lê a névoa salva no banco (JSON), descartando o que não for um retângulo válido. */
-export function readFog(value: unknown): FogRect[] {
+/** Lê a névoa salva no banco (JSON), descartando o que não for um retângulo ou uma pincelada válida. */
+export function readFog(value: unknown): FogShape[] {
   if (!Array.isArray(value)) return []
-  return value.flatMap((item) => {
-    const r = item as Partial<FogRect> | null
-    if (!r || ![r.x, r.y, r.w, r.h].every((n) => typeof n === 'number' && Number.isFinite(n))) return []
-    return [normalizeFogRect({ x: r.x!, y: r.y!, w: r.w!, h: r.h!, reveal: r.reveal !== false })]
+  return value.flatMap((item): FogShape[] => {
+    if (!item || typeof item !== 'object') return []
+    const reveal = (item as { reveal?: unknown }).reveal !== false
+    if ((item as FogBrush).shape === 'brush') {
+      const b = item as Partial<FogBrush>
+      const brush = normalizeFogBrush({ points: Array.isArray(b.points) ? b.points : [], r: typeof b.r === 'number' ? b.r : NaN, reveal })
+      return brush ? [brush] : []
+    }
+    const r = item as Partial<FogRect>
+    if (![r.x, r.y, r.w, r.h].every((n) => typeof n === 'number' && Number.isFinite(n))) return []
+    return [normalizeFogRect({ x: r.x!, y: r.y!, w: r.w!, h: r.h!, reveal })]
   })
 }
 

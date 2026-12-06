@@ -3,7 +3,7 @@ import { Prisma, type TableMember } from '@prisma/client'
 import { ONLY_MASTER, type SceneTarget, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
-import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
+import { clampResource, clampVision, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DEAD_TOKEN } from './domain/token-death'
 import { nextCopyName } from './domain/token-copy'
 
@@ -246,9 +246,12 @@ export class TablesService {
     return token
   }
 
-  /** Move, muda o tamanho e/ou a Vida/Centelha atuais (Mestre: qualquer peça; Jogador: as suas). */
+  /** Move, muda o tamanho e/ou a Vida/Centelha atuais (Mestre: qualquer peça; Jogador: as suas). A visão, só o Mestre. */
   async updateToken(userId: number, tableId: number, tokenId: number, dto: UpdateTokenDto) {
     const row = await this.controllableToken(userId, tableId, tokenId)
+    if (dto.vision !== undefined && !TablePolicy.canManage((await this.membership(userId, tableId)).role)) {
+      throw new ForbiddenException('Só o Mestre define a visão das peças')
+    }
     if ((dto.x === undefined) !== (dto.y === undefined)) throw new BadRequestException('Informe x e y juntos')
     const changesResources = [dto.hp, dto.spark, dto.embers, dto.shield].some((v) => v !== undefined)
     if (row.dead && changesResources) throw new BadRequestException(DEAD_TOKEN)
@@ -274,6 +277,7 @@ export class TablesService {
       data.embers = clampResource(dto.embers, maxEmbers)
     }
     if (dto.shield !== undefined) data.shield = dto.shield
+    if (dto.vision !== undefined) data.vision = clampVision(dto.vision)
     if (dto.pulsesUsed !== undefined || dto.emberPulsesUsed !== undefined) {
       if (!row.creature) throw new BadRequestException('Só criaturas do bestiário têm Pulso')
       if (dto.pulsesUsed !== undefined) data.pulsesUsed = clampUses(dto.pulsesUsed, row.creature.pulses)
@@ -315,6 +319,7 @@ export class TablesService {
         shield: row.shield,
         effects: row.effects as Prisma.InputJsonValue,
         size: row.size,
+        vision: row.vision,
         pulsesUsed: row.pulsesUsed,
         emberPulsesUsed: row.emberPulsesUsed,
         ...cell,

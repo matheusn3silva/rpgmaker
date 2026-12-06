@@ -25,6 +25,7 @@ const token: BoardToken = {
   size: 1,
   dead: false,
   clone: false,
+  vision: null,
   shield: 3,
   effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2 }],
 }

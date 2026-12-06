@@ -289,11 +289,11 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'Várias cenas por mesa (taverna, cripta, floresta…) e uma névoa que esconde o mapa até o Mestre revelar.',
     steps: [
       'Quando o Mestre troca de cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. O seu personagem vai junto.',
-      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou. A sua peça sempre aparece.',
+      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou e, em volta das suas peças, o quanto elas enxergam (a **Visão** que o Mestre deu). A sua peça sempre aparece.',
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando no tabuleiro e **Cobrir tudo**. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. Você vê através da névoa; os jogadores não.',
   },
   {
     id: 'sheet',

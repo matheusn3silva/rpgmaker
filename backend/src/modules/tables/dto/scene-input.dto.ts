@@ -1,7 +1,22 @@
 import { applyDecorators } from '@nestjs/common'
 import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator'
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+  type ValidationOptions,
+} from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { BOARD_LIMIT } from '../domain/board-rules'
 import { SCENE_LIMITS } from '../domain/scene-rules'
@@ -45,11 +60,11 @@ export class ActivateSceneDto {
   bringCharacters?: boolean
 }
 
-const FogNumber = (limit: number) =>
+const FogNumber = (limit: number, options: ValidationOptions = {}) =>
   applyDecorators(
-    IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'Área da névoa inválida' }),
-    Min(-limit, { message: 'Área da névoa grande ou longe demais' }),
-    Max(limit, { message: 'Área da névoa grande ou longe demais' }),
+    IsNumber({ allowNaN: false, allowInfinity: false }, { ...options, message: 'Área da névoa inválida' }),
+    Min(-limit, { ...options, message: 'Área da névoa grande ou longe demais' }),
+    Max(limit, { ...options, message: 'Área da névoa grande ou longe demais' }),
   )
 
 /** Retângulo em casas (largura/altura negativas = arrastou para cima/esquerda). */
@@ -71,7 +86,24 @@ export class FogRectDto {
   reveal: boolean
 }
 
-/** (Mestre) Liga/desliga a névoa, revela/cobre um retângulo ou cobre tudo de novo. */
+/** Pincelada redonda: pontos [x0, y0, x1, y1, …] em casas e o raio do pincel. */
+export class FogBrushDto {
+  @IsArray({ message: 'Pincelada inválida' })
+  @ArrayMinSize(2, { message: 'Pincelada inválida' })
+  @ArrayMaxSize(SCENE_LIMITS.brushPoints * 2, { message: 'Pincelada longa demais' })
+  @FogNumber(BOARD_LIMIT, { each: true })
+  points: number[]
+
+  @IsNumber({ allowNaN: false, allowInfinity: false }, { message: 'Tamanho do pincel inválido' })
+  @Min(SCENE_LIMITS.brushRadius.min, { message: 'Pincel pequeno demais' })
+  @Max(SCENE_LIMITS.brushRadius.max, { message: 'Pincel grande demais' })
+  r: number
+
+  @IsBoolean({ message: 'Escolha revelar ou cobrir' })
+  reveal: boolean
+}
+
+/** (Mestre) Liga/desliga a névoa, revela/cobre um retângulo ou uma pincelada, ou cobre tudo de novo. */
 export class UpdateFogDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -83,6 +115,12 @@ export class UpdateFogDto {
   @ValidateNested()
   @Type(() => FogRectDto)
   rect?: FogRectDto
+
+  @ApiPropertyOptional({ type: FogBrushDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => FogBrushDto)
+  brush?: FogBrushDto
 
   /** Cobre a cena inteira de novo (apaga o que foi revelado). */
   @ApiPropertyOptional()

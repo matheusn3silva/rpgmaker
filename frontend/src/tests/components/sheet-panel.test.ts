@@ -27,6 +27,7 @@ const token: BoardToken = {
   size: 1,
   dead: false,
   clone: false,
+  vision: null,
   shield: 0,
   effects: [],
 }

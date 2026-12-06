@@ -12,6 +12,7 @@ const base: BoardToken = {
   size: 1,
   dead: false,
   clone: false,
+  vision: null,
   ownerId: 2,
   name: 'Lobo',
   hp: 0,
@@ -111,5 +112,25 @@ describe('TokenCard — cópias', () => {
   test('a cópia de um personagem aparece como "Cópia"', () => {
     expect(mountCard({ hp: 4, character: iris, clone: true, name: 'Iris 2' }).text()).toContain('Cópia · ')
     expect(mountCard({ hp: 4, character: iris }).text()).not.toContain('Cópia')
+  })
+})
+
+describe('TokenCard — visão na névoa', () => {
+  test('o Mestre ajusta a visão com − e +; o texto mostra casas e metros', async () => {
+    const wrapper = mountCard({ hp: 4, vision: 6 })
+    expect(wrapper.find('[data-testid="token-vision"]').text()).toContain('6 casas (9 m)')
+    await wrapper.find('button[aria-label="Aumentar a visão"]').trigger('click')
+    await wrapper.find('button[aria-label="Diminuir a visão"]').trigger('click')
+    expect(wrapper.emitted('update')).toEqual([[{ vision: 7 }], [{ vision: 5 }]])
+  })
+
+  test('sem visão própria: "Só a peça" e o − fica desligado', () => {
+    const wrapper = mountCard({ hp: 4 })
+    expect(wrapper.find('[data-testid="token-vision"]').text()).toContain('Só a peça')
+    expect(wrapper.find('button[aria-label="Diminuir a visão"]').attributes('disabled')).toBeDefined()
+  })
+
+  test('o jogador não vê o controle de visão', () => {
+    expect(mountCard({ hp: 4 }, { isMaster: false }).find('[data-testid="token-vision"]').exists()).toBe(false)
   })
 })
