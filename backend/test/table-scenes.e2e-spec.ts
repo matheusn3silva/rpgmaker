@@ -118,12 +118,12 @@ describe('névoa de guerra', () => {
     await http().patch(url).set('Cookie', player).send({ enabled: true }).expect(403)
     await http().patch(url).set('Cookie', master).send({ enabled: true }).expect(200)
     const revealed = (await http().patch(url).set('Cookie', master).send({ rect: { x: 4, y: 4, w: -3, h: -3, reveal: true } }).expect(200)).body
-    expect(revealed.fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 3, h: 3, reveal: true }] })
+    expect(revealed.fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 3, h: 3, reveal: true }], version: 0 })
 
     expect((await get(player, tableId)).body.board.fog).toEqual(revealed.fog)
 
     const reset = (await http().patch(url).set('Cookie', master).send({ reset: true }).expect(200)).body
-    expect(reset.fog).toEqual({ enabled: true, rects: [] })
+    expect(reset.fog).toEqual({ enabled: true, rects: [], version: 1 })
   })
 
   it('retângulo inválido: 400', async () => {
@@ -143,6 +143,53 @@ describe('névoa de guerra', () => {
     await http().patch(url).set('Cookie', master).send({ brush: { points: [], r: 1, reveal: true } }).expect(400)
     await http().patch(url).set('Cookie', master).send({ brush: { points: [1, 'x'], r: 1, reveal: true } }).expect(400)
     await http().patch(url).set('Cookie', master).send({ brush: { points: [1, 1], r: 50, reveal: true } }).expect(400)
+  })
+})
+
+describe('obstáculos e penumbra', () => {
+  it('o Mestre põe e tira paredes; todos recebem as paredes da cena ativa', async () => {
+    const { master, player, tableId, firstSceneId } = await setup()
+    const url = `/tables/${tableId}/scenes/${firstSceneId}/walls`
+    const wall = { x1: 0.1, y1: 0, x2: 4.2, y2: 0 }
+    await http().post(url).set('Cookie', player).send({ walls: [wall] }).expect(403)
+    await http().post(url).set('Cookie', master).send({ walls: [] }).expect(400)
+    await http().post(url).set('Cookie', master).send({ walls: [{ x1: 'a', y1: 0, x2: 1, y2: 0 }] }).expect(400)
+
+    const saved = (await http().post(url).set('Cookie', master).send({ walls: [wall, { x1: 4, y1: 0, x2: 4, y2: 3 }] }).expect(200)).body
+    expect(saved.walls).toEqual([expect.objectContaining({ x1: 0, y1: 0, x2: 4, y2: 0 }), expect.objectContaining({ x1: 4, y1: 0, x2: 4, y2: 3 })])
+    expect((await get(player, tableId)).body.board.walls).toEqual(saved.walls)
+
+    const id = saved.walls[0].id as string
+    await http().delete(`${url}/${id}`).set('Cookie', player).expect(403)
+    expect((await http().delete(`${url}/${id}`).set('Cookie', master).expect(200)).body.walls).toHaveLength(1)
+    await http().delete(`${url}/${id}`).set('Cookie', master).expect(404)
+    expect((await http().delete(url).set('Cookie', master).expect(200)).body.walls).toEqual([])
+  })
+
+  it('cada um guarda o que já viu; "Cobrir tudo" faz todos esquecerem', async () => {
+    const { master, player, tableId, firstSceneId } = await setup()
+    const url = `/tables/${tableId}/scenes/${firstSceneId}/explored`
+    const board = async (cookie: string[]) => (await get(cookie, tableId)).body.board
+    expect((await board(player)).fog.version).toBe(0)
+
+    await http().post(url).set('Cookie', player).send({ version: 0, spans: [0, 0, 2] }).expect(204)
+    await http().post(url).set('Cookie', player).send({ version: 0, spans: [0, 3, 4, 1, 0, 0] }).expect(204)
+    expect((await board(player)).explored).toEqual([0, 0, 4, 1, 0, 0])
+    expect((await board(master)).explored).toEqual([])
+    await http().post(url).set('Cookie', player).send({ version: 0, spans: [0.5, 1, 2] }).expect(400)
+
+    // O Mestre cobre tudo: outra versão; aviso atrasado da versão antiga não é guardado
+    const reset = (await http().patch(`/tables/${tableId}/scenes/${firstSceneId}/fog`).set('Cookie', master).send({ reset: true }).expect(200)).body
+    expect(reset.fog.version).toBe(1)
+    await http().post(url).set('Cookie', player).send({ version: 0, spans: [5, 5, 5] }).expect(204)
+    expect((await board(player)).explored).toEqual([])
+  })
+
+  it('cena em preparo: o jogador nem sabe que existe', async () => {
+    const { master, player, tableId } = await setup()
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Cripta' }).expect(201)).body
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/explored`).set('Cookie', player).send({ version: 0, spans: [0, 0, 0] }).expect(404)
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/walls`).set('Cookie', master).send({ walls: [{ x1: 0, y1: 0, x2: 1, y2: 0 }] }).expect(200)
   })
 })
 

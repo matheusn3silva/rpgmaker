@@ -156,7 +156,7 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] Régua de distância estilo Owlbear, vista por todos em tempo real, e **Ctrl+Z** nos desenhos (branch `feat/mesa-regua`)
 - [x] Fila de iniciativa e rodadas (finalizar ação, passar rodada, automática quando todos agiram, finalizar batalha) + duração e dano/cura por turno dos efeitos (branch `feat/mesa-combate`)
 - [x] Névoa: pincel circular do Mestre e raio de visão por peça (branch `feat/nevoa-pincel-e-visao`)
-- [ ] Névoa: obstáculos com linha de visão e penumbra do que já foi visto (branch `feat/nevoa-obstaculos`)
+- [x] Névoa: obstáculos com linha de visão e penumbra do que já foi visto (branch `feat/nevoa-obstaculos`)
 
 ### Fase 5 — Infra
 - [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))

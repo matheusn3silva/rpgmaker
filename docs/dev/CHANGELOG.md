@@ -18,6 +18,23 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: névoa com paredes, linha de visão e penumbra  (branch `feat/nevoa-obstaculos`)
+- **Onde:**
+  - **Banco:** migration `20261223000000_obstaculos_e_penumbra` (aditiva): `TableScene.walls` (JSON `[{ id, x1, y1, x2, y2 }]`), `TableScene.fogVersion` e o modelo `TableSceneMemory` (o que cada jogador viu em cada cena: `spans` = faixas `[y, x0, x1, …]`, `version`; único por cena e usuário, cascade).
+  - **Backend:** `tables/domain/walls.ts` (`snapHalf`, `normalizeWall`, `addWalls`, `removeWall`, `readWalls`; + spec), `domain/explored.ts` (`readExplored`, `mergeExplored`; + spec), `table-scenes.service.ts` (`addWalls`/`removeWall`/`clearWalls` com a cena travada por `SELECT … FOR UPDATE`; `saveExplored` com concorrência otimista; `updateFog` com `reset` apaga as memórias e sobe `fogVersion`; `board()` devolve `explored` de quem olha), `table-scenes.controller.ts`, DTOs (`WallDto`, `AddWallsDto`, `SaveExploredDto`), `board.mapper.ts` (`toBoardScene` com `walls` e `fog.version`). E2e em `test/table-scenes.e2e-spec.ts`.
+  - **Frontend:** `domain/vision.ts` (`wallFromDrag`, `wallAt`, `visibilityPolygon`, `pointInPolygon`, `polygonSpans`, `mergeExplored`, `newSpans`, `pointVisible`; + testes), `composables/useFogVision.ts` (visão das peças do jogador, peças escondidas, envio da penumbra com espera de 1 s; + testes), `TableCanvas` (ferramenta `walls`, desenho das paredes para o Mestre, penumbra, polígonos de visão no lugar dos círculos, `hiddenTokenIds`), `BoardToolbar` (ferramenta **Paredes** com **Tirar todas**), `TableView` (`changeWalls`, `addWall`, `removeWall`, `clearWalls`, modal **Tirar todas as paredes**; `setScene` esquece a penumbra quando `fog.version` muda), `tables.api.ts`, tipos (`Wall`, `BoardScene.walls`, `BoardFog.version`, `Board.explored`), ícone `wall`, tutorial.
+- **O quê:**
+  - **Paredes:** segmentos com as pontas de meia em meia casa (até 200 casas de comprimento, 1.000 por cena, 50 por envio; repetidas ficam de fora). Só o Mestre põe e tira; os jogadores recebem as paredes (para calcular a visão), mas não as veem desenhadas.
+  - **Linha de visão:** calculada no navegador: raios em volta do centro da peça (72 no círculo + rentes às pontas das paredes), cortados pela primeira parede. O raio é o da visão da peça (PR 5).
+  - **Penumbra (regra do autor):** o que o jogador já viu fica com o mapa à vista e mais escuro; as peças dos outros só aparecem dentro da visão atual ou de uma área revelada pelo Mestre. O navegador manda só as casas novas (`POST …/explored`, 3.000 faixas por envio; até 10.000 guardadas). Só a cena ativa e a versão atual da névoa são guardadas (aviso atrasado é ignorado). "Cobrir tudo" começa outra versão.
+  - Peças fora da vista não são desenhadas para o jogador (antes, ficavam só por baixo da névoa e o nome aparecia ao passar o mouse).
+- **Por quê:** PR 6 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva;
+  - rotas novas `POST|DELETE /tables/:id/scenes/:sceneId/walls`, `DELETE …/walls/:wallId` (Mestre) e `POST …/explored` (todos, 204);
+  - `board.walls`, `board.fog.version` e `board.explored` no tabuleiro; `board:scene` leva `walls` e `fog.version`.
+  - Continua só visual: as peças continuam chegando a todos pela API, e quem abrir o código da página vê tudo.
+
 ### feat: névoa com pincel redondo e visão das peças  (branch `feat/nevoa-pincel-e-visao`)
 - **Onde:**
   - **Banco:** `TableToken.vision Int?` (migration `20261222000000_visao_das_pecas`, aditiva). A névoa (`TableScene.fog`, JSON) passa a aceitar pinceladas ao lado dos retângulos (sem migration).

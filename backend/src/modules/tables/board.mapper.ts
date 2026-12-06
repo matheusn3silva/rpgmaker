@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { clampTokenSize, clampVision, currentResource } from './domain/board-rules'
 import { readFog } from './domain/scene-rules'
+import { readWalls } from './domain/walls'
 import { clampUses } from '../creatures/domain/creature-sheet'
 import { effectModifiers, modifiedMax, readEffects } from './domain/token-effects'
 
@@ -159,6 +160,8 @@ export function toBoardScene(row: {
   showGrid: boolean
   fogEnabled: boolean
   fog: Prisma.JsonValue
+  fogVersion: number
+  walls: Prisma.JsonValue
 }) {
   return {
     sceneId: row.id,
@@ -168,7 +171,14 @@ export function toBoardScene(row: {
       : null,
     showGrid: row.showGrid,
     /** Névoa de guerra (só visual: as peças por baixo dela continuam chegando). */
-    fog: { enabled: row.fogEnabled, rects: readFog(row.fog) },
+    fog: {
+      enabled: row.fogEnabled,
+      rects: readFog(row.fog),
+      /** Muda a cada "Cobrir tudo": o cliente esquece o que já tinha visto (penumbra). */
+      version: row.fogVersion,
+    },
+    /** Obstáculos que bloqueiam a visão das peças (os jogadores não os veem desenhados). */
+    walls: readWalls(row.walls),
   }
 }
 

@@ -99,10 +99,12 @@ describe('toBoardScene', () => {
     showGrid: false,
     fogEnabled: false,
     fog: [],
+    fogVersion: 2,
+    walls: [],
   }
 
   it('sem imagem, não há mapa (a posição guardada não vai junto)', () => {
-    expect(toBoardScene(row)).toEqual({ sceneId: 7, sceneName: 'Cripta', background: null, showGrid: false, fog: { enabled: false, rects: [] } })
+    expect(toBoardScene(row)).toEqual({ sceneId: 7, sceneName: 'Cripta', background: null, showGrid: false, fog: { enabled: false, rects: [], version: 2 }, walls: [] })
   })
 
   it('com imagem, devolve a URL, a posição e a largura em casas', () => {
@@ -111,7 +113,12 @@ describe('toBoardScene', () => {
 
   it('névoa: lê os retângulos guardados e descarta o que estiver estragado', () => {
     const fog = [{ x: 1, y: 1, w: 2, h: 2, reveal: true }, { x: 'x' }]
-    expect(toBoardScene({ ...row, fogEnabled: true, fog }).fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 2, h: 2, reveal: true }] })
+    expect(toBoardScene({ ...row, fogEnabled: true, fog }).fog).toEqual({ enabled: true, rects: [{ x: 1, y: 1, w: 2, h: 2, reveal: true }], version: 2 })
+  })
+
+  it('paredes: lê as guardadas e descarta as estragadas', () => {
+    const walls = [{ id: 'a', x1: 0, y1: 0, x2: 3, y2: 0 }, { id: 'b', x1: 1, y1: 1, x2: 1, y2: 1 }, { x1: 0 }]
+    expect(toBoardScene({ ...row, walls }).walls).toEqual([{ id: 'a', x1: 0, y1: 0, x2: 3, y2: 0 }])
   })
 })
 

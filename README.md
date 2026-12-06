@@ -28,7 +28,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 
 **Mesas (tabuleiro virtual em tempo real)**
 - Convite por link; papéis de **Mestre** e jogador; chat e rolagens de dados calculadas no servidor
-- Tabuleiro infinito com **cenas**, mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, e raio de **visão** de cada peça)
+- Tabuleiro infinito com **cenas**, mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
 - Peças de personagens e criaturas: mover, **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
 - **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
 - **Batalha:** fila de **iniciativa** pela ficha, rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
@@ -245,7 +245,7 @@ rpgmaker/
 | `/tables`, `/tables/join`, `/tables/:id` | Criar, entrar por convite, ver e editar mesas |
 | `/tables/:id/tokens[/:tokenId]` | Colocar, mover, redimensionar e tirar peças (`/copy`, `/hit`, `/death`, `/effects` no combate) |
 | `/tables/:id/combat` (`/end-turn`, `/next-round`, `/entries`) | Batalha: começar e terminar, passar a vez e a rodada, organizar a fila |
-| `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa e mapa de fundo |
+| `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa, paredes, penumbra e mapa de fundo |
 | `/tables/:id/messages`, `/rolls` | Chat e rolagens |
 | `/systems`, `/creatures` | Sistemas de RPG e bestiário do usuário |
 | WebSocket `/tables` | Avisos em tempo real da mesa aberta (Socket.IO) |

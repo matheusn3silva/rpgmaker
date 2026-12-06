@@ -140,6 +140,17 @@ export interface BoardFog {
   enabled: boolean
   /** Retângulos e pinceladas, em ordem (a última vale onde se cruzam). */
   rects: FogShape[]
+  /** Muda a cada "Cobrir tudo": o que já tinha sido visto (penumbra) é esquecido. */
+  version: number
+}
+
+/** Parede (obstáculo da névoa): segmento em casas que bloqueia a visão das peças. */
+export interface Wall {
+  id: string
+  x1: number
+  y1: number
+  x2: number
+  y2: number
 }
 
 /** Cena: mapa de fundo, grade e névoa (o que as rotas de mapa e névoa devolvem). */
@@ -149,6 +160,8 @@ export interface BoardScene {
   background: BoardBackground | null
   showGrid: boolean
   fog: BoardFog
+  /** Obstáculos que bloqueiam a visão das peças (só o Mestre os vê desenhados). */
+  walls: Wall[]
 }
 
 /** Cena na lista do Mestre. */
@@ -180,6 +193,8 @@ export interface Board extends BoardScene {
   drawings: BoardDrawing[]
   /** Batalha em andamento na cena (`null` = nenhuma). */
   combat: BoardCombat | null
+  /** O que você já viu nesta cena (penumbra): faixas `[y, x0, x1, …]`. */
+  explored: number[]
 }
 
 /** `GET /tables/:id`. `inviteCode` só vem para o Mestre. */

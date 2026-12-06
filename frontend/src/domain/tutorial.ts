@@ -289,11 +289,12 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'Várias cenas por mesa (taverna, cripta, floresta…) e uma névoa que esconde o mapa até o Mestre revelar.',
     steps: [
       'Quando o Mestre troca de cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. O seu personagem vai junto.',
-      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou e, em volta das suas peças, o quanto elas enxergam (a **Visão** que o Mestre deu). A sua peça sempre aparece.',
+      'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou e, em volta das suas peças, o quanto elas enxergam (a **Visão** que o Mestre deu). Paredes bloqueiam a visão. A sua peça sempre aparece.',
+      'O que você já viu fica em **penumbra**: o mapa continua à vista, mais escuro, mas as peças que estão ali só aparecem quando uma peça sua as enxerga de novo.',
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. A ferramenta **Paredes** põe obstáculos: arraste de uma ponta a outra para pôr, toque numa parede para tirar, **Tirar todas** limpa a cena. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
   },
   {
     id: 'sheet',
