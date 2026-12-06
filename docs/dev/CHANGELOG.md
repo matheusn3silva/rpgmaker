@@ -1,0 +1,1166 @@
+# Changelog técnico (DEV)
+
+Registro **técnico** das mudanças: o que mudou, onde e por quê. A versão para jogadores está em [/CHANGELOG.md](../../CHANGELOG.md).
+
+Formato de cada entrada:
+
+```
+### <tipo>: <resumo>  (PR #, branch)
+- Onde: arquivos/módulos afetados
+- O quê: mudança feita
+- Por quê: motivação / problema resolvido
+- Impacto: migrations, variáveis de ambiente, quebra de contrato, testes
+```
+
+Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking`.
+
+---
+
+## [Não lançado]
+
+### feat: cada jogador numa cena, escolhida pelo Mestre  (branch `feat/cenas-por-jogador`)
+- **Onde:**
+  - `prisma/schema.prisma` + migration `20261224000000_cena_de_cada_jogador`: `TableMember.sceneId` (`null` = a principal, `GameTable.activeSceneId`; FK `ON DELETE SET NULL`, índice);
+  - `tables/domain/scene-rules.ts` (+ spec): `placeOf`, `playersIn`, `sceneAudience` (`'all'` ou `{ players }`), `audienceIncludes`, `audienceHasPlayers`, `storedPlace`;
+  - `table-access.service.ts`: `sceneOf(me)` (Mestre → principal; jogador → a dele), `seesScene`, `players(tableId)`; `sceneFor` usa a cena do membro e devolve 403 em outra; peça de outra cena continua 404;
+  - `table-scenes.service.ts` / controller: `activate` sem corpo (vira a principal, todos os `sceneId` voltam a `null`, as peças não se mexem); `POST /tables/:id/scenes/:sceneId/players { userIds }` (só jogadores da mesa, senão 400); `summaries` com `playerIds`; apagar uma cena avisa quem estava nela; `saveExplored` só na cena do jogador;
+  - `realtime/table-events.ts` e `tables.gateway.ts`: avisos e régua pelo público da cena (`audienceIncludes`); `scene:activated { sceneId, userIds }`;
+  - `table-battle.service.ts`: mensagens da batalha no chat de qualquer cena com jogadores (o chat é um só);
+  - frontend: `domain/scenes.ts` (+ teste), `ScenesPanel.vue` (+ teste: quem está em cada cena, **Levar jogadores**, **Abrir**, sem a opção de levar as peças), `TableView.vue` (aviso "Você está em X. Nela: …", `assignPlayers`, `onSceneActivated` só recarrega para os `userIds`), `api/tables.api.ts` (`assignScenePlayers`), `types/table.types.ts` (`SceneSummary.playerIds`), tutorial.
+- **Por quê:** pedido do autor: cada cena com a sua configuração (sem trazer os personagens) e o Mestre escolhendo quais jogadores veem cada cena. O chat (inclusive as batalhas de outras cenas) continua junto.
+- **Impacto:** migration nova (aditiva). **Quebra de contrato:** `POST …/activate` não aceita mais `bringCharacters` (400) e `scene:activated` ganhou `userIds`. Testes: `scene-rules.spec.ts`, `test/table-scenes.e2e-spec.ts` e `test/tables.realtime.e2e-spec.ts` atualizados.
+
+### feat: atalhos de teclado para as abas da mesa  (branch `feat/atalhos`)
+- **Onde:**
+  - `domain/shortcuts.ts` (+ teste): `DEFAULT_SHORTCUTS` (P, B, F, H, I, C, J, A, E, M, ?), `comboFromEvent` (letras/números pelo `code`, `Alt+`/`Shift+` na frente; Shift não conta em símbolos; Ctrl/⌘, Esc, Enter, Tab, Espaço, Backspace/Delete e setas recusados), `isCombo`, `readShortcuts` (escolhas salvas, inclusive `null`, + padrões ainda livres, sem repetir), `actionFor`, `assignShortcut` (devolve a aba que perdeu a tecla);
+  - `stores/shortcuts.store.ts`: `localStorage['rpgmaker.shortcuts']`; `set` / `reset`;
+  - `components/settings/ShortcutSettings.vue` (+ teste) na nova aba **Atalhos** de `AccountSettingsView` (aceita `?tab=shortcuts`): toque e aperte a tecla; Esc cancela, Backspace tira, aviso quando outra aba perde a tecla;
+  - `domain/table-panels.ts`: `PANEL_LABELS` e `MASTER_ONLY_PANELS` (o `PANELS` do TableView passa a usá-los);
+  - `TableView.vue`: `onShortcutKey` no `window` (ignora repetição, campos de texto e diálogos abertos; só abas visíveis para o papel) → `togglePanel`;
+  - `TablePanelBar.vue` (+ teste): prop `shortcuts`; dica "Ficha (atalho: F)", `aria-keyshortcuts` e `<kbd>` na lista "Mais"; no TableView a barra ganhou `z-35` (a lista "Mais" abria atrás das janelas abertas, `z-30`);
+  - `domain/tutorial.ts`: temas Tabuleiro (lista de atalhos) e Conta (Madeira da mesa e Atalhos).
+- **Por quê:** pedido do autor: atalhos para cada aba da mesa, configuráveis em Configurações, com padrões definidos.
+- **Impacto:** sem backend. Os atalhos ficam no navegador (por aparelho, não por conta).
+
+### style: madeira em todas as janelas da mesa, madeira clara e ajustes  (branch `style/madeira-padrao`)
+- **Onde:**
+  - `assets/main.css`: variáveis `--tbl-*` (madeira da mesa: escura = `--hud-wood`/`--wood-*`; `.wood-light` = carvalho `#cfab82` com texto `#2a1b0e` ≈ 7,8:1; `.hud-classic` = papel/grafite) e tokens Tailwind `panel*`; `.hud*` e `.wood-panel` passam a usar as variáveis; `.panel-sheet` (folha do conteúdo; no Clássico ocupa tudo); botão ativo marrom na madeira clara; `.chat-card` / `.chat-name` e as cores `--chat-*` (claro e escuros);
+  - `stores/theme.store.ts`: `HUD_STYLES` = `madeira` | `madeira-clara` | `classico` (classes `wood-light` / `hud-classic`); `AccountSettingsView`: "Madeira da mesa" com três miniaturas;
+  - `FloatingPanel.vue`: sempre `wood-panel`; corpo em `panel-sheet` (prop `bare` tira; o chat usa); a prop `wood` saiu;
+  - `TokenCard.vue`: mesma moldura; `TablePanelBar.vue`: o menu "Mais" usa as classes `hud*`;
+  - `domain/chat-colors.ts`: as cores viraram variáveis CSS (`var(--chat-master)`, `var(--chat-1..8)`); `ChatPanel.vue`: `chat-card` com `--who` no style e o nome em `chat-name`;
+  - `domain/dice.ts`: `CHAT_DICE` (sem o d6) numa grade de 6 colunas;
+  - `domain/board.ts`: `resizeHandlePx(lado da peça na tela)` = 30%, entre 8 e 18 px; usado em `TableCanvas.handleStyle`;
+  - `TableView.vue`: o contêiner de baixo não tem mais `pl-[22.75rem]` com o chat aberto; o cartão e a barra de seleção ganham `CHAT_SIDE` (`sm:ml-[22.75rem]`) e a batalha e as ferramentas `CHAT_CENTER` (`sm:max-2xl:ml-[22.75rem]`): centralizadas na tela a partir de 1536px.
+- **Por quê:** o autor aprovou a madeira e pediu o mesmo visual em todas as janelas, mais uma madeira clara; as cores do chat (tokens do tema) ficavam fracas, principalmente o Mestre em latão sobre o roxo; com o chat aberto a barra de baixo saía do centro; a alça de 18 px fixos ficava maior que a peça com pouco zoom; d6 fora do chat para caber numa linha.
+- **Impacto:** sem backend. A escolha antiga `hud-style` continua valendo (`madeira` / `classico`). Testes: `theme.store`, `floating-panel`, `chat-panel`, `chat-colors`, `board` (alça). A decisão pendente do PR anterior (madeira × clássico) foi tomada: fica a madeira, com o Clássico como opção.
+
+### feat: cores no chat, chat em madeira e várias peças de uma vez  (branch `feat/chat-e-selecao`)
+- **Onde (backend):**
+  - `tables/domain/group-move.ts` (+ spec): `groupMoveConflict(moves, sceneTokens)`, `GROUP_MOVE_LIMIT = 50`;
+  - `table-access.service.ts`: `controllableTokens(userId, tableId, ids)` (todas existem, são da mesma cena, você controla e a cena não está só em preparo);
+  - `tables.service.ts` (`moveTokens`), `tables.controller.ts` (`POST /tables/:id/tokens/move`), `dto/table-input.dto.ts` (`MoveTokensDto`, 1 a 50 `{ id, x, y }`);
+  - `test/tables.e2e-spec.ts`: grupo andando em fila; 403/409/400/404 sem mover nada.
+- **Onde (frontend):**
+  - `domain/selection.ts` (+ teste): `toggleInSelection`, `tokensInRect` (pelo centro da peça), `groupMoves`, `groupMoveBlocked` (espelha o servidor);
+  - `TableCanvas.vue`: `v-model:selection`, prop `multiSelect`, emit `move-group`; gesto `marquee` (Ctrl/Shift/Meta ou `multiSelect` + arrastar no vazio, ferramenta Mover); arrastar uma peça escolhida leva o grupo (prévia com uma casa de destino por peça); setas movem o grupo; tocar no vazio com várias escolhidas solta a seleção; + teste de montagem `table-canvas-selection.test.ts`;
+  - `TableView.vue`: barra `selection-bar` (contagem, **Selecionar várias**/**Pronto**, **Soltar**), `moveGroup` otimista (reverte tudo se o servidor recusar); com várias escolhidas o cartão da peça some; `api/tables.api.ts`: `moveTokens`;
+  - `domain/chat-colors.ts` (+ teste): Mestre em latão (`MASTER_COLOR`), jogadores numa paleta de 8 cores do tema, na ordem da mesa; quem saiu da mesa ganha uma cor fixa pelo id;
+  - `ChatPanel.vue`: `FloatingPanel wood`; mensagens em cartas (`border-l-4` na cor do autor, nome na mesma cor); o "rolar em nome de" (`roll-as`) foi para o cabeçalho e a contagem de mensagens saiu; área dos dados recolhível (`dice-toggle`, `localStorage['rpgmaker.chat.dice']`); + teste `chat-panel.test.ts`;
+  - `FloatingPanel.vue`: prop `wood`; `main.css`: `.wood-panel` (madeira com veio vertical, independente de `hud-classic`);
+  - `TablePanelBar.vue`: tirado o `relative` da raiz (anulava o `absolute` do TableView e jogava a barra para a esquerda); + teste de regressão;
+  - `domain/tutorial.ts`: temas **Peças** (várias de uma vez) e **Chat e dados** (seletor no alto, dados recolhíveis, cores).
+- **O quê / Por quê:** pedidos do autor: cor por jogador no chat; madeira **no chat** (onde ficam os dados), com as rolagens em cartas claras para se destacarem; o seletor no lugar da contagem; dados minimizáveis; mover várias peças "como no Windows"; e o conserto da barra de cima.
+- **Por que uma rota em lote:** mover as peças uma a uma faria cada uma bater nas posições antigas das outras (uma fila andando uma casa). `POST …/tokens/move` confere tudo de uma vez contra as posições finais e grava numa transação: todas ou nenhuma. Os avisos continuam `token:updated` (um por peça), sem evento novo.
+- **Impacto:** sem migration. Rota nova (`POST /tables/:id/tokens/move`). Testes: backend unit (`group-move.spec.ts`) e e2e (`tables`); frontend `selection`, `chat-colors`, `chat-panel`, `table-canvas-selection`, `table-panel-bar`.
+
+### style: barras da mesa em madeira, com o visual clássico guardado como opção  (branch `style/barras-madeira`)
+- **Onde:** `assets/main.css`:
+  - `.hud*` passam a ser madeira: veio horizontal, borda escura, brilho em cima e botão ativo em latão (`--c-accent-bg` com sombra interna);
+  - token novo `--hud-wood` (no claro, `#6b4e33`, um tom abaixo do menu; no escuro e no roxo, igual a `--wood-base`);
+  - `.hud-accent` para ícones em destaque;
+  - o visual anterior fica em `.hud-classic .hud*`.
+
+  Outros arquivos:
+  - `stores/theme.store.ts`: `hudStyle` (`madeira` | `classico`, `localStorage['hud-style']`, classe `hud-classic` no `<html>`); + teste.
+  - `AccountSettingsView`: **Barras da mesa**, com miniaturas pintadas pelas variáveis do tema.
+  - `.hud` aplicado também em `DiceTray`, `BattleBar` e no nome da mesa (`TableView`). O "Ao vivo" deixou o texto verde (baixo contraste na madeira); a bolinha continua verde.
+- **O quê / Por quê:** pedido do autor, que achou que o fundo de madeira deixa os menus mais fáceis de ver. As referências consultadas sobre HUD de jogos e mesas virtuais apontam na mesma direção (diretriz de contraste do Xbox e diretrizes de acessibilidade de jogos):
+  - fundo sólido atrás dos controles;
+  - contorno e sombra para separar do cenário;
+  - contraste medido contra a pior parte do fundo;
+  - contraste moderado e, de preferência, ajustável.
+
+  Contraste do texto na madeira: claro 6,6:1, escuro 10:1, roxo 10,7:1. O ícone em latão fica acima de 3:1. O autor pediu para **guardar o visual anterior**: até ele decidir, os dois existem e são escolhidos em Configurações.
+- **Impacto:** só frontend.
+  - **Para desfazer a madeira:** trocar o padrão de `hudStyle` para `classico`.
+  - **Para remover o clássico:** apagar o bloco `.hud-classic` do `main.css`, o `HUD_STYLES`/`hudStyle` do store e a seção em Configurações.
+
+### feat: mesa mais organizada — animação da rolagem repetida, menus recolhíveis, ferramentas agrupadas, "Ver como jogador" e janelas móveis  (branch `feat/mesa-organizada`)
+- **Onde (só frontend):**
+  - **Dados:** `domain/dice-tray.ts` (`rollLines`, `RollLine`, `MAX_ANIMATED_LINES`, `MAX_LINE_DICE`; `rollFaces` junta os dados de todas as repetições; + testes), `DiceRollOverlay` (linhas numeradas com o total de cada repetição, `aria-label` em `computed`, `z-35`; + teste novo `dice-roll-overlay.test.ts`), `TableView` (`animateRoll` manda `lines`; os avisos de rolagem também em `z-35`).
+  - **Menus de cima:** `domain/table-panels.ts` (`TABLE_PANEL_IDS`, `DEFAULT_PINNED` por papel, `readPinned`, `togglePinned`, `splitPanels`; + testes) e `components/table/TablePanelBar.vue` (barra com os fixados + "Mais" com alfinete por menu; badges; + teste). O `TableView` deixou de ter a `<nav>` própria: guarda a escolha em `localStorage` (`rpgmaker.table.pinned.<master|player>`) **só quando a pessoa muda** (quem nunca mexeu acompanha o padrão) e monta os badges (`panelBadges`).
+  - **Ferramentas:** `BoardToolbar` agrupa `erase` em **Desenhar** (Lápis/Borracha + **Limpar tudo** do Mestre) e `walls` em **Névoa** (Névoa/Paredes + **Ver como jogador**); `pick` lembra a última escolha de cada grupo. Os valores de `BoardTool` não mudaram (o `TableCanvas` continua igual nisso). + teste `board-toolbar.test.ts`.
+  - **Ver como jogador:** `useFogVision` ganhou `previewIds` (Mestre: peças de onde ele olha; a prévia não grava penumbra; + testes). `TableCanvas` troca `isMaster` por `seeThrough` (= Mestre sem `visionAreas`) na opacidade, na penumbra e no recorte da visão. `TableView`: `fogPreview`, `fogPreviewIds` (peça selecionada ou, sem seleção, as peças de personagens) e o aviso **Vendo como jogador · Sair**.
+  - **Janelas móveis:** `domain/panel-layout.ts` (`clampPlace`, `clampHeight`, `clampSheetHeight`, `readLayout`, `isCustomLayout`; + testes) e `composables/useMovablePanel.ts` (arrastar pelo título no computador, alça de altura embaixo no computador e em cima no celular, setas do teclado, `reset`, reencaixe ao redimensionar a tela; sem `matchMedia` vale como computador). Aplicado no `FloatingPanel` (chave = `layoutKey` ou o título; botão "voltar ao lugar") e no `TokenCard` (cabeçalho fixo e corpo com rolagem própria). Guardado em `rpgmaker.table.layout.<chave>`. + teste `floating-panel.test.ts`.
+  - **Visual:** classes `.hud`, `.hud-btn`, `.hud-btn-on`, `.hud-sep`, `.hud-text`, `.hud-muted` em `assets/main.css` (mesmo visual de antes, agora num lugar só) usadas pela barra de cima e pela barra de ferramentas. Ícones novos: `more`, `pin`, `pin-off`, `grip`, `reset`.
+  - **Tutorial:** tema novo `walls` (texto em `domain/tutorial.ts` e cena animada em `TutorialAnimation.vue`), `topicForPanel(null, 'walls')` → `walls`; textos de Desenhar, Cenas, Peças, Jogadores, Mesa e Tabuleiro citam os botões novos.
+- **O quê / Por quê (pedidos do autor):**
+  - `2#d20+3` aparecia certo no chat, mas a animação usava só `roll.terms` (a 1ª repetição) e o total dela.
+  - No celular, a animação (`z-20`) ficava atrás das gavetas (`FloatingPanel`, `z-30`). Agora `z-35`: acima dos painéis, abaixo do menu do app (`z-40`/`z-50`) e das janelas de confirmação.
+  - As paredes funcionavam (e2e e testes do `useFogVision`), mas o Mestre não tinha como ver o efeito: ele enxerga através da névoa e, sem **Visão** na peça, ela só vê a si mesma. "Ver como jogador" e o tutorial resolvem isso.
+  - Menos botões na barra de baixo e nos menus de cima (o jogador quase não usa Peças; o Mestre mexe pouco em Mesa).
+  - Janelas móveis com altura ajustável e largura fixa (o conteúdo foi desenhado para 22rem/20rem).
+- **Impacto:** sem backend, sem migration. Duas chaves novas no `localStorage`. Os botões de ferramenta mudaram (testes de ponta a ponta futuros devem usar Desenhar → Borracha e Névoa → Paredes).
+
+### feat: rolagem repetida `N#fórmula`  (branch `feat/dados-repetidos`)
+- **Onde:**
+  - **Backend:** `tables/domain/dice.ts` (`DICE_LIMITS.maxRepeat`, `parseRepeatFormula`, `rollRepeated`, `RepeatedRollResult`; + spec) e `table-play.service.ts` (`roll` e `addMacro` usam a leitura com repetição). E2e em `test/table-play.e2e-spec.ts`.
+  - **Frontend:** `domain/dice.ts` (`looksLikeRoll`, `MAX_REPEAT`; `parseChatInput` e `describeRoll` entendem a repetição; + testes), `RollResultView` (uma linha numerada por resultado, prop `compact`; + teste), `SkillsPanel` (rolagem pronta aceita `N#`), dica no `ChatPanel`, tipo `RollResult.repeat`, tutorial.
+- **O quê:** `3#1d20+3` rola `1d20+3` três vezes e publica **uma** mensagem no chat. `roll.formula` = `3#1d20+3`, `roll.repeat` = os três resultados (cada um com `formula: '1d20+3'`) e, em cima, o primeiro (quem não conhece `repeat` ainda mostra algo certo). Sem `#`, ou com `1#`, é a rolagem comum. Repete de 1 a 20 vezes; o limite de 100 dados soma as repetições. Vale no chat (`3#1d20+3`, `/r 3#1d20+3 Ataques`) e nas rolagens prontas; os testes de perícia, atributo e habilidade não repetem. Os ataques do bestiário continuam com a fórmula simples (`looksLikeFormula`).
+- **Por quê:** pedido do autor (exemplo: `3#1d20+3` → três linhas `1d20+3`, cada uma com o total).
+- **Impacto:** `POST /tables/:id/rolls` e `POST …/macros` aceitam `N#`. Mensagens novas podem trazer `roll.repeat`; as antigas não mudam. Sem migration.
+
+### feat: névoa com paredes, linha de visão e penumbra  (branch `feat/nevoa-obstaculos`)
+- **Onde:**
+  - **Banco:** migration `20261223000000_obstaculos_e_penumbra` (aditiva): `TableScene.walls` (JSON `[{ id, x1, y1, x2, y2 }]`), `TableScene.fogVersion` e o modelo `TableSceneMemory` (o que cada jogador viu em cada cena: `spans` = faixas `[y, x0, x1, …]`, `version`; único por cena e usuário, cascade).
+  - **Backend:** `tables/domain/walls.ts` (`snapHalf`, `normalizeWall`, `addWalls`, `removeWall`, `readWalls`; + spec), `domain/explored.ts` (`readExplored`, `mergeExplored`; + spec), `table-scenes.service.ts` (`addWalls`/`removeWall`/`clearWalls` com a cena travada por `SELECT … FOR UPDATE`; `saveExplored` com concorrência otimista; `updateFog` com `reset` apaga as memórias e sobe `fogVersion`; `board()` devolve `explored` de quem olha), `table-scenes.controller.ts`, DTOs (`WallDto`, `AddWallsDto`, `SaveExploredDto`), `board.mapper.ts` (`toBoardScene` com `walls` e `fog.version`). E2e em `test/table-scenes.e2e-spec.ts`.
+  - **Frontend:** `domain/vision.ts` (`wallFromDrag`, `wallAt`, `visibilityPolygon`, `pointInPolygon`, `polygonSpans`, `mergeExplored`, `newSpans`, `pointVisible`; + testes), `composables/useFogVision.ts` (visão das peças do jogador, peças escondidas, envio da penumbra com espera de 1 s; + testes), `TableCanvas` (ferramenta `walls`, desenho das paredes para o Mestre, penumbra, polígonos de visão no lugar dos círculos, `hiddenTokenIds`), `BoardToolbar` (ferramenta **Paredes** com **Tirar todas**), `TableView` (`changeWalls`, `addWall`, `removeWall`, `clearWalls`, modal **Tirar todas as paredes**; `setScene` esquece a penumbra quando `fog.version` muda), `tables.api.ts`, tipos (`Wall`, `BoardScene.walls`, `BoardFog.version`, `Board.explored`), ícone `wall`, tutorial.
+- **O quê:**
+  - **Paredes:** segmentos com as pontas de meia em meia casa (até 200 casas de comprimento, 1.000 por cena, 50 por envio; repetidas ficam de fora). Só o Mestre põe e tira; os jogadores recebem as paredes (para calcular a visão), mas não as veem desenhadas.
+  - **Linha de visão:** calculada no navegador: raios em volta do centro da peça (72 no círculo + rentes às pontas das paredes), cortados pela primeira parede. O raio é o da visão da peça (PR 5).
+  - **Penumbra (regra do autor):** o que o jogador já viu fica com o mapa à vista e mais escuro; as peças dos outros só aparecem dentro da visão atual ou de uma área revelada pelo Mestre. O navegador manda só as casas novas (`POST …/explored`, 3.000 faixas por envio; até 10.000 guardadas). Só a cena ativa e a versão atual da névoa são guardadas (aviso atrasado é ignorado). "Cobrir tudo" começa outra versão.
+  - Peças fora da vista não são desenhadas para o jogador (antes, ficavam só por baixo da névoa e o nome aparecia ao passar o mouse).
+- **Por quê:** PR 6 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva;
+  - rotas novas `POST|DELETE /tables/:id/scenes/:sceneId/walls`, `DELETE …/walls/:wallId` (Mestre) e `POST …/explored` (todos, 204);
+  - `board.walls`, `board.fog.version` e `board.explored` no tabuleiro; `board:scene` leva `walls` e `fog.version`.
+  - Continua só visual: as peças continuam chegando a todos pela API, e quem abrir o código da página vê tudo.
+
+### feat: névoa com pincel redondo e visão das peças  (branch `feat/nevoa-pincel-e-visao`)
+- **Onde:**
+  - **Banco:** `TableToken.vision Int?` (migration `20261222000000_visao_das_pecas`, aditiva). A névoa (`TableScene.fog`, JSON) passa a aceitar pinceladas ao lado dos retângulos (sem migration).
+  - **Backend:** `tables/domain/scene-rules.ts` (`FogBrush`, `FogShape`, `isBrush`, `normalizeFogBrush`, `fogBounds`, `brushPointCount`, `pushFogShape` no lugar de `pushFogRect`, `readFog` lê as duas formas; + spec), `domain/board-rules.ts` (`TOKEN_VISION`, `clampVision`; + spec), `dto/scene-input.dto.ts` (`FogBrushDto`, `UpdateFogDto.brush`), `dto/table-input.dto.ts` (`UpdateTokenDto.vision`), `table-scenes.service.ts` (`updateFog` com `brush`), `tables.service.ts` (`updateToken`: visão só do Mestre, 403; `copyToken` copia a visão), `board.mapper.ts` (`vision` na peça). E2e em `test/table-scenes.e2e-spec.ts`.
+  - **Frontend:** `domain/fog.ts` (espelho das regras + `addBrushPoint`, `shapeContains`, `isPointFogged`, `visionRadius`, `visionLabel`, `stepVision`; + testes), `BoardToolbar` (Retângulo / Pincel pequeno, médio e grande), `TableCanvas` (gesto do pincel, traço de pontas redondas na névoa, contorno do pincel sob o mouse, círculo de visão das peças do jogador), `TokenCard` (**Visão** com − e +, só para o Mestre; + teste), `TableView` (`fogBrush`, `onFogShape`), tipos (`FogBrush`, `FogShape`, `BoardToken.vision`), tutorial.
+- **O quê:**
+  - **Pincel:** a pincelada é um traço grosso de pontas redondas: `{ shape: 'brush', points: [x0, y0, …], r, reveal }`, em casas. Um ponto só = um círculo. Raio de 0,5 a 10 casas, até 400 pontos por pincelada e 20.000 na cena; o cliente só guarda pontos afastados (`max(0,2; r × 0,35)` casa). Um retângulo novo tira as formas que ficam inteiras por baixo dele.
+  - **Visão:** raio em casas a partir da borda da peça (1 a 60; `null` = só a peça, como antes). Só o Mestre define. Com a névoa ligada, o jogador vê esse círculo em volta das peças que controla. Os botões andam de 1 em 1 até 10 e depois de 5 em 5.
+  - **Régua:** 1 casa = 1,5 m foi confirmado pelo autor (deixou de ser provisório).
+- **Por quê:** PR 5 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva;
+  - `PATCH /tables/:id/scenes/:sceneId/fog` aceita `brush`;
+  - `PATCH /tables/:id/tokens/:tokenId` aceita `vision` (número ou `null`, só o Mestre);
+  - `board.fog.rects` pode trazer pinceladas, e todas as peças trazem `vision`.
+
+### feat: batalha — fila de iniciativa, rodadas e efeitos por turno  (branch `feat/mesa-combate`)
+- **Onde:**
+  - **Banco:** modelo `TableCombat` (um por cena, `sceneId` único, cascade; `round`, `turn`, `entries` JSON, `updatedAt` para concorrência otimista). Migration `20261221000000_batalha_e_iniciativa` (aditiva). Os efeitos (JSON) ganharam `perTurn` e `turns` (sem migration: lidos com padrão 0/null).
+  - **Backend:** `tables/domain/initiative.ts` (+ spec: `startCombat`, `endTurn`, `nextRound`, `addEntry`, `removeEntry`, `pruneEntries`, `moveEntry`, `setInitiative`, `turnChanged`, `combatMessages`); `token-effects.ts` (`perTurn`, `turns`, `startOfTurn`, `endOfTurn`, `tickMessage`; + spec). `combat.mapper.ts` (`BATTLE_TOKEN_SELECT`, `entryFor`, `liveCombat`, `toBoardCombat`, `boardCombat`). `TableBattleService` + `TableBattleController` (`/tables/:id/combat`). `TableCombatService`: `turnStart`/`turnEnd` (sem checar quem controla) e `write` com `null` = nada a gravar; `AddEffectDto.perTurn/turns`. `TablesService.removeToken` tira a peça da fila (`battle.tokensGone`). `table-scenes.service.ts`: o tabuleiro leva `combat`. `board.mapper.ts`: `tokenName` exportado; `tokenForViewer` zera `perTurn` na Vida secreta. Evento `combat:changed`. E2e: `test/table-battle.e2e-spec.ts` (novo) e um caso em `tables.realtime.e2e-spec`.
+  - **Frontend:** `domain/battle.ts` (+ teste), `domain/token-effects.ts` (modelos com dano/cura por turno e duração, `effectSummary`, `effectError`; + testes), `BattlePanel.vue` (novo painel **Batalha**; + teste), `BattleBar.vue` (barra "Rodada · Vez de…" com **Finalizar ação**), `TokenCombat` (campos **Por turno**, **Quanto** e **Duração (turnos)**), `TableCanvas` (anel tracejado na peça da vez), `TableView` (`combat`, `battleAction`, `startBattle`, `endTurn`, `nextRound`, `endBattle`, aviso "Sua vez", modal **Finalizar batalha**), `tables.api.ts`, `useTableRealtime` (`onCombat`), tipos (`BoardCombat`, `TokenEffect.perTurn/turns`), tutorial (tópico **Batalha** + animação; Combate cita os efeitos por turno).
+- **O quê:**
+  - **Fila (regras do autor):** ordem pela Iniciativa da ficha, empate pela DES; criaturas começam em 0 e o Mestre digita (a peça muda de lugar sozinha); o Mestre reordena à mão. 1 rodada = todos agiram: depois do último, a rodada vira sozinha. Peça morta fica na fila, mas a vez pula por ela. Peça que sai do tabuleiro sai da fila (se era a vez dela, a vez passa adiante).
+  - **Quem faz o quê:** o Mestre começa, organiza, passa a rodada e termina; quem controla a peça da vez (ou o Mestre) finaliza a ação. `end-turn` leva o `tokenId` da vez e `next-round` a rodada atual (409 se já passou: dois cliques não pulam ninguém).
+  - **Efeitos por turno:** dano (negativo, passa pelo escudo) ou cura no **início do turno do alvo**; a duração conta os turnos do alvo e acaba no **fim** do último. O chat registra o começo, as rodadas, o que os efeitos fizeram (sem números na Vida secreta) e o fim. Batalha numa cena em preparo não escreve no chat.
+- **Por quê:** PR 4 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva; rotas novas `POST|DELETE /tables/:id/combat`, `POST …/combat/end-turn`, `POST …/combat/next-round`, `POST …/combat/entries`, `PATCH|DELETE …/combat/entries/:tokenId` (todas aceitam `?sceneId=`);
+  - `board.combat` no `GET /tables/:id`; evento `combat:changed { sceneId, combat | null, byUserId }`;
+  - efeitos agora têm `perTurn` e `turns` (os antigos chegam com 0 e `null`).
+
+### feat: régua, Ctrl+Z nos desenhos e README  (branch `feat/mesa-regua`)
+- **Onde:**
+  - **Banco:** `TableDrawing.removedAt` (DateTime?) e `TableDrawing.cleared` (bool, false). Migration `20261220000000_lixeira_de_desenhos` (aditiva).
+  - **Backend:** `tables/domain/drawing-rules.ts` (`DRAWING_TRASH_MS`, `trashCutoff`; + spec), `tables/domain/ruler.ts` (`parseRuler`; + spec). `tables.service.ts`: `removeDrawing` vira "mandar para a lixeira"; `restoreDrawing`, `restoreClearedDrawings`, `erasableDrawing`, `emptyTrash`; `clearDrawings` guarda a limpeza (`cleared`) e descarta a anterior; contagem e leitura ignoram a lixeira (`table-scenes.service.ts`). Rotas `POST /tables/:id/drawings/restore` e `POST /tables/:id/drawings/:drawingId/restore`. `realtime/table-events.ts`: `drawingsRestored` (`drawing:restored`) e `ruler`. `realtime/tables.gateway.ts`: `@SubscribeMessage('ruler:move')`, `stopMeasuring` ao soltar/sair/cair. E2e em `tables.e2e-spec` (desfazer) e `tables.realtime.e2e-spec` (régua).
+  - **Frontend:** `domain/ruler.ts` (`cellCenter`, `rulerCells`, `formatDistance`, `METERS_PER_CELL`, `sameRuler`; + teste), `domain/drawing-history.ts` (`pushUndo`, `replaceUndoId`, `isUndoShortcut`, `isTypingTarget`; + teste). `TableCanvas` (ferramenta `ruler`, camada SVG com a sua régua e as dos outros, rótulo de distância ao arrastar peça, evento `ruler`), `BoardToolbar` (**Régua** e **Desfazer**), `useTableRealtime` (`onRuler`, `onDrawingsRestored`, `sendRuler`), `TableView` (pilha `undoStack` por cena, Ctrl+Z na janela fora de campos de texto, réguas dos outros com nome), `tables.api.ts` (`restoreDrawing`, `restoreClearedDrawings`), `AppIcon` (`ruler`, `undo`), tutorial (tópico **Régua** + animação; dicas de Ctrl+Z em Desenhar).
+  - **Docs:** README reescrito na explicação, nas funcionalidades, na stack e no resumo das rotas; regra nova no CLAUDE.md (README sempre atualizado).
+- **O quê:**
+  - **Régua** (como no Owlbear): liga o centro de uma casa ao de outra; a diagonal conta 1 casa; mostra casas e metros. Não é salva: vai pelo WebSocket só quando muda de casa; os outros veem com o nome de quem mede.
+  - **Ctrl+Z / Desfazer:** cada pessoa desfaz o que fez na cena (desenhar, apagar e, para o Mestre, limpar tudo). O desenho apagado volta igual (mesmo autor e id), enquanto estiver na lixeira (1h).
+- **Por quê:** PR 3 de 6 do combate no tabuleiro (ROADMAP 4i) + pedido do autor (Ctrl+Z na limpeza dos desenhos e README atualizado).
+- **Impacto:**
+  - migration aditiva; desenhos apagados continuam no banco por até 1h (fora da contagem de 1.000);
+  - novas rotas `POST …/drawings/restore` e `POST …/drawings/:drawingId/restore`; novos eventos `drawing:restored` e `ruler`; o cliente passa a emitir `ruler:move`;
+  - 1 casa = 1,5 m é provisório (a confirmar com o autor; constante `METERS_PER_CELL`).
+
+### feat: morte, tamanho e cópias das peças  (branch `feat/mesa-morte-e-tamanho`)
+- **Onde:**
+  - **Banco:** `TableToken.dead` (bool, false) e `TableToken.size` (int, 1). Migration `20261219000000_morte_e_tamanho_da_peca` (aditiva). `TableToken.clone` (bool, false) e o índice único `(tableId, characterId)` virou índice comum: migration `20261219100000_copias_de_pecas`.
+  - **Cópias (backend):** `tables/domain/token-copy.ts` (+ spec: `nextCopyName`, "Lobo" → "Lobo 2"; copiar "Lobo 2" gera "Lobo 3"). `TablesService.copyToken` + `POST /tables/:id/tokens/:tokenId/copy` (quem controla a peça; ao lado, na casa livre mais próxima). `placeToken` só conta o personagem **original** (`clone: false`) como "já está na mesa". `TOKENS_PER_SCENE` exportado. Mapper: a cópia usa o próprio nome (`clone && name`) e expõe `clone`. E2e "cópias de peças" em `table-combat`.
+  - **Cópias e alça (frontend):** `TableView.copyToken` (no lugar de `duplicateCreature`), `TokenCard` (**Duplicar** para qualquer peça controlável; "Cópia · " no subtítulo), `PiecesPanel` (ignora as cópias ao marcar o personagem como "na mesa"), `tables.api.ts` (`copyToken`), tipo `BoardToken.clone`. `TableCanvas`: alça de redimensionar no canto da peça selecionada (gesto `resize`, prévia tracejada, vermelha se não couber, evento `resize`); regra pura `sizeFromCorner` em `domain/board.ts` (+ teste). Testes de cópia em `token-card.test.ts`.
+  - **Backend:** `tables/domain/token-death.ts` (+ spec: `deathError`, `deathMessage`, `DEAD_TOKEN`); `board-rules.ts` (`TOKEN_SIZE`, `clampTokenSize`, `overlaps`; `isOccupied` e `nearestFreeCell` consideram a área N×N; + spec). `TableCombatService.setDeath` + `POST /tables/:id/tokens/:tokenId/death` (`TokenDeathDto`). `tables.service.ts`: `UpdateTokenDto.size` e `PlaceTokenDto.size` (checa a área inteira; 409 se não couber), recursos bloqueados em peça morta; `bringToken` e `table-scenes.service.ts` (`activate`) levam o tamanho. `table-combat.service.ts`: dano/cura recusados em peça morta. `table-play.service.ts`: testes, rolagens prontas e usar habilidade recusados em peça morta. Mapper com `size` e `dead`. E2e em `table-combat`.
+  - **Frontend:** `domain/board.ts` (`TOKEN_SIZE`, `tokenSize`, `overlaps`, `isOccupied` com área, `centerOn` no meio da peça grande; + testes), `TableCanvas` (peça N×N, área de destino do arrasto, caveira e cinza na peça morta, sem barra de Vida, furo da névoa proporcional), `TokenCard` (aviso **Morreu?** / **Reviver** do Mestre, selo **Morto**, nome riscado, controle **Tamanho**; + teste `token-card`), `TokenCombat` (sem dano/cura/escudo na peça morta), `PiecesPanel` (riscado + "morto"), `PlayersPanel` ("(morto)"), `TableView` (`setDeath`; duplicar mantém o tamanho), `tables.api.ts`, tipos, tutorial (Peças e Combate).
+- **O quê:**
+  - **Morte (regra do autor):** com a Vida em 0, o Mestre decide; vale só para a peça nesta mesa (a ficha não muda) e pode ser desfeita. Peça morta não muda Vida/Centelha/Brasa/escudo (400) e não rola testes nem usa habilidade (400); ainda move e recebe efeitos. Marcar/desmarcar publica no chat ("X morreu." / "X voltou à vida."), só quando o estado muda.
+  - **Tamanho:** lado de 1 a 5 casas a partir de (x, y). Duas peças não se sobrepõem; crescer, mover, colocar e trazer de outra cena procuram/checam a área inteira. Pelo mouse/dedo: a peça selecionada mostra uma alça no canto (como no Owlbear); o canto de cima à esquerda fica parado e o lado segue o maior eixo arrastado.
+  - **Cópias (pedido do autor: clonagem):** qualquer peça controlável pode ser copiada. A cópia herda tamanho, Vida, Centelha, Brasa, escudo, efeitos e Pulsos, não nasce morta, tem o mesmo dono e, se for de personagem, a mesma ficha (`clone: true`, Vida/Centelha próprias). O personagem original continua um por mesa.
+- **Por quê:** PR 2 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor; a alça e as cópias foram pedidas junto com o PR 3.
+- **Impacto:**
+  - migration aditiva;
+  - nova rota `POST /tables/:id/tokens/:tokenId/death { dead }` (Mestre);
+  - `PATCH /tables/:id/tokens/:tokenId` e `POST /tables/:id/tokens` aceitam `size`;
+  - a peça ganhou `size`, `dead` e `clone`; `isOccupied`/`nearestFreeCell` agora recebem áreas (`size` opcional, padrão 1);
+  - nova rota `POST /tables/:id/tokens/:tokenId/copy`; o "um por mesa" do personagem agora é só regra do código (sem índice único): duas colocações no mesmo instante poderiam passar, como já acontece com a mesma casa.
+
+### feat: combate na mesa — escudo, dano/cura e efeitos  (branch `feat/mesa-efeitos`)
+- **Onde:**
+  - **Banco:** `TableToken.shield` (int, 0) e `TableToken.effects` (JSON, `[]`). Migration `20261218000000_escudo_e_efeitos` (aditiva).
+  - **Backend:** `tables/domain/token-effects.ts` (+ spec): `applyDamage`, `applyHealing`, `normalizeEffect`, `readEffects`, `effectModifiers`, `modifiedMax`, `storedAfterMaxChange`, `testModeWithEffects`, `testEffectNames`. Novo `TableCombatService` + `TableCombatController` (`POST /tables/:id/tokens/:tokenId/hit`, `POST …/effects`, `DELETE …/effects/:effectId`), `dto/combat-input.dto.ts`. `board.mapper.ts`: `baseMaximums` + `tokenMaximums` com os efeitos, peça com `shield` e `effects`, `tokenForViewer` zera escudo e números dos efeitos quando a Vida é secreta. `UpdateTokenDto.shield`. `table-play.service.ts`: testes (perícia, atributo, campo do sistema, usar habilidade) juntam a vantagem/desvantagem dos efeitos e levam `test.effects`. E2e `table-combat`.
+  - **Frontend:** `domain/token-effects.ts` (+ teste: modelos prontos, validação, `hpWithShield`, `testModeWithEffects`), `TokenCombat.vue` (Dano/Cura, Escudo, Efeitos; + teste), `TokenCard` (seção **Combate**), `ResourceBar` (`shield`: trecho cinza), `TableCanvas` (barra com escudo e bolinhas dos efeitos), `SheetPanel` (aviso dos efeitos nos testes), `RollResultView` (efeitos no resultado), `TableView` (`hitToken`, `addEffect`, `removeEffect`), `tables.api.ts`, tipos, token de cor `--c-shield`/`bg-shield` nos três temas, ícones `shield` e `swords`, tema **Combate** no tutorial (texto + animação).
+- **O quê:**
+  - **Escudo:** absorve o dano antes da Vida; não volta com a cura; o dono ou o Mestre ajustam com −/+.
+  - **Dano/cura** calculados no servidor. A gravação é otimista com `updatedAt` (`updateMany` com o `updatedAt` lido, até 3 tentativas): danos simultâneos não se perdem (409 se a peça mudar 3 vezes no meio).
+  - **Efeitos** `{ id, name, kind: BUFF|DEBUFF, maxHp, maxSpark, test: VANTAGEM|DESVANTAGEM|null }`, até 12 por peça, modificadores ±999. Os máximos da peça somam os modificadores (nunca < 0). Máximo que sobe faz o atual subir junto; máximo que desce só limita o atual; `null` (cheio) continua cheio. Criaturas não ganham Centelha.
+  - **Testes:** vantagem e desvantagem (escolhida + efeitos) se anulam; várias da mesma não somam.
+  - Os efeitos são públicos (todos veem os nomes); o escudo e os números seguem a regra da Vida secreta.
+  - A regra de usar habilidade foi **confirmada** pelo autor: saiu "provisória" do código e do livro oficial.
+- **Por quê:** pedido do autor (buffs/debuffs, mudar Vida/energia, escudo como barra cinza). É o PR 1 de 6 do pacote de combate do tabuleiro (ver ROADMAP, 4i).
+- **Impacto:**
+  - migration aditiva;
+  - novas rotas: `POST /tables/:id/tokens/:tokenId/hit`, `POST /tables/:id/tokens/:tokenId/effects`, `DELETE /tables/:id/tokens/:tokenId/effects/:effectId`; `PATCH /tables/:id/tokens/:tokenId` aceita `shield`;
+  - a peça (`BoardToken`) ganhou `shield` e `effects`; `roll.test` pode trazer `effects` (nomes);
+  - `tokenMaximums` agora recebe `effects` (quem chama precisa passar a linha inteira da peça).
+
+### infra: menos memória no Docker  (branch `infra/menos-memoria`)
+- **Onde:** `docker-compose.yaml`, `docker-compose.override.yml`, `docker-compose.prod.yml`, `backend/Dockerfile`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - **teste:** os containers perderam o `restart: unless-stopped`; não sobem mais sozinhos quando o Docker abre;
+  - **produção:** teto de memória por container (`mem_limit`: banco e API 512 MB, túnel/Caddy/backup 128 MB, site 64 MB); `NODE_OPTIONS=--max-old-space-size=384`; `connection_limit=10` no Prisma e `max_connections=40` no Postgres;
+  - **imagem da API:** sobe com `sh -c "… && exec node dist/main.js"` em vez de `npm run start:prod` (mesmos passos, sem o npm aberto, e o node recebe o sinal de parada);
+  - **DEPLOY.md:** `.wslconfig` (6 GB, devolve o cache ao Windows) e pasta da produção dentro do usuário.
+- **Por quê:** o autor notou o Docker usando muita memória. A máquina virtual do WSL2 reservava 14,6 GB (metade da RAM) e segurava ~4 GB sem nenhum container; o ambiente de teste (Vite e Nest em modo watch com polling) subia sozinho; o Prisma abriria 33 conexões (2 × 16 CPUs + 1).
+- **Impacto:** quem usa o ambiente de teste precisa rodar `docker compose up -d` depois de abrir o Docker. Na produção, um container que passar do teto reinicia sozinho.
+
+### fix: importação do Supabase com as cenas e regra do idioma  (branch `infra/producao-no-pc`)
+- **Onde:** `deploy/import-supabase.sh`, `docs/dev/DEPLOY.md`, `CLAUDE.md`.
+- **O quê:**
+  - a cópia das fotos buscava `GameTable.backgroundUrl`, que saiu nas cenas (#44); agora busca `TableScene.backgroundUrl` e também `TableContent.imageUrl`;
+  - o DEPLOY.md explica como subir uma branch antes da `main` (`BRANCH=`) e como repetir a importação no dia da troca do DNS;
+  - o CLAUDE.md ganhou a regra de sempre falar com o autor em português.
+- **Por quê:** a consulta das fotos falharia inteira (coluna inexistente), e nenhuma foto seria copiada. O autor vai subir a produção no PC antes de mesclar os PRs.
+- **Impacto:** nenhum no app; só nos scripts de produção.
+
+### feat: ficha com campos próprios por sistema  (branch `feat/ficha-por-sistema`)
+- **Onde:**
+  - **Banco:** `RpgSystem.sheetFields` (JSON, `[]`) e `Character.systemSheet` (JSON, `{}`). Migration `20261217000000_ficha_por_sistema` (aditiva).
+  - **Backend:** `systems/domain/sheet-template.ts` (tipos ATRIBUTO, PERICIA, RECURSO, NUMERO, TEXTO; `normalizeSheetFields`, `normalizeSheetValues`, `readSheetFields`, `readSheetValues`, `readResource`; + spec), `dto/system-input.dto.ts` (`SheetFieldDto`), `systems.service.ts` (criar/editar/copiar), `system.mapper.ts` (`sheetFields` no detalhe), `system-access.ts` (`systemSheetData`), `characters.service.ts` + DTO (`systemSheet`), `table-play.service.ts` (ficha da mesa com `systemSheet`, `RollDto.sheetField`, `updateSheetResource`), `table-play.controller.ts` (`PUT /tables/:id/tokens/:tokenId/sheet-resource`); e2e `system-sheets`.
+  - **Frontend:** `types/system.types.ts`, `domain/system-sheet.ts` (+ teste), `domain/systems.ts` (formulário), `SystemEditView` (seção **Ficha do sistema**: adicionar, ordenar, remover), `SystemDetailView`, `useCharacterForm` (busca os campos do sistema escolhido; + testes), `FormSystemSheet.vue` e `TabSystemSheet.vue` (aba **Ficha do sistema**), `SheetPanel` (seção na mesa; + teste), `ResourceBar` (`kind: 'custom'`), `TableView`, `AppIcon` (`chevron-up/down`), tutorial.
+- **O quê:**
+  - O dono do sistema define até 60 campos `{ id, label, type }`. O id é estável: renomear não perde os valores; campos novos ganham `c1`, `c2`… sem repetir.
+  - A ficha guarda `{ [id]: número | texto | { current, max } }`. O servidor confere contra os campos do sistema: descarta campos que ele não tem, limita os números (±9.999; recursos de 0 a 9.999, atual ≤ máximo) e recusa tipo errado com o nome do campo (400).
+  - Na leitura, só saem os valores dos campos que o sistema tem hoje. Remover um campo esconde o valor, e voltar com o mesmo id o traz de volta.
+  - Editar a ficha sem `systemSheet` mantém os valores (clientes antigos, importação).
+  - Na mesa, `sheetField` rola o teste (ATRIBUTO/PERICIA) pela regra do sistema com o valor lido do banco; recursos mudam por `sheet-resource` (dono ou Mestre) e avisam `sheet:changed`.
+  - Os campos **se somam** à ficha base do RPG Maker (classe, atributos, perícias, Vida…), que continua obrigatória para todos.
+- **Por quê:** item "Ficha com campos próprios por sistema" da 6a, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration aditiva;
+  - novas rotas: `PUT /tables/:id/tokens/:tokenId/sheet-resource`; `POST /tables/:id/rolls` aceita `sheetField`;
+  - `GET /characters/:id` devolve `system.sheetFields` e `systemSheet`;
+  - o arquivo de exportar/importar continua sem o sistema e sem a ficha do sistema (é portátil entre contas).
+  - **Próximo passo possível:** deixar o sistema esconder partes da ficha base (hoje ela aparece para todos).
+
+### feat: cenas da mesa e névoa de guerra  (branch `feat/cenas-e-nevoa`)
+- **Onde:**
+  - **Banco:** modelo `TableScene` (nome, mapa de fundo, grade, `fogEnabled`, `fog` JSON); `GameTable.activeSceneId` (único, `SetNull`); `sceneId` obrigatório em `TableToken` e `TableDrawing` (cascata). Os campos `background*`/`showGrid` saíram de `GameTable`. Migration `20261216000000_cenas_e_nevoa` **escrita à mão**: cria uma "Cena 1" por mesa copiando o mapa, aponta as peças e os desenhos para ela e só então apaga as colunas antigas (a gerada pelo Prisma perderia os mapas).
+  - **Backend:** `tables/domain/scene-rules.ts` (`SCENE_LIMITS`, `normalizeFogRect`, `pushFogRect`, `readFog`, `sceneDeleteError`, `nextSceneName`; + spec), `dto/scene-input.dto.ts`, `table-scenes.service.ts` + `table-scenes.controller.ts` (`/tables/:id/scenes`: listar, criar, `:sceneId/board`, renomear, apagar, `activate`, `fog`, `background`), `table-access.service.ts` (`activeSceneId` que se recupera sozinho, `sceneFor`, `audienceOf`), `tables.service.ts` (peças e desenhos por cena; ocupação por cena; `GET /tables/:id` devolve a cena ativa e, para o Mestre, `scenes`), `board.mapper.ts` (`toBoardScene`, `sceneId` em peças e desenhos), `realtime/table-events.ts` (`emitScoped`: avisos de cena em preparo só para o Mestre; novo `scene:activated { sceneId }`; `board:scene` e `drawing:cleared` levam `sceneId`), `storage.service.ts` (`uploadSceneBackground`: `tables/<id>/scenes/<sceneId>/background`); e2e `table-scenes` e em `tables.realtime`.
+  - **Frontend:** `types/table.types.ts` (`BoardScene`, `SceneSummary`, `FogRect`), `api/tables.api.ts` (cenas, névoa; mapa por cena), `domain/fog.ts` (+ teste), `domain/board-map.ts` (`patchScene` genérico), `useTableRealtime` (`onSceneActivated`), `TableCanvas` (camada de névoa em canvas por cima das peças; ferramenta `fog`), `BoardToolbar` (ferramenta **Névoa**), `components/table/ScenesPanel.vue`, `TableView` (painel **Cenas** só do Mestre, faixa "Preparando…", filtro dos avisos por `sceneId`), `AppIcon` (`eye`, `cloud`, `map`), tutorial (tema `scenes` + animação).
+- **O quê:**
+  - A mesa tem uma cena **ativa** (a que todos veem) e o Mestre pode abrir outra para **preparar** (`?sceneId=`). O jogador recebe 403 numa cena que não é a ativa e 404 em peças dela. Os avisos de uma cena em preparo vão só para as conexões do Mestre (`socket.data.isMaster`).
+  - **Ativar** (`POST …/activate`, opcional `bringCharacters`) troca a cena de todos numa transação; com `bringCharacters`, as peças de personagem vão para a nova cena (na casa livre mais perto). Colocar um personagem que já está em outra cena também o traz.
+  - Não dá para apagar a cena ativa (409); apagar uma cena apaga as peças e os desenhos dela. Até 30 cenas por mesa.
+  - **Névoa:** lista ordenada de retângulos `{ x, y, w, h, reveal }`; um retângulo novo descarta os anteriores que ele cobre; até 300. `reset` volta a cobrir tudo.
+  - As rotas antigas `/tables/:id/background` continuam, agindo na cena ativa (ou em `?sceneId=`).
+- **Por quê:** item "várias cenas por mesa e névoa de guerra" da 4g, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:**
+  - migration com cópia de dados (testada no banco de desenvolvimento: mapas e peças preservados);
+  - `GET /tables/:id`: `board` ganha `sceneId`, `sceneName` e `fog`; `scenes` novo;
+  - mapas novos são salvos na pasta da cena; os antigos continuam com a URL que já tinham;
+  - **limitação conhecida:** a névoa é só visual. As peças escondidas por ela continuam chegando ao navegador do jogador (quem abrir as ferramentas de desenvolvedor vê). Para segredo de verdade, prepare a criatura em outra cena ou coloque-a só quando aparecer.
+
+### feat: registro da aventura (aba Registro do painel Campanha)  (branch `feat/registro-da-aventura`)
+- **Onde:**
+  - **Banco:** modelo `TableJournalEntry` (título, texto Markdown, `authorId` opcional com `SetNull`, cascata com a mesa, índice `(tableId, id)`). Migration `20261215000000_registro_da_aventura` (aditiva).
+  - **Backend:** `tables/domain/journal-rules.ts` (`JOURNAL_LIMITS`, `canEditJournalEntry`; + spec), `dto/journal-input.dto.ts`, `table-journal.service.ts` + `table-journal.controller.ts`, `realtime/table-events.ts` (`journal:saved { entry, byUserId }`, `journal:removed { id, byUserId }`), e2e `table-journal` e em `tables.realtime`.
+  - **Frontend:** `types/campaign.types.ts` (`JournalEntry`), `domain/journal.ts` (+ teste), `tablePlayApi.journal/addJournalEntry/updateJournalEntry/removeJournalEntry`, `useTableRealtime`, `components/table/JournalTab.vue`, `CampaignPanel` (abas Conteúdos/Registro, `v-model:tab`; + testes), `TableView` (estado do registro, carregado ao abrir a aba), tutorial.
+  - **CSS:** `.prose-rpg.prose-compact` (as regras compactas perdiam para `.prose-rpg ul/ol`, que vinham depois no arquivo) e os painéis da Campanha passam a usar `prose-rpg prose-compact`.
+- **O quê:** todo membro lê e escreve; o autor ou o Mestre editam/apagam (403 para os outros). Lista do mais recente ao mais antigo, 20 por página (`?before=`). Como todos veem tudo, os avisos levam a entrada inteira. Conta excluída deixa a entrada sem autor ("ex-membro"); aí só o Mestre mexe.
+- **Por quê:** item "Registro da aventura" da 4h, pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:** migration aditiva; novas rotas `/tables/:id/journal[/:entryId]`; até 1.000 entradas por mesa.
+
+### feat: conteúdos da mesa (painel Campanha)  (branch `feat/conteudos`)
+- **Onde:**
+  - **Banco:** enum `ContentVisibility` (ESCONDIDO, TODOS, ESCOLHIDOS) e modelo `TableContent` (título, texto Markdown, imagem, `visibility`, `sharedWith Int[]`, `revealedAt`; cascata com a mesa). Migration `20261214000000_conteudos` (aditiva).
+  - **Backend:** `tables/domain/content-rules.ts` (limites, `canSeeContent`, `normalizeSharedWith`, `nextRevealedAt`; + spec), `dto/content-input.dto.ts`, `table-contents.service.ts` + `table-contents.controller.ts` (CRUD + imagem), `storage.service.ts` (`uploadTableContentImage`), `realtime/table-events.ts` (`contents:changed`), e2e `table-contents` e em `tables.realtime`.
+  - **Frontend:** `types/campaign.types.ts`, `domain/contents.ts` (+ teste), `api/tables.api.ts` (`tablePlayApi.*Content*`), `useTableRealtime` (`onContentsChanged`), `components/table/CampaignPanel.vue` (+ teste), `TableView` (painel **Campanha**, aviso e selo no botão), tutorial (tema `campaign` + animação).
+- **O quê:** o Mestre cria conteúdos (sempre escondidos), põe imagem, revela a todos ou a jogadores escolhidos e esconde de novo. O jogador vê só o que pode, do mais recente revelado ao mais antigo; `visibility` e `sharedWith` não saem para ele. O aviso `contents:changed { tableId }` não leva o conteúdo: cada cliente busca a sua lista (o filtro é do servidor). `revealedAt` muda quando o conteúdo passa a ser visto por mais gente, para o aviso "O Mestre revelou".
+- **Por quê:** item pendente da 4h ("faltam os conteúdos revelados"), pedido pelo autor em "faça todos os pontos mencionados".
+- **Impacto:** migration aditiva; novas rotas `/tables/:id/contents[/:contentId][/image]`; imagens em `tables/<id>/contents/<contentId>` no storage. Até 200 conteúdos por mesa.
+
+### feat: Brasa na mesa e habilidade aprimorada  (branch `feat/brasa-aprimoramento`)
+- **Onde:**
+  - **Banco:** `TableToken.embers` (Brasa atual na mesa, `null` = cheia). Migration `20261213000000_brasa_na_mesa` (aditiva).
+  - **Backend:** `tables/board.mapper.ts` (`embers`/`maxEmbers` na peça; máximo = `status.embers` da ficha; criaturas `null`), `dto/table-input.dto.ts` + `tables.service.ts` (`PATCH` da peça aceita `embers`), `dto/play-input.dto.ts` (`upgrade`), `domain/skill-use.ts` (`skillUseError` com Brasa, `skillUseFormula`; + spec), `table-play.service.ts` (gasta Centelha + Brasa; `roll.skill.upgraded`/`emberCost`; texto "Usou X (aprimorada)"); e2e em `table-play`.
+  - **Frontend:** `domain/skill-use.ts` (novo, espelho da regra; + teste), `ResourceBar` (`kind: 'embers'`), `SheetPanel`/`TokenCard` (barra de Brasa), `SkillsPanel` (botão **Aprimorar**), `TableView` (`useSkill(skill, upgrade)`), `RollResultView` ("Aprimorada · −X Brasa"; + teste), tipos, tutorial e livro oficial.
+- **O quê:** a Brasa passa a ser gasta na mesa. "Aprimorar" exige texto de aprimoramento e Brasa suficiente, gasta `emberCost` junto com a Centelha (mesmo na falha) e rola o primeiro dado do aprimoramento (ou da descrição, se o aprimoramento não tiver dado).
+- **Por quê:** pedido do autor: "adicione os gastos das brasas, que são upgrades das habilidades". Regra provisória, para ele testar com o irmão junto com as rolagens.
+- **Impacto:** migration aditiva; `POST /tables/:id/rolls` aceita `upgrade`; peças ganham `embers`/`maxEmbers`.
+
+### fix: e-mails em minúsculas, convite que sobrevive ao cadastro/Google e aviso ao excluir personagem  (branch `fix/ajustes-menores`)
+- **Onde:**
+  - **E-mails:** `common/transformers/email.ts` (novo: `normalizeEmail`, `@NormalizeEmail()`; + spec), `auth/dto/auth-input.dto.ts`, `users.service.ts` (`findByEmail`: exato e, se não achar, sem diferenciar maiúsculas; Google salva normalizado), `auth.service.ts` (cadastro confere antes), migration `20261212000000_emails_minusculos`, e2e em `auth`.
+  - **Convite:** `frontend/src/domain/pending-redirect.ts` (novo; + teste), `router/index.ts`, tutorial.
+  - **Excluir personagem:** `characters.service.ts` (`remove` avisa `token:removed` por mesa; `groupTokenIdsByTable` + spec), `characters.module.ts` (importa `TablesModule`), e2e em `tables.realtime`.
+- **O quê / Por quê:** três dívidas conhecidas do CLAUDE.md, pedidas pelo autor ("faça todos os pontos mencionados"):
+  1. `Ana@x.com` ≠ `ana@x.com` criava contas duplicadas e impedia o login com outra caixa;
+  2. o convite se perdia no cadastro (o e-mail abre outra aba) e no Google (que volta para `/characters`); agora a página pedida fica guardada por 2h e o router leva até ela depois do login;
+  3. a peça de um personagem excluído só sumia para os outros ao recarregar.
+- **Impacto:**
+  - a migration converte os e-mails existentes para minúsculas, menos os que conflitam (o mesmo e-mail em duas contas, em caixas diferentes); esses continuam entrando, pela conta mais antiga;
+  - o redirect guardado só aceita caminhos internos (`/…`, nunca `//`).
+
+### security: sessão de 12h, códigos de e-mail com hash, Vida secreta no servidor, limite de pedidos e helmet  (branch `fix/seguranca-sessao`)
+- **Onde:**
+  - **Sessão:** `common/auth/session.ts` (novo), `app.module.ts` (JWT), `auth-cookie.service.ts` (cookie).
+  - **Códigos de e-mail:** `common/security/email-token.ts` (novo; + spec), `auth.service.ts`, `test/auth.e2e-spec.ts`.
+  - **Vida secreta:** `tables/board.mapper.ts` (`hpVisibleTo`, `hpPublic`, `tokenForViewer`; + spec), `tables.service.ts` (`GET /tables/:id`), `realtime/table-events.ts` (aviso por conexão), `realtime/tables.gateway.ts` (`isMaster` na conexão); e2e em `tables` e `tables.realtime`.
+  - **Limite de pedidos e helmet:** `common/security/rate-limit.ts` (novo), `app.module.ts` (`ThrottlerModule` + `HttpRateLimitGuard` global antes do login), `auth.controller.ts` e `users.controller.ts` (limites próprios), `app.setup.ts` (`helmet`, `trust proxy`), `app-config.service.ts` (`TRUST_PROXY`, `THROTTLE_IN_TESTS`), `test/rate-limit.e2e-spec.ts` (novo), `docker-compose.prod.yml` (`TRUST_PROXY: 1`).
+  - **Site:** `frontend/nginx.conf` (nosniff, sem iframe, Referrer-Policy, Permissions-Policy).
+- **O quê / Por quê:**
+  - sessão de 1h → **12h**, pedido do autor para não cair no meio da sessão;
+  - o banco guarda o SHA-256 dos códigos dos links (um backup vazado não permite confirmar contas nem trocar senhas); o reenvio da verificação gera um código novo;
+  - a Vida de criaturas e NPCs era escondida só na tela; agora o servidor manda `0/0` para quem não é o Mestre nem controla a peça;
+  - limite por IP: 600/min no geral, 10/min nas tentativas de senha, 5/min no que manda e-mail; resposta 429 em PT-BR;
+  - `helmet` nos cabeçalhos da API.
+- **Impacto:**
+  - novas dependências: `@nestjs/throttler` e `helmet` (o container de desenvolvimento precisa de `docker compose up --build`);
+  - os links de verificação já enviados deixam de valer (o usuário pede outro); trocas de senha pendentes também (valiam só 30 min);
+  - variáveis `TRUST_PROXY` (produção: 1) e `THROTTLE_IN_TESTS` (só testes); sem migration.
+
+### infra: produção no PC (Cloudflare Tunnel), pronta para ir para a nuvem  (branch `infra/hospedagem-pc`)
+- **Onde:** `docker-compose.prod.yml` (entradas por perfil: `tunnel` = cloudflared, `caddy` = Caddy; `BACKUP_DIR` configurável), `.env.prod.example` (`COMPOSE_PROFILES`, `CLOUDFLARE_TUNNEL_TOKEN`, `BACKUP_DIR`), `deploy/lib.sh` (novo: funções comuns e conferência do `.env.prod`), `deploy/export.sh` e `deploy/restore.sh` (novos), `deploy/update.sh` (`BRANCH`, recusa pasta com alterações), `deploy/import-supabase.sh` (usa o `lib.sh`), `docs/dev/DEPLOY.md` (reescrito: PC, nuvem e mudança).
+- **O quê:**
+  - a produção roda no PC do autor (Docker Desktop) com **Cloudflare Tunnel**: nenhuma porta aberta, HTTPS pela Cloudflare;
+  - a mesma configuração sobe numa nuvem com `tunnel` ou `caddy`;
+  - o "pacote de mudança" (`export.sh`: dump + `uploads.tar.gz`) e o `restore.sh` (recusa banco com dados sem `FORCE=1`; também restaura um backup diário) levam tudo de uma máquina para outra, sem reescrever URLs (o domínio é o mesmo).
+- **Por quê:** o autor perdeu o acesso à conta da Oracle e pediu "hospedagem no meu PC, mas preparada para migração futura em cloud".
+- **Impacto:**
+  - `ACME_EMAIL` deixou de ser obrigatório (só na entrada `caddy`); o `lib.sh` confere o que cada entrada exige;
+  - testado localmente: perfis `tunnel`/`caddy` lidos do `.env.prod`, export → `down -v` → restore (0 erros, foto restaurada), proteção sem `FORCE`, restauração de backup diário com `FORCE=1` e `BACKUP_DIR` com caminho do Windows.
+
+### infra: produção numa máquina só (Oracle Cloud) com Docker, Caddy e backup  (branch `infra/producao-oracle`)
+- **Onde:** `docker-compose.prod.yml` (novo), `deploy/Caddyfile`, `deploy/setup-vm.sh`, `deploy/update.sh`, `deploy/import-supabase.sh` (novos), `.env.prod.example` (novo), `.gitattributes` (novo: `.sh`, Caddyfile e compose sempre com LF), `.gitignore` (`.env.prod`, `/data/`), `docs/dev/DEPLOY.md` (novo: passo a passo).
+- **O quê:**
+  - stack de produção para uma VM só: `db` (Postgres 16, sem porta exposta), `backend` (target `prod`), `frontend` (nginx) e `caddy` (HTTPS automático: `DOMAIN` → site, `www` → redireciona, `api.DOMAIN` → API e WebSocket);
+  - `backup`: `pg_dump` diário em `data/backups`, guarda 14 dias;
+  - fotos em disco (`UPLOAD_DIR`, volume `data/uploads`), sem Supabase;
+  - `import-supabase.sh` copia o schema `public` do Supabase (pg_dump 17), recusa importar se o banco novo já tem dados (`FORCE=1` força), baixa as fotos e mapas e reescreve `photoUrl`/`imageUrl`/`backgroundUrl` para `https://api.DOMAIN/uploads/...` (só as que baixaram; `ONLY_PHOTOS=1` repete só essa parte).
+- **Por quê:** o autor sentia demora nas sessões com o frontend na Vercel, a API em outro host e o banco no Supabase (cada requisição atravessava provedores). Pedido: "tudo em um lugar só", com Docker e de graça. A escolha foi Oracle Cloud Always Free (ARM, até 4 OCPU / 24 GB), com região no Brasil.
+- **Impacto:**
+  - nenhuma mudança de código do app: o backend já lia `UPLOAD_DIR`, `PUBLIC_API_URL`, `COOKIE_DOMAIN` e `FRONTEND_URL`;
+  - o cookie continua `sameSite: lax` em `.DOMAIN` (site e `api.` são o mesmo site);
+  - `JWT_SECRET` novo derruba as sessões abertas uma vez;
+  - nada é publicado por este PR: o deploy segue `docs/dev/DEPLOY.md` quando o autor decidir;
+  - validado localmente com um domínio falso e certificados locais do Caddy: login, ficha com foto, mesa "Ao vivo", redirect do `www`, backup, importação de um banco de teste (0 erros, 27/27 migrations) e migração de fotos.
+
+### feat: filtro por tipo de criatura no painel Peças  (branch `feat/pecas-filtro-monstros`)
+- **Onde:** `frontend/src/domain/bestiary.ts` (`CREATURE_KIND_FILTERS`, `filterByCreatureKind`, `countByCreatureKind`; + teste); `components/table/PiecesPanel.vue` (chips na seção "Do bestiário"); `views/bestiary/BestiaryView.vue` (passa a usar as mesmas funções em vez da lógica local); tutorial.
+- **O quê:** o Mestre filtra o bestiário na mesa por Monstro, Mini-chefe ou Chefão. O filtro se combina com a busca e só aparece quando há mais de um tipo.
+- **Por quê:** pedido do autor: "nas abas das peças do tabuleiro, também filtrar os tipos de monstros".
+- **Impacto:** só frontend; sem mudança de API.
+
+### feat: fichas separadas por sistema de RPG  (branch `feat/fichas-por-sistema`)
+- **Onde:**
+  - **Banco:** `Character.systemId` (FK `RpgSystem`, `onDelete: Restrict`) + índice `(userId, systemId)`. Migration `20261211000000_fichas_por_sistema` (preenche as fichas existentes com o oficial e depois põe `NOT NULL`). `seed-demo.js` usa o oficial.
+  - **Backend:** `systems/system-access.ts` (novo: `usableSystemId`, antes privado em `tables.service.ts`, agora usado por mesas e fichas); `SystemPolicy.canUseForSheet` (+ spec); `characters`: DTO (`systemId`), query (`?systemId=`), service (cria no oficial por padrão; na edição, manter o mesmo sempre vale, trocar exige um usável), mapper (`system: { id, name, key }` no resumo e no detalhe); `tables.service.placeToken` (400 se a ficha é de outro sistema); `systems.service.remove` (409 se houver fichas). e2e em `characters`, `tables` e helper `officialSystemId`.
+  - **Frontend:** `domain/systems.ts` (`charactersOfSystem`, `systemFilterOptions`; + testes); `domain/character-form.ts` (`systemId`); `useCharacterForm` (carrega os sistemas; `?systemId=` da lista ou da mesa; busca o sistema privado da mesa); `FormGeneral` (select "Sistema de RPG"); `BaseSelect` (prop `hint`); `CharacterListView` + store + API (filtro por sistema); `CharacterCard` (nome do sistema caseiro); `PiecesPanel` + `TableView` (só as fichas do sistema da mesa, com aviso); tutorial.
+- **O quê:** toda ficha aponta para um sistema. Para fichas vale o oficial, um público, um seu **ou o de uma mesa onde você joga** (senão o jogador não faria ficha para a mesa com o sistema privado do Mestre). A mesa só aceita fichas do sistema dela. O layout da ficha continua o do RPG Maker para todos os sistemas.
+- **Por quê:** pedido do autor: "as fichas, separe por sistema de RPG".
+- **Impacto:** migration nova (com preenchimento). `POST /characters` sem `systemId` continua criando no oficial. Trocar o sistema de uma mesa não tira as peças que já estão nela. O arquivo de exportação não leva o sistema (a importação abre no oficial; dá para trocar antes de salvar).
+
+### feat: NPCs (tipo Personagem/NPC e ficha de NPC)  (branch `feat/npcs`)
+- **Onde:**
+  - **Banco:** enum `CharacterKind` (PERSONAGEM, NPC); `Character.kind` (padrão PERSONAGEM) e `Character.npc` (JSONB, só em NPC). Migration `20261210000000_npcs` (aditiva).
+  - **Backend:** `characters/domain/npc-sheet.ts` (+ spec: `normalizeNpc`, `npcOf`, limites); `dto/npc-input.dto.ts` (novo, DTOs aninhados); `dto/character-input.dto.ts` (`kind`, `npc`); `dto/list-characters.query.ts` (`?kind=`); `character.mapper.ts` (`toNpcData`; resumo com `kind` e `occupation`); `characters.service.ts` (filtro e `npc` normalizado no detalhe); `tables/board.mapper.ts` (`character.kind` na peça); `tables/table-play.service.ts` (`kind`/`npc` na ficha da mesa). e2e em `characters.e2e-spec.ts` e `table-play.e2e-spec.ts`.
+  - **Frontend:** `domain/npc.ts` (rótulos, `emptyNpc`, `npcPayload`, `npcFromUnknown`, `filterByKind`, `countByKind`; + testes); `domain/character-form.ts` (`kind`/`npc` no formulário); `domain/character-transfer.ts` (formato **v3**; v1/v2 abrem como Personagem); `domain/board.ts` (`hpVisible`: a regra de quem vê a Vida, antes repetida em 3 lugares); `components/ui/{FilterChips,ChoiceCards}.vue` (novos, também usados no bestiário); `components/character/{NpcSheetView,form/FormNpc,form/RemoveButton}.vue` (novos); `FormGeneral`, `CharacterCard`, `CharacterEditView`, `CharacterDetailsView`, `CharacterListView`, store e API de personagens; `PiecesPanel`, `SheetPanel`, `TokenCard`, `TableCanvas`, `TableView`; ícones `eye-off` e `map-pin`; tutorial.
+- **O quê:** NPC = personagem com `kind = NPC` + ficha de NPC das fichas do sistema (Secundário/Importante). O servidor normaliza (Secundário fica com 1 segredo e sem os campos do Importante; Personagem nunca guarda `npc`). `GET /characters?kind=NPC|PERSONAGEM` filtra. Na mesa, a peça leva só `kind`; a ficha de NPC (segredos, notas) só sai em `/sheet`, que já é restrita ao dono e ao Mestre. A Vida do NPC fica escondida de quem não controla a peça (só na interface, como a das criaturas).
+- **Por quê:** pedido do autor: "os NPCs ficam na criação de personagem, com o campo Tipo; filtro na lista e na mesa".
+- **Impacto:** migration nova (aditiva). Arquivo de exportação sobe para v3. Payload de `POST/PUT /characters` aceita `kind` e `npc` (opcionais).
+
+### feat: fichas do bestiário (Monstro comum, Mini-chefe, Chefão)  (branch `feat/fichas-do-bestiario`)
+- **Onde:**
+  - **Banco:** enum `CreatureKind`; `Creature` ganha `kind`, `description`, `storyRole`, `defense`, `movement`, `pulses`, `emberPulses`, `spark`, `embers`, `attacks`/`abilities`/`effects` (JSON); `TableToken` ganha `pulsesUsed`/`emberPulsesUsed`. Migration `20261209000000_fichas_do_bestiario` (só colunas com padrão: criaturas antigas viram MONSTRO).
+  - **Backend:** `creatures/domain/creature-sheet.ts` (+ spec: `KIND_RULES`, `normalizeSheet`, `clampUses`); `dto/creature-input.dto.ts` (DTOs aninhados com `ValidateNested`); `creature.mapper.ts` (`sheetOf`); `creatures.service.ts` (cria/edita normalizando pelo tipo); `tables/board.mapper.ts` (`pulses`/`emberPulses` na peça); `tables/dto/table-input.dto.ts` + `tables.service.ts` (`pulsesUsed`/`emberPulsesUsed` no PATCH da peça); e2e em `test/creatures.e2e-spec.ts`.
+  - **Frontend:** `domain/bestiary.ts` (tipos, regras, `SPECIAL_EFFECTS`, `changeKind`, `formulaIn`; + testes); `components/bestiary/{AttackListEditor,AbilityListEditor,EffectPicker}.vue`; `views/bestiary/{CreatureEditView,BestiaryView}.vue`; `components/table/CreatureSheetView.vue` (novo), `TokenCard.vue`, `PiecesPanel.vue`; `views/tables/TableView.vue` (`creatureAttack`, `creatureAbility`); tipos; tutorial (texto e animação).
+- **O quê:** a ficha segue os PDFs do autor (Monstros, Mini-Chefes, Chefões/Inteligentes). O servidor normaliza pelo tipo (Pulsos na faixa, só as habilidades do tipo, papel na história e energia só no Chefão; sem Pulso de Brasa, as habilidades de Pulso de Brasa saem). A peça recebe só `{ used, max }` dos Pulsos; a ficha continua só com o Mestre (vem do bestiário dele). Na mesa, ataque com dano em fórmula → `roll`; habilidade de Pulso → `PATCH pulsesUsed + 1` e rola o dado do efeito (se houver) ou avisa no chat.
+- **Por quê:** pedido do autor: "faça as fichas de monstros no bestiário".
+- **Impacto:** migration nova (aditiva). `notes` continua (agora "Notas do Mestre"). NPCs saem do bestiário e vão para os personagens (próximo PR).
+
+### feat: usar habilidade rola o teste e o dano  (branch `feat/usar-habilidade-rola`)
+- **Onde:**
+  - backend: `tables/domain/skill-use.ts` (+ spec), `tables/table-play.service.ts` (`useSkill`), `tables/dto/play-input.dto.ts` (`skillId`, `skillOrigin`), `test/table-play.e2e-spec.ts` (3 testes);
+  - frontend: `types/play.types.ts` (`RollResult.skill`/`damage`, `RollInput` de habilidade), `views/tables/TableView.vue` (`useSkill` → `roll`), `components/table/{SkillsPanel,RollResultView,DiceRollOverlay}.vue`, `components/system/OfficialRulebook.vue`, `domain/tutorial.ts`, `tests/components/roll-result.test.ts`.
+- **O quê:** `POST /tables/:id/rolls` aceita `{ tokenId, skillId, skillOrigin: 'class' | 'character', mode? }`. O servidor confere a habilidade (da classe do personagem ou dele), recusa passivas e falta de Centelha (400), **gasta a Centelha da peça** (evento `token:updated`), rola o teste do atributo do arquétipo (`ARCHETYPE_PRIMARY_ATTRIBUTE`) pela `testRule` do sistema e, se o resultado não for Fracasso/Desastre, rola o primeiro dado escrito na descrição (`skillDamageFormula`). Publica uma mensagem só: `text = "Usou <nome>"`, `roll = { ...teste, test, skill: { name, sparkCost, damageFormula }, damage }`. Antes, o frontend gastava a Centelha por `PATCH` e mandava um texto no chat.
+- **Por quê:** pedido do autor ("clicar em usar habilidade rola o dado; defina com o que se sabe do sistema"). Regra provisória, montada a partir do livro: Centelha gasta mesmo na falha; o atributo do arquétipo é o que forma a Centelha. O autor vai conferir.
+- **Impacto:** sem migration. Mensagens antigas de habilidade continuam como texto. Aprimorar com Brasa ainda não rola (fica para quando a regra for confirmada).
+
+### feat: bandeja de dados e animação das rolagens  (branch `feat/rolador-de-dados`)
+- **Onde:**
+  - novos: `frontend/src/domain/dice-tray.ts` (+ `tests/domain/dice-tray.test.ts`), `components/table/{DiceTray,DiceRollOverlay,DieFaceView}.vue`;
+  - alterados: `components/table/BoardToolbar.vue` (botão **Dados** + `v-model:dice`, evento `roll-dice`), `views/tables/TableView.vue` (`rollTray`, `animateRoll`, `roll()` agora devolve `boolean`), `assets/main.css` (`animate-dice-roll` / `animate-dice-land` no `@theme`), `domain/tutorial.ts`.
+- **O quê:**
+  - Bandeja: quantidade (1–20, `clampDiceCount`) e lados (`ROLL_DICE`); manda `NdS` para a rota de rolagem que já existia. A escolha fica no `localStorage` (`dice-tray`).
+  - Animação: toda mensagem nova com `roll` (minha ou de outro, via `addMessage`) mostra os dados no meio da mesa. Enquanto "rolam", os números trocam a cada 80 ms (`randomFace`, só enfeite); depois param nos valores do servidor (`rollFaces`). Na bandeja, os dados começam a rolar antes da resposta e rolam no mínimo `TUMBLE_MS`. O resultado fica `RESULT_MS` na tela. Com `prefers-reduced-motion`, sem chacoalhar (`motion-safe:`) e sem espera.
+  - Formato do dado por lados (`dieShape`: triângulo no d4, quadrado no d6, losango no d8, pipa no d10, pentágono no d12, hexágono no d20, círculo no resto); 20/1 natural destacados (`faceTone`); dados descartados apagados.
+- **Por quê:** pedido do autor: animação de dados rolando, clicando no dado e escolhendo quantidade e lados.
+- **Impacto:** só frontend; o sorteio continua no servidor. Histórico carregado (`loadMessages`) não anima, só mensagens novas.
+
+### style: chat no canto inferior esquerdo e cor própria nas barras da mesa  (branch `style/mesa-chat-e-abas`)
+- **Onde:** `frontend/src/assets/main.css` (tokens `--c-hud`/`--c-hud-hover` → `bg-hud`/`bg-hud-hover` nos três temas); `components/table/FloatingPanel.vue` (prop `dock`, cabeçalho `bg-hud`); `ChatPanel.vue` (`dock="bottom-left"`); `BoardToolbar.vue`; `views/tables/TableView.vue`; `domain/tutorial.ts`.
+- **O quê:**
+  - `FloatingPanel` ganhou `dock: 'right' | 'bottom-left'` (padrão: direita, como antes). O chat usa `bottom-left` no computador; no celular continua a gaveta de baixo.
+  - Com o chat aberto, a área de baixo (cartão da peça + ferramentas) ganha `sm:pl-[22.75rem]` e fica à direita dele. O antigo `shiftClass` (que empurrava os painéis da direita quando o chat ficava lá) saiu.
+  - Cor `hud` (clara no tema claro, grafite mais claro no escuro, roxo mais claro no roxo) nas abas, no nome da mesa, na barra de ferramentas e no cabeçalho dos painéis, com borda `line-strong`. Contraste do texto secundário sobre o `hud`: ≈ 5,8:1 no escuro.
+- **Por quê:** pedido do autor: o chat no canto inferior esquerdo e as abas com destaque (antes tinham a mesma cor do fundo do tabuleiro e se perdiam).
+- **Impacto:** só visual; sem mudança de API. Tutorial do chat atualizado.
+
+### feat: bestiário (fase 4h, parte 1)  (branch `feat/fase-4h-bestiario`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` (model `Creature`; `TableToken.creatureId` com `onDelete: SetNull`) + migration `20261208000000_bestiario`.
+  - **Backend, módulo novo `modules/creatures/`:**
+    - controller, service, mapper e DTO;
+    - `domain/creature-rules.ts` (+ spec): limites e `tokenFromCreature`.
+  - **Backend, alterados:**
+    - `tables/board.mapper.ts` (`creature` na peça);
+    - `tables/tables.service.ts` e `dto/table-input.dto.ts` (`creatureId` ao colocar a peça);
+    - `storage/storage.service.ts` (`uploadCreatureImage`);
+    - `app.module.ts`.
+  - **Backend, testes:** e2e novo `test/creatures.e2e-spec.ts`; `board.mapper.spec.ts` e `storage.service.spec.ts`.
+  - **Frontend, novos:**
+    - telas: `views/bestiary/{BestiaryView,CreatureEditView}.vue`, `components/bestiary/CreatureImage.vue`;
+    - dados: `api/creatures.api.ts`, `types/creature.types.ts`, `domain/bestiary.ts` (+ teste).
+  - **Frontend, alterados:**
+    - mesa: `components/table/{PiecesPanel,TokenCard,TableCanvas}.vue`, `views/tables/TableView.vue`, `types/table.types.ts`;
+    - app: `router`, `AppLayout` (menu "Bestiário");
+    - `utils/image.ts` (`imageFileError` compartilhado com o mapa);
+    - `assets/main.css` (`.prose-compact`);
+    - tutorial (tema `bestiary` + cena).
+- **O quê:**
+  - **`Creature`:** `name` (50), `maxHp` (1–9999, padrão 10), `notes` (Markdown, 5.000), `imageUrl` e `ownerId` (cascata). Limite de 200 por pessoa.
+  - **API, só o dono (os outros recebem 404):**
+    - `GET/POST /creatures` e `GET/PATCH/DELETE /creatures/:id`;
+    - `POST/DELETE /creatures/:id/image` (multipart `image`, mesmas regras da foto).
+  - **Imagem e exclusão:** trocar a imagem ou excluir a criatura emite `table:changed` para as mesas com peças dela.
+  - **Peças:**
+    - `POST /tables/:id/tokens` aceita `creatureId`, só do próprio bestiário e só para o Mestre;
+    - o nome e a Vida são **copiados**, e `name`/`maxHp` opcionais trocam os da criatura;
+    - a peça leva `creature: { id, imageUrl }`, **sem as anotações** (o tabuleiro vai para todos);
+    - excluir a criatura deixa a peça com `creature: null`.
+  - **Mesa:**
+    - o Mestre carrega o próprio bestiário;
+    - o painel Peças ganhou "Do bestiário" (com busca a partir de 6 criaturas) e "Salvar no bestiário" na criatura avulsa;
+    - a peça mostra a imagem;
+    - o cartão da peça mostra as anotações (`<details>`) só para o Mestre;
+    - "Duplicar" mantém a ligação com o bestiário.
+- **Por quê:** item 4h do ROADMAP. Mestres repetem as mesmas criaturas entre sessões, e as anotações evitam consultar outro lugar no meio do combate.
+  - Escolhi não ligar a criatura a um sistema por enquanto: as fichas ainda são todas do RPG Maker.
+  - O sistema de morte (4f) ficou para depois porque a regra (quantas rodadas, se há teste) ainda não foi definida pelo autor.
+- **Impacto:**
+  - **1 migration**, só acréscimos.
+  - **Contrato:** `BoardToken` ganhou `creature`; `PlaceTokenDto` ganhou `creatureId`.
+  - **Testes:** backend 177 unitários e 129 e2e; frontend 217.
+
+### style: tema roxo  (branch `style/tema-roxo`)
+- **Onde:** `frontend/src/assets/main.css` (bloco `.dark.roxo`), `stores/theme.store.ts`, `components/ui/ThemeToggle.vue`, `layouts/AppLayout.vue`, `views/settings/AccountSettingsView.vue`, `domain/tutorial.ts` (texto de Conta) e `tests/stores/theme.store.test.ts`.
+- **O quê:**
+  - **Tema `roxo`:** noite arroxeada inspirada no Drácula. A página fica em `#211e2e`, o destaque em lilás `#a690d8` e a madeira do menu em purpleheart `#3d2838`.
+    - O `<html>` recebe `.dark` **e** `.roxo`: todo `dark:` continua valendo, e o bloco `.dark.roxo` só troca as CSS vars.
+    - Contraste igual ao do escuro: texto 10,5:1, `fg-muted` 7,2:1, `fg-faint` 5,1:1 e nada abaixo de 4,5:1.
+  - **Store:**
+    - `THEMES`, `isTheme`, `isDarkTheme` e `isDark`;
+    - `toggle()` alterna entre o claro e o último escuro (`localStorage.theme-dark`);
+    - um valor salvo inválido volta para `dark`;
+    - cor da barra do celular por tema.
+  - **Configurações:** 3 opções de tema, em 3 colunas a partir de `sm`.
+- **Por quê:** pedido do autor ("um novo tema com fundo meio roxo, estilo Drácula, tipo Owlbear Rodeo").
+- **Impacto:** só frontend, sem migration. Ao criar componentes, continue usando só os tokens: o roxo herda tudo do escuro. Testes: frontend 207.
+
+### feat: imagem de fundo no tabuleiro (fase 4g)  (branch `feat/fase-4g-fundo-tabuleiro`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` (`GameTable.backgroundUrl/backgroundX/backgroundY/backgroundWidth/showGrid`) + migration `20261207000000_fundo_do_tabuleiro`.
+  - **Backend:**
+    - regras: `tables/domain/background-rules.ts` (+ spec);
+    - mesas: `tables.controller.ts`, `tables.service.ts`, `board.mapper.ts` (`toBoardScene`), `dto/table-input.dto.ts` (`UpdateBackgroundDto`), `realtime/table-events.ts` (`board:scene`), `tables.module.ts` (importa `StorageModule`);
+    - arquivos: `storage/storage.service.ts` (`uploadTableBackground` + `upload` genérico); `characters/photo-upload.options.ts` virou `common/uploads/image-upload.options.ts` (`imageUploadOptions`, usado pela foto e pelo mapa).
+  - **Backend, testes:** `background-rules.spec.ts`, `board.mapper.spec.ts`, `storage.service.spec.ts` e `test/tables.e2e-spec.ts` (bloco "mapa de fundo").
+  - **Frontend:**
+    - regras: `domain/board-map.ts` (+ teste) e `utils/image.ts` (proporção da imagem antes de enviar);
+    - mesa: `components/table/{TableCanvas,BoardToolbar}.vue`, `views/tables/TableView.vue`, `composables/useTableRealtime.ts`, `api/tables.api.ts`, `types/table.types.ts`;
+    - tutorial: `domain/tutorial.ts` (tema `map`) + cena em `TutorialAnimation.vue`; `AppIcon` ganhou `image`.
+- **O quê:**
+  - **API (só o Mestre):**
+    - `POST /tables/:id/background`: multipart, campo `image`, JPG/PNG/WebP até 5MB. Salva em `tables/<id>/background.<ext>` (disco local ou Supabase). Trocar a imagem mantém a posição e o tamanho.
+    - `PATCH /tables/:id/background`: `{ x?, y?, width?, showGrid? }`. Posição em casas (±10.000) e largura de 1 a 500 casas, arredondadas para centésimos.
+    - `DELETE /tables/:id/background`: tira o mapa e volta a mostrar a grade.
+    - As três devolvem `{ background, showGrid }` e avisam `board:scene { background, showGrid, byUserId }`. Jogador recebe 403; quem não é membro, 404.
+  - **`GET /tables/:id`:** `board` ganhou `background` (`{ url, x, y, width }` ou `null`) e `showGrid`.
+  - **Tabuleiro:**
+    - o mapa é uma `<img>` num plano com o mesmo transform das peças, **por baixo** do canvas da grade (andar e dar zoom não redesenham a imagem);
+    - a altura segue a proporção da imagem;
+    - a grade só é pintada se `showGrid`.
+  - **Ferramenta "Mapa" (só o Mestre):**
+    - arrastar em qualquer lugar move o mapa; ao soltar, o canto encaixa numa casa inteira (`snapToCells`);
+    - **−**/**+** e o campo "casas" mudam a largura mantendo o centro;
+    - botões **Grade**, **Trocar** e **Tirar** (com confirmação);
+    - os ajustes são otimistas, e o eco do próprio ajuste no tempo real é ignorado.
+  - **Primeiro mapa da mesa:** o navegador lê a proporção da imagem e o coloca no meio da tela, ocupando 80% dela.
+- **Por quê:** pedido do autor ("colocar imagem de fundo no tabuleiro"). Encaixar nas casas resolve o caso mais comum: o mapa com grade própria. Com a largura igual ao número de quadrados, as grades se alinham.
+- **Impacto:**
+  - **1 migration** (só colunas novas com padrão; nada é perdido).
+  - **Contrato:** `board` tem 2 campos novos e há 1 evento novo (`board:scene`).
+  - **Arquivos:** o limite é o mesmo da foto (5MB, porque a mensagem do filtro de 413 diz "máximo 5MB"). Trocar de PNG para JPG deixa o arquivo antigo no storage, porque o nome muda de extensão. O mesmo já acontecia com as fotos.
+  - **Testes:** backend 172 unitários e 120 e2e; frontend 204.
+
+### feat: Sistemas de RPG (fase 6a)  (branch `feat/fase-6a-sistemas`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` (model `RpgSystem`; `GameTable.systemId` substitui `ruleset`) + migration `20261206000000_sistemas_rpg`.
+  - **Backend, sistemas (módulo novo):** `modules/systems/` (controller, service, mapper, DTO), `systems/domain/test-rules.ts` (movido de `tables/domain`) e `systems/domain/system-policy.ts`, com specs.
+  - **Backend, mesas:** `tables/tables.service.ts`, `table-play.service.ts`, `dto/table-input.dto.ts` e `tables.module.ts` (exporta `TableEvents`); `tables/domain/rulesets.ts` saiu.
+  - **Backend, testes:** e2e novo `test/systems.e2e-spec.ts`; e2e de mesas e de rolagens atualizados.
+  - **Frontend, telas novas:** `views/systems/{SystemList,SystemDetail,SystemEdit}View.vue`, `components/system/OfficialRulebook.vue`, `api/systems.api.ts`, `types/system.types.ts`, `domain/systems.ts` (+ teste).
+  - **Frontend, alterados:**
+    - regras e dados: `domain/test-rules.ts`, `domain/derived-stats.ts` (linhas das tabelas para o livro), `types/{table,play}.types.ts`;
+    - mesa: `components/table/{TableFormModal,TableSettingsPanel,SheetPanel,RollResultView,ChatPanel}.vue`, `views/tables/{TableView,TableListView}.vue`;
+    - app: `router`, `AppLayout` (menu "Sistemas"), `AppIcon` (`library`), `FormHistory` (prop `placeholder`);
+    - tutorial: `domain/tutorial.ts` + cena "systems";
+    - `domain/rulesets.ts` saiu.
+- **O quê:**
+  - **`RpgSystem`:** `key` (só o oficial: `RPGMAKER`), `name`, `description`, `rules` (Markdown), `testRule`, `quickRolls` (JSON `[{name, formula}]`), `isPublic` e `ownerId` (dono, apagado em cascata).
+    - A migration cria o oficial e liga a ele todas as mesas existentes (que usavam `RPGMAKER`).
+    - `GameTable.systemId` usa `onDelete: Restrict`.
+  - **API:**
+    - `GET /systems`: oficial, depois os seus, depois os públicos.
+    - `GET /systems/:id`: 404 se não puder ver; quem joga numa mesa vê o sistema dela, mesmo privado.
+    - `POST /systems`, `PATCH /systems/:id` e `DELETE /systems/:id`. Só o dono edita e exclui; o oficial devolve 403. Excluir um sistema em uso devolve 409.
+    - `POST /systems/:id/copy` cria uma cópia privada.
+    - Limites: 20 sistemas por pessoa e 12 rolagens rápidas (fórmulas validadas e normalizadas pelo motor de dados).
+    - Editar um sistema emite `table:changed` para as mesas que o usam.
+  - **Mesas:**
+    - `POST/PATCH /tables` aceitam `systemId`. Sem ele, a mesa usa o oficial.
+    - Só se escolhe um sistema oficial, público ou próprio. Manter o atual sempre é permitido, mesmo que tenha virado privado.
+    - As respostas trazem `system` (`{id, key, name, testRule, quickRolls}` no detalhe; `{id, name}` na lista) em vez de `ruleset`.
+  - **Testes por regra:**
+    - `D20_TABELA` (a do RPG Maker, sem mudança);
+    - `D20_MAIS_VALOR`: `1d20+v`; só o 20 e o 1 naturais decidem, senão `outcome: null`;
+    - `D100_ABAIXO`: ≤ v / ≤ v÷2 / ≤ v÷5; 1 Crítico, 100 Desastre; a vantagem fica com o menor;
+    - `DADOS_2D6`: `2d6+v`; 10+ `SUCESSO`, 7–9 `PARCIAL`, 6− `FRACASSO`; a vantagem é `3d6kh2`.
+    - `roll.test` ganhou `rule`; `natural` passa a ser a soma dos dados que ficaram; `thresholds` pode ser `null`.
+  - **Frontend:**
+    - aba Sistemas (lista em grupos, página com o livro, formulário com prévia do Markdown);
+    - escolha do sistema ao criar a mesa e no painel Mesa, com link "Ver as regras do sistema";
+    - a ficha da mesa mostra o dado e os limites da regra do sistema;
+    - o chat mostra as rolagens rápidas do sistema.
+- **Por quê:** o autor pediu uma aba onde se cria um sistema ou se usa um existente, escolhido ao criar a mesa.
+  - As fichas continuam sendo as do RPG Maker. Atributos, perícias e status por sistema ficam para o "criador de modelo de fichas" (ROADMAP).
+  - Por isso, um sistema novo hoje define a regra de teste, as rolagens rápidas e o livro de regras.
+- **Impacto:**
+  - **1 migration:** cria `RpgSystem` com o oficial, troca `GameTable.ruleset` por `systemId` e liga as mesas existentes ao oficial.
+  - **Contrato:** `ruleset` saiu de `/tables` (agora `systemId` / `system`). `roll.test.outcome` e `roll.test.thresholds` podem ser `null`.
+  - **Testes:** backend 165 unitários e 114 e2e; frontend 191.
+
+### style: paleta mais suave para sessões longas  (branch `style/paleta-suave`)
+- **Onde:** `frontend/src/assets/main.css`, `domain/drawing.ts`, `components/ui/BaseButton.vue`, `views/tables/TableView.vue`, `views/settings/AccountSettingsView.vue`, `components/tutorial/TutorialAnimation.vue`, `docs/dev/FRONTEND.md`.
+- **O quê:**
+  - **Tokens dos dois temas refeitos com contraste moderado.** Não há mais branco nem preto puros: superfície `#f5f5f2` / `#26292d` e texto `#363b40` / `#d8dbde`. Destaques e estados ficaram mais dessaturados.
+  - **Contrastes medidos** (texto/superfície):
+
+    | Texto | Claro | Escuro | Antes |
+    |---|---|---|---|
+    | Principal | 10,4:1 | 10,5:1 | 16,6:1 (claro) e 13,8:1 (escuro) |
+    | Secundário (`fg-muted`) | 6,9:1 | 7,5:1 | — |
+    | `fg-faint` | 5,0:1 | 5,3:1 | — |
+    | Cores de estado e recursos | 4,7–5,6:1 | 6,3–7,9:1 | — |
+
+    Tudo fica ≥ 4,5:1 (WCAG AA).
+  - A grade da Mesa ficou um pouco mais discreta.
+  - **Token novo `on-danger`:** o botão de perigo e o selo de mensagens novas usavam `text-white`. No escuro, o selo era branco sobre rosa-claro (`bg-danger`), ilegível; agora usa `bg-danger-bg text-on-danger`. O selo de pessoas online virou `bg-success-soft text-success`.
+  - `DRAW_COLORS` dessaturadas. O backend aceita qualquer hex; os desenhos existentes não mudam.
+  - A prévia de tema em Configurações usava cores slate/amber antigas e agora usa as da paleta. A cena "Conta" do tutorial também.
+- **Por quê:** o autor achou as cores com muito contraste e fortes demais, cansativas em sessões longas.
+- **Impacto:** só visual. Sem migration nem mudança de contrato; testes do frontend inalterados (174).
+
+### feat: regras do sistema RPG Maker (fase 4f)  (branch `feat/fase-4f-regras-sistema`)
+- **Onde:**
+  - **Banco:** `backend/prisma/schema.prisma` + migration `20261205000000_regras_sistema`.
+  - **Backend, personagens:** `characters/domain/{attributes,derived-stats}.ts` (+ spec), `character.mapper.ts`, `dto/character-input.dto.ts`.
+  - **Backend, mesa:** `tables/domain/test-rules.ts` (+ spec com a tabela inteira do PDF; substitui `roll-rules.ts`), `table-play.service.ts`, `dto/play-input.dto.ts`, `prisma/seed-demo.js`, e2e de personagens, mesa e rolagens.
+  - **Frontend, regras:** `domain/{derived-stats,test-rules}.ts` (+ testes), `domain/labels.ts`, `domain/character-form.ts`, `domain/character-transfer.ts` (formato v2).
+  - **Frontend, telas:** `components/character/form/{FormAttributes,CalculatedStat}.vue`, `tabs/TabAttributes.vue`, `components/table/{SheetPanel,RollResultView}.vue`, `views/tables/TableView.vue`, `domain/tutorial.ts` e a cena da Ficha.
+- **O quê:**
+  - **Atributo TAM:** coluna `size` com padrão 10. Dicas no formulário: altura e peso pela tabela do PDF e soma dos atributos comparada à distribuição sugerida (92).
+  - **Status calculados no servidor:** Vida = ⌊(CON+TAM)/2⌋, Alma = POD×12, Movimento 7/8/9 e Centelha (como antes). Saíram do DTO (o `whitelist` descarta se vierem); só Brasa e Iniciativa continuam digitadas.
+  - **Dano Extra e Corpo:** tabela de FOR+TAM, com +1d6/+1 a cada 16 pontos acima de 104. Não são salvos; aparecem em `GET /tables/:id/tokens/:tokenId/sheet` (`derived`) e na ficha.
+  - **Testes:** `POST /tables/:id/rolls` aceita `proficiencyId` **ou** `attribute`, mais `mode` (`NORMAL`/`VANTAGEM`/`DESVANTAGEM`). O parâmetro `sides` foi removido.
+    - O servidor rola `1d20`, `2d20kh1` ou `2d20kl1` e devolve `roll.test = { kind, name, value, mode, natural, outcome, thresholds }`.
+    - Limiares: Normal = 21−v, Bom = 21−⌊v/2⌋, Extremo = 21−⌊v/5⌋, com o valor limitado a 0–20.
+    - O 1 é sempre Desastre. O 20 é Crítico quando há sucesso possível (com valor 0 não há, porque a tabela diz que 1 ponto = 5%) **(a confirmar)**.
+  - **Ficha da mesa:** os atributos também são botões de teste. O seletor de dado deu lugar a Normal/Vantagem/Desvantagem, que volta para Normal depois de rolar (o Mestre concede caso a caso).
+  - **Chat:** mostra o nível de sucesso e "Normal 11+ · Bom 16+ · Extremo 19+".
+  - **Migration:** adiciona `size`, muda os padrões (Vida 10, Alma 120, Movimento 8) e recalcula Vida/Alma/Movimento das fichas existentes com TAM 10.
+- **Por quê:** o autor enviou os PDFs do sistema ("Atributos" e "Sistemas Importantes") e definiu Alma = POD × 12, fechando as decisões D3 e D4.
+  - As regras ficam isoladas (`test-rules.ts`, `derived-stats.ts`) porque o próximo passo pedido é uma aba de **Sistemas de RPG** (criar o seu ou usar um existente).
+- **Impacto:**
+  - **1 migration que reescreve dados:** Vida, Alma e Movimento de todas as fichas. Os valores antigos eram digitados e deixaram de ser editáveis.
+  - **Contrato:** `RollDto.sides` saiu (agora `mode`/`attribute`); `CharacterInputDto` não tem mais `vitality`/`soul`/`movement`.
+  - Peças: a Vida máxima dos personagens muda; a Vida atual é limitada à nova máxima na leitura.
+  - Testes: backend 143 unitários e 100 e2e; frontend 174.
+  - **Causa da falha intermitente do vitest** ("reading 'config'"): com o terminal no drive `c:` em minúscula, o vitest carrega duas cópias de si mesmo. Rode a partir de `C:/...` (anotado no CLAUDE.md).
+
+### feat: tutorial com animações (fase 4e)  (branch `feat/fase-4e-tutorial`)
+- **Onde:**
+  - `frontend/src/domain/tutorial.ts` (conteúdo e regras puras) + `tests/domain/tutorial.test.ts`
+  - `components/tutorial/TutorialAnimation.vue` (12 cenas SVG/CSS) e `TutorialTopicView.vue` + `tests/components/tutorial.test.ts`
+  - `views/TutorialView.vue` (rota `/tutorial?t=<tema>`), `router/index.ts`, `layouts/AppLayout.vue` (item **Tutorial** no menu)
+  - `components/table/HelpPanel.vue` e `views/tables/TableView.vue` (painel **Ajuda**; botões em 2 colunas no celular)
+  - `components/ui/AppIcon.vue` (ícones `play`, `pause`, `book`)
+- **O quê:**
+  - Um tema por menu do app (Personagens, Mesas, Conta) e por painel da Mesa (Tabuleiro, Peças, Desenhar, Ficha, Habilidades, Chat e dados, Inventário, Jogadores, Config. da mesa).
+  - Cada tema tem resumo, passos numerados, dicas e o que "só o Mestre" faz. O texto usa `**negrito**` e `` `código` ``, renderizados por `emphasis()` **sem `v-html`**.
+  - As animações foram feitas à mão em SVG + CSS `@keyframes`, com as cores do tema (claro/escuro) e um cursor/dedo que "mostra" o gesto.
+    - O estado parado de cada elemento é o **fim** da cena. Com `prefers-reduced-motion`, a cena aparece pronta e sem cursores.
+    - Um botão pausa a animação (WCAG 2.2.2).
+  - Página `/tutorial`: lista agrupada ("No app" / "Na mesa") no computador e abas no celular. A aba fica na URL; há botões anterior/próximo.
+  - Mesa: o botão **Ajuda** abre o tema do painel em uso (`topicForPanel`: painel → tema; sem painel, Desenhar ou Tabuleiro conforme a ferramenta), com abas para os outros temas e um link para o tutorial completo.
+  - Mesa no celular: a barra de painéis virou grade de 2 colunas (antes, 8 botões numa coluna ficavam embaixo do painel aberto). O título e a dica de mesa vazia foram ajustados para não sobrepor.
+- **Por quê:** pedido do autor: "uma aba de tutorial de cada menu, com explicações limpas e simples… imagens ou animações de exemplo".
+- **Impacto:**
+  - Sem backend e sem migration.
+  - **Ao mudar um rótulo ou fluxo da interface, atualize o texto em `domain/tutorial.ts`** (os textos citam os nomes dos botões).
+  - Testes do frontend: 158 (+23).
+
+### feat: Mesas — fase 4d (chat, rolagens, ficha na mesa e inventário)  (branch `feat/fase-4d-chat-ficha`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migration `20261204230000_chat_ficha`
+  - `backend/src/modules/tables/`:
+    - `domain/dice.ts` (leitor de fórmulas + rolagem com `crypto.randomInt`) e `domain/roll-rules.ts` (perícia = `1dX + valor`, modelo provisório da D3), com specs;
+    - `table-access.service.ts` (checagens de membro/Mestre/peça, extraídas do `TablesService`);
+    - `table-play.service.ts` + `table-play.controller.ts` (chat, rolagens, ficha, inventário, rolagens prontas), `chat.mapper.ts`, `dto/play-input.dto.ts`;
+    - `realtime/table-events.ts` (`chat:message`, `sheet:changed`)
+  - `backend/test/table-play.e2e-spec.ts` (novo) e `tables.realtime.e2e-spec.ts` (`chat:message`)
+  - `frontend/src/`:
+    - `components/table/`: `ChatPanel`, `RollResultView`, `SheetPanel`, `SkillsPanel`, `InventoryPanel`, `SheetPicker`; `FloatingPanel` (`bodyClass`);
+    - `domain/dice.ts` (+ teste), `types/play.types.ts`, `api/tables.api.ts` (`tablePlayApi`), `composables/useTableRealtime.ts`;
+    - `views/tables/TableView.vue` (painéis Ficha, Habilidades, Inventário e Chat; avisos de rolagem)
+- **O quê:**
+  - **Banco:** `TableMessage { text, roll (JSON), characterName, authorId }`, `CharacterMacro { name, formula }` e `Character.inventory` (texto).
+  - **Dados:** fórmulas `NdX`, `dX`, `d%`, `+`/`-`, números e `kh`/`kl` (vantagem/desvantagem: `2d20kh1`). Limites: 10 partes, 50 dados por termo, 100 por rolagem, d2–d1000, números até 1000. Os erros vêm em PT-BR ("Faltou algo entre os sinais da rolagem"). O resultado guarda cada dado, os descartados e o total.
+  - **API (`/tables/:id/...`):**
+    - `GET messages?before=` (50 por página) e `POST messages` (texto; com `tokenId`, em nome da peça);
+    - `POST rolls`: livre (`formula` + `label`, opcionalmente em nome de uma peça), perícia (`tokenId` + `proficiencyId` + `sides`; **o valor vem do banco**, o cliente não manda o bônus) ou rolagem pronta (`tokenId` + `macroId`);
+    - `GET tokens/:tokenId/sheet` (dono ou Mestre; criatura → 404): atributos, status, perícias, habilidades da classe e do personagem, rolagens prontas e inventário;
+    - `PUT tokens/:tokenId/inventory` (até 5.000 caracteres), `POST/DELETE tokens/:tokenId/macros` (a fórmula é validada e salva normalizada; até 30 por personagem).
+  - **Frontend:**
+    - Chat: lista com rolagem automática para o fim, "ver anteriores", dados rápidos (d4–d100), "rolar em nome de", `/r 2d6+3 Nome` ou só a fórmula para rolar, destaque de 20/1 natural num d20, contador de não lidas;
+    - com o chat fechado, as rolagens aparecem num aviso no canto por 6 s;
+    - em telas ≥1024px o chat fica aberto **ao lado** de outro painel; em telas menores, um painel por vez;
+    - Ficha: Vida/Centelha editáveis, Brasa/Alma/Iniciativa/Movimento, atributos e perícias (toque = rolar, com a escolha do dado salva no aparelho; "mostrar todas");
+    - Habilidades: descrição e aprimoramento; **Usar** gasta a Centelha na peça e avisa no chat em nome do personagem; rolagens prontas (criar, rolar, apagar);
+    - Inventário: texto que salva sozinho (800 ms depois de parar de digitar, ao sair do campo e ao trocar de personagem);
+    - no celular, os botões dos painéis ficam numa coluna à direita.
+- **Por quê:** pedido do autor: rolagens automáticas e macros, ver as próprias habilidades e o status com a barra de Vida editável, inventário em texto salvo, e chat e painéis por cima do tabuleiro. A regra das perícias não estava definida: o modelo `1dX + valor` fica isolado em `roll-rules.ts` (backend) e `domain/dice.ts` (frontend, só para mostrar) para ajuste fácil.
+- **Impacto:**
+  - **1 migration** (só adições). `docker compose up -d --build -V backend frontend`.
+  - Testes: backend 92 unitários e 99 e2e; frontend 135.
+  - Observação: o vitest do frontend às vezes falha em todos os arquivos ("Cannot read properties of undefined (reading 'config')") logo depois do `npm run lint`; rodando de novo, passa. Não tem relação com o código.
+
+### feat: Mesas — fase 4c (mesa em tela cheia: tabuleiro infinito, várias peças, criaturas, desenhos)  (branch `feat/fase-4c-mesa-imersiva`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migration `20261204220000_mesa_imersiva`
+  - `backend/src/modules/tables/`:
+    - `domain/board-rules.ts` (grade infinita: `isValidCell`, `nearestFreeCell`, `clampResource`, `currentResource`), `domain/drawing-rules.ts`, `domain/rulesets.ts`, `domain/table-policy.ts` (`canControlToken`, `canAddCreature`, `canEraseDrawing`, `canClearDrawings`) — todos com spec;
+    - `board.mapper.ts` (+ spec): peça e desenho no formato da API;
+    - service, controller, DTOs (`PlaceTokenDto`, `UpdateTokenDto`, `CreateDrawingDto`), `realtime/table-events.ts`
+  - `backend/test/tables.e2e-spec.ts` (tabuleiro e desenhos reescritos) e `tables.realtime.e2e-spec.ts` (`token:updated`)
+  - `frontend/src/`:
+    - `components/table/`: `TableCanvas.vue` (novo tabuleiro), `BoardToolbar.vue`, `TokenCard.vue`, `ResourceBar.vue`, `FloatingPanel.vue`, `PiecesPanel.vue`, `PlayersPanel.vue`, `TableSettingsPanel.vue`; `TableFormModal.vue` (só criar); `BattleGrid.vue` removido;
+    - `domain/board.ts` (câmera, listas, Vida/Centelha, `nextCreatureName`), `domain/drawing.ts`, `domain/rulesets.ts` (+ testes);
+    - `views/tables/TableView.vue` (reescrita), `TableListView.vue`; `layouts/AppLayout.vue` (`immersive`); `composables/useTableRealtime.ts`;
+    - `api/tables.api.ts`, `types/table.types.ts`, `AppIcon` (ícones das ferramentas), `BaseSelect` (opção desabilitada), `main.css` (`--grid-line-strong`; sai `.battle-grid`)
+- **O quê:**
+  - **Banco:**
+    - `GameTable`: saem `description`, `gridCols` e `gridRows`; entra `ruleset` (padrão `RPGMAKER`);
+    - `TableMember.characterId` sai: o que cada um "leva" para a mesa agora são as peças;
+    - `TableToken`: `ownerId` (preenchido pelo dono do personagem nas peças que já existiam), `characterId` opcional (sem personagem = criatura, com `name` e `maxHp`), `hp`/`spark` atuais (`null` = cheio) e `createdAt`;
+    - nova tabela `TableDrawing { shape, color, width, points (JSON, em casas), authorId }`.
+  - **API:**
+    - `POST /tables/:id/tokens` coloca um personagem do próprio usuário (uma vez por mesa; 409 se repetido) ou, só o Mestre, uma criatura; a peça vai para a casa livre mais perto do ponto pedido (o meio da tela de quem colocou);
+    - `PATCH /tables/:id/tokens/:tokenId` move (x e y juntos; coordenadas negativas valem; limite de ±10.000) e/ou muda `hp`/`spark` (limitados ao máximo; criatura não tem Centelha);
+    - `DELETE /tables/:id/tokens/:tokenId` tira a peça (dono ou Mestre);
+    - `POST/DELETE /tables/:id/drawings[/:drawingId]`: qualquer membro desenha; apaga o autor ou o Mestre; limpar tudo, só o Mestre. Até 1.000 desenhos por mesa e 2.000 pontos por traço; os pontos são arredondados para centésimos de casa;
+    - `PUT /tables/:id/character` foi removido; sair ou ser removido tira as peças da pessoa (os desenhos ficam).
+  - **Tempo real:** `token:added`/`token:updated` levam a peça inteira (`{ token, byUserId }`), `token:removed { ids }`, `drawing:added`, `drawing:removed`, `drawing:cleared`. Sai `token:moved`.
+  - **Frontend:**
+    - a Mesa ocupa a tela inteira (`AppLayout immersive`: o menu vira gaveta, aberta pelo botão no canto do nome da mesa);
+    - `TableCanvas`: a grade e os desenhos ficam num `<canvas>` (só a parte visível, redesenhada com `requestAnimationFrame` quando algo muda; linha mais forte a cada 5 casas); as peças ficam num plano de DOM com **um único** `transform` (andar e dar zoom não re-renderizam as peças);
+    - gestos: arrastar o fundo, segurar Espaço ou o botão do meio para andar; roda do mouse e pinça de dois dedos para o zoom (em torno do cursor); peça com arrastar, tocar-e-tocar e setas; ferramentas Desenhar (traço livre, linha, retângulo, círculo; 6 cores; 3 espessuras) e Borracha (toque/arraste; destaca o desenho sob o mouse);
+    - painéis sobre o tabuleiro (Peças, Jogadores, Mesa), que no celular sobem de baixo; cartão da peça selecionada com barras de Vida/Centelha editáveis (−/+ ou digitando), Centralizar, Duplicar (criatura) e Tirar da mesa;
+    - a barra de Vida das criaturas só aparece para o Mestre; criaturas repetidas ganham número ("Lobo 2");
+    - câmera salva por mesa no `localStorage`; sem câmera salva, enquadra as peças;
+    - atualizações otimistas com rollback; ecos das próprias mudanças ignorados enquanto há requisição pendente; desenho com id provisório até a resposta.
+- **Por quê:** pedido do autor (2026-12-04): grade infinita, várias peças por pessoa, criaturas, desenhar, zoom, a tela inteira como mesa (arrastar com o mouse ou com Espaço), painéis sobrepostos, regra de RPG por mesa e sem descrição. **Decisão (pesquisa):** canvas para a grade e os desenhos, e peças no DOM com um único transform. É a abordagem dos VTTs (Foundry usa PixiJS/WebGL; o Konva tem exemplo de canvas infinito) e evita o problema conhecido de re-renderizar cada elemento no zoom. As peças continuam acessíveis (botões com foco e setas).
+- **Impacto:**
+  - **1 migration com perda de dados planejada:** a descrição das mesas e o tamanho da grade são apagados; as peças existentes viram do dono do personagem. Aplicar com `docker compose up -d --build -V backend frontend`.
+  - **Quebra de contrato** (sem cliente publicado): `GET /tables` não traz mais `description`/`character`; `board` agora é `{ tokens, drawings }`; `PUT /tables/:id/character` e `token:moved` saíram.
+  - Testes: backend 27 unitários da Mesa e 88 e2e; frontend 126 (câmera, desenhos, regras de RPG, nomes de criatura).
+  - O bestiário (criaturas salvas) fica para depois: hoje a criatura nasce no painel Peças.
+
+### feat: Mesas — fase 4b (tabuleiro em tempo real)  (branch `feat/fase-4b-tabuleiro`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migrations `20261204184316_tabuleiro` e `20261204193000_pecas_existentes`
+  - `backend/src/modules/tables/`:
+    - `domain/board-rules.ts` (+ spec), `domain/table-policy.ts` (`canMoveToken`);
+    - `realtime/{tables.gateway,table-events}.ts`;
+    - service, controller, DTOs (`MoveTokenDto`, grade no `UpdateTableDto`), module
+  - `backend/src/common/auth/cookies.ts` (+ spec), `common/realtime/socket-io.adapter.ts`, `app.setup.ts`
+  - `backend/test/tables.e2e-spec.ts` (tabuleiro), `test/tables.realtime.e2e-spec.ts` (novo, Socket.IO de verdade)
+  - Dependências: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io` (backend); `socket.io-client` (frontend; backend só em dev, para os e2e)
+  - `frontend/src/`:
+    - `components/table/BattleGrid.vue`, `composables/useTableRealtime.ts`;
+    - `domain/board.ts` (+ `tests/domain/board.test.ts`);
+    - `views/tables/TableView.vue`, `components/table/TableFormModal.vue`;
+    - `api/{tables.api,axios.instance}.ts` (`API_URL` exportado), `types/table.types.ts`, `AppIcon` (`minus`)
+- **O quê:**
+  - **Banco:**
+    - `GameTable.gridCols/gridRows` (padrão 20×14);
+    - `TableToken { x, y, tableId, characterId }`, com `@@unique([tableId, characterId])` e cascata ao apagar a mesa ou o personagem;
+    - a segunda migration cria as peças dos personagens que já estavam em mesas (escolhidos na 4a), em casas seguidas.
+  - **Regras (servidor):**
+    - escolher personagem coloca a peça na primeira casa livre;
+    - trocar de personagem troca a peça; sair ou ser removido tira a peça;
+    - `PATCH /tables/:id/tokens/:tokenId`: o Mestre move qualquer peça e o jogador só a própria (403); fora da grade → 400; casa ocupada → 409; peça de outra mesa → 404;
+    - diminuir a grade devolve para dentro as peças que ficaram de fora (`relocateOutside`).
+  - **Tempo real:**
+    - namespace `/tables`, autenticado pelo cookie `token` no handshake (`readCookie` + `JwtService`);
+    - `table:watch` (ack `{ ok }`; só membros) põe a conexão na sala `table:<id>`;
+    - o servidor emite `token:moved`, `table:changed` (o cliente recarrega a mesa), `table:closed` (mesa excluída / jogador removido; a conexão sai da sala) e `presence` (`userIds`);
+    - o CORS do Socket.IO vem do `AppConfigService` via `CorsIoAdapter`.
+  - **Frontend:**
+    - `BattleGrid`: arrastar com pointer events (mouse e toque; `touch-none` só nas peças, o fundo continua rolando), tocar na peça e depois na casa, setas do teclado e Esc;
+    - destaque da casa de destino (vermelho se ocupada);
+    - movimento otimista com rollback e eco ignorado (`pendingMoves`);
+    - zoom salvo no `localStorage`; indicador "Ao vivo" e bolinha de presença nos membros;
+    - campos de colunas e linhas no "Editar mesa".
+- **Por quê:** Fase 4b do ROADMAP. **Decisão:** os comandos continuam na API REST (mesmos DTOs, guards e testes); o WebSocket só **avisa**. Assim a autorização fica num lugar só, e um cliente que perde a conexão se recupera recarregando a mesa.
+- **Impacto:**
+  - **2 migrations** (colunas com padrão, tabela nova e uma inserção de dados). No Docker: `docker compose up -d --build -V backend frontend` (dependências novas).
+  - **Produção:** o host do backend precisa aceitar WebSocket (o Socket.IO cai para *long-polling* se não aceitar). Entra na D2.
+  - Testes:
+    - backend: 67 unitários (+14) e 84 e2e (+15, 4 deles com Socket.IO real);
+    - frontend: 105 (+9).
+  - Conferido no navegador com duas contas ao mesmo tempo (1440px escuro + 390px claro): a jogadora arrasta e o Mestre vê; o Mestre move por toque e por seta e a jogadora vê; a jogadora não move a peça do Mestre.
+  - Dois bugs achados nesse teste e corrigidos: a URL de mover a peça e o `padding` em porcentagem da peça (relativo à largura da grade).
+
+### feat: Mesas — fase 4a (membros, convite e personagem)  (branch `feat/fase-4a-mesas`)
+- **Onde:**
+  - `backend/prisma/schema.prisma` + migration `20261204180239_mesas`
+  - `backend/src/modules/tables/` (module, controller, service, `dto/`, `domain/invite-code.ts`, `domain/table-policy.ts` + specs); `app.module.ts`
+  - `backend/test/tables.e2e-spec.ts`; `test/helpers.ts` (`clearDatabase` limpa as mesas)
+  - `frontend/src/{api/tables.api.ts, types/table.types.ts, domain/table.ts}` + `tests/domain/table.test.ts`
+  - `frontend/src/views/tables/{TableListView,TableView,TableJoinView}.vue`, `components/table/TableFormModal.vue`, `router/index.ts`, `layouts/AppLayout.vue`
+  - Pequenos: `AppIcon` (copy, refresh, crown, log-in), `CharacterAvatar` (tamanho `sm`), `BaseTextarea` (prop `maxlength`), `main.css` (`.battle-grid`, `--grid-line`)
+- **O quê:**
+  - **Banco:** `enum TableRole { MESTRE JOGADOR }`; `GameTable` (nome ≤80, descrição ≤500, `inviteCode` único); `TableMember` (`@@unique([tableId, userId])`; cascata ao apagar mesa/usuário; `characterId` com `SetNull` ao apagar o personagem).
+  - **API** (todas autenticadas):
+    - `GET/POST /tables`, `POST /tables/join`, `GET/PATCH/DELETE /tables/:id`;
+    - `PUT /tables/:id/character` (`{ characterId | null }`, só personagem próprio);
+    - `POST /tables/:id/leave` (o Mestre recebe 400), `DELETE /tables/:id/members/:userId`, `POST /tables/:id/invite-code`.
+  - **Regras:**
+    - quem não é membro recebe **404** (não revela a mesa);
+    - ações de gestão para jogador → **403** "Só o Mestre pode fazer isso";
+    - `inviteCode` só vem no detalhe para o Mestre;
+    - código de 8 caracteres de um alfabeto sem 0/O/1/I/L (`crypto.randomInt`), com nova tentativa em colisão (P2002).
+    - `join` é idempotente e não rebaixa o Mestre.
+  - **Frontend:**
+    - lista de mesas (cards com papel, membros e personagem);
+    - modais "Criar mesa" e "Entrar com código" (aceita o código ou o link inteiro, `parseInviteInput`);
+    - tela da mesa: área do tabuleiro provisória com os personagens como medalhões, e painéis "Seu personagem" (select), "Convite" (código formatado `XXXX-XXXX`, copiar link com fallback `prompt`, novo código) e "Membros" (remover, só para o Mestre);
+    - `/join/:code` entra e redireciona (sem login, o guard manda para `/login?redirect=`).
+    - Menu "Mesas" deixa de ser "Em breve".
+- **Por quê:** é a Fase 4 do ROADMAP. A base de membros e papéis precisa existir antes do tabuleiro em tempo real (4b), que vai autorizar pelo `TableMember`.
+- **Impacto:**
+  - **Migration nova** (só cria tabelas). No Docker: `docker compose up -d --build -V backend` (o Prisma Client é gerado no build).
+  - Backend: 53 testes unitários e 69 e2e (+18 da Mesa).
+  - Frontend: 96 testes (+11).
+  - Limitação conhecida: o `?redirect=` se perde no cadastro e no login com Google.
+  - Conferido no navegador: criar → copiar convite → outra conta entra pelo link (passando pelo login) → escolher personagem (remover jogador e sair: cobertos pelos e2e). Em 1440px, 1280px e 390px, nos dois temas.
+
+### fix: cards da lista sem espaço vazio (recursos na listagem)  (branch `fix/cards-lista-espaco`)
+- **Onde:**
+  - `backend/src/modules/characters/{character.mapper,characters.service}.ts` (+ specs e e2e)
+  - `frontend/src/types/character.types.ts`
+  - `components/character/CharacterCard.vue`, `views/characters/CharacterListView.vue`
+- **O quê:**
+  - **API:** `GET /characters` passa a trazer `status` (vida, centelha, brasa, alma, iniciativa, movimento) em cada item, via `SUMMARY_INCLUDE`. É um campo **novo**: nada existente mudou.
+  - **Card:**
+    - selo de Grau à direita do cabeçalho;
+    - faixa de recursos de largura total (Vida/Centelha/Brasa; Iniciativa e Movimento a partir de `sm`);
+    - trecho da história com até 4 linhas, ocupando o espaço restante.
+  - **Grade:** no `xl` ela estica até a altura da janela (`min-h` de 100dvh menos o padding, `flex-1` + `grid-rows-2` quando há mais de 3 cards). No celular, a altura continua natural.
+- **Por quê:** o autor marcou o espaço vazio dentro dos cards e abaixo da grade.
+- **Impacto:**
+  - Backend: 48 testes unitários (+2) e 51 e2e.
+  - Frontend: 85 testes.
+  - Conferido em 1616px e 360px.
+
+### feat: exportar/importar personagem (.json) + lista em tela cheia  (branch `feat/exportar-importar-personagem`)
+- **Onde:**
+  - `frontend/src/domain/character-transfer.ts` (novo), `composables/useCharacterImport.ts` (novo), `utils/download.ts` (novo)
+  - `composables/useCharacterForm.ts`, `utils/markdown.ts` (`markdownExcerpt`)
+  - `views/characters/{CharacterListView,CharacterDetailsView,CharacterEditView}.vue`
+  - `components/character/{CharacterCard,CharacterAvatar}.vue`, `layouts/AppLayout.vue`
+- **O quê:**
+  - **Formato `rpgmaker.character` v1.**
+    - É portátil: não leva ids nem foto.
+    - A classe vai pelo arquétipo e pelo nome; as perícias com pontos, pelo nome; as habilidades do personagem completas.
+    - A `spark` vai só como informação, porque o servidor recalcula.
+  - **Exportar:** botão na ficha. O arquivo se chama `iris-vex.rpgmaker.json` (sem acentos).
+  - **Importar:** botão na lista.
+    - `readCharacterFile` limita o arquivo a 512 KB e chama `parseCharacterFile`, que valida e normaliza: campo inválido vira o padrão; formato errado, versão mais nova ou personagem sem nome são recusados.
+    - O arquivo fica pendente em memória e a tela abre em `/characters/new`. O `useCharacterForm.load()` consome o pendente uma única vez e preenche o formulário via `fromCharacterFile`, que acha a classe e as perícias no catálogo local.
+    - Nada é salvo sem o jogador clicar em Criar. A tela mostra o aviso "Importar personagem" e lista os itens não encontrados.
+  - **Lista:**
+    - `AppLayout wide` passa a usar toda a largura do tabuleiro;
+    - grade de 1, 2 ou 3 colunas (xl);
+    - cards maiores, com avatar `card`, badge do foco e trecho da história (`markdownExcerpt`, que tira títulos e marcação);
+    - sidebar com `h-dvh`.
+- **Por quê:** pedido do autor (backup e troca de personagens entre contas; lista ocupando a tela). A importação passa pelo formulário para reaproveitar a validação e não criar nada às cegas.
+- **Impacto:**
+  - Sem mudança de API (usa as rotas de criação existentes).
+  - Testes: 85 no frontend (+18: `character-transfer`, importação no `useCharacterForm`, `markdownExcerpt`).
+  - Fluxo real validado: exportar → importar → salvar, com as perícias e a Centelha corretas.
+
+### feat: Fase 3d — layout de mesa de jogo (menu lateral, tabuleiro, contraste)  (branch `feat/fase-3d-layout-lateral`)
+- **Onde:**
+  - `frontend/src/layouts/AppLayout.vue` (reescrito), `layouts/AuthLayout.vue`
+  - `frontend/src/assets/main.css`, `frontend/index.html`, `frontend/package.json`
+  - `components/ui/{AppWordmark,AppIcon}.vue`, `components/character/ResourceStat.vue`
+  - `views/characters/CharacterEditView.vue`, `stores/theme.store.ts`
+  - `backend/src/modules/mail/mail-templates.ts` (+ spec)
+- **O quê:**
+  - **Menu lateral** (`aside`, w-64, sticky) com o conteúdo à direita.
+    - Itens: Personagens, **Mesas (Em breve, sem link)**, Configurações; no rodapé, nome, tema e sair.
+    - No celular (< md) vira uma gaveta: barra superior de madeira com ☰, fundo escurecido, e fecha com Esc, ao navegar ou no X.
+    - A barra de salvar da edição ganhou `md:left-64`.
+  - **Superfícies:**
+    - `.wood`: veios gerados por `feTurbulence` em SVG inline, sem imagem para baixar; tokens `--wood-*` / `text-wood-fg`.
+    - `.board`: grade de 32px no fundo do conteúdo e das telas de entrada.
+    - `.frame`: virou um painel simples; a borda dupla saiu.
+    - A textura de papel e a vinheta saíram.
+  - **Paleta neutra:**
+    - claro: cinza `#eceef0` / branco; escuro: grafite `#16181b` / `#202327`;
+    - destaque em latão dessaturado (`#c9b48a` / `#c2ae86`);
+    - recursos e arquétipos ainda mais suaves.
+  - **Contraste:**
+    - `fg-muted` e `fg-faint` agora passam de 6:1 nos dois temas (antes `faint` ficava perto de 4:1);
+    - `ResourceStat` sem fundo translúcido.
+  - **Fonte do texto:** Source Sans 3 no lugar da Alegreya (olho maior, melhor em tamanhos pequenos). Os tamanhos de texto voltaram ao padrão do Tailwind.
+  - `theme-color` acompanha a madeira da barra superior.
+  - **E-mails:** mesma paleta, com faixa de madeira no topo, cartão branco e fonte sem serifa de sistema.
+- **Por quê:** o autor não gostou do marrom geral e achou o texto de baixa opacidade difícil de ler. Pediu menu lateral (a Mesa vai entrar nele) e um estilo de madeira e tabuleiro.
+- **Impacto:**
+  - Sem mudança de API.
+  - Troca de dependência de fonte: no Docker, rode `up -d --build -V frontend`.
+  - Testes: frontend 67 e backend 46 passando.
+  - Conferido em 1280px e 360px, nos dois temas, mais o e-mail no Mailpit.
+
+### feat(mail): e-mails na paleta medieval  (branch `feat/emails-paleta-medieval`)
+- **Onde:** `backend/src/modules/mail/mail-templates.ts` (+ spec)
+- **O quê:**
+  - O layout dos e-mails trocou o slate escuro com âmbar pela paleta do app no tema claro: papel `#efe6d3`/`#fbf7ee`, tinta sépia e ouro envelhecido (`#b8924f` no botão, `#87621f` no texto).
+  - Ganhou moldura dupla de manuscrito (tabela aninhada), ornamento ◆ sob o logo e títulos em caixa alta espaçada.
+  - Serifas de sistema (Georgia/Palatino; Trajan nos títulos, quando existir). `color-scheme: light`.
+  - A paleta agora é exportada (`EMAIL_COLORS`), com um teste que garante que o âmbar antigo não volta.
+- **Por quê:**
+  - Manter os e-mails com a mesma identidade do app depois da Fase 3c.
+  - Sem fontes web de propósito: carregar Cinzel/Alegreya do Google avisaria o Google a cada e-mail aberto, e o Gmail as ignora.
+- **Impacto:**
+  - Só visual; assunto, textos e links continuam iguais.
+  - 46 testes unitários no backend (+1).
+  - Conferido no Mailpit em 700px e 360px.
+
+### feat: Fase 3c — visual medieval suave, 6 por página e celular  (branch `feat/fase-3c-visual-medieval`)
+- **Onde:**
+  - `frontend/src/assets/main.css`, `frontend/index.html`, `frontend/package.json`
+  - `components/ui/` (BaseButton, BaseCard, BaseModal, BaseTabs, SectionTitle, AppWordmark, AppToast, field-classes; novo `OrnamentDivider`)
+  - `layouts/*`, `components/character/{CharacterCard,CharacterAvatar,ResourceStat}.vue`, `form/FormProficiencies.vue`
+  - `views/characters/{CharacterListView,CharacterDetailsView,CharacterEditView}.vue`
+  - `stores/theme.store.ts`, `api/characters.api.ts`
+  - `.github/workflows/ci.yml`
+- **O quê:**
+  - **Paleta nova, dessaturada.**
+    - Tema claro: pergaminho (`#f3ebdc` / tinta sépia).
+    - Tema escuro: couro à luz de velas (`#16120e` / texto cor de pergaminho).
+    - O destaque passou do âmbar saturado `#f59e0b` para um ouro envelhecido (`#b8924f`).
+    - Recursos e arquétipos foram suavizados nos dois temas.
+  - **Fontes:**
+    - Alegreya no texto (`font-sans`), com os tamanhos `xs`/`sm`/`base` um pouco maiores porque ela tem olho pequeno;
+    - Cinzel em títulos, botões e abas;
+    - Cinzel Decorative no logotipo;
+    - `lining-nums` para os números da ficha ficarem alinhados.
+  - **Ornamentos:**
+    - textura leve de papel com vinheta no fundo da página (SVG inline);
+    - classe `.frame` (borda dupla de manuscrito) em cards, modais e toasts;
+    - `SectionTitle` com losango e filete; `OrnamentDivider` na tela de entrada;
+    - retrato em medalhão com o aro na cor do arquétipo;
+    - capitular no primeiro parágrafo da história;
+    - cantos `rounded-md`.
+  - **Lista:** 6 personagens por página (antes 5), em grade de 1, 2 ou 3 colunas. O card "Criar novo" saiu da grade, porque o botão "Novo" do topo já cumpre esse papel. O layout aceita `wide` (max-w-5xl).
+  - **Celular:**
+    - campos com 17px no celular (abaixo de 16px o iOS dá zoom ao focar);
+    - barra de salvar com rótulo curto ("Salvar"/"Criar") e `safe-area-inset-bottom`, com `viewport-fit=cover`;
+    - as abas rolam até a aba ativa, inclusive ao abrir com `?tab=`;
+    - os rótulos dos recursos cabem em 360px;
+    - o modal usa `90dvh`;
+    - `<meta name="theme-color">` acompanha o tema escolhido.
+  - **CI:** passa a rodar também em push na `develop`.
+- **Por quê:** o autor achou as cores fortes demais e pediu um estilo que lembre o medieval. Também pediu 6 personagens por página e atenção ao celular, porque há jogadores sem PC.
+- **Impacto:**
+  - Sem mudança de API.
+  - Duas dependências novas de fonte, servidas localmente: no Docker, rode `up -d --build -V frontend`.
+  - Testes: 67 (+3 da store de tema; a store de personagens foi ajustada para 6 por página).
+  - Conferido em 360px e no desktop, nos dois temas.
+
+### infra: branch `develop`
+- **O quê:**
+  - A `develop` foi recriada com o mesmo conteúdo da `main`. Foi um revert do commit `bab0fb1`, o início do protótipo da Mesa, que continua preservado em `feat/table-rpg-sessions`.
+  - A cadeia de PRs (#7 em diante) agora aponta para a `develop`.
+- **Por quê:** juntar as fases sem publicar, porque a Vercel publica a partir da `main`.
+
+### refactor: Fase 3b — ficha do personagem (detalhes e edição)  (branch `refactor/fase-3b-ficha`)
+- **Onde:**
+  - `frontend/src/domain/character-form.ts` (novo), `composables/useCharacterForm.ts` (novo)
+  - `components/character/form/*` (novos): FormGeneral, FormAttributes, FormProficiencies, FormSkills, FormHistory, PhotoPicker
+  - `components/character/{SkillCard,CharacterAvatar,ResourceStat}.vue` (novos)
+  - `components/character/tabs/*`, `SkillModal.vue`, `ClassDetailModal.vue`
+  - `views/characters/CharacterDetailsView.vue`, `CharacterEditView.vue`
+  - `assets/main.css`, `App.vue`, `AppToast.vue`
+  - `docker-compose.override.yml`
+- **O quê:**
+  - **`CharacterEditView` caiu de ~600 para ~180 linhas.**
+    - As regras (valores padrão, carregar de um personagem, validação com os mesmos limites do backend, payload, plano de habilidades) estão em `domain/character-form.ts`, como funções puras.
+    - O estado e as chamadas à API estão em `useCharacterForm`.
+    - Cada aba virou um componente com `defineModel`.
+  - **Validação antes de enviar:** com nome, raça ou classe faltando, nada é enviado. Os campos ficam marcados, a aba "Dados gerais" ganha um marcador e a mensagem aparece na barra de ações. Antes, o formulário era enviado e o backend recusava.
+  - **Edição:**
+    - barra de ações fixa (salvar à mão em qualquer aba);
+    - "Atributos" e "Status" numa aba só, com os atributos da Centelha destacados;
+    - total de pontos de perícia e destaque acima do recomendado (18);
+    - prévia do Markdown da história, com o mesmo renderizador sanitizado da ficha;
+    - `?tab=skills` / `?tab=history` abre direto na aba, usado pelos atalhos da ficha.
+  - **Detalhes:**
+    - cabeçalho com foto ou inicial, a cor do arquétipo e o foco;
+    - os 6 recursos com cor própria, e a Centelha mostrando a fórmula;
+    - a aba de perícias mostra só as perícias com pontos;
+    - atributos em barras (escala visual 20) com os da Centelha destacados.
+  - `SkillCard` é usado na ficha, na edição e no modal da classe. Os modais passaram para o `BaseModal`.
+  - **Removidos:** `NavTabs` (ref exposto, frágil; agora é `BaseTabs` com v-model), `NumberField`, as cópias de `categoryLabel` e `skillTypeLabel/Style`, e as vars CSS de compatibilidade (`--bg-surface`…). Não sobrou nenhuma classe `slate-*`/`amber-*` fixa no app.
+  - **Correções:**
+    - listas da história sem marcadores (o reset do Tailwind removia);
+    - `RouterView` com `key` na rota: ir de "editar" para "novo" reaproveitava o estado do formulário;
+    - toasts foram para o topo, porque cobriam o botão de salvar.
+  - **Isolamento do ambiente de teste:** o override zera `RESEND_API_KEY` e `SUPABASE_*`. Com as chaves de produção no `.env`, o teste enviaria e-mails reais e gravaria fotos no bucket real; os caminhos `characters/<usuário>/<personagem>` do banco local colidem com os de produção.
+- **Por quê:** a tela de edição concentrava tudo e não tinha testes. A ficha ainda usava as cores fixas que quebravam o tema claro.
+- **Impacto:**
+  - Sem mudança de API.
+  - Testes: 64 no frontend (+24: `character-form`, `useCharacterForm`, `SkillModal`, `SkillCard`, `FormHistory`, `TabProficiencies`).
+  - Fluxo completo validado no navegador contra o backend do ambiente de teste: criar com foto, habilidade e perícias, depois conferir a ficha.
+
+### refactor: Fase 3a — design system, temas e telas de conta  (branch `refactor/fase-3a-design-system`)
+- **Onde:**
+  - `frontend/src/assets/main.css` (tokens)
+  - `frontend/src/components/ui/*` (componentes base novos)
+  - `frontend/src/domain/labels.ts`
+  - `frontend/src/layouts/*`
+  - `views/auth/*`, `views/settings/AccountSettingsView.vue`
+  - `views/characters/CharacterListView.vue`, `components/character/CharacterCard.vue`
+  - `stores/character.store.ts`
+  - Guia novo: [FRONTEND.md](./FRONTEND.md)
+- **O quê:**
+  - **Design tokens** para os dois temas (CSS vars → `@theme inline` do Tailwind v4): `bg-surface`, `text-fg`, `border-line`, `text-accent`… mais cores para os recursos do jogo (Vida, Centelha, Brasa, Alma) e para cada arquétipo.
+  - **Componentes base:** `BaseButton`, `BaseInput`, `BaseTextarea`, `BaseSelect`, `BaseModal` (Esc, clique fora, `aria-modal`, bottom sheet no celular), `BaseTabs` (v-model e setas do teclado), `BaseCard`, `BaseBadge`, `BaseAlert`, `StateMessage`, `AppIcon`, `ThemeToggle`, `AppWordmark`.
+  - **`domain/labels.ts`:** categorias de perícia em ordem, `groupByCategory`, tipos de habilidade, arquétipos, atributos e `gradeLabel`. É a fonte única para os mapas que estavam repetidos em 3 arquivos (as telas da ficha migram na 3b).
+  - **Layouts:** barra superior fixa com links, alternância de tema e sair; tela de login com marca em Cinzel (fonte servida localmente).
+  - **Telas migradas:** login, cadastro, esqueci a senha, nova senha, confirmação de e-mail, configurações, lista de personagens e card (com foto ou inicial, cor do arquétipo, "Grau").
+  - Exclusão agora usa `BaseModal`. Depois de excluir, a lista recarrega a página atual sem piscar, então o total e a grade ficam corretos.
+  - Removido `api/axios.api.ts` (cópia morta). O tamanho de página 5 virou a constante `CHARACTERS_PER_PAGE` (5 + o card "criar" = grade par).
+- **Por quê:**
+  - O tema claro quebrava porque as telas misturavam classes fixas `bg-slate-*` com CSS vars. Com tokens semânticos, cada componente funciona nos dois temas por construção.
+  - Os componentes base eliminam as mesmas 3–4 linhas de classes repetidas em cada input e botão.
+- **Impacto:**
+  - Sem mudança de API.
+  - Nova dependência: `@fontsource/cinzel`. No Docker, rode `docker compose up -d --build -V frontend` para reinstalar as dependências.
+  - As vars antigas (`--bg-surface`…) continuam como apelidos até a 3b migrar a ficha.
+  - Testes: 40 no frontend (+18: componentes base, labels, store de personagens).
+
+### infra: ambiente de teste local com Docker  (branch `infra/ambiente-dev`)
+- **Onde:**
+  - `docker-compose.override.yml`, `.env.example`
+  - `backend/prisma/seed-demo.js` + `seed.js`
+  - `backend/src/modules/mail/mail.service.ts`, `backend/src/modules/storage/storage.service.ts`
+  - `backend/src/app.setup.ts`, `backend/src/config/app-config.service.ts`
+  - `backend/test/helpers.ts`, `backend/test/characters.e2e-spec.ts`
+- **O quê:**
+  - `docker compose up` sobe um ambiente de teste completo sem configurar nada: o `.env.example` agora vem com valores locais.
+  - **Mailpit** (http://localhost:8025): o `MailService` ganhou um canal SMTP (nodemailer), usado quando não há `RESEND_API_KEY` e `SMTP_HOST` está definido. A ordem de escolha é Resend → SMTP → log.
+  - **Fotos em disco:** sem Supabase, o `StorageService` salva em `UPLOAD_DIR` (padrão `uploads`). A API serve essa pasta em `/uploads` com `X-Content-Type-Options: nosniff`. A URL é montada com `PUBLIC_API_URL`.
+  - **Seed de demonstração** (`SEED_DEMO=true`, só no override): cria o usuário verificado `teste@rpgmaker.local` / `teste123` com 3 personagens (um por arquétipo). A Centelha segue a mesma regra do `SparkCalculator`. O seed é idempotente.
+- **Por quê:** o autor precisa validar cada passo da refatoração localmente antes de publicar, com e-mails e fotos funcionando, sem depender do Resend e do Supabase de produção.
+- **Impacto:**
+  - Novas variáveis opcionais: `SMTP_HOST`, `SMTP_PORT`, `UPLOAD_DIR`, `PUBLIC_API_URL`, `SEED_DEMO`. Produção (com Resend e Supabase) não muda.
+  - Nova dependência: `nodemailer`.
+  - O e2e "503 sem storage" virou "salva em disco e serve em /uploads".
+  - Testes: 45 unitários (+6: `mail.service.spec`, `storage.service.spec`) e 51 e2e.
+
+### feat: novo visual dos e-mails  (branch `feat/emails-visual`)
+- **Onde:** `backend/src/modules/mail/mail-templates.ts` e `mail-templates.spec.ts`.
+- **O quê:**
+  - Nova função `renderEmail(layout)`, um layout único para os três e-mails transacionais (confirmação, reenvio e redefinição de senha).
+  - A identidade é a mesma da tela de login: marca "RPG MAKER" em amber com o lema "Forje sua lenda", fundo slate escuro, card com borda superior amber e botão amber.
+  - Todo e-mail tem: texto de prévia da caixa de entrada (preheader), botão principal, link copiável de fallback e rodapé explicando por que a pessoa recebeu a mensagem.
+  - Assuntos padronizados ("… - RPG Maker"). As versões em texto puro ficaram mais completas.
+- **Por quê:** os e-mails eram HTML cru (um parágrafo com um link), sem identidade visual, e podiam parecer suspeitos. O layout é feito com tabelas e estilos inline porque é o que Gmail, Outlook e Apple Mail renderizam de forma consistente (e-mail não aceita CSS externo nem variáveis).
+- **Impacto:**
+  - Sem mudança de API, env ou banco.
+  - Título, prévia, rótulo e URL do botão são escapados dentro de `renderEmail`. Os parágrafos já chegam escapados (o nome do usuário continua passando por `escapeHtml`).
+  - Testes: de 3 para 7 casos em `mail-templates.spec.ts` (39 unitários no total).
+
+### Fase 2 — backend reescrito em NestJS + TypeScript  (branch `refactor/fase-2-nestjs`)
+
+#### refactor: Express (JS) → NestJS 11 (TS), mesmo contrato HTTP
+- **Onde:** `backend/src/` inteiro (antigo `app.js`, `routes/`, `lib/`, `middlewares/`, `auth/`, `services/` removidos). Arquitetura descrita em [BACKEND.md](./BACKEND.md).
+- **O quê:** módulos `auth`, `users`, `characters`, `classes`, `proficiencies`, `mail`, `storage`, cada um com controller → service (→ domain/mapper). Configuração tipada (`AppConfigService`) com validação das variáveis obrigatórias ao subir.
+- **Por quê:** organização orientada a objetos com injeção de dependência, preparando a Mesa (Fase 4: guards de papel e gateways WebSocket).
+- **Versões:** NestJS **11** (não o 12) porque o 12 é só ESM, e Jest + ESM + Prisma 6 (CJS) ainda é instável. TypeScript **5.9** (igual ao frontend; o `ts-jest` não suporta TS 7). Prisma continua **6.19**, então não há migration nova nem mudança no banco.
+- **Impacto:** é preciso **compilar** (`npm run build`). `server.js` virou um atalho para `dist/main.js`. Veja "Deploy" abaixo.
+
+#### feat: Centelha calculada no servidor
+- **Onde:** `characters/domain/spark-calculator.ts`, `character.mapper.ts`; frontend `utils/spark.ts` e `CharacterEditView.vue`.
+- **O quê:** `spark = floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` em toda criação/edição. O valor enviado pelo cliente é ignorado (descartado pelo `whitelist`). Na tela de edição, o campo virou uma prévia somente leitura.
+- **Impacto:** personagens existentes mantêm o valor antigo até serem salvos de novo (não há migration de dados).
+
+#### security / fix: mudanças de comportamento intencionais
+| Antes | Agora | Por quê |
+|---|---|---|
+| Login: "Usuário não encontrado" (401) vs "Senha inválida" (401); a verificação de e-mail era checada **antes** da senha | Sempre `401 "E-mail ou senha inválidos."`; o 403 `EMAIL_NOT_VERIFIED` só aparece com a senha correta | Impedia descobrir quais e-mails têm conta |
+| Nome do usuário entrava cru no HTML do e-mail | Escapado (`escapeHtml`) | Injeção de HTML no e-mail |
+| Cadastro e redefinição aceitavam qualquer senha | Mínimo de 6 caracteres (como já era na troca de senha) e máximo de 72 (limite do bcrypt) | Consistência / bcrypt ignora acima de 72 bytes |
+| Create/update de personagem + perícias em operações separadas | Uma operação aninhada (create) / `$transaction` (update) | Ficha salva pela metade em caso de erro |
+| Perícia ou classe inexistente → 500 | 400 "Perícia inválida" / "Classe inválida" | Erro do cliente, não do servidor |
+| `GET /classes/:id` inexistente → 200 `null` | 404 "Classe não encontrada" | |
+| `PUT` não conseguia **apagar** personalidade/ocupação | Texto omitido/vazio vira `null` | Bug: o campo voltava ao valor antigo |
+| `PUT /skills/:id` zerava custos não enviados | Atualização parcial (só os campos enviados) | |
+| `GET /characters?limit=` sem teto | Máximo 50 | Evita consultas gigantes |
+| `verify-email` respondia texto puro | `{ message }` (JSON) | Padrão da API; o frontend só usa o status |
+| Domínio do cookie fixo no código | `COOKIE_DOMAIN` (opcional; sem ela mantém `.rpgmaker.net.br` em produção) | Necessário para on-premise / outros domínios |
+| Foto com mesma URL após troca (cache) | URL com `?v=<timestamp>` | O navegador mostrava a foto antiga |
+| Falha do Google redirecionava para `/login` **do backend** | `${FRONTEND_URL}/login` | Rota inexistente no backend |
+| Swagger vazio (sem anotações) | Gerado a partir dos controllers/DTOs (21 rotas) em `/docs` | |
+| Listagem sem foto | Inclui `photoUrl` (campo novo, aditivo) | Permite mostrar a foto no card no redesign |
+
+#### test
+- **Unitários (35, sem banco):** `SparkCalculator`, `CharacterMapper`, `AuthService` (regras do login/cadastro com mocks), `HttpExceptionFilter`, pipe de validação (prioridade de mensagens, aninhados, whitelist), `ParseIdPipe`, templates de e-mail (escape).
+- **Integração (51, Postgres real, app completo):** todos os testes antigos portados + classes, perícias, usuário (nome/senha), validações, IDOR, upload (sem arquivo, formato inválido, storage não configurado), Google não configurado.
+- **Smoke test** do servidor compilado: cadastro → verificação (link do log) → login → classes → criar personagem (Centelha 14 com INT 17/POD 12) → listagem → 401 sem cookie.
+- Frontend: +5 testes (`utils/spark.ts`), total 22.
+
+#### infra
+- `backend/Dockerfile`: multi-stage (`deps` → `dev` com hot reload / `build` → `prod` só com dependências de runtime). `docker-compose.yaml` usa `target: prod` e o override usa `target: dev` com volume.
+- `backend/.dockerignore` reescrito (a linha antiga tinha comentário inline, que o Docker não suporta).
+- **CI (GitHub Actions)** `.github/workflows/ci.yml`: backend (type-check, build, unitários, e2e com Postgres 16), frontend (type-check, testes, build) e build das imagens Docker, em todo PR.
+
+#### Deploy ⚠️
+O host de produção precisa **compilar** antes de iniciar:
+- **Build:** `npm ci && npx prisma generate && npm run build`
+- **Start:** `npm run start:prod` (migrations + seed + servidor) ou `npm start`
+
+Se o host roda `node server.js`, ele continua funcionando **desde que** o build tenha sido executado.
+
+### Fase 1 — correções de segurança e bugs  (branch `fix/fase-1-seguranca`)
+
+#### security: IDOR nas habilidades do personagem
+- **Onde:** `backend/src/routes/characters.routes.js`: nova função `findCharacterSkill()`, usada em `PUT` e `DELETE /characters/:characterId/skills/:skillId`.
+- **O quê:** além de conferir que o personagem é do usuário, a rota agora confere que a skill **pertence àquele personagem** (`findFirst({ id: skillId, characterId })`). Responde 404 se não pertencer e 400 se o id for inválido. `verifyOwnership()` também passou a validar `NaN`.
+- **Por quê:** antes bastava ser dono de *qualquer* personagem para editar/apagar skills de outros usuários trocando o `skillId` na URL.
+- **Impacto:** nenhum para o frontend. Testes: 4 novos em `character.test.js`.
+
+#### security: XSS na História do personagem
+- **Onde:** novo `frontend/src/utils/markdown.ts` (`renderMarkdown()`); `TabHistory.vue` passa a usá-lo. Nova dependência: `dompurify`.
+- **O quê:** o HTML gerado pelo `marked` é sanitizado com DOMPurify antes do `v-html`.
+- **Por quê:** o `marked` mantém HTML cru. Um `<img onerror=…>` na história executava JavaScript para quem abrisse a ficha. Isso fica mais grave com a Mesa, onde o Mestre verá fichas de outros jogadores.
+- **Impacto:** testes em `tests/utils/markdown.test.ts`. Eles rodam em **jsdom** (anotação `@vitest-environment jsdom`; `jsdom@^26` adicionado como devDependency; a v26 porque a v27+ exige Node 22 e o projeto ainda suporta Node 20) porque o happy-dom não é compatível com o DOMPurify e faz a sanitização falhar nos testes.
+
+#### fix: `POST /auth/resend-verification` sem resposta
+- **Onde:** `backend/src/routes/auth.routes.js`.
+- **O quê:** o caminho de sucesso agora responde `200 { message }` com uma mensagem genérica.
+- **Por quê:** a requisição ficava pendurada até dar timeout no navegador, e o botão "Reenviar confirmação" nunca dava retorno.
+
+#### fix: validade do link de redefinição de senha
+- **Onde:** `backend/src/routes/auth.routes.js`: constante `RESET_TOKEN_TTL_MINUTES = 30`, usada em `forgot-password` (geração + texto do email) e `reset-password`.
+- **O quê:** o token vale 30 minutos (o que o email já dizia). A busca passou de `expires > agora + 1h` para `expires > agora`.
+- **Por quê:** o token era gerado com 6h, a busca exigia uma folga de 1h (validade real de 5h) e o email dizia 30 min.
+
+#### fix: foto enviada duas vezes ao salvar
+- **Onde:** `frontend/src/views/characters/CharacterEditView.vue` (`handleSubmit`).
+- **O quê:** removido o bloco duplicado de `photoUpload.upload()` na criação e na edição.
+
+#### refactor: cliente Supabase sob demanda
+- **Onde:** `backend/src/lib/supabase.js` agora exporta `getSupabase()`; a rota de foto chama a função dentro do `try`.
+- **Por quê:** o cliente era criado ao carregar o módulo. Sem `SUPABASE_URL`, o servidor e os testes inteiros quebravam ao subir. Agora só a rota de foto falha (500 com log claro).
+
+#### fix: pequenos bugs de UI
+- `frontend/src/router/index.ts`: `'reset-password'` → `'/reset-password'` na lista de rotas liberadas para usuário logado (antes o usuário logado era redirecionado e não conseguia redefinir a senha).
+- `CharacterListView.vue`: modal de exclusão sem fundo (classe inválida `-slate-800`); agora usa as CSS vars do tema.
+- `CharacterEditView.vue`: o link "voltar" usava o texto `<<<<`, que quebrava o parser do ESLint (`vue/no-parsing-error`); trocado por `←` com `aria-label`.
+
+#### test: suítes que já estavam quebradas
+- `backend/src/tests/character.test.js`: `createTestClass()` não preenchia `archetype`/`sparkFormula` (obrigatórios desde os arquétipos v2), então **toda a suíte de personagens falhava**. Agora faz `upsert` pelo arquétipo `ASHEN`.
+- `backend/src/tests/helpers/testUser.js`: `clearDatabase()` agora apaga `characterSkill` (evita erro de FK).
+- `frontend/src/tests/components/CharacterCard.test.ts`: esperava o texto "Arquimago" (classe antiga); agora espera "Lumen".
+- Novos testes de auth: reenvio de verificação, TTL de 30 min, token válido e token expirado.
+- `backend/.gitignore`: `.env.test` passa a ser ignorado (já tinha sido commitado e removido antes).
+- **Resultado:** backend 25/25 (antes: a suíte não rodava), frontend 17/17 (antes: 1 falha). Os testes novos foram rodados contra o código antigo e **falham lá** (3 em personagens, 3 em auth), o que confirma que cobrem os bugs.
+
+### docs: documentação base e roadmap  (branch `docs/documentacao-e-roadmap`)
+- **Onde:** `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `docs/dev/CHANGELOG.md`, `docs/dev/ROADMAP.md`
+- **O quê:**
+  - `CLAUDE.md`: contexto do domínio (glossário do sistema de jogo), arquitetura, convenções e levantamento de dívida técnica.
+  - README: adicionadas as variáveis que faltavam (`DIRECT_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`), explicação do sistema de jogo, seção de fluxo de contribuição e links para a documentação.
+  - Criados os changelogs (usuário e dev) e o roadmap da refatoração.
+- **Por quê:** preparar a refatoração em fases com documentação e rastreabilidade desde o início.
+- **Impacto:** nenhum no código.
+
+### Decisões registradas
+- **Fluxo de git:** branches por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`) → PR para a `main`.
+- **Centelha:** passará a ser calculada automaticamente por `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)`. Os demais status continuam manuais.
+- **Backend:** reescrita em **TypeScript + NestJS**, mantendo Prisma/PostgreSQL. Motivos: mesma linguagem do frontend (tipos compartilhados), reaproveita o schema e as migrations, permite migração incremental e já oferece guards (permissões) e gateways WebSocket (tempo real da Mesa).
+- **Mesa = tabuleiro virtual** com tokens de personagens e monstros, chat e rolagens em tempo real.
+- **Acesso dos jogadores só por link** (sem VPN no cliente). A hospedagem do banco e a mecânica de rolagem ainda serão definidas.
+
+---
+
+## Histórico anterior (reconstruído a partir dos commits de release)
+
+| Versão | Data | Principais mudanças técnicas |
+|---|---|---|
+| 1.9.1 | 2026-08-28 | Upload de foto (multer + Supabase Storage, `photoUrl`); CRUD de `CharacterSkill`; ajustes de cookie `domain/secure` por ambiente; rewrite SPA na Vercel |
+| 1.9.0 | 2026-07-16 | Ficha completa: arquétipos v2 (ASHEN/SHARD/LUMEN), proficiências, altura/peso, upgrade de skills com Brasa |
+| 1.8.0 | 2026-05-03 | Documentação (README, Swagger) |
+| 1.7.0 | 2026-04-27 | Docker/Compose, e-mail via Resend, Google OAuth |
+| 1.6.0 | 2026-04-22 | Testes unitários (Jest + Supertest / Vitest) |
+| 1.5.0 | 2026-04-19 | História em Markdown (`marked`) |
+| 1.4.0 | 2026-04-19 | Modal de detalhes da classe |
+| 1.3.0 | 2026-04-13 | Tema claro |
+| 1.2.0 | 2026-04-12 | Tema escuro slate |
+| 1.1.0 | 2026-04-11 | Melhorias de autenticação |
+| 1.0.0 | 2026-04-04 | Primeira versão: auth + CRUD de personagens |

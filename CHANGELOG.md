@@ -1,0 +1,360 @@
+# Novidades do RPG Maker
+
+Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
+
+> Este é o histórico para quem joga. Os detalhes técnicos (arquivos, regras e testes) ficam num arquivo separado, para quem desenvolve: [docs/dev/CHANGELOG.md](docs/dev/CHANGELOG.md).
+
+---
+
+## Próxima versão (em revisão)
+
+**Segurança**
+- Corrigida uma falha que permitia a um usuário alterar ou apagar habilidades de personagens de outros jogadores.
+- A história do personagem agora bloqueia códigos maliciosos escondidos no texto. A formatação (títulos, negrito, listas) continua funcionando.
+
+**Novidades**
+- **A Centelha agora é calculada sozinha** a partir dos atributos do seu arquétipo: (Força, Destreza ou Inteligência + Poder) ÷ 2, arredondado para baixo. Você vê o valor ao vivo enquanto edita a ficha. Personagens antigos atualizam a Centelha na próxima vez que forem salvos.
+- Agora dá para **apagar** a personalidade e a ocupação de um personagem (antes, o valor antigo voltava).
+- Ao trocar a foto do personagem, a nova aparece na hora (antes, às vezes a antiga continuava aparecendo).
+- **Visual renovado** nas telas de entrar, cadastro, recuperação de senha, configurações e na lista de personagens. O **tema claro** agora funciona direito, e dá para trocar de tema pelo ícone ☀/☾ no topo de qualquer tela.
+- Os cards da lista mostram a **foto** (ou a inicial) do personagem e a cor do seu arquétipo.
+- **Ficha nova:** foto, Grau e todos os recursos (Vida, Centelha, Brasa, Alma, Iniciativa e Movimento) já no topo. Cada recurso tem sua cor, e a Centelha mostra a fórmula. A aba de perícias mostra só as perícias com pontos.
+- **Edição mais fácil:**
+  - o botão **Salvar** fica sempre visível;
+  - os campos obrigatórios que faltam ficam marcados antes de enviar;
+  - a aba de perícias mostra o **total de pontos** e avisa quando uma passa do recomendado (18);
+  - dá para **pré-visualizar a história** antes de salvar.
+- As listas na história do personagem voltaram a mostrar os marcadores (•).
+- **Visual de mesa de jogo:**
+  - **menu lateral** em madeira, com o conteúdo à direita; no celular, ele abre pelo botão ☰;
+  - o conteúdo fica sobre um fundo de **tabuleiro** quadriculado;
+  - cores suaves e neutras, com **textos mais escuros e fáceis de ler**;
+  - letra nova no texto, mais legível no celular; títulos com cara de livro antigo;
+  - retratos em medalhão e letra capitular no começo da história.
+- A lista mostra **6 personagens por página** e ocupa a tela toda. Os cards ficaram maiores e mostram o retrato, o Grau em destaque, a Vida, a Centelha e a Brasa (no computador, também a Iniciativa e o Movimento) e um trecho da história.
+- **Exportar e importar personagem:** na ficha, o botão **Exportar** baixa o personagem num arquivo. Na lista, o botão **Importar** lê esse arquivo e abre o formulário já preenchido para você conferir e salvar. Serve para fazer cópia de segurança ou levar o personagem para outra conta. A foto não vai junto no arquivo.
+- **Melhor no celular:**
+  - a tela não dá mais zoom ao tocar num campo;
+  - o botão Salvar cabe numa linha;
+  - as abas acompanham a aba escolhida;
+  - os números da ficha não ficam mais cortados.
+- Ao excluir um personagem, a lista se ajusta na hora, sem deixar buracos na página.
+- **E-mails com visual novo:** a confirmação de conta e a redefinição de senha agora chegam no mesmo visual do app, com a faixa de madeira no topo. Eles trazem um botão claro e um link reserva caso o botão não funcione.
+
+**Segurança**
+- O login não informa mais se um e-mail tem conta: a mensagem de erro é sempre "E-mail ou senha inválidos."
+- A senha precisa ter pelo menos 6 caracteres também no cadastro e na redefinição.
+
+**Correções**
+- O botão "Reenviar confirmação" do login voltou a responder.
+- O link de redefinição de senha agora vale exatamente os 30 minutos informados no e-mail.
+- Quem já está logado consegue abrir o link de redefinição de senha.
+- A foto do personagem não é mais enviada duas vezes ao salvar.
+- A janela de confirmação de exclusão voltou a ter fundo.
+
+**Mesas**
+- Novo item **Mesas** no menu. Crie uma mesa para a sua campanha: quem cria é o **Mestre**, que escolhe a **regra de RPG** (por enquanto, o sistema autoral; D&D e Ordem Paranormal aparecem como "em breve").
+- **Convide os jogadores por link:** no painel **Jogadores**, o botão **Copiar link** copia o convite para você colar no grupo. Quem abrir o link entra na mesa (se não estiver logado, entra na conta antes). Também dá para digitar o código em **Entrar com código**.
+- **A mesa ocupa a tela inteira.** O nome fica no canto de cima, e o menu do app abre pelo botão ☰ ao lado dele.
+- **Tabuleiro sem bordas:** a grade continua para todos os lados.
+  - Para **andar pela mesa**, arraste o fundo com o mouse ou com o dedo (ou segure **Espaço** e mova o mouse).
+  - Para o **zoom**, use a roda do mouse, dois dedos no celular ou os botões **−** e **+**. O botão de mira mostra todas as peças.
+  - O app lembra onde você parou em cada mesa.
+- **Várias peças por pessoa:** no painel **Peças**, coloque quantos personagens quiser. O Mestre também coloca **criaturas e NPCs**, só com nome e Vida; nomes repetidos ganham número ("Lobo 2"), e o botão **Duplicar** cria mais uma igual.
+- **Mover:** arraste a peça, ou toque nela e depois na casa. No computador, as setas do teclado também funcionam. Cada jogador mexe só nas próprias peças; o **Mestre mexe em todas**.
+- **Vida e Centelha na mesa:** toque numa peça para ver a barra de Vida (e de Centelha) e mudar o valor com **−**, **+** ou digitando. Todos veem a Vida dos personagens; a das criaturas, só o Mestre.
+- **Desenhar:** a ferramenta **Desenhar** faz traço livre, linha, retângulo ou círculo (ótimo para áreas de magia, fogo ou escuridão), em 6 cores e 3 espessuras. A **Borracha** apaga os seus desenhos; o Mestre apaga qualquer um ou limpa todos de uma vez.
+- Tudo aparece **na hora** para todos. Uma **bolinha verde** no painel Jogadores mostra quem está com a mesa aberta.
+- O Mestre pode trocar o código do convite (o link antigo para de valer), remover jogadores, renomear e excluir a mesa. O jogador pode sair quando quiser, e as peças dele saem junto.
+- As mesas não têm mais descrição.
+- **Chat e dados:** converse com a mesa e role dados. Use os botões d4 a d100, ou escreva a rolagem (como `2d6+3`, ou `/r 1d20+5 Ataque` para dar um nome). `2d20kh1` rola com vantagem (fica o maior). Quem rola é o servidor, então ninguém trapaceia. O 20 natural aparece em verde, e o 1, em vermelho.
+- Com o chat fechado, as rolagens aparecem num aviso no canto da tela, e o botão do chat mostra quantas mensagens novas chegaram. No computador, o chat pode ficar aberto ao lado de outro painel.
+- **Ficha na mesa:** Vida e Centelha (editáveis), Brasa, Alma, Iniciativa, Movimento, atributos e perícias. **Toque numa perícia para rolar**: escolha o dado e o app soma o valor da perícia (`1d20 + valor`). Essa regra é provisória, até o sistema definir a sua.
+- **Habilidades:** veja a descrição e o aprimoramento. O botão **Usar** gasta a Centelha e avisa no chat. Crie **rolagens prontas** (como "Ataque com espada: 1d20+3") e role com um toque.
+- **Inventário:** escreva o que o personagem carrega. Salva sozinho e fica guardado no personagem.
+- O Mestre abre a ficha, as habilidades e o inventário de todos os personagens da mesa.
+- **Tutorial:** um item novo no menu ensina cada parte do app, passo a passo, com animações de exemplo. Dentro da mesa, o botão **Ajuda (?)** abre a explicação do painel que você está usando. As animações podem ser pausadas e ficam paradas se o seu aparelho pede menos movimento.
+- No celular, os botões da mesa ficam em duas colunas, para não ficarem escondidos atrás do painel aberto.
+
+**Regras do sistema RPG Maker**
+- **Novo atributo: Tamanho (TAM)**, que representa a altura e o peso. Ao digitar o TAM, a ficha mostra a altura e o peso típicos.
+- Na ficha, aparece a sugestão de pontos para distribuir: 8, 10, 10, 10, 12, 12, 14, 16 (total 92), e quanto você já usou.
+- **Vida, Alma e Movimento agora são calculados sozinhos**, como já acontecia com a Centelha:
+  - Vida = (CON + TAM) ÷ 2;
+  - Alma = POD × 12;
+  - Movimento = 7, 8 ou 9, comparando a Força e a Destreza com o Tamanho.
+- **Dano Extra e Corpo** aparecem na ficha (saem de FOR + TAM).
+- As fichas que já existiam receberam TAM 10 e foram recalculadas. Ajuste o TAM do seu personagem e salve para acertar a Vida e o Movimento.
+- **Testes na mesa:** toque num atributo ou perícia e o app rola 1d20 contra a tabela do sistema. O chat mostra se foi **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Sucesso Crítico** (20) ou **Desastre** (1), junto com quanto era preciso tirar.
+- Quando o Mestre der **Vantagem** ou **Desvantagem**, escolha antes de tocar: o app rola dois d20 e fica com o maior ou o menor.
+- O tutorial foi atualizado com as regras novas.
+
+**Cores mais suaves**
+- As cores do app ficaram mais suaves nos temas claro e escuro, para cansar menos a vista em sessões longas: nada de branco ou preto puros, e os destaques estão menos vibrantes. O texto continua fácil de ler.
+- As cores dos desenhos na mesa também ficaram menos fortes. Desenhos antigos mantêm a cor que tinham.
+- No tema escuro, os avisos de mensagens novas e de pessoas online nos botões da mesa ficaram legíveis.
+- A prévia dos temas em Configurações mostra as cores de verdade.
+
+**Sistemas de RPG**
+- **Nova aba Sistemas** no menu, com as regras que cada mesa usa:
+  - o **RPG Maker** é o sistema oficial e traz o livro de regras completo: atributos, status, tabela de testes, Dano Extra e Tamanho;
+  - **crie o seu sistema**: dê um nome, escreva o livro de regras e escolha como os testes são rolados (d20 contra a tabela, d20 + valor, d100 abaixo do valor ou 2d6 por faixas);
+  - cadastre **rolagens rápidas** (como "Sanidade 1d100"): elas viram botões no chat de toda mesa que usa o sistema;
+  - marque **Compartilhar com a comunidade** para que todos possam ver e usar o seu sistema;
+  - toque em **Fazer uma cópia** para adaptar qualquer sistema, inclusive o oficial.
+- **Ao criar a mesa, você escolhe o sistema.** O Mestre pode trocá-lo depois no painel **Mesa**.
+- Os testes da ficha na mesa seguem a regra do sistema escolhido.
+- Por enquanto, as fichas continuam sendo as do RPG Maker, mesmo em outros sistemas.
+- O tutorial ganhou uma página sobre os Sistemas.
+
+**Mapa no tabuleiro**
+- O Mestre agora pode colocar uma **imagem de fundo** (um mapa, um cenário) por baixo da grade. Todos na mesa veem na hora.
+- Na barra de baixo, escolha **Mapa** e toque em **Enviar mapa** (JPG, PNG ou WebP, até 5MB).
+- **Arraste** para mover o mapa e use **−** e **+** (ou digite o número de **casas**) para mudar o tamanho. Ao soltar, o mapa encaixa nas casas.
+- O mapa já tem quadradinhos? Digite quantos ele tem na largura e a grade do tabuleiro se alinha com a dele.
+- O botão **Grade** mostra ou esconde as linhas do tabuleiro.
+- **Trocar** põe outra imagem no mesmo lugar e tamanho, e a lixeira tira o mapa (as peças e os desenhos continuam).
+- O tutorial ganhou uma página sobre o Mapa.
+
+**Tema roxo**
+- Novo tema **Roxo**: fundo de noite arroxeada, com destaques em lilás e o menu em madeira roxa. Ele é tão confortável para os olhos quanto o tema escuro.
+- Escolha em **Configurações → Tema**. O ícone ☀/☾ do menu alterna entre o claro e o último tema escuro que você usou (Escuro ou Roxo).
+
+**Bestiário**
+- **Nova aba Bestiário** no menu: o Mestre salva criaturas e NPCs uma vez e usa em qualquer mesa dele.
+- Cada criatura tem **nome**, **Vida**, uma **imagem** (que aparece na peça, no tabuleiro) e **anotações** (ataques, defesa, comportamento). Só você vê as anotações.
+- Na mesa, abra **Peças** e, em **Do bestiário**, toque em **Colocar**. As peças ganham número sozinhas ("Lobo 2", "Lobo 3").
+- Criando uma criatura na hora? Marque **Salvar no bestiário** para guardá-la também.
+- Toque numa peça do bestiário e abra **Anotações** para consultar os ataques sem sair do tabuleiro.
+- Editar uma criatura não muda as peças que já estão na mesa. Excluir tira a criatura do bestiário, mas as peças continuam lá, só sem a imagem.
+- O tutorial ganhou uma página sobre o Bestiário.
+
+**Mesa mais fácil de enxergar**
+- No computador, o **chat** agora abre no **canto inferior esquerdo**. O tabuleiro do meio fica livre, e a peça escolhida e as ferramentas vão para o lado do chat.
+- As **abas da mesa** (Peças, Ficha, Chat…), a barra de ferramentas, o nome da mesa e o topo dos painéis ganharam uma **cor própria**, mais clara que o fundo do tabuleiro, para não se perderem nele. Vale para os três temas.
+
+**Dados rolando na mesa**
+- Novo botão **Dados** na barra de baixo do tabuleiro: escolha **quantos dados** (de 1 a 20, com − e +) e **de quantos lados** (d4, d6, d8, d10, d12, d20 ou d100) e toque em **Rolar**. A última escolha fica guardada.
+- **Toda rolagem aparece com os dados rolando no meio da mesa**, para todos: os da bandeja, os do chat, os testes da ficha e as rolagens prontas. Os dados param no resultado e mostram o total (e, nos testes, o nível de sucesso). Toque para fechar antes.
+- O 20 natural no d20 aparece em verde, e o 1, em vermelho. Os dados que não contam (na vantagem e na desvantagem) ficam apagados.
+- Quem deixou o celular sem animações (acessibilidade) vê o resultado direto, sem os dados chacoalhando.
+
+**Usar habilidade rola os dados** *(regra provisória, aguardando a conferência do autor)*
+- Em **Habilidades**, o botão **Usar** agora gasta a Centelha **e rola um teste** do atributo do seu arquétipo: **Força** (Ashen), **Destreza** (Shard) ou **Inteligência** (Lumen), o mesmo que entra na Centelha. O nível de sucesso segue a regra de teste do sistema da mesa.
+- Se o teste der certo e a descrição da habilidade tiver um dado de dano (como "Dano 1d8+2"), o **dano é rolado junto**. Se falhar, o chat avisa que não houve dano.
+- A Centelha é gasta mesmo quando a habilidade falha, como diz o livro. Habilidades passivas não têm botão Usar.
+- O livro do RPG Maker (aba Sistemas) e o tutorial explicam a regra.
+
+**Fichas do bestiário**
+- Cada criatura agora tem um **tipo de ficha**, igual às fichas do sistema:
+  - **Monstro comum:** sem energia e sem habilidades; os ataques já carregam os efeitos.
+  - **Mini-chefe:** 1 habilidade com 1 Pulso por combate.
+  - **Chefão / NPC inteligente:** 2 a 3 Pulsos por combate e até 3 habilidades de Pulso. Opcionais: Pulso de Brasa (1 ou 2 usos), Centelha, Brasa e habilidades com Centelha (com aprimoramento em Brasa).
+- Campos da ficha: **Descrição**, **Papel na história** (Chefão), **Vitalidade**, **Defesa**, **Movimento**, **Ataques** (nome, dano e efeito), **Habilidades**, **Efeitos especiais** e **Notas do Mestre**.
+- **Efeitos especiais:** marque os da referência do sistema (Físicos, Mágicos/Sombrios, Elementais e De Terreno) e troque o X pelo número da criatura.
+- Na lista, filtre por **Monstro**, **Mini-chefe** ou **Chefão**.
+- **Na mesa**, toque na peça para ver a **Ficha** (só o Mestre vê):
+  - toque num **ataque** para rolar o dano (quando ele é uma rolagem, como 1d8+2);
+  - toque em **Usar** numa habilidade para gastar um **Pulso**; as bolinhas mostram quantos sobram, e **Recuperar** devolve todos para o próximo combate;
+  - se o efeito de uma habilidade tiver um dado, ele é rolado.
+- Criaturas antigas viraram **Monstro comum**, com as anotações guardadas em Notas do Mestre.
+
+**NPCs**
+- Cada ficha agora tem um **Tipo**: **Personagem** ou **NPC** (em Dados gerais). Os NPCs usam a ficha completa (atributos, perícias, habilidades), mais a aba **Ficha de NPC**:
+  - **NPC Secundário:** localização, aparência, motivação, um segredo, relação com os jogadores (Neutro, Aliado, Desconfiado, Hostil ou Desconhecida) e Notas do Mestre;
+  - **NPC Importante:** tudo isso e mais segredos, papel na história, histórico relevante, conexões (NPC ou facção), ganchos com os jogadores e o arco previsto;
+  - **Combate (opcional):** Defesa e ataques. Vitalidade e Movimento vêm dos atributos.
+- Na lista de personagens, filtre por **Todos**, **Personagens** ou **NPCs**. Com o filtro em NPCs, o botão vira **Novo NPC**.
+- **Na mesa:**
+  - em **Peças**, filtre entre Personagens e NPCs para colocar no tabuleiro;
+  - a Vida dos NPCs fica escondida dos jogadores, como a das criaturas;
+  - a **Ficha** de um NPC mostra a ficha de NPC só para você (e o Mestre); toque num ataque para rolar o dano.
+- Exportar e importar levam o tipo e a ficha de NPC. Arquivos antigos continuam abrindo como Personagem.
+
+**Filtro de criaturas na mesa**
+- Em **Peças**, a parte "Do bestiário" ganhou o filtro **Todos / Monstro / Mini-chefe / Chefão**, com quantas criaturas há de cada tipo. Ele aparece quando o bestiário tem mais de um tipo.
+
+**Fichas separadas por sistema de RPG**
+- Cada ficha agora é de um **Sistema de RPG** (escolha em Dados gerais). As fichas que você já tinha ficaram no **RPG Maker**.
+- Na lista, filtre por **Sistema de RPG** (o filtro aparece quando há mais de um sistema). Fichas de sistemas caseiros mostram o nome do sistema no cartão.
+- **Na mesa**, em Peças, só aparecem as fichas do sistema da mesa. Se você tiver fichas de outros sistemas, um aviso diz quantas ficaram de fora. **Criar uma** já abre a ficha nova no sistema da mesa, mesmo que seja o sistema privado do Mestre.
+- Um sistema com fichas não pode ser excluído: mude o sistema delas antes.
+- Por enquanto, todos os sistemas usam a mesma ficha (a do RPG Maker). Fichas com campos próprios de cada sistema vêm depois.
+
+**Segurança e sessão**
+- Você continua conectado por **12 horas** (antes era 1 hora): dá para jogar a sessão inteira sem precisar entrar de novo.
+- Os jogadores não conseguem mais descobrir a Vida das criaturas e dos NPCs: o número agora só chega ao Mestre.
+- Muitas tentativas de senha seguidas ficam bloqueadas por um minuto.
+- Os links dos e-mails (confirmar a conta, trocar a senha) ficaram mais seguros. Um link de confirmação enviado antes desta versão deixa de funcionar: peça outro na tela de entrar.
+
+**Brasa na mesa** *(regra provisória, para testar nas sessões)*
+- A peça do personagem ganhou a barra de **Brasa**, ao lado da Vida e da Centelha. Você e o Mestre podem mexer nela com **−** e **+**.
+- Em **Habilidades**, as que têm aprimoramento ganharam o botão **Aprimorar**. Ele gasta a Centelha e também a Brasa do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado, como `2d6+1`).
+- A Brasa é gasta mesmo se o teste falhar, como a Centelha. O chat mostra "Aprimorada · −X Brasa".
+
+**Conteúdos da campanha**
+- Na mesa, o novo painel **Campanha** (o livro) guarda cartas, pistas, retratos e mapas: um título, um texto (com negrito, listas…) e uma imagem.
+- O Mestre prepara tudo **escondido** e, na hora certa, toca em **Revelar a todos** ou em **Escolher jogadores** para mostrar só a quem ele marcar. Dá para **Esconder** de novo.
+- Quando algo é revelado, o jogador recebe um aviso ("O Mestre revelou: …") e um número aparece no botão Campanha.
+- Cada jogador só vê o que foi revelado para ele.
+
+**Registro da aventura**
+- O painel **Campanha** ganhou a aba **Registro**: o diário da mesa. Qualquer pessoa da mesa toca em **Escrever no registro**, conta o que aconteceu (com negrito, listas…) e toca em **Publicar**.
+- Todos leem na hora, do mais recente ao mais antigo. Quem escreveu pode editar ou apagar a própria entrada; o Mestre pode mexer em todas.
+- As listas nas anotações do bestiário ficaram do mesmo tamanho do resto do texto.
+
+**Cenas e névoa de guerra**
+- A mesa agora pode ter **várias cenas** (a taverna, a cripta, a estrada…). Cada uma guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Trocar de cena não apaga nada da anterior.
+- O Mestre abre o novo painel **Cenas**, cria uma cena e toca em **Preparar** para montá-la sem os jogadores verem. Quando estiver pronta, toca em **Mostrar a todos**: todos vão para a nova cena e recebem o aviso "Nova cena: …". Se quiser, as peças dos personagens dos jogadores vão junto.
+- **Névoa de guerra:** na ferramenta **Névoa**, o Mestre liga a névoa e arrasta no tabuleiro para **Revelar** ou **Cobrir** partes do mapa. **Cobrir tudo** volta a esconder o mapa inteiro. Os jogadores veem só o que foi revelado e um pequeno círculo em volta das próprias peças. O Mestre vê através da névoa, mais clara.
+- Mesas que já existiam viraram a "Cena 1", com o mesmo mapa e as mesmas peças.
+
+**Ficha do sistema**
+- Quem cria um sistema agora pode dar às fichas os **campos do sistema**: em **Ficha do sistema**, toque em **Adicionar campo**, dê um nome e escolha o tipo:
+  - **Atributo** e **Perícia**: números que, na mesa, rolam o teste do sistema;
+  - **Recurso**: atual e máximo, como Sanidade;
+  - **Número**: só para consulta, como Defesa;
+  - **Texto**: um texto curto, como Antecedente.
+- As fichas desse sistema ganham a aba **Ficha do sistema** para preencher esses campos. A ficha do RPG Maker continua igual, e os campos novos vêm junto.
+- Na mesa, eles aparecem no fim do painel **Ficha**: tocar numa perícia do sistema rola o teste, e os recursos têm **−** e **+**.
+- O RPG Maker não muda: ele não tem campos extras.
+
+**Combate na mesa: dano, escudo e efeitos**
+- Toque numa peça e abra **Combate** no cartão dela:
+  - **Dano** e **Cura**: digite quantos pontos e toque no botão. O dano tira primeiro do **escudo** e depois da Vida; a cura devolve Vida até o máximo.
+  - **Escudo**: pontos extras que aparecem em **cinza** logo depois da barra de Vida, na peça e na ficha.
+  - **Efeitos** (bons ou ruins): toque em **Efeito** e escolha um modelo pronto (Envenenado, Sangrando, Cego, Atordoado, Abençoado, Fortalecido…) ou monte o seu. Um efeito pode aumentar ou diminuir a **Vida máxima** e a **Centelha máxima** e dar **vantagem** ou **desvantagem** nos testes.
+- A vantagem e a desvantagem dos efeitos entram sozinhas nos testes da peça. Se houver as duas, o teste é normal. O chat mostra qual efeito mudou o teste.
+- Bolinhas no canto da peça mostram os efeitos: verde é bom, vermelho é ruim.
+- O jogador mexe nas próprias peças; o Mestre, em todas. O escudo das criaturas e dos NPCs fica escondido dos jogadores, como a Vida.
+- A regra de **usar habilidade** foi confirmada e deixou de ser provisória.
+
+**Morte e tamanho das peças**
+- Quando a Vida de uma peça chega a 0, o Mestre vê **Morreu?** no cartão dela. Ao tocar em **Morreu**, a peça ganha uma **caveira**, fica em cinza e aparece **riscada** na lista de **Peças**; o chat avisa "… morreu.".
+- A peça morta não recebe dano, cura nem escudo e não faz testes. Ainda dá para arrastá-la.
+- O Mestre pode desfazer com **Reviver**. A morte vale só para aquela mesa: a ficha do personagem continua igual.
+- **Tamanho da peça:** toque na peça e arraste o **quadradinho do canto** (como no Owlbear), ou use **−** e **+** no cartão. Ela vai de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço.
+- **Cópias de qualquer peça:** o botão **Duplicar** agora aparece em todas as peças que você controla, inclusive personagens (para habilidades de clonagem). A cópia nasce ao lado com a Vida, o tamanho e os efeitos de agora, ganha um número no nome ("Iris 2") e tem Vida e Centelha próprias; a ficha é a mesma. No cartão, ela aparece como **Cópia**.
+
+**Rolar várias vezes de uma vez**
+- No chat, ponha o número de vezes e `#` antes da rolagem: `3#1d20+3` rola `1d20+3` três vezes e mostra os três resultados, um por linha, cada um com o seu total. Funciona também com `/r 3#1d20+3 Ataques` e nas **Rolagens prontas** (por exemplo, dois ataques com `2#1d20+3`). Dá para repetir até 20 vezes.
+
+**Névoa: paredes e penumbra**
+- Nova ferramenta **Paredes** (só o Mestre): arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar; **Tirar todas** limpa a cena. As paredes não aparecem para os jogadores, mas **bloqueiam a visão** das peças: ninguém enxerga através delas.
+- **Penumbra:** o que você já viu com as suas peças fica marcado. O mapa continua à vista, mais escuro, mas as criaturas e as peças dos outros ali só aparecem quando uma peça sua as enxerga de novo. Cada jogador tem a sua penumbra, guardada na cena.
+- Peças fora da vista (na névoa ou na penumbra) não aparecem mais para os jogadores, nem o nome ao passar o mouse.
+- **Cobrir tudo** faz todos esquecerem o que já tinham visto.
+
+**Mesa mais organizada**
+- **Rolagem repetida na animação:** `3#1d20+3` agora também aparece certinho nos dados que rolam no meio da mesa: uma linha por rolagem, cada uma com os seus dados e o seu total (antes, a animação mostrava só a primeira).
+- **No celular, os dados ficam na frente:** a animação dos dados e das habilidades aparece por cima dos painéis abertos (antes, ficava escondida atrás deles).
+- **Menus de cima sob medida:** os menus que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo. Os jogadores começam com **Peças**, **Jogadores** e **Mesa** guardados; o Mestre, com **Mesa**. A escolha fica salva no seu aparelho.
+- **Barra de baixo mais curta:**
+  - a **Borracha** agora fica dentro de **Desenhar** (toque em **Lápis** para voltar a desenhar), junto com **Limpar tudo**;
+  - as **Paredes** agora ficam dentro de **Névoa**.
+- **Ver como jogador** (Mestre): nas opções da **Névoa**, mostra a névoa como os jogadores a veem, com as paredes cortando a visão. Selecione uma peça para ver só pelos olhos dela; mova as peças para testar. Só você vê; **Sair** volta ao normal.
+- **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
+- **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
+
+**Cada cena com a sua configuração, e o grupo pode se separar**
+- **As peças não mudam de cena sozinhas:** cada cena guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Ao mostrar uma cena nova, os personagens não vão mais junto; se o seu não estiver lá, coloque-o pela aba **Peças** (ele sai da cena anterior com a mesma Vida).
+- **O Mestre escolhe quem vê cada cena:** no painel **Cenas**, cada cena mostra quem está nela. **Levar jogadores** escolhe quem vai para ela; os outros continuam onde estavam. Assim dá para separar o grupo (uma parte na cripta, outra na taverna).
+- **Mostrar a todos** leva todo mundo para a cena, que vira a **principal** (quem entra na mesa começa nela).
+- **Abrir** (antes "Preparar") mostra uma cena só para o Mestre. No alto da tela aparece quem está nela, com **Voltar à principal**.
+- Ao apagar uma cena, quem estava nela volta para a principal.
+- O chat continua um só para todos: as batalhas de qualquer cena aparecem nele.
+
+**Atalhos de teclado na mesa**
+- Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.
+- Em **Configurações → Atalhos**, troque a tecla de cada aba (pode usar Shift ou Alt junto), tire um atalho ou volte ao padrão. Se a tecla já estava em outra aba, o app avisa e tira de lá.
+- Passe o mouse num menu de cima (ou abra **Mais**) para ver o atalho dele.
+- **Corrigido:** a lista **Mais** abria escondida atrás de uma janela aberta; agora aparece por cima.
+
+**Madeira em todas as janelas da mesa**
+- Os painéis (Ficha, Habilidades, Jogadores, Campanha…), o cartão da peça e o menu **Mais** agora têm a mesma **moldura de madeira** do chat, com o conteúdo numa folha clara (ou grafite) por cima.
+- **Madeira clara:** em **Configurações → Tema → Madeira da mesa**, escolha entre **Madeira escura**, **Madeira clara** (carvalho, com letras escuras) e o **Clássico** de antes.
+- **Cores do chat mais fortes:** a faixa ao lado da mensagem ficou mais grossa, o cartão ganha um leve tom da cor da pessoa e o nome aparece numa etiqueta colorida. O Mestre fica em dourado.
+- **Dados do chat numa linha só:** d4, d8, d10, d12, d20 e d100 (o d6 continua na bandeja **Dados** da barra de baixo e pela fórmula, como `2d6`).
+- **Corrigido:** com o chat aberto, a barra de baixo fica no centro da tela (antes, ia para o lado). Em telas menores, ela ainda desvia do chat para não ficar por cima dele.
+- **Corrigido:** a alça de mudar o tamanho da peça acompanha o zoom (antes, com pouco zoom, ficava maior que a própria peça).
+
+**Chat com cores e várias peças de uma vez**
+- **Cada pessoa com a sua cor no chat:** as mensagens ganham uma faixa colorida ao lado e o nome na mesma cor. O Mestre fica em dourado; cada jogador tem uma cor diferente (até 8 jogadores sem repetir).
+- **Chat com fundo de madeira:** as mensagens e as rolagens ficam em "cartas" claras por cima da madeira, então cada dado rolado se destaca.
+- **Rolar em nome de:** a escolha entre **Você** e os seus personagens agora fica no alto do chat (a contagem de mensagens saiu).
+- **Dados recolhíveis:** toque em **Dados**, acima dos botões d4 a d100, para esconder ou mostrar essa área. O chat lembra a sua escolha.
+- **Mexer em várias peças, como no Windows:** segure **Ctrl** ou **Shift** e clique nas peças, ou segure e arraste no vazio para fazer um retângulo de seleção. Arrastar uma das escolhidas leva todas juntas (ou nenhuma, se alguma fosse cair em cima de outra peça). As setas do teclado também movem o grupo. No celular, toque numa peça e depois em **Selecionar várias**; **Soltar** desfaz a seleção.
+- **Corrigido:** os menus de cima da mesa voltaram para o canto superior direito (tinham ido para a esquerda).
+
+**Barras da mesa em madeira**
+- Os menus e as ferramentas que ficam sobre o tabuleiro (nome da mesa, menus de cima, barra de baixo e as opções de cada ferramenta, bandeja de dados e barra da batalha) agora têm **fundo de madeira**, com uma borda escura. Eles se destacam de qualquer mapa, claro ou escuro. A ferramenta escolhida fica em **latão**.
+- Preferia o visual de antes? Em **Configurações → Aparência → Barras da mesa**, escolha **Clássico**.
+
+**Névoa: pincel e visão das peças**
+- Na ferramenta **Névoa**, além de arrastar um retângulo, o Mestre agora tem um **pincel redondo** em três tamanhos (pequeno, médio e grande) para **Revelar** ou **Cobrir** pintando, como numa tela. Com o mouse, um círculo mostra o tamanho do pincel.
+- **Visão das peças:** no cartão da peça, o Mestre define a **Visão** (em casas; 1 casa = 1,5 m). Com a névoa ligada, o dono da peça enxerga esse raio em volta dela, mesmo onde o Mestre não revelou. Sem visão, aparece só a própria peça, como antes. A cópia de uma peça leva a mesma visão.
+
+**Batalha: turnos e rodadas**
+- Novo painel **Batalha**. O Mestre marca quem entra e toca em **Começar batalha**. A ordem segue a **Iniciativa** da ficha (empate: maior Destreza); as criaturas começam com 0 e o Mestre digita a delas.
+- Uma barra embaixo mostra **Rodada · Vez de…**, e a peça da vez ganha um anel tracejado. Quando a vez chega no seu personagem, o app avisa **Sua vez**.
+- Na sua vez, toque em **Finalizar ação**. Depois do último da fila, a próxima rodada começa sozinha. O Mestre também pode **Passar rodada** e **Finalizar batalha**.
+- O Mestre reordena a fila com as setas, muda a Iniciativa, põe e tira peças. Peças mortas continuam na fila, riscadas, mas a vez pula por elas.
+- **Efeitos por turno:** um efeito agora pode dar **dano ou cura no começo de cada turno** de quem o tem (Sangrando, Envenenado, Queimando, Regenerando…) e ter uma **duração** em turnos. O chat conta o que aconteceu ("Iris: Sangrando, 2 de dano.") e quando o efeito acaba.
+
+**Régua e desfazer desenhos**
+- **Régua:** escolha **Régua** na barra de baixo e arraste de uma casa a outra. Ela mostra as **casas** e os **metros** (1 casa = 1,5 m), e a diagonal conta como 1 casa. Enquanto você mede, **todos na mesa veem a sua régua**, com o seu nome.
+- Ao arrastar uma peça, ela mostra quantas casas está andando.
+- **Ctrl+Z** (ou o botão **Desfazer** na barra de baixo, bom para o celular) desfaz o último desenho ou borracha. Dá para voltar vários passos.
+- O Mestre também desfaz o **Limpar desenhos**: todos os desenhos voltam, para todos.
+- Os desenhos apagados ficam guardados por 1 hora para poderem voltar.
+
+**Correções**
+- O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
+- Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.
+- Quando alguém exclui um personagem que estava numa mesa, a peça some na hora para todos. Antes, só sumia ao recarregar.
+
+**App mais rápido nas sessões** *(quando a nova versão for lançada)*
+- O site, o servidor e o banco de dados vão ficar juntos, numa máquina só. As ações na mesa e nas fichas respondem mais rápido.
+- As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.
+- Na mudança, cada um precisa **entrar de novo** uma vez. Contas, fichas e mesas continuam as mesmas.
+- No começo, o app vai rodar num computador do Mestre. Se ele estiver desligado, o site fica fora do ar até ser ligado de novo.
+
+---
+
+## Em breve
+- **Conteúdos:** textos e imagens revelados na hora certa.
+
+---
+
+## 1.9.1 — 28/08/2026
+- Agora dá para colocar uma **foto** no personagem.
+- Você pode criar **habilidades próprias** para o seu personagem, com custo de Centelha e aprimoramento com Brasa.
+- Atalho para criar um novo personagem direto da lista.
+
+## 1.9.0 — 16/07/2026
+- **Ficha completa:** os arquétipos Ashen, Shard e Lumen, as perícias por categoria, altura e peso, e as habilidades de classe com aprimoramento.
+
+## 1.8.0 — 03/05/2026
+- Melhorias internas de documentação.
+
+## 1.7.0 — 27/04/2026
+- **Entrar com Google.**
+- E-mails de confirmação e de recuperação de senha mais confiáveis.
+
+## 1.6.0 — 22/04/2026
+- Melhorias internas de qualidade (testes automáticos).
+
+## 1.5.0 — 19/04/2026
+- A **história do personagem** agora aceita formatação (títulos, negrito, listas…).
+
+## 1.4.0 — 19/04/2026
+- Ao escolher a classe, você pode ver os **detalhes e as habilidades** dela.
+
+## 1.3.0 e 1.2.0 — 12–13/04/2026
+- **Tema claro e escuro**, à sua escolha em Configurações.
+
+## 1.1.0 — 11/04/2026
+- Confirmação de e-mail e recuperação de senha.
+
+## 1.0.0 — 04/04/2026
+- Primeira versão: crie sua conta e gerencie seus personagens.

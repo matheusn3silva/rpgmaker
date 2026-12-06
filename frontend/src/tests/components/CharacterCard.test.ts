@@ -12,6 +12,7 @@ const router = createRouter({
 const mockCharacter: CharacterSummary = {
   id: 1,
   name: 'Gandalf',
+  kind: 'PERSONAGEM',
   race: 'Elfo',
   level: 10,
   classId: 1,
@@ -38,7 +39,7 @@ describe('CharacterCard', () => {
         })
 
         expect(wrapper.text()).toContain('Elfo')
-        expect(wrapper.text()).toContain('Arquimago')
+        expect(wrapper.text()).toContain('Lumen')
     })
 
     test('Deve exibir nível', () => {

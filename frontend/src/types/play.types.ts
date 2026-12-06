@@ -1,0 +1,102 @@
+import type { Archetype } from '@/domain/labels'
+import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
+import type { CharacterAttributes, CharacterKind, NpcSheet, ProficiencyCategory } from './character.types'
+import type { SystemSheet } from './system.types'
+
+/** Um termo da rolagem já rolado (dados ou número somado). */
+export type RolledTerm =
+  | { kind: 'dice'; sign: 1 | -1; count: number; sides: number; keep?: { mode: 'kh' | 'kl'; count: number }; rolls: number[]; kept: boolean[]; subtotal: number }
+  | { kind: 'flat'; sign: 1 | -1; value: number; subtotal: number }
+
+/** Teste de perícia/atributo pela regra do sistema da mesa (decidido no servidor). */
+export interface RollTest {
+  kind: 'PERICIA' | 'ATRIBUTO'
+  name: string
+  value: number
+  mode: TestMode
+  /** Efeitos da peça que mexem na vantagem/desvantagem (ex.: "Cego"); o `mode` já os considera. */
+  effects?: string[]
+  /** Regra do sistema no momento da rolagem (mensagens antigas não têm: eram da tabela d20). */
+  rule?: TestRule
+  /** Os dados que valeram (na vantagem/desvantagem, o que ficou; no 2d6, a soma). */
+  natural: number
+  /** `null`: a regra não decide sozinha (d20 + valor: o Mestre compara com a dificuldade). */
+  outcome: TestOutcome | null
+  /** Limites de cada nível (`null` nas regras sem níveis). */
+  thresholds: TestThresholds | null
+}
+
+/** Resultado calculado no servidor. */
+export interface RollResult {
+  formula: string
+  terms: RolledTerm[]
+  total: number
+  test?: RollTest
+  /** Habilidade usada (o teste é do atributo do arquétipo). */
+  skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
+  /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
+  damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
+  /** Rolagem repetida (`3#1d20+3`): cada resultado, em ordem. Em cima fica o primeiro. */
+  repeat?: RollResult[]
+}
+
+/** Mensagem do chat: texto, ou rolagem (`roll`; o `text` é o nome da rolagem). */
+export interface ChatMessage {
+  id: number
+  text: string
+  roll: RollResult | null
+  characterName: string | null
+  authorId: number
+  authorName: string
+  createdAt: string
+}
+
+export type RollInput =
+  | { formula: string; label?: string; tokenId?: number }
+  | { tokenId: number; proficiencyId: number; mode?: TestMode }
+  | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
+  /** Atributo ou perícia da ficha própria do sistema. */
+  | { tokenId: number; sheetField: string; mode?: TestMode }
+  | { tokenId: number; macroId: number }
+  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
+
+export interface SheetSkill {
+  id: number
+  name: string
+  type: string
+  description: string
+  sparkCost: number
+  upgradeDescription: string | null
+  emberCost: number
+  origin: 'class' | 'character'
+}
+
+export interface SheetMacro {
+  id: number
+  name: string
+  formula: string
+}
+
+/** `GET /tables/:id/tokens/:tokenId/sheet`: ficha do personagem da peça. */
+export interface TableSheet {
+  tokenId: number
+  characterId: number
+  name: string
+  kind: CharacterKind
+  /** Ficha de NPC (segredos, notas): só o dono e o Mestre abrem a ficha. */
+  npc: NpcSheet | null
+  level: number
+  photoUrl: string | null
+  className: string
+  archetype: Archetype
+  attributes: CharacterAttributes | null
+  status: { embers: number; soul: number; initiative: number; movement: number } | null
+  /** Dano Extra e Corpo (FOR + TAM). */
+  derived: { damageBonus: string | null; build: number } | null
+  proficiencies: { id: number; name: string; category: ProficiencyCategory; value: number }[]
+  skills: SheetSkill[]
+  macros: SheetMacro[]
+  inventory: string
+  /** Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base). */
+  systemSheet?: SystemSheet
+}

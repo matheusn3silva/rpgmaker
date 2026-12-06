@@ -1,0 +1,95 @@
+import { Prisma, type ArchetypeType } from '@prisma/client'
+import {
+  ATTRIBUTE_KEYS,
+  AttributeValues,
+  DEFAULT_ATTRIBUTE_VALUE,
+  DEFAULT_STATUS,
+} from './domain/attributes'
+import { calculatedStatus } from './domain/derived-stats'
+import { normalizeNpc } from './domain/npc-sheet'
+import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
+
+/**
+ * Funções puras que traduzem o DTO da ficha para os dados do banco.
+ * Separadas do service para serem testadas sem banco.
+ *
+ * Semântica: criação e edição recebem a ficha COMPLETA (é o que o frontend envia).
+ * Campos omitidos assumem o valor padrão — inclusive textos opcionais, que viram `null`
+ * (antes, apagar a personalidade/ocupação não tinha efeito na edição).
+ */
+export class CharacterMapper {
+  static toCharacterData(dto: CharacterInputDto) {
+    return {
+      name: dto.name,
+      race: dto.race,
+      classId: dto.classId,
+      level: dto.level ?? 0,
+      age: dto.age ?? 0,
+      personality: dto.personality || null,
+      occupation: dto.occupation || null,
+      history: dto.history || null,
+      coins: dto.coins ?? 0,
+      height: dto.height ?? 0,
+      weight: dto.weight ?? 0,
+      kind: dto.kind ?? 'PERSONAGEM',
+      npc: CharacterMapper.toNpcData(dto),
+    }
+  }
+
+  /** Ficha de NPC normalizada; Personagem não guarda ficha (null no banco). */
+  static toNpcData(dto: CharacterInputDto): Prisma.InputJsonValue | typeof Prisma.DbNull {
+    const npc = normalizeNpc(dto.kind ?? 'PERSONAGEM', dto.npc)
+    return npc ? (npc as unknown as Prisma.InputJsonValue) : Prisma.DbNull
+  }
+
+  static toAttributes(dto: CharacterInputDto): AttributeValues {
+    return Object.fromEntries(
+      ATTRIBUTE_KEYS.map((key) => [key, dto[key] ?? DEFAULT_ATTRIBUTE_VALUE]),
+    ) as unknown as AttributeValues
+  }
+
+  /** Brasa e Iniciativa são digitadas; Vida, Centelha, Alma e Movimento saem dos atributos. */
+  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType) {
+    return {
+      embers: dto.embers ?? DEFAULT_STATUS.embers,
+      initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
+      ...calculatedStatus(archetype, CharacterMapper.toAttributes(dto)),
+    }
+  }
+
+  /** Remove perícias repetidas (a última vence) para não violar a unique (personagem, perícia). */
+  static uniqueProficiencies(
+    proficiencies: CharacterProficiencyInputDto[] = [],
+  ): CharacterProficiencyInputDto[] {
+    const byId = new Map<number, number>()
+    for (const p of proficiencies) byId.set(p.proficiencyId, p.value)
+    return [...byId].map(([proficiencyId, value]) => ({ proficiencyId, value }))
+  }
+}
+
+/** O que a listagem carrega: a classe e os recursos (Vida, Centelha, Brasa…) para o card. */
+export const SUMMARY_INCLUDE = {
+  class: { select: { name: true, archetype: true } },
+  system: { select: { id: true, name: true, key: true } },
+  status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
+} satisfies Prisma.CharacterInclude
+
+/** Formato de cada item da listagem (o da API antiga + `status`). */
+export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: typeof SUMMARY_INCLUDE }>) {
+  return {
+    id: c.id,
+    name: c.name,
+    kind: c.kind,
+    occupation: c.occupation,
+    race: c.race,
+    level: c.level,
+    classId: c.classId,
+    class_name: c.class.name,
+    archetype: c.class.archetype,
+    system: c.system,
+    photoUrl: c.photoUrl,
+    createdAt: c.createdAt,
+    history: c.history,
+    status: c.status ?? null,
+  }
+}
