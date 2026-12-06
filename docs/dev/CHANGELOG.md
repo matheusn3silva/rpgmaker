@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+---
+
+## [2.0.0] — 2026-12-06
+
+### docs: versão 2.0.0  (branch `docs/versao-2.0.0`)
+- **Onde:** `CHANGELOG.md` (seção "Próxima versão" vira 2.0.0; "Em breve" sem os Conteúdos, que já existem); este arquivo (o que estava em "Não lançado" vira 2.0.0); `CLAUDE.md` (versão atual); `frontend/package.json` e `package-lock.json` (0.0.0 → 2.0.0, igual ao backend).
+- **O quê:** marca o lançamento. A `develop` foi mesclada na `main` pelo autor (#68) e a produção passou a rodar a partir da `main`.
+- **Por quê:** o CHANGELOG ainda tratava como "em revisão" o que já está no ar desde 2026-12-06.
+- **Impacto:** só documentação e número de versão. A branch saiu da `main`, então o PR também traz para a `develop` os commits de merge #61 e #68.
+
 ### feat: sistemas prontos só com regras oficiais grátis (sai Ordem Paranormal)  (branch `feat/sistemas-so-gratis`)
 - **Onde:** migration `20261228000000_tirar_ordem_paranormal` (DELETE do `RpgSystem` com `key = 'ORDEM_PARANORMAL'` se nenhuma `GameTable` nem `Character` o usa; a ligação é `RESTRICT`); `test/ready-systems.e2e-spec.ts` (a lista de prontos é só `RPGMAKER`, `DND5E`, `CTHULHU7`; o teste de edição/cópia passou para o D&D; a regra `D20_DADOS_ATRIBUTO` é testada num sistema do usuário); `test/systems.e2e-spec.ts`; comentário de `system-policy.ts`; tutorial, README, CLAUDE.md, BACKEND.md, ROADMAP.
 - **O quê:** ficam só D&D 5e (SRD 5.1) e Chamado de Cthulhu (7ª edição). A regra `D20_DADOS_ATRIBUTO` continua, para os sistemas dos usuários. As cópias já feitas pelos usuários não mudam.
