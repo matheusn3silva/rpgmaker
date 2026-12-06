@@ -234,6 +234,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tamanho da peça:** toque na peça e arraste o **quadradinho do canto** (como no Owlbear), ou use **−** e **+** no cartão. Ela vai de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço.
 - **Cópias de qualquer peça:** o botão **Duplicar** agora aparece em todas as peças que você controla, inclusive personagens (para habilidades de clonagem). A cópia nasce ao lado com a Vida, o tamanho e os efeitos de agora, ganha um número no nome ("Iris 2") e tem Vida e Centelha próprias; a ficha é a mesma. No cartão, ela aparece como **Cópia**.
 
+**Rolar várias vezes de uma vez**
+- No chat, ponha o número de vezes e `#` antes da rolagem: `3#1d20+3` rola `1d20+3` três vezes e mostra os três resultados, um por linha, cada um com o seu total. Funciona também com `/r 3#1d20+3 Ataques` e nas **Rolagens prontas** (por exemplo, dois ataques com `2#1d20+3`). Dá para repetir até 20 vezes.
+
 **Névoa: paredes e penumbra**
 - Nova ferramenta **Paredes** (só o Mestre): arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar; **Tirar todas** limpa a cena. As paredes não aparecem para os jogadores, mas **bloqueiam a visão** das peças: ninguém enxerga através delas.
 - **Penumbra:** o que você já viu com as suas peças fica marcado. O mapa continua à vista, mais escuro, mas as criaturas e as peças dos outros ali só aparecem quando uma peça sua as enxerga de novo. Cada jogador tem a sua penumbra, guardada na cena.

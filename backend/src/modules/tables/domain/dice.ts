@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto'
 /**
  * Dados (puros, sem banco). Lê fórmulas como `1d20+3`, `2d6+1d4-1`,
  * `4d6kh3` (soma os 3 maiores) ou `2d20kl1` (desvantagem: fica o menor), e rola.
+ * `3#1d20+3` repete a rolagem 3 vezes, cada uma com o seu resultado.
  * O sorteio usa `crypto.randomInt` (o servidor é quem rola, ninguém trapaceia).
  */
 export const DICE_LIMITS = {
@@ -16,6 +17,8 @@ export const DICE_LIMITS = {
   maxSides: 1000,
   /** Valor máximo de um número somado (`+1000`). */
   maxFlat: 1000,
+  /** Repetições no `N#` (`3#1d20+3`). */
+  maxRepeat: 20,
 } as const
 
 export interface DiceTerm {
@@ -138,6 +141,49 @@ function keptMask(rolls: number[], keep: DiceTerm['keep']): boolean[] {
     .sort((a, b) => (keep.mode === 'kh' ? b.value - a.value : a.value - b.value) || a.index - b.index)
   const keptIndexes = new Set(order.slice(0, keep.count).map((r) => r.index))
   return rolls.map((_, i) => keptIndexes.has(i))
+}
+
+export type RepeatParseResult =
+  | { ok: true; formula: string; times: number; base: string; terms: Term[] }
+  | { ok: false; error: string }
+
+/**
+ * Rolagem repetida: o primeiro resultado fica em cima (quem não conhece `repeat`
+ * mostra só ele) e todos os resultados vão em `repeat`, na ordem.
+ */
+export interface RepeatedRollResult extends RollResult {
+  repeat?: RollResult[]
+}
+
+/**
+ * Lê a fórmula com repetição opcional: `3#1d20+3` = três vezes `1d20+3`.
+ * Sem `#` (ou com `1#`), é uma rolagem comum. O limite de dados soma todas as repetições.
+ */
+export function parseRepeatFormula(input: string): RepeatParseResult {
+  const compact = input.replace(/\s+/g, '')
+  const match = compact.match(/^(\d+)#(.*)$/)
+  if (!match) {
+    if (compact.includes('#')) return { ok: false, error: 'Para repetir, ponha o número antes do #, como 3#1d20+3' }
+    const parsed = parseFormula(compact)
+    return parsed.ok ? { ok: true, formula: parsed.formula, times: 1, base: parsed.formula, terms: parsed.terms } : parsed
+  }
+  const times = Number(match[1])
+  if (times < 1 || times > DICE_LIMITS.maxRepeat) return { ok: false, error: `Repita de 1 a ${DICE_LIMITS.maxRepeat} vezes` }
+  const parsed = parseFormula(match[2]!)
+  if (!parsed.ok) return parsed
+  const dice = parsed.terms.reduce((sum, t) => sum + (t.kind === 'dice' ? t.count : 0), 0)
+  if (dice * times > DICE_LIMITS.maxTotalDice) {
+    return { ok: false, error: `No máximo ${DICE_LIMITS.maxTotalDice} dados por rolagem (somando as repetições)` }
+  }
+  const formula = times === 1 ? parsed.formula : `${times}#${parsed.formula}`
+  return { ok: true, formula, times, base: parsed.formula, terms: parsed.terms }
+}
+
+/** Rola `times` vezes. Uma vez só = a rolagem comum (sem `repeat`). */
+export function rollRepeated(parsed: Extract<RepeatParseResult, { ok: true }>, die: (sides: number) => number = cryptoDie): RepeatedRollResult {
+  const results = Array.from({ length: parsed.times }, () => rollTerms(parsed.base, parsed.terms, die))
+  const first = results[0]!
+  return parsed.times === 1 ? first : { ...first, formula: parsed.formula, repeat: results }
 }
 
 /** Atalho: lê e rola (lança erro com a mensagem amigável se a fórmula for inválida). */

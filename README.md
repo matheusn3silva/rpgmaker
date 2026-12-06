@@ -27,7 +27,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Exportar e importar personagens em arquivo
 
 **Mesas (tabuleiro virtual em tempo real)**
-- Convite por link; papéis de **Mestre** e jogador; chat e rolagens de dados calculadas no servidor
+- Convite por link; papéis de **Mestre** e jogador; chat e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`)
 - Tabuleiro infinito com **cenas**, mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
 - Peças de personagens e criaturas: mover, **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
 - **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre

@@ -1,4 +1,4 @@
-import { DICE_LIMITS, formatTerms, parseFormula, roll, rollTerms } from './dice'
+import { DICE_LIMITS, formatTerms, parseFormula, parseRepeatFormula, roll, rollRepeated, rollTerms } from './dice'
 
 /** Dado "viciado" para os testes: devolve os valores na ordem. */
 function sequence(...values: number[]) {
@@ -82,5 +82,37 @@ describe('rollTerms', () => {
 
   it('roll lança a mensagem amigável quando a fórmula é inválida', () => {
     expect(() => roll('xyz')).toThrow('Não entendi')
+  })
+})
+
+describe('rolagem repetida (N#)', () => {
+  it('3#1d20+3 rola três vezes, cada uma com o seu total', () => {
+    const parsed = parseRepeatFormula(' 3 # 1D20 + 3 ')
+    expect(parsed).toMatchObject({ ok: true, formula: '3#1d20+3', times: 3, base: '1d20+3' })
+    if (!parsed.ok) throw new Error(parsed.error)
+    const result = rollRepeated(parsed, sequence(14, 9, 8))
+    expect(result.formula).toBe('3#1d20+3')
+    expect(result.repeat!.map((r) => r.total)).toEqual([17, 12, 11])
+    expect(result.repeat!.every((r) => r.formula === '1d20+3')).toBe(true)
+    // Em cima fica o primeiro resultado (para quem não conhece a repetição)
+    expect(result.total).toBe(17)
+  })
+
+  it('sem # (ou 1#) é a rolagem comum, sem repeat', () => {
+    const plain = parseRepeatFormula('1d20+3')
+    expect(plain).toMatchObject({ ok: true, formula: '1d20+3', times: 1 })
+    expect(parseRepeatFormula('1#1d20')).toMatchObject({ ok: true, formula: '1d20', times: 1 })
+    if (!plain.ok) throw new Error(plain.error)
+    expect(rollRepeated(plain, sequence(5))).not.toHaveProperty('repeat')
+  })
+
+  it('limites e erros com mensagem amigável', () => {
+    expect(parseRepeatFormula('0#1d20')).toEqual({ ok: false, error: `Repita de 1 a ${DICE_LIMITS.maxRepeat} vezes` })
+    expect(parseRepeatFormula(`${DICE_LIMITS.maxRepeat + 1}#1d20`)).toMatchObject({ ok: false })
+    expect(parseRepeatFormula('3#')).toEqual({ ok: false, error: 'Digite uma rolagem, como 1d20+3' })
+    expect(parseRepeatFormula('1d20#3')).toMatchObject({ ok: false, error: expect.stringContaining('antes do #') })
+    expect(parseRepeatFormula('3#2#1d20')).toMatchObject({ ok: false })
+    expect(parseRepeatFormula('3#40d6')).toMatchObject({ ok: false, error: expect.stringContaining('somando as repetições') })
+    expect(parseRepeatFormula('2#50d6')).toMatchObject({ ok: true })
   })
 })

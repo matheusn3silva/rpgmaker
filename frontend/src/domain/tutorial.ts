@@ -348,7 +348,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Escreva e aperte **Enter** (ou toque em enviar).',
       'O jeito mais rápido de rolar: toque em **Dados** na barra de baixo, escolha **quantos dados** (− e +) e **de quantos lados** (d4 a d100) e toque em **Rolar**.',
-      'No chat, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`.',
+      'No chat, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`. Para rolar a mesma coisa várias vezes, ponha o número e `#` na frente: `3#1d20+3` mostra três resultados.',
       'No seletor ao lado dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
       'Os botões abaixo dos dados são as **rolagens rápidas** do sistema da mesa (quando o sistema tiver).',
     ],

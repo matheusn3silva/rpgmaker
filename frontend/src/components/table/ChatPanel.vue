@@ -97,7 +97,7 @@
             <AppIcon name="log-in" :size="18" />
           </BaseButton>
         </form>
-        <p class="mt-1 text-xs text-fg-muted">Dica: <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem.</p>
+        <p class="mt-1 text-xs text-fg-muted">Dica: <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem. <code>3#1d20+3</code> = rola 3 vezes.</p>
       </div>
     </div>
   </FloatingPanel>

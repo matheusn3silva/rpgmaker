@@ -13,24 +13,38 @@ export function looksLikeFormula(text: string): boolean {
   return /^[+-]?(\d*d(\d+|%)(k[hl]\d+)?|\d+)([+-](\d*d(\d+|%)(k[hl]\d+)?|\d+))*$/.test(compact) && compact.includes('d')
 }
 
+/** Repetições no `N#` (igual ao servidor). */
+export const MAX_REPEAT = 20
+
+/** Fórmula com repetição opcional: `3#1d20+3` (a mesma rolagem 3 vezes) ou uma fórmula comum. */
+export function looksLikeRoll(text: string): boolean {
+  const compact = text.replace(/\s+/g, '')
+  const match = compact.match(/^(\d+)#(.+)$/)
+  return match ? looksLikeFormula(match[2]!) : looksLikeFormula(compact)
+}
+
 export type ChatInput = { kind: 'roll'; formula: string; label?: string } | { kind: 'text'; text: string }
 
 /**
  * O que o jogador digitou no chat:
  *  - `/r 2d6+3 Dano` ou `/rolar 2d6+3` → rolagem (com nome opcional);
- *  - só a fórmula (`1d20+5`) → rolagem;
+ *  - só a fórmula (`1d20+5`, `3#1d20+3`) → rolagem;
  *  - o resto → mensagem de texto.
  */
 export function parseChatInput(raw: string): ChatInput {
   const text = raw.trim()
   const command = text.match(/^\/(?:r|rolar|roll)\s+(\S+)(?:\s+(.+))?$/i)
   if (command) return { kind: 'roll', formula: command[1]!, ...(command[2] ? { label: command[2].trim() } : {}) }
-  if (looksLikeFormula(text)) return { kind: 'roll', formula: text.replace(/\s+/g, '') }
+  if (looksLikeRoll(text)) return { kind: 'roll', formula: text.replace(/\s+/g, '') }
   return { kind: 'text', text }
 }
 
-/** "4 + 5 + 3 = 12" (para leitor de tela e para o histórico). */
+/**
+ * "4 + 5 + 3 = 12" (para leitor de tela e para o histórico).
+ * Repetida: uma por linha lida em sequência ("1d20+3: [14] + 3 = 17; 1d20+3: …").
+ */
 export function describeRoll(roll: RollResult): string {
+  if (roll.repeat?.length) return roll.repeat.map((r, i) => `${i + 1}ª: ${describeRoll(r)}`).join('; ')
   const parts = roll.terms.map((t, i) => {
     const sign = t.sign < 0 ? '− ' : i === 0 ? '' : '+ '
     if (t.kind === 'flat') return `${sign}${t.value}`

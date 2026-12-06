@@ -36,6 +36,8 @@ export interface RollResult {
   skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
   /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
+  /** Rolagem repetida (`3#1d20+3`): cada resultado, em ordem. Em cima fica o primeiro. */
+  repeat?: RollResult[]
 }
 
 /** Mensagem do chat: texto, ou rolagem (`roll`; o `text` é o nome da rolagem). */

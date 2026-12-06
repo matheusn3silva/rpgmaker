@@ -1,6 +1,17 @@
 <template>
+  <!-- Rolagem repetida (3#1d20+3): uma linha por resultado, numeradas -->
+  <template v-if="roll.repeat?.length">
+    <p class="mb-1.5 text-xs text-fg-muted">{{ roll.formula }} · {{ roll.repeat.length }} rolagens</p>
+    <ol class="space-y-1.5" :aria-label="describeRoll(roll)" data-testid="roll-repeat">
+      <li v-for="(r, i) in roll.repeat" :key="i" class="flex items-start gap-2">
+        <span class="mt-1 w-5 shrink-0 text-right text-sm font-semibold text-fg-muted tabular-nums" aria-hidden="true">{{ i + 1 }}.</span>
+        <div class="min-w-0 flex-1"><RollResultView :roll="r" compact /></div>
+      </li>
+    </ol>
+  </template>
+
   <!-- Resultado de uma rolagem: dados (os descartados riscados) e o total em destaque -->
-  <div class="flex items-center gap-3">
+  <div v-else class="flex items-center gap-3">
     <div class="min-w-0 flex-1">
       <p class="flex flex-wrap items-center gap-1" :aria-label="describeRoll(roll)">
         <template v-for="(term, i) in roll.terms" :key="i">
@@ -20,15 +31,15 @@
           <span v-else class="text-sm font-bold text-fg" aria-hidden="true">{{ term.value }}</span>
         </template>
       </p>
-      <p class="mt-1 text-xs text-fg-muted">
+      <p v-if="!compact" class="mt-1 text-xs text-fg-muted">
         {{ roll.formula }}
         <template v-if="test && test.mode !== 'NORMAL'"> · {{ TEST_MODE_LABELS[test.mode].label }}</template>
         <template v-if="test?.effects?.length"> · efeitos: {{ test.effects.join(', ') }}</template>
       </p>
     </div>
     <span
-      class="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-lg border-2 px-2 font-display text-2xl font-bold tabular-nums"
-      :class="totalClass"
+      class="flex shrink-0 items-center justify-center rounded-lg border-2 px-2 font-display font-bold tabular-nums"
+      :class="[totalClass, compact ? 'h-9 min-w-9 text-lg' : 'h-12 min-w-12 text-2xl']"
     >
       {{ roll.total }}
     </span>
@@ -54,7 +65,7 @@
     <p v-else-if="roll.skill.damageFormula" class="text-xs text-fg-muted">Sem dano: a habilidade falhou ({{ roll.skill.damageFormula }} não foi rolado).</p>
   </div>
 
-  <p v-else-if="natural" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
+  <p v-else-if="natural && !roll.repeat?.length" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
     {{ natural === 'critical' ? '20 natural!' : '1 natural…' }}
   </p>
 </template>
@@ -65,7 +76,11 @@ import { describeRoll, naturalResult } from '@/domain/dice'
 import { describeTest, TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
 import type { RollResult } from '@/types/play.types'
 
-const props = defineProps<{ roll: RollResult }>()
+const props = defineProps<{
+  roll: RollResult
+  /** Linha de uma rolagem repetida: total menor e sem repetir a fórmula. */
+  compact?: boolean
+}>()
 const natural = computed(() => naturalResult(props.roll))
 const test = computed(() => props.roll.test ?? null)
 /** Sem nível (d20 + valor): o Mestre compara o total com a dificuldade. */

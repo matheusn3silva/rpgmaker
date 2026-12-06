@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeRoll, looksLikeFormula, naturalResult, parseChatInput } from '@/domain/dice'
+import { describeRoll, looksLikeFormula, looksLikeRoll, naturalResult, parseChatInput } from '@/domain/dice'
 import type { RollResult } from '@/types/play.types'
 
 describe('parseChatInput', () => {
@@ -57,5 +57,31 @@ describe('naturalResult', () => {
 
   it('outros dados não contam', () => {
     expect(naturalResult(roll([6], [true], 6))).toBeNull()
+  })
+})
+
+describe('rolagem repetida (N#)', () => {
+  const line = (roll: number, total: number): RollResult => ({
+    formula: '1d20+3',
+    terms: [
+      { kind: 'dice', sign: 1, count: 1, sides: 20, rolls: [roll], kept: [true], subtotal: roll },
+      { kind: 'flat', sign: 1, value: 3, subtotal: 3 },
+    ],
+    total,
+  })
+
+  it('o chat reconhece 3#1d20+3 (com ou sem espaços e com /r)', () => {
+    expect(looksLikeRoll('3#1d20+3')).toBe(true)
+    expect(looksLikeRoll('3 # 1d20 + 3')).toBe(true)
+    expect(looksLikeRoll('3#banana')).toBe(false)
+    expect(looksLikeRoll('#1d20')).toBe(false)
+    expect(parseChatInput('3#1d20+3')).toEqual({ kind: 'roll', formula: '3#1d20+3' })
+    expect(parseChatInput('/r 2#1d20+5 Ataques')).toEqual({ kind: 'roll', formula: '2#1d20+5', label: 'Ataques' })
+    expect(parseChatInput('#hashtag')).toEqual({ kind: 'text', text: '#hashtag' })
+  })
+
+  it('descreve cada resultado em ordem', () => {
+    const roll: RollResult = { ...line(14, 17), formula: '2#1d20+3', repeat: [line(14, 17), line(9, 12)] }
+    expect(describeRoll(roll)).toBe('1ª: 1d20 [14] + 3 = 17; 2ª: 1d20 [9] + 3 = 12')
   })
 })

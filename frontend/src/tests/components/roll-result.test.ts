@@ -97,3 +97,21 @@ describe('RollResultView', () => {
     expect(wrapper.text()).toContain('−3 Centelha')
   })
 })
+
+describe('RollResultView — rolagem repetida', () => {
+  const line = (roll: number): RollResult => ({
+    formula: '1d20+3',
+    terms: [d20([roll], [true]), { kind: 'flat', sign: 1, value: 3, subtotal: 3 }],
+    total: roll + 3,
+  })
+
+  test('3#1d20+3: uma linha numerada por resultado, cada uma com o seu total', () => {
+    const roll: RollResult = { ...line(14), formula: '3#1d20+3', repeat: [line(14), line(9), line(20)] }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.text()).toContain('3#1d20+3 · 3 rolagens')
+    const items = wrapper.get('[data-testid="roll-repeat"]').findAll('li')
+    expect(items).toHaveLength(3)
+    // text() junta os pedaços sem espaço: número, dados, + 3 e o total
+    expect(items.map((li) => li.text().replace(/\s+/g, ''))).toEqual(['1.14+317', '2.9+312', '3.20+32320natural!'])
+  })
+})
