@@ -41,11 +41,19 @@ function setup() {
 describe('ChatPanel', () => {
   afterEach(() => localStorage.clear())
 
-  test('cada pessoa tem a sua cor (faixa e nome); o Mestre em latão', () => {
+  test('cada pessoa tem a sua cor (faixa, fundo e etiqueta do nome); o Mestre em dourado', () => {
     const items = setup().findAll('[data-testid="chat-message"]')
-    expect(items[0]!.classes()).toContain(MASTER_COLOR.border)
-    expect(items[0]!.get('[data-testid="chat-author"]').classes()).toContain(MASTER_COLOR.text)
-    expect(items[1]!.classes()).toContain(PLAYER_COLORS[0]!.border)
+    expect(items[0]!.classes()).toContain('chat-card')
+    expect(items[0]!.attributes('style')).toContain(`--who: ${MASTER_COLOR}`)
+    expect(items[0]!.get('[data-testid="chat-author"]').classes()).toContain('chat-name')
+    expect(items[1]!.attributes('style')).toContain(`--who: ${PLAYER_COLORS[0]}`)
+  })
+
+  test('os dados cabem numa linha só (sem o d6)', () => {
+    const titles = setup()
+      .findAll('[data-testid="dice-buttons"] [role="group"][aria-label="Dados"] button')
+      .map((b) => b.attributes('title'))
+    expect(titles).toEqual(['Rolar 1d4', 'Rolar 1d8', 'Rolar 1d10', 'Rolar 1d12', 'Rolar 1d20', 'Rolar 1d100'])
   })
 
   test('"rolar em nome de" fica no topo, no lugar da contagem de mensagens', () => {

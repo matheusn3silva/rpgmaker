@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   arrowStep,
+  resizeHandlePx,
   canControlToken,
   hpVisible,
   cellAt,
@@ -198,5 +199,14 @@ describe('peças grandes (tamanho N = N×N casas, igual ao servidor)', () => {
     const small = centerOn({ x: 4, y: 4 }, camera, 500, 300)
     expect(big.x - small.x).toBeCloseTo(0.5)
     expect(big.y - small.y).toBeCloseTo(0.5)
+  })
+})
+
+describe('alça de tamanho da peça', () => {
+  it('acompanha a peça na tela, entre 8 e 18 px (não fica maior que a peça com pouco zoom)', () => {
+    expect(resizeHandlePx(20)).toBe(8)
+    expect(resizeHandlePx(40)).toBe(12)
+    expect(resizeHandlePx(56)).toBe(17)
+    expect(resizeHandlePx(300)).toBe(18)
   })
 })

@@ -37,6 +37,15 @@ export function worldToScreen(camera: Camera, wx: number, wy: number): Point {
   return { x: (wx - camera.x) * camera.scale, y: (wy - camera.y) * camera.scale }
 }
 
+/**
+ * Lado (px na tela) da alça de mudar o tamanho da peça: acompanha a peça (30% do
+ * lado dela na tela), entre 8 e 18 px. Antes era sempre 18 px e, com pouco zoom,
+ * ficava maior que a própria peça.
+ */
+export function resizeHandlePx(tokenScreenSide: number): number {
+  return Math.min(18, Math.max(8, Math.round(tokenScreenSide * 0.3)))
+}
+
 /** Casa que contém o ponto. */
 export function cellAt(point: Point): Cell {
   return { x: Math.floor(point.x), y: Math.floor(point.y) }

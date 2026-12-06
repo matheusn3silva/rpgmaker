@@ -16,10 +16,10 @@ export function isTheme(value: unknown): value is Theme {
 export const isDarkTheme = (t: Theme): t is DarkTheme => t !== 'light'
 
 /**
- * Visual das barras da Mesa: madeira (padrão desde 2026-12-06) ou o clássico de antes.
- * Fica até o autor decidir qual visual permanece (ver `.hud` em main.css).
+ * Madeira da Mesa (barras e janelas sobre o tabuleiro): escura (padrão), clara
+ * (classe `wood-light`) ou o clássico de antes (`hud-classic`). Ver o fim de main.css.
  */
-export const HUD_STYLES = ['madeira', 'classico'] as const
+export const HUD_STYLES = ['madeira', 'madeira-clara', 'classico'] as const
 export type HudStyle = (typeof HUD_STYLES)[number]
 
 export function isHudStyle(value: unknown): value is HudStyle {
@@ -65,7 +65,15 @@ export const useThemeStore = defineStore('theme', () => {
     }
 
     watch(theme, applyTheme, { immediate: true })
-    watch(hudStyle, (style) => document.documentElement.classList.toggle('hud-classic', style === 'classico'), { immediate: true })
+    watch(
+        hudStyle,
+        (style) => {
+            const root = document.documentElement
+            root.classList.toggle('hud-classic', style === 'classico')
+            root.classList.toggle('wood-light', style === 'madeira-clara')
+        },
+        { immediate: true },
+    )
 
     return { theme, isDark, setTheme, toggle, hudStyle, setHudStyle }
 })

@@ -41,29 +41,29 @@
     <!-- Lista de todos os menus: abrir e fixar/tirar da barra -->
     <div
       v-if="menuOpen"
-      class="absolute top-full right-0 z-10 mt-1.5 w-64 rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl"
+      class="hud absolute top-full right-0 z-10 mt-1.5 w-64 rounded-xl p-1.5 shadow-2xl"
       role="menu"
       aria-label="Todos os menus"
       data-testid="panels-menu"
       @keydown.esc="menuOpen = false"
     >
-      <p class="px-2 pt-1 pb-2 text-xs text-fg-muted">Toque no alfinete para deixar o menu na barra ou guardá-lo aqui.</p>
+      <p class="hud-muted px-2 pt-1 pb-2 text-xs">Toque no alfinete para deixar o menu na barra ou guardá-lo aqui.</p>
       <div v-for="p in panels" :key="p.value" class="flex items-center gap-1">
         <button
           type="button"
           role="menuitem"
-          class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-          :class="isOpen(p.value) ? 'bg-accent-soft text-fg' : 'text-fg hover:bg-raised'"
+          class="hud-btn flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+          :class="isOpen(p.value) ? 'hud-btn-on' : 'hud-text'"
           @click="openFromMenu(p.value)"
         >
-          <AppIcon :name="p.icon" :size="18" class="shrink-0 text-fg-muted" />
+          <AppIcon :name="p.icon" :size="18" class="shrink-0" />
           <span class="truncate">{{ p.label }}</span>
           <span v-if="badges[p.value]" class="ml-auto rounded-full px-1.5 text-[10px] font-bold" :class="TONES[badges[p.value]!.tone]">{{ badges[p.value]!.text }}</span>
         </button>
         <button
           type="button"
-          class="flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-          :class="isPinned(p.value) ? 'text-accent hover:bg-raised' : 'text-fg-muted/70 hover:bg-raised hover:text-fg'"
+          class="hud-btn flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+          :class="isPinned(p.value) && 'hud-accent'"
           :aria-pressed="isPinned(p.value)"
           :aria-label="isPinned(p.value) ? `Tirar ${p.label} da barra` : `Fixar ${p.label} na barra`"
           :title="isPinned(p.value) ? 'Na barra (toque para guardar em Mais)' : 'Guardado (toque para fixar na barra)'"

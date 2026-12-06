@@ -205,6 +205,7 @@ import {
   zoomAt,
   type Camera,
   type Cell,
+  resizeHandlePx,
   type Point,
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
@@ -478,7 +479,7 @@ const resizeBlocked = computed(() => {
 const handleStyle = computed(() => {
   const token = resizable.value!
   const size = resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size
-  const side = (18 * UNIT) / camera.value.scale
+  const side = (resizeHandlePx(size * camera.value.scale) * UNIT) / camera.value.scale
   return {
     left: `${(token.x + size) * UNIT - side * 0.75}px`,
     top: `${(token.y + size) * UNIT - side * 0.75}px`,

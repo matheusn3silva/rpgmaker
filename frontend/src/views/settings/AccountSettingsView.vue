@@ -70,9 +70,9 @@
           </button>
         </div>
 
-        <h3 class="mt-6 font-semibold text-fg">Barras da mesa</h3>
-        <p class="mt-0.5 mb-4 text-sm text-fg-muted">Fundo dos menus e das ferramentas que ficam sobre o tabuleiro.</p>
-        <div class="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Barras da mesa" data-testid="hud-style">
+        <h3 class="mt-6 font-semibold text-fg">Madeira da mesa</h3>
+        <p class="mt-0.5 mb-4 text-sm text-fg-muted">Fundo dos menus, das ferramentas e das janelas (chat, ficha, habilidades…) que ficam sobre o tabuleiro.</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Madeira da mesa" data-testid="hud-style">
           <button
             v-for="option in HUD_OPTIONS"
             :key="option.id"
@@ -131,14 +131,21 @@ const THEMES = [
   { id: 'roxo', label: 'Roxo', icon: 'moon', page: '#211e2e', surface: '#2a2739', line: '#403b55', accent: '#a690d8' },
 ] as const
 
-/** Visual das barras da mesa (o clássico fica até o autor decidir). */
+/** Madeira da mesa: barras e janelas (as miniaturas usam as variáveis de main.css). */
 const HUD_OPTIONS: { id: HudStyle; label: string; hint: string; bar: Record<string, string>; sep: string }[] = [
   {
     id: 'madeira',
-    label: 'Madeira',
-    hint: 'Novo: se destaca de qualquer mapa',
+    label: 'Madeira escura',
+    hint: 'Se destaca de qualquer mapa',
     bar: { background: 'var(--hud-wood)', color: 'var(--wood-fg-muted)', borderColor: 'rgb(0 0 0 / 0.45)' },
     sep: 'var(--wood-line)',
+  },
+  {
+    id: 'madeira-clara',
+    label: 'Madeira clara',
+    hint: 'Carvalho claro, texto escuro',
+    bar: { background: 'var(--wood-light-bg)', color: 'var(--wood-light-muted)', borderColor: 'rgb(70 45 20 / 0.6)' },
+    sep: 'rgb(60 35 10 / 0.3)',
   },
   {
     id: 'classico',

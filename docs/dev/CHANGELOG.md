@@ -18,6 +18,19 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: madeira em todas as janelas da mesa, madeira clara e ajustes  (branch `style/madeira-padrao`)
+- **Onde:**
+  - `assets/main.css`: variáveis `--tbl-*` (madeira da mesa: escura = `--hud-wood`/`--wood-*`; `.wood-light` = carvalho `#cfab82` com texto `#2a1b0e` ≈ 7,8:1; `.hud-classic` = papel/grafite) e tokens Tailwind `panel*`; `.hud*` e `.wood-panel` passam a usar as variáveis; `.panel-sheet` (folha do conteúdo; no Clássico ocupa tudo); botão ativo marrom na madeira clara; `.chat-card` / `.chat-name` e as cores `--chat-*` (claro e escuros);
+  - `stores/theme.store.ts`: `HUD_STYLES` = `madeira` | `madeira-clara` | `classico` (classes `wood-light` / `hud-classic`); `AccountSettingsView`: "Madeira da mesa" com três miniaturas;
+  - `FloatingPanel.vue`: sempre `wood-panel`; corpo em `panel-sheet` (prop `bare` tira; o chat usa); a prop `wood` saiu;
+  - `TokenCard.vue`: mesma moldura; `TablePanelBar.vue`: o menu "Mais" usa as classes `hud*`;
+  - `domain/chat-colors.ts`: as cores viraram variáveis CSS (`var(--chat-master)`, `var(--chat-1..8)`); `ChatPanel.vue`: `chat-card` com `--who` no style e o nome em `chat-name`;
+  - `domain/dice.ts`: `CHAT_DICE` (sem o d6) numa grade de 6 colunas;
+  - `domain/board.ts`: `resizeHandlePx(lado da peça na tela)` = 30%, entre 8 e 18 px; usado em `TableCanvas.handleStyle`;
+  - `TableView.vue`: o contêiner de baixo não tem mais `pl-[22.75rem]` com o chat aberto; o cartão e a barra de seleção ganham `CHAT_SIDE` (`sm:ml-[22.75rem]`) e a batalha e as ferramentas `CHAT_CENTER` (`sm:max-2xl:ml-[22.75rem]`): centralizadas na tela a partir de 1536px.
+- **Por quê:** o autor aprovou a madeira e pediu o mesmo visual em todas as janelas, mais uma madeira clara; as cores do chat (tokens do tema) ficavam fracas, principalmente o Mestre em latão sobre o roxo; com o chat aberto a barra de baixo saía do centro; a alça de 18 px fixos ficava maior que a peça com pouco zoom; d6 fora do chat para caber numa linha.
+- **Impacto:** sem backend. A escolha antiga `hud-style` continua valendo (`madeira` / `classico`). Testes: `theme.store`, `floating-panel`, `chat-panel`, `chat-colors`, `board` (alça). A decisão pendente do PR anterior (madeira × clássico) foi tomada: fica a madeira, com o Clássico como opção.
+
 ### feat: cores no chat, chat em madeira e várias peças de uma vez  (branch `feat/chat-e-selecao`)
 - **Onde (backend):**
   - `tables/domain/group-move.ts` (+ spec): `groupMoveConflict(moves, sceneTokens)`, `GROUP_MOVE_LIMIT = 50`;

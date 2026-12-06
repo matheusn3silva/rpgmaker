@@ -286,12 +286,16 @@
           </ol>
 
           <!-- Embaixo: peça selecionada + ferramentas -->
-          <!-- Com o chat aberto (canto inferior esquerdo), a peça e as ferramentas vão para a direita dele -->
-          <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch" :class="chatOpen && 'sm:pl-[22.75rem]'">
+          <!--
+            Com o chat aberto (canto inferior esquerdo): a peça vai para a direita dele; as
+            ferramentas ficam no centro da tela e só desviam do chat em telas estreitas (até 2xl)
+          -->
+          <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
             <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
             <div
               v-if="tool === 'move' && (selected || multiSelect)"
               class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
+              :class="chatOpen && CHAT_SIDE"
               role="status"
               data-testid="selection-bar"
             >
@@ -323,6 +327,7 @@
             <TokenCard
               v-if="selected && selection.length <= 1"
               class="sm:self-start"
+              :class="chatOpen && CHAT_SIDE"
               :token="selected"
               :owner-name="ownerName(selected.ownerId)"
               :is-mine="selected.ownerId === authStore.user?.id"
@@ -346,6 +351,7 @@
             <BattleBar
               v-if="combat"
               class="sm:self-center"
+              :class="chatOpen && CHAT_CENTER"
               :combat="combat"
               :tokens="table.board.tokens"
               :can-end="canEndMyTurn"
@@ -363,6 +369,7 @@
               v-model:fog-brush="fogBrush"
               v-model:fog-preview="fogPreview"
               class="sm:self-center"
+              :class="chatOpen && CHAT_CENTER"
               :is-master="isMaster"
               :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
               :background="table.board.background"
@@ -726,6 +733,13 @@ wide.addEventListener('change', onWideChange)
 onBeforeUnmount(() => wide.removeEventListener('change', onWideChange))
 
 const chatOpen = ref(false)
+/**
+ * Com o chat aberto (canto inferior esquerdo, 22rem): o cartão da peça vai para a
+ * direita dele; a barra de ferramentas fica no centro da tela e só desvia em telas
+ * menores que 2xl (1536px), onde ela bateria no chat.
+ */
+const CHAT_SIDE = 'sm:ml-[22.75rem]'
+const CHAT_CENTER = 'sm:max-2xl:ml-[22.75rem]'
 
 /** Tema da Ajuda: o do painel/ferramenta em uso quando ela foi aberta. */
 const helpTopic = ref<TutorialTopicId>('board')
