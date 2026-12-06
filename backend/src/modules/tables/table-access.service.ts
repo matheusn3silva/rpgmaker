@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import type { TableMember } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE } from './board.mapper'
@@ -46,6 +46,21 @@ export class TableAccess {
     // Peça de uma cena em preparo: o jogador nem a vê
     if (!TablePolicy.canManage(me.role) && (await this.audienceOf(tableId, row.sceneId)) === 'master') throw new NotFoundException(TOKEN_NOT_FOUND)
     return row
+  }
+
+  /**
+   * Várias peças desta mesa, todas controláveis pelo usuário (dono ou Mestre) e da mesma
+   * cena. Mesmas regras de `controllableToken`, uma vez só para o grupo.
+   */
+  async controllableTokens(userId: number, tableId: number, tokenIds: number[]) {
+    const me = await this.membership(userId, tableId)
+    const rows = await this.prisma.tableToken.findMany({ where: { id: { in: tokenIds }, tableId }, include: TOKEN_INCLUDE })
+    if (rows.length !== new Set(tokenIds).size) throw new NotFoundException(TOKEN_NOT_FOUND)
+    if (rows.some((row) => !TablePolicy.canControlToken(me.role, row.ownerId === userId))) throw new ForbiddenException(NOT_YOUR_TOKEN)
+    const sceneId = rows[0]!.sceneId
+    if (rows.some((row) => row.sceneId !== sceneId)) throw new BadRequestException('As peças precisam estar na mesma cena')
+    if (!TablePolicy.canManage(me.role) && (await this.audienceOf(tableId, sceneId)) === 'master') throw new NotFoundException(TOKEN_NOT_FOUND)
+    return { rows, sceneId }
   }
 
   /** Cena que os jogadores veem. Se a mesa ficou sem nenhuma (não deveria), cria a "Cena 1". */

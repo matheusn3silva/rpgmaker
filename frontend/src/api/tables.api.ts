@@ -18,6 +18,7 @@ import type {
   TokenUpdateInput,
   Wall,
 } from '@/types/table.types'
+import type { TokenMove } from '@/domain/selection'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import type { ResourceValue } from '@/types/system.types'
@@ -130,6 +131,11 @@ export const tablesApi = {
 
   updateToken(id: number, tokenId: number, input: TokenUpdateInput) {
     return api.patch<BoardToken>(`/tables/${id}/tokens/${tokenId}`, input)
+  },
+
+  /** Várias peças de uma vez (seleção múltipla): todas andam, ou nenhuma. */
+  moveTokens(id: number, moves: TokenMove[]) {
+    return api.post<BoardToken[]>(`/tables/${id}/tokens/move`, { moves })
   },
 
   /** Cópia ao lado (duplicar criatura, clonagem de personagem). */

@@ -22,6 +22,7 @@ import {
   CreateDrawingDto,
   CreateTableDto,
   JoinTableDto,
+  MoveTokensDto,
   PlaceTokenDto,
   UpdateBackgroundDto,
   UpdateTableDto,
@@ -114,6 +115,12 @@ export class TablesController {
   @Post(':id/tokens')
   placeToken(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: PlaceTokenDto) {
     return this.tables.placeToken(user.id, id, dto)
+  }
+
+  /** Move várias peças juntas (seleção múltipla): ou todas andam, ou nenhuma. */
+  @Post(':id/tokens/move')
+  moveTokens(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Body() dto: MoveTokensDto) {
+    return this.tables.moveTokens(user.id, id, dto)
   }
 
   /** Move a peça e/ou muda a Vida/Centelha atuais (Mestre: qualquer uma; Jogador: as suas). */

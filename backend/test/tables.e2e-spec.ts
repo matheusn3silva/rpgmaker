@@ -369,6 +369,37 @@ describe('tabuleiro', () => {
     await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: -1, y: -1 }).expect(200)
   })
 
+  it('move várias peças juntas: uma entra na casa que a outra do grupo deixou', async () => {
+    const { master, table, masterToken, playerToken } = await boardWithTokens()
+    const res = await http()
+      .post(`/tables/${table.id}/tokens/move`)
+      .set('Cookie', master)
+      .send({ moves: [{ id: playerToken.id, x: 0, y: 0 }, { id: masterToken.id, x: 1, y: 0 }] })
+    expect(res.status).toBe(201)
+    expect(res.body.map((t: Token) => [t.id, t.x, t.y])).toEqual([
+      [playerToken.id, 0, 0],
+      [masterToken.id, 1, 0],
+    ])
+  })
+
+  it('grupo: o jogador só move as dele; casa ocupada, peça repetida ou de outra mesa recusam (nada se move)', async () => {
+    const { master, player, table, masterToken, playerToken } = await boardWithTokens()
+    const url = `/tables/${table.id}/tokens/move`
+    await http().post(url).set('Cookie', player).send({ moves: [{ id: playerToken.id, x: 3, y: 3 }, { id: masterToken.id, x: 4, y: 3 }] }).expect(403)
+
+    const wolf = (await place(master, table.id, { name: 'Lobo', x: 8, y: 8 }).expect(201)).body as Token
+    const blocked = await http().post(url).set('Cookie', master).send({ moves: [{ id: playerToken.id, x: 2, y: 2 }, { id: masterToken.id, x: wolf.x, y: wolf.y }] })
+    expect(blocked.status).toBe(409)
+    expect(blocked.body.message).toBe('Essa casa já está ocupada')
+    const still = await prisma.tableToken.findUniqueOrThrow({ where: { id: playerToken.id } })
+    expect([still.x, still.y]).toEqual([playerToken.x, playerToken.y])
+
+    await http().post(url).set('Cookie', master).send({ moves: [{ id: playerToken.id, x: 2, y: 2 }, { id: playerToken.id, x: 3, y: 2 }] }).expect(400)
+    const other = await createTable(master, { name: 'Outra' })
+    await http().post(`/tables/${other.id}/tokens/move`).set('Cookie', master).send({ moves: [{ id: playerToken.id, x: 2, y: 2 }] }).expect(404)
+    await http().post(url).set('Cookie', master).send({ moves: [] }).expect(400)
+  })
+
   it('muda a Vida e a Centelha atuais, sem passar do máximo', async () => {
     const { player, table, playerToken } = await boardWithTokens()
     const url = `/tables/${table.id}/tokens/${playerToken.id}`

@@ -397,6 +397,22 @@
     color: var(--c-accent);
   }
 
+  /*
+   * Painel de madeira (chat e dados da Mesa): as mensagens e as rolagens ficam em
+   * "cartas" claras/grafite por cima, então se destacam do fundo (antes, fundo e
+   * rolagem tinham a mesma cor). Ideia: a mesa de jogo com fichas por cima; veio
+   * vertical discreto e uma sombra por dentro, sem moldura pesada nem textura velha.
+   * Não muda com a escolha "Barras da mesa" (aquilo é das barras; isto é do chat).
+   */
+  .wood-panel {
+    background-color: var(--hud-wood);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='480'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
+      linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 12%, transparent 88%, rgb(0 0 0 / 0.16));
+    background-size: 240px 480px, 100% 100%;
+    color: var(--wood-fg);
+  }
+
   /* Painel (cards, modais, toasts): peça de jogo com borda e sombra leves */
   .frame {
     border: 1px solid var(--c-line);

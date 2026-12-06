@@ -6,6 +6,7 @@ import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './bo
 import { clampResource, clampVision, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DEAD_TOKEN } from './domain/token-death'
 import { nextCopyName } from './domain/token-copy'
+import { groupMoveConflict } from './domain/group-move'
 
 /** Peças por cena (um limite de segurança; cópias e criaturas somam). */
 export const TOKENS_PER_SCENE = 300
@@ -19,6 +20,7 @@ import { clampUses } from '../creatures/domain/creature-sheet'
 import type {
   CreateDrawingDto,
   CreateTableDto,
+  MoveTokensDto,
   PlaceTokenDto,
   UpdateTableDto,
   UpdateTokenDto,
@@ -288,6 +290,26 @@ export class TablesService {
     const token = toBoardToken(updated)
     this.events.tokenUpdated(tableId, token, userId, await this.access.audienceOf(tableId, row.sceneId))
     return token
+  }
+
+  /**
+   * Move várias peças juntas (seleção múltipla). Confere a posição final de todas de uma
+   * vez (`domain/group-move.ts`) e salva tudo numa transação: ou todas andam, ou nenhuma.
+   */
+  async moveTokens(userId: number, tableId: number, dto: MoveTokensDto) {
+    const ids = dto.moves.map((m) => m.id)
+    if (new Set(ids).size !== ids.length) throw new BadRequestException('A mesma peça apareceu duas vezes')
+    const { sceneId } = await this.access.controllableTokens(userId, tableId, ids)
+    const sceneTokens = await this.prisma.tableToken.findMany({ where: { sceneId }, select: { id: true, x: true, y: true, size: true } })
+    const conflict = groupMoveConflict(dto.moves, sceneTokens)
+    if (conflict) throw new ConflictException(conflict)
+    const updated = await this.prisma.$transaction(
+      dto.moves.map((m) => this.prisma.tableToken.update({ where: { id: m.id }, data: { x: m.x, y: m.y }, include: TOKEN_INCLUDE })),
+    )
+    const tokens = updated.map(toBoardToken)
+    const audience = await this.access.audienceOf(tableId, sceneId)
+    for (const token of tokens) this.events.tokenUpdated(tableId, token, userId, audience)
+    return tokens
   }
 
   /**

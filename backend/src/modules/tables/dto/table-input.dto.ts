@@ -1,7 +1,9 @@
 import { applyDecorators } from '@nestjs/common'
-import { ApiPropertyOptional } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
@@ -15,11 +17,13 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { BACKGROUND_LIMITS } from '../domain/background-rules'
 import { BOARD_LIMIT, TOKEN_SIZE, TOKEN_VISION } from '../domain/board-rules'
 import { COLOR_PATTERN, DRAWING_LIMITS, DRAWING_SHAPES, type DrawingShape } from '../domain/drawing-rules'
+import { GROUP_MOVE_LIMIT } from '../domain/group-move'
 
 export class CreateTableDto {
   @Trim()
@@ -123,6 +127,33 @@ export class PlaceTokenDto {
   @Min(TOKEN_SIZE.min, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
   @Max(TOKEN_SIZE.max, { message: `O tamanho vai de ${TOKEN_SIZE.min} a ${TOKEN_SIZE.max} casas` })
   size?: number
+}
+
+/** Uma peça do movimento em grupo: o id e a casa nova (canto de cima, à esquerda). */
+export class TokenMoveDto {
+  @ApiProperty()
+  @IsInt({ message: 'Peça inválida' })
+  @Min(1, { message: 'Peça inválida' })
+  id: number
+
+  @ApiProperty()
+  @Coordinate()
+  x: number
+
+  @ApiProperty()
+  @Coordinate()
+  y: number
+}
+
+/** Várias peças movidas juntas (seleção múltipla). Todas da mesma cena. */
+export class MoveTokensDto {
+  @ApiProperty({ type: [TokenMoveDto] })
+  @IsArray({ message: 'Informe as peças' })
+  @ArrayMinSize(1, { message: 'Informe as peças' })
+  @ArrayMaxSize(GROUP_MOVE_LIMIT, { message: `Mova até ${GROUP_MOVE_LIMIT} peças de uma vez` })
+  @ValidateNested({ each: true })
+  @Type(() => TokenMoveDto)
+  moves: TokenMoveDto[]
 }
 
 /** Muda a posição e/ou a Vida/Centelha atuais da peça (só o que for enviado). */
