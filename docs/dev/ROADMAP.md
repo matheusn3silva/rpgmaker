@@ -132,7 +132,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Atributo **Tamanho (TAM)**, com a dica de altura e peso e a distribuição sugerida (8, 10, 10, 10, 12, 12, 14, 16 = 92)
 - [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra e Corpo pela tabela de FOR + TAM
 - [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
-- [ ] Sistema de morte: regra definida pelo autor em 2026-12-05 (o Mestre decide; ver 4i)
+- [x] Sistema de morte: o Mestre decide quando a Vida chega a 0 (regra do autor, 2026-12-05; feito na 4i)
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real
@@ -152,8 +152,8 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 Decisões do autor: a regra de usar habilidade fica como está (confirmada); a morte vale **só para a peça na mesa**; a ordem da batalha vem da **Iniciativa da ficha** (empate: maior DES; o Mestre digita a das criaturas e pode reordenar); efeitos por rodada agem no **início do turno do alvo**; com obstáculos, o que o jogador já viu fica em **penumbra**.
 - [x] Escudo, dano/cura e efeitos (buffs/debuffs) com Vida/Centelha máx. ± e vantagem/desvantagem nos testes (branch `feat/mesa-efeitos`)
-- [ ] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças (branch `feat/mesa-morte-e-tamanho`)
-- [ ] Régua de distância estilo Owlbear, vista por todos em tempo real (branch `feat/mesa-regua`)
+- [x] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças de 1×1 a 5×5, também pela alça do canto, e cópias de qualquer peça (clonagem) (branch `feat/mesa-morte-e-tamanho`)
+- [ ] Régua de distância estilo Owlbear, vista por todos em tempo real, e **Ctrl+Z** nos desenhos (branch `feat/mesa-regua`)
 - [ ] Fila de iniciativa e rodadas (finalizar ação, passar rodada, automática quando todos agiram, finalizar batalha) + duração e dano/cura por turno dos efeitos (branch `feat/mesa-combate`)
 - [ ] Névoa: pincel circular do Mestre e raio de visão por peça (branch `feat/nevoa-pincel-e-visao`)
 - [ ] Névoa: obstáculos com linha de visão e penumbra do que já foi visto (branch `feat/nevoa-obstaculos`)

@@ -18,6 +18,25 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: morte, tamanho e cópias das peças  (branch `feat/mesa-morte-e-tamanho`)
+- **Onde:**
+  - **Banco:** `TableToken.dead` (bool, false) e `TableToken.size` (int, 1). Migration `20261219000000_morte_e_tamanho_da_peca` (aditiva). `TableToken.clone` (bool, false) e o índice único `(tableId, characterId)` virou índice comum: migration `20261219100000_copias_de_pecas`.
+  - **Cópias (backend):** `tables/domain/token-copy.ts` (+ spec: `nextCopyName`, "Lobo" → "Lobo 2"; copiar "Lobo 2" gera "Lobo 3"). `TablesService.copyToken` + `POST /tables/:id/tokens/:tokenId/copy` (quem controla a peça; ao lado, na casa livre mais próxima). `placeToken` só conta o personagem **original** (`clone: false`) como "já está na mesa". `TOKENS_PER_SCENE` exportado. Mapper: a cópia usa o próprio nome (`clone && name`) e expõe `clone`. E2e "cópias de peças" em `table-combat`.
+  - **Cópias e alça (frontend):** `TableView.copyToken` (no lugar de `duplicateCreature`), `TokenCard` (**Duplicar** para qualquer peça controlável; "Cópia · " no subtítulo), `PiecesPanel` (ignora as cópias ao marcar o personagem como "na mesa"), `tables.api.ts` (`copyToken`), tipo `BoardToken.clone`. `TableCanvas`: alça de redimensionar no canto da peça selecionada (gesto `resize`, prévia tracejada, vermelha se não couber, evento `resize`); regra pura `sizeFromCorner` em `domain/board.ts` (+ teste). Testes de cópia em `token-card.test.ts`.
+  - **Backend:** `tables/domain/token-death.ts` (+ spec: `deathError`, `deathMessage`, `DEAD_TOKEN`); `board-rules.ts` (`TOKEN_SIZE`, `clampTokenSize`, `overlaps`; `isOccupied` e `nearestFreeCell` consideram a área N×N; + spec). `TableCombatService.setDeath` + `POST /tables/:id/tokens/:tokenId/death` (`TokenDeathDto`). `tables.service.ts`: `UpdateTokenDto.size` e `PlaceTokenDto.size` (checa a área inteira; 409 se não couber), recursos bloqueados em peça morta; `bringToken` e `table-scenes.service.ts` (`activate`) levam o tamanho. `table-combat.service.ts`: dano/cura recusados em peça morta. `table-play.service.ts`: testes, rolagens prontas e usar habilidade recusados em peça morta. Mapper com `size` e `dead`. E2e em `table-combat`.
+  - **Frontend:** `domain/board.ts` (`TOKEN_SIZE`, `tokenSize`, `overlaps`, `isOccupied` com área, `centerOn` no meio da peça grande; + testes), `TableCanvas` (peça N×N, área de destino do arrasto, caveira e cinza na peça morta, sem barra de Vida, furo da névoa proporcional), `TokenCard` (aviso **Morreu?** / **Reviver** do Mestre, selo **Morto**, nome riscado, controle **Tamanho**; + teste `token-card`), `TokenCombat` (sem dano/cura/escudo na peça morta), `PiecesPanel` (riscado + "morto"), `PlayersPanel` ("(morto)"), `TableView` (`setDeath`; duplicar mantém o tamanho), `tables.api.ts`, tipos, tutorial (Peças e Combate).
+- **O quê:**
+  - **Morte (regra do autor):** com a Vida em 0, o Mestre decide; vale só para a peça nesta mesa (a ficha não muda) e pode ser desfeita. Peça morta não muda Vida/Centelha/Brasa/escudo (400) e não rola testes nem usa habilidade (400); ainda move e recebe efeitos. Marcar/desmarcar publica no chat ("X morreu." / "X voltou à vida."), só quando o estado muda.
+  - **Tamanho:** lado de 1 a 5 casas a partir de (x, y). Duas peças não se sobrepõem; crescer, mover, colocar e trazer de outra cena procuram/checam a área inteira. Pelo mouse/dedo: a peça selecionada mostra uma alça no canto (como no Owlbear); o canto de cima à esquerda fica parado e o lado segue o maior eixo arrastado.
+  - **Cópias (pedido do autor: clonagem):** qualquer peça controlável pode ser copiada. A cópia herda tamanho, Vida, Centelha, Brasa, escudo, efeitos e Pulsos, não nasce morta, tem o mesmo dono e, se for de personagem, a mesma ficha (`clone: true`, Vida/Centelha próprias). O personagem original continua um por mesa.
+- **Por quê:** PR 2 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor; a alça e as cópias foram pedidas junto com o PR 3.
+- **Impacto:**
+  - migration aditiva;
+  - nova rota `POST /tables/:id/tokens/:tokenId/death { dead }` (Mestre);
+  - `PATCH /tables/:id/tokens/:tokenId` e `POST /tables/:id/tokens` aceitam `size`;
+  - a peça ganhou `size`, `dead` e `clone`; `isOccupied`/`nearestFreeCell` agora recebem áreas (`size` opcional, padrão 1);
+  - nova rota `POST /tables/:id/tokens/:tokenId/copy`; o "um por mesa" do personagem agora é só regra do código (sem índice único): duas colocações no mesmo instante poderiam passar, como já acontece com a mesma casa.
+
 ### feat: combate na mesa — escudo, dano/cura e efeitos  (branch `feat/mesa-efeitos`)
 - **Onde:**
   - **Banco:** `TableToken.shield` (int, 0) e `TableToken.effects` (JSON, `[]`). Migration `20261218000000_escudo_e_efeitos` (aditiva).

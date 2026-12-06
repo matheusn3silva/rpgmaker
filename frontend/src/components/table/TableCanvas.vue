@@ -35,12 +35,12 @@
     <canvas ref="canvas" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
 
     <div class="absolute top-0 left-0 origin-top-left" :style="layerStyle">
-      <!-- Casa de destino enquanto arrasta uma peça -->
+      <!-- Casas de destino enquanto arrasta uma peça (a área inteira, nas peças grandes) -->
       <div
         v-if="drag?.moved && dropCell"
         class="pointer-events-none absolute rounded-sm border-[3px]"
         :class="dropBlocked ? 'border-danger bg-danger/15' : 'border-accent-bg bg-accent-bg/25'"
-        :style="cellStyle(dropCell)"
+        :style="cellStyle(dropCell, dragSize)"
       />
 
       <button
@@ -63,21 +63,34 @@
           class="flex size-full items-center justify-center overflow-hidden rounded-full border-[5px] bg-surface shadow-md"
           :class="[
             ringClass(token),
+            token.dead && 'opacity-75 grayscale',
             selected === token.id && 'ring-[5px] ring-accent-bg ring-offset-2 ring-offset-surface',
             'group-focus-visible:ring-[5px] group-focus-visible:ring-accent',
           ]"
         >
           <img v-if="token.character?.photoUrl" :src="token.character.photoUrl" alt="" class="size-full object-cover" draggable="false" />
-          <span v-else-if="token.character" class="font-display text-[26px] font-bold" :class="LETTER[token.character.class.archetype]">
+          <span
+            v-else-if="token.character"
+            class="font-display font-bold"
+            :class="LETTER[token.character.class.archetype]"
+            :style="{ fontSize: `${26 * token.size}px` }"
+          >
             {{ token.name.charAt(0) }}
           </span>
           <img v-else-if="token.creature?.imageUrl" :src="token.creature.imageUrl" alt="" class="size-full object-cover" draggable="false" />
-          <AppIcon v-else name="skull" :size="28" class="text-danger" />
+          <AppIcon v-else name="skull" :size="28 * token.size" class="text-danger" />
+        </span>
+
+        <!-- Morta: caveira por cima do retrato -->
+        <span v-if="token.dead" class="pointer-events-none absolute inset-0 flex items-center justify-center" data-testid="token-dead">
+          <span class="flex items-center justify-center rounded-full border-2 border-danger bg-surface p-1.5 shadow-md">
+            <AppIcon name="skull" :size="24 * token.size" class="text-danger" />
+          </span>
         </span>
 
         <!-- Barra de Vida (criaturas: só o Mestre vê) -->
         <span
-          v-if="showHp(token)"
+          v-if="showHp(token) && !token.dead"
           class="pointer-events-none absolute right-1.5 bottom-0 left-1.5 flex h-[7px] overflow-hidden rounded-full border border-black/40 bg-black/45"
         >
           <span class="block h-full shrink-0" :class="HP_BAR[hpTone(token.hp, token.maxHp)]" :style="{ width: `${hpBar(token).hp}%` }" />
@@ -102,9 +115,28 @@
           class="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2 rounded border border-line bg-surface px-2 py-0.5 text-[15px] font-semibold whitespace-nowrap text-fg shadow"
           :class="selected === token.id || drag?.id === token.id ? 'block' : 'hidden group-hover:block group-focus-visible:block'"
         >
-          {{ token.name }}
+          {{ token.name }}<template v-if="token.dead"> (morto)</template>
         </span>
       </button>
+
+      <!-- Redimensionar (como no Owlbear): a peça selecionada ganha uma alça no canto; arrastar muda o tamanho -->
+      <template v-if="resizable">
+        <div
+          v-if="resizeDraft"
+          class="pointer-events-none absolute rounded-sm border-[3px] border-dashed"
+          :class="resizeBlocked ? 'border-danger bg-danger/15' : 'border-accent-bg bg-accent-bg/15'"
+          :style="cellStyle(resizable, resizeDraft.size)"
+          data-testid="resize-preview"
+        />
+        <span
+          class="absolute z-40 cursor-nwse-resize rounded-sm border-2 border-surface bg-accent-bg shadow-md"
+          :style="handleStyle"
+          data-resize-handle
+          data-testid="resize-handle"
+          title="Arraste para mudar o tamanho"
+          aria-hidden="true"
+        />
+      </template>
     </div>
 
     <canvas
@@ -128,6 +160,7 @@ import {
   hpVisible,
   isOccupied,
   panBy,
+  sizeFromCorner,
   resourcePercent,
   screenToWorld,
   visibleCells,
@@ -151,10 +184,11 @@ export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog'
  *  - arrastar o fundo (ou segurar Espaço, ou o botão do meio) anda pela mesa;
  *  - roda do mouse / pinça com dois dedos: zoom;
  *  - peça: arrastar, ou tocar nela e depois na casa; setas do teclado com ela focada;
+ *  - peça selecionada (sua): a alça do canto muda o tamanho (1 a 5 casas);
  *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho;
  *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo;
  *  - ferramenta "névoa" (Mestre): arrastar marca um retângulo para revelar (ou cobrir de novo).
- * O componente só AVISA (`move`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
+ * O componente só AVISA (`move`, `resize`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
  */
 const props = defineProps<{
   tokens: BoardToken[]
@@ -175,6 +209,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   move: [id: number, cell: Cell]
+  /** Novo lado (em casas) da peça, pela alça do canto. */
+  resize: [id: number, size: number]
   draw: [input: DrawingInput]
   erase: [id: number]
   blocked: []
@@ -231,6 +267,7 @@ type Gesture =
   | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
   | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
   | { kind: 'fog'; start: Point }
+  | { kind: 'resize'; id: number }
 
 const drag = ref<TokenDrag | null>(null)
 const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
@@ -238,6 +275,8 @@ const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
 const fogDraft = shallowRef<FogRect | null>(null)
 /** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
 const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
+/** Tamanho que a peça vai ter enquanto a alça do canto é arrastada. */
+const resizeDraft = ref<{ id: number; size: number } | null>(null)
 let gesture: Gesture | null = null
 const pointers = new Map<number, Point>()
 
@@ -271,16 +310,44 @@ const dropCell = computed<Cell | null>(() => {
   const d = drag.value
   return d ? cellAt({ x: d.pos.x + 0.5, y: d.pos.y + 0.5 }) : null
 })
-const dropBlocked = computed(() => !!dropCell.value && isOccupied(dropCell.value, props.tokens, drag.value?.id))
+/** Lado (em casas) da peça sendo arrastada. */
+const dragSize = computed(() => props.tokens.find((t) => t.id === drag.value?.id)?.size ?? 1)
+const dropBlocked = computed(() => !!dropCell.value && isOccupied({ ...dropCell.value, size: dragSize.value }, props.tokens, drag.value?.id))
 
-function cellStyle(cell: Cell) {
-  return { left: `${cell.x * UNIT}px`, top: `${cell.y * UNIT}px`, width: `${UNIT}px`, height: `${UNIT}px` }
+function cellStyle(cell: Cell, size = 1) {
+  return { left: `${cell.x * UNIT}px`, top: `${cell.y * UNIT}px`, width: `${size * UNIT}px`, height: `${size * UNIT}px` }
 }
+
+/** A peça selecionada que pode mudar de tamanho agora (sua, ferramenta Mover, sem arrastar). */
+const resizable = computed(() => {
+  if (props.tool !== 'move' || drag.value?.moved) return null
+  const token = props.tokens.find((t) => t.id === selected.value)
+  return token && props.canControl(token) ? token : null
+})
+const resizeBlocked = computed(() => {
+  const token = resizable.value
+  const draft = resizeDraft.value
+  return !!token && !!draft && isOccupied({ x: token.x, y: token.y, size: draft.size }, props.tokens, token.id)
+})
+
+/** Alça no canto inferior direito, sempre com uns 18 px na tela (o plano das peças tem zoom). */
+const handleStyle = computed(() => {
+  const token = resizable.value!
+  const size = resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size
+  const side = (18 * UNIT) / camera.value.scale
+  return {
+    left: `${(token.x + size) * UNIT - side * 0.75}px`,
+    top: `${(token.y + size) * UNIT - side * 0.75}px`,
+    width: `${side}px`,
+    height: `${side}px`,
+  }
+})
 
 function tokenStyle(token: BoardToken) {
   const d = drag.value
   const pos = d?.id === token.id && d.moved ? d.pos : token
-  return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${UNIT}px`, height: `${UNIT}px`, padding: '5px' }
+  const side = (resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size) * UNIT
+  return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${side}px`, height: `${side}px`, padding: '5px' }
 }
 
 function ringClass(token: BoardToken) {
@@ -302,7 +369,9 @@ function tokenLabel(token: BoardToken) {
   const effects = token.effects.length ? `, efeitos: ${token.effects.map((e) => e.name).join(', ')}` : ''
   const life = (showHp(token) ? `, Vida ${token.hp} de ${token.maxHp}${shield}` : '') + effects
   const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
-  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}, ${where}${life}${hint}`
+  const size = token.size > 1 ? `, ${token.size} por ${token.size} casas` : ''
+  const dead = token.dead ? ', morto' : ''
+  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}${dead}, ${where}${size}${life}${hint}`
 }
 
 // ── Coordenadas ─────────────────────────────────────────────
@@ -375,7 +444,15 @@ function onDown(event: PointerEvent) {
     return
   }
 
-  const tokenEl = (event.target as HTMLElement).closest<HTMLElement>('[data-token-id]')
+  // Alça do canto da peça selecionada: muda o tamanho
+  const target = event.target as HTMLElement
+  if (resizable.value && target.closest('[data-resize-handle]')) {
+    gesture = { kind: 'resize', id: resizable.value.id }
+    resizeDraft.value = { id: resizable.value.id, size: resizable.value.size }
+    return
+  }
+
+  const tokenEl = target.closest<HTMLElement>('[data-token-id]')
   const token = tokenEl ? props.tokens.find((t) => t.id === Number(tokenEl.dataset.tokenId)) : undefined
   if (token) {
     gesture = { kind: 'token', id: token.id }
@@ -431,6 +508,9 @@ function onMove(event: PointerEvent) {
     } else {
       draft.value = { shape: props.drawShape, points: [gesture.points[0]!, w] }
     }
+  } else if (gesture.kind === 'resize') {
+    const token = props.tokens.find((t) => t.id === (gesture as { id: number }).id)
+    if (token) resizeDraft.value = { id: token.id, size: sizeFromCorner(token, worldPoint(event)) }
   } else if (gesture.kind === 'erase') {
     eraseAt(event)
   } else if (gesture.kind === 'fog') {
@@ -464,6 +544,8 @@ function onUp(event: PointerEvent) {
     } else {
       selected.value = selected.value === g.id ? null : g.id
     }
+  } else if (g.kind === 'resize') {
+    finishResize(g.id)
   } else if (g.kind === 'pan' && !g.moved && g.tap) {
     tapEmptyCell(event)
   } else if (g.kind === 'draw') {
@@ -488,6 +570,21 @@ function onCancel(event: PointerEvent) {
   draft.value = null
   mapDraft.value = null
   fogDraft.value = null
+  resizeDraft.value = null
+}
+
+/** Soltou a alça: avisa o tamanho novo, se mudou e se a área estiver livre. */
+function finishResize(id: number) {
+  const draft = resizeDraft.value
+  const blocked = resizeBlocked.value
+  resizeDraft.value = null
+  const token = props.tokens.find((t) => t.id === id)
+  if (!draft || !token || draft.size === token.size) return
+  if (blocked) {
+    emit('blocked')
+    return
+  }
+  emit('resize', id, draft.size)
 }
 
 /** Toque numa casa vazia: com uma peça sua selecionada, ela vai até lá; senão, tira a seleção. */
@@ -503,7 +600,7 @@ function tapEmptyCell(event: PointerEvent) {
 function tryMove(id: number, cell: Cell) {
   const token = props.tokens.find((t) => t.id === id)
   if (!token || (token.x === cell.x && token.y === cell.y)) return
-  if (isOccupied(cell, props.tokens, id)) {
+  if (isOccupied({ ...cell, size: token.size }, props.tokens, id)) {
     emit('blocked')
     return
   }
@@ -659,7 +756,8 @@ function renderFog(width: number, height: number, dpr: number) {
     for (const t of props.tokens) {
       if (!props.canControl(t)) continue
       ctx.beginPath()
-      ctx.arc((t.x + 0.5 - cam.x) * cam.scale, (t.y + 0.5 - cam.y) * cam.scale, cam.scale * 0.75, 0, Math.PI * 2)
+      const half = t.size / 2
+      ctx.arc((t.x + half - cam.x) * cam.scale, (t.y + half - cam.y) * cam.scale, cam.scale * 0.75 * t.size, 0, Math.PI * 2)
       ctx.fill()
     }
   }

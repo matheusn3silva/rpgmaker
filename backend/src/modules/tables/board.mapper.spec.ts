@@ -22,6 +22,9 @@ const base = {
   sceneId: 7,
   shield: 0,
   effects: [],
+  size: 1,
+  dead: false,
+  clone: false,
 } satisfies TokenRow
 
 const iris = {
@@ -63,6 +66,12 @@ describe('toBoardToken', () => {
     const token = toBoardToken({ ...base, name: 'Rei', creatureId: 6, creature: boss, pulsesUsed: 2, emberPulsesUsed: 5 })
     expect(token.pulses).toEqual({ used: 2, max: 3 })
     expect(token.emberPulses).toEqual({ used: 1, max: 1 })
+  })
+
+  it('tamanho (1 a 5 casas) e morte vão para a peça', () => {
+    expect(toBoardToken(base)).toMatchObject({ size: 1, dead: false })
+    expect(toBoardToken({ ...base, size: 3, dead: true })).toMatchObject({ size: 3, dead: true })
+    expect(toBoardToken({ ...base, size: 40 }).size).toBe(5)
   })
 
   it('criatura sem Vida informada usa o padrão', () => {

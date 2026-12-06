@@ -59,12 +59,13 @@ export function zoomStep(camera: Camera, direction: 1 | -1, width: number, heigh
   return zoomAt(camera, direction > 0 ? ZOOM.step : 1 / ZOOM.step, width / 2, height / 2)
 }
 
-/** Centraliza a câmera numa casa (mantendo o zoom). */
-export function centerOn(cell: Cell, camera: Camera, width: number, height: number): Camera {
+/** Centraliza a câmera numa casa ou no meio de uma peça grande (mantendo o zoom). */
+export function centerOn(cell: Cell & { size?: number }, camera: Camera, width: number, height: number): Camera {
+  const half = tokenSize(cell.size) / 2
   return {
     scale: camera.scale,
-    x: cell.x + 0.5 - width / 2 / camera.scale,
-    y: cell.y + 0.5 - height / 2 / camera.scale,
+    x: cell.x + half - width / 2 / camera.scale,
+    y: cell.y + half - height / 2 / camera.scale,
   }
 }
 
@@ -94,8 +95,34 @@ export function visibleCells(camera: Camera, width: number, height: number) {
   }
 }
 
-export function isOccupied(cell: Cell, tokens: (Cell & { id: number })[], ignoreId?: number): boolean {
-  return tokens.some((t) => t.id !== ignoreId && t.x === cell.x && t.y === cell.y)
+// ── Tamanho da peça (espelho de tables/domain/board-rules.ts) ──
+
+/** Lado da peça em casas: uma peça de tamanho N ocupa N×N casas a partir de (x, y). */
+export const TOKEN_SIZE = { min: 1, max: 5 } as const
+
+export function tokenSize(size: number | null | undefined): number {
+  const n = typeof size === 'number' && Number.isFinite(size) ? Math.round(size) : 1
+  return clamp(n, TOKEN_SIZE.min, TOKEN_SIZE.max)
+}
+
+/**
+ * Tamanho ao arrastar a alça do canto da peça: o canto superior esquerdo fica parado e o
+ * lado acompanha o ponto (em casas), o maior entre largura e altura, entre 1 e 5.
+ */
+export function sizeFromCorner(origin: Cell, point: Point): number {
+  return tokenSize(Math.max(point.x - origin.x, point.y - origin.y))
+}
+
+/** As duas áreas dividem alguma casa? */
+export function overlaps(a: Cell & { size?: number }, b: Cell & { size?: number }): boolean {
+  const sa = tokenSize(a.size)
+  const sb = tokenSize(b.size)
+  return a.x < b.x + sb && b.x < a.x + sa && a.y < b.y + sb && b.y < a.y + sa
+}
+
+/** A área (casa ou peça grande) já tem outra peça? (`ignoreId` = a peça que está se movendo) */
+export function isOccupied(area: Cell & { size?: number }, tokens: (Cell & { id: number; size?: number })[], ignoreId?: number): boolean {
+  return tokens.some((t) => t.id !== ignoreId && overlaps(area, t))
 }
 
 /** Passo de uma seta do teclado (ou `null` se a tecla não move). */

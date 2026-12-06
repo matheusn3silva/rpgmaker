@@ -112,6 +112,11 @@ export const tablesApi = {
     return api.patch<BoardToken>(`/tables/${id}/tokens/${tokenId}`, input)
   },
 
+  /** Cópia ao lado (duplicar criatura, clonagem de personagem). */
+  copyToken(id: number, tokenId: number) {
+    return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/copy`)
+  },
+
   removeToken(id: number, tokenId: number) {
     return api.delete(`/tables/${id}/tokens/${tokenId}`)
   },
@@ -120,6 +125,11 @@ export const tablesApi = {
   /** Dano (o escudo absorve primeiro) ou cura. */
   hitToken(id: number, tokenId: number, input: TokenHitInput) {
     return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/hit`, input)
+  },
+
+  /** (Mestre) A peça sem Vida morreu, ou volta à vida. */
+  setTokenDeath(id: number, tokenId: number, dead: boolean) {
+    return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/death`, { dead })
   },
 
   addEffect(id: number, tokenId: number, input: EffectInput) {

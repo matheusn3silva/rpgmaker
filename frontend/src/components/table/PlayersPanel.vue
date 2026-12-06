@@ -63,7 +63,7 @@ defineEmits<{ close: []; 'copy-invite': []; regenerate: []; remove: [member: Tab
 function piecesOf(userId: number) {
   return props.tokens
     .filter((t) => t.ownerId === userId && t.character)
-    .map((t) => t.name)
+    .map((t) => (t.dead ? `${t.name} (morto)` : t.name))
     .join(', ')
 }
 </script>

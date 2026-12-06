@@ -9,6 +9,10 @@ import {
   fitTokens,
   hpTone,
   isOccupied,
+  overlaps,
+  tokenSize,
+  TOKEN_SIZE,
+  sizeFromCorner,
   nextCreatureName,
   panBy,
   patchToken,
@@ -155,5 +159,44 @@ describe('nextCreatureName', () => {
 
   it('personagens com o mesmo nome não contam', () => {
     expect(nextCreatureName('Iris', [{ name: 'Iris', character: { id: 1 } }])).toBe('Iris')
+  })
+})
+
+describe('peças grandes (tamanho N = N×N casas, igual ao servidor)', () => {
+  it('tamanho de 1 a 5; o que vier estranho vira 1', () => {
+    expect(tokenSize(3)).toBe(3)
+    expect(tokenSize(8)).toBe(TOKEN_SIZE.max)
+    expect(tokenSize(0)).toBe(1)
+    expect(tokenSize(undefined)).toBe(1)
+  })
+
+  it('a área inteira da peça grande conta como ocupada', () => {
+    const tokens = [{ id: 1, x: 0, y: 0, size: 3 }]
+    expect(isOccupied({ x: 2, y: 2 }, tokens)).toBe(true)
+    expect(isOccupied({ x: 3, y: 0 }, tokens)).toBe(false)
+    expect(isOccupied({ x: 2, y: 2, size: 2 }, tokens)).toBe(true)
+    expect(isOccupied({ x: 0, y: 0, size: 3 }, tokens, 1)).toBe(false)
+  })
+
+  it('a alça do canto: o lado segue o ponto arrastado (o maior eixo), de 1 a 5', () => {
+    const origin = { x: 2, y: 3 }
+    expect(sizeFromCorner(origin, { x: 3.2, y: 4.1 })).toBe(1)
+    expect(sizeFromCorner(origin, { x: 4.6, y: 3.5 })).toBe(3)
+    expect(sizeFromCorner(origin, { x: 2.5, y: 6 })).toBe(3)
+    expect(sizeFromCorner(origin, { x: 0, y: 0 })).toBe(1)
+    expect(sizeFromCorner(origin, { x: 40, y: 40 })).toBe(TOKEN_SIZE.max)
+  })
+
+  it('overlaps compara os dois lados', () => {
+    expect(overlaps({ x: 0, y: 0, size: 2 }, { x: -1, y: -1, size: 2 })).toBe(true)
+    expect(overlaps({ x: 0, y: 0, size: 2 }, { x: 2, y: 0 })).toBe(false)
+  })
+
+  it('centralizar mira o meio da peça grande', () => {
+    const camera: Camera = { x: 0, y: 0, scale: 50 }
+    const big = centerOn({ x: 4, y: 4, size: 2 }, camera, 500, 300)
+    const small = centerOn({ x: 4, y: 4 }, camera, 500, 300)
+    expect(big.x - small.x).toBeCloseTo(0.5)
+    expect(big.y - small.y).toBeCloseTo(0.5)
   })
 })

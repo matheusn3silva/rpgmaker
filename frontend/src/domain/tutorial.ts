@@ -167,12 +167,14 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Peças** e toque num dos seus personagens. Ele aparece no meio da tela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
+      '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** no cartão. Ela ocupa de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço livre.',
+      '**Duplicar:** cria uma cópia ao lado, com a Vida e os efeitos de agora. A cópia de um personagem (clonagem) usa a mesma ficha, mas tem Vida e Centelha próprias.',
     ],
     tips: [
-      'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.',
+      'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa; para ter mais, use **Duplicar**.',
       'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
     ],
-    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** qualquer uma ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
   },
   {
     id: 'combat',
@@ -187,13 +189,15 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Escudo:** use **−** e **+** ou digite o valor. Ele aparece em cinza logo depois da barra de Vida.',
       '**Efeitos:** toque em **Efeito**, escolha um **Modelo** (Envenenado, Cego, Abençoado…) ou monte o seu e toque em **Pôr efeito**. Toque no **x** para tirar.',
       'Um efeito pode mudar a **Vida máx.** e a **Centelha máx.** e dar **Vantagem** ou **Desvantagem** nos testes da peça.',
+      '**Morte:** quando a Vida chega a 0, o Mestre decide. A peça morta ganha uma **caveira**, fica riscada em **Peças** e não rola testes até ser revivida.',
     ],
     tips: [
       'Vantagem e desvantagem se anulam: um personagem **Cego** que ganha vantagem do Mestre rola normal. O chat mostra qual efeito entrou no teste.',
       'As bolinhas no canto da peça mostram os efeitos: verde é bom, vermelho é ruim. Todos veem os nomes.',
       'Ganhou Vida máxima com um efeito? A Vida atual sobe junto. Ao tirar o efeito, ela só não passa do máximo.',
     ],
-    master: 'O Mestre mexe no combate de qualquer peça; o jogador, só nas dele. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida.',
+    master:
+      'O Mestre mexe no combate de qualquer peça; o jogador, só nas dele. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida. Com a Vida em 0, o cartão da peça mostra **Morreu?**: toque em **Morreu** para confirmar (o chat avisa) ou, depois, em **Reviver** para desfazer. Vale só nesta mesa: a ficha continua igual.',
   },
   {
     id: 'drawing',

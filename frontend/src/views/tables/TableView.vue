@@ -31,6 +31,7 @@
           :fog="table.board.fog"
           :fog-reveal="fogReveal"
           @move="(id, cell) => updateToken(id, cell)"
+          @resize="(id, size) => updateToken(id, { size })"
           @move-map="moveMap"
           @fog="(rect) => updateFog({ rect })"
           @draw="addDrawing"
@@ -276,6 +277,7 @@
               :token="selected"
               :owner-name="ownerName(selected.ownerId)"
               :is-mine="selected.ownerId === authStore.user?.id"
+              :is-master="isMaster"
               :can-control="canControl(selected)"
               :show-hp="hpVisible(selected, canControl(selected))"
               :creature="selectedCreature"
@@ -286,8 +288,9 @@
               @hit="(input) => hitToken(selected!.id, input)"
               @add-effect="(input) => addEffect(selected!.id, input)"
               @remove-effect="(effectId) => removeEffect(selected!.id, effectId)"
+              @death="(dead) => setDeath(selected!.id, dead)"
               @remove="removeToken(selected)"
-              @duplicate="duplicateCreature(selected)"
+              @duplicate="copyToken(selected)"
               @attack="(a) => creatureAttack(selected!, a)"
               @ability="(a) => creatureAbility(selected!, a)"
             />
@@ -694,17 +697,20 @@ function removeEffect(id: number, effectId: string) {
   return combatAction(id, () => tablesApi.removeEffect(tableId.value, id, effectId), 'Não foi possível tirar o efeito.')
 }
 
-/** Mais uma criatura igual, na casa livre mais perto dela. */
-async function duplicateCreature(token: BoardToken) {
+/** (Mestre) A peça sem Vida morreu, ou volta à vida. O aviso sai no chat. */
+function setDeath(id: number, dead: boolean) {
+  return combatAction(id, () => tablesApi.setTokenDeath(tableId.value, id, dead), 'Não foi possível mudar a peça.')
+}
+
+/** Cópia da peça ao lado dela (criatura ou clone de personagem); o servidor copia tudo e numera o nome. */
+async function copyToken(token: BoardToken) {
   busyKey.value = 'duplicate'
   try {
-    const name = nextCreatureName(token.name, table.value?.board.tokens ?? [])
-    const creatureId = token.creature?.id
-    const { data } = await tablesApi.placeToken(tableId.value, { name, maxHp: token.maxHp, x: token.x + 1, y: token.y, ...(creatureId ? { creatureId } : {}), ...sceneParam() })
+    const { data } = await tablesApi.copyToken(tableId.value, token.id)
     setTokens((tokens) => upsertById(tokens, data))
     selectedToken.value = data.id
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Não foi possível duplicar a criatura.')
+    toast.error(err instanceof Error ? err.message : 'Não foi possível duplicar a peça.')
   } finally {
     busyKey.value = null
   }
