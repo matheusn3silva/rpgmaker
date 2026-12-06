@@ -3,8 +3,10 @@
     Menus de cima da Mesa. Só os fixados ficam na barra; o resto fica em "Mais",
     onde cada um tem um alfinete para fixar ou tirar da barra.
     Celular: 2 colunas, para não ficar embaixo do painel aberto.
+    Quem usa põe a posição (`absolute top-3 right-3`); a raiz não pode ter `relative`,
+    senão ela vence o `absolute` e a barra cai para a esquerda, ocupando a largura toda.
   -->
-  <nav ref="root" class="hud pointer-events-auto relative grid grid-cols-2 gap-1 rounded-xl p-1 shadow-lg sm:flex" aria-label="Painéis da mesa">
+  <nav ref="root" class="hud pointer-events-auto grid grid-cols-2 gap-1 rounded-xl p-1 shadow-lg sm:flex" aria-label="Painéis da mesa">
     <button
       v-for="p in split.bar"
       :key="p.value"

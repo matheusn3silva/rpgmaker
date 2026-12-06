@@ -35,12 +35,14 @@
     <canvas ref="canvas" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />
 
     <div class="absolute top-0 left-0 origin-top-left" :style="layerStyle">
-      <!-- Casas de destino enquanto arrasta uma peça (a área inteira, nas peças grandes) -->
+      <!-- Casas de destino enquanto arrasta (a área inteira, nas peças grandes; uma por peça do grupo) -->
       <div
-        v-if="drag?.moved && dropCell"
+        v-for="area in dropAreas"
+        :key="area.id"
         class="pointer-events-none absolute rounded-sm border-[3px]"
         :class="dropBlocked ? 'border-danger bg-danger/15' : 'border-accent-bg bg-accent-bg/25'"
-        :style="cellStyle(dropCell, dragSize)"
+        :style="cellStyle(area, area.size)"
+        data-testid="drop-cell"
       />
 
       <button
@@ -51,12 +53,12 @@
         class="group absolute flex items-center justify-center outline-none"
         :class="[
           tool === 'move' ? (canControl(token) ? 'cursor-grab' : 'cursor-pointer') : 'pointer-events-none',
-          drag?.id === token.id && drag.moved ? 'z-30 cursor-grabbing' : 'transition-[left,top] duration-200 ease-out',
-          selected === token.id && 'z-20',
+          isDragging(token.id) ? 'z-30 cursor-grabbing' : 'transition-[left,top] duration-200 ease-out',
+          isPicked(token.id) && 'z-20',
         ]"
         :style="tokenStyle(token)"
         :aria-label="tokenLabel(token)"
-        :aria-pressed="selected === token.id"
+        :aria-pressed="isPicked(token.id)"
         @keydown="onTokenKey($event, token)"
       >
         <span
@@ -64,7 +66,7 @@
           :class="[
             ringClass(token),
             token.dead && 'opacity-75 grayscale',
-            selected === token.id && 'ring-[5px] ring-accent-bg ring-offset-2 ring-offset-surface',
+            isPicked(token.id) && 'ring-[5px] ring-accent-bg ring-offset-2 ring-offset-surface',
             'group-focus-visible:ring-[5px] group-focus-visible:ring-accent',
           ]"
         >
@@ -120,7 +122,7 @@
         <!-- Nome: ao passar o mouse, focar ou selecionar -->
         <span
           class="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2 rounded border border-line bg-surface px-2 py-0.5 text-[15px] font-semibold whitespace-nowrap text-fg shadow"
-          :class="selected === token.id || drag?.id === token.id ? 'block' : 'hidden group-hover:block group-focus-visible:block'"
+          :class="isPicked(token.id) || drag?.id === token.id ? 'block' : 'hidden group-hover:block group-focus-visible:block'"
         >
           {{ token.name }}<template v-if="token.dead"> (morto)</template>
         </span>
@@ -153,6 +155,14 @@
       :class="seeThrough ? 'opacity-55' : ''"
       aria-hidden="true"
       data-testid="fog"
+    />
+
+    <!-- Retângulo de seleção (Ctrl/Shift + arrastar no vazio, como no Windows) -->
+    <div
+      v-if="marqueeStyle"
+      class="pointer-events-none absolute rounded-sm border-2 border-dashed border-accent bg-accent/10"
+      :style="marqueeStyle"
+      data-testid="marquee"
     />
 
     <!-- Régua (a sua e a de quem mais estiver medindo) e a distância ao arrastar uma peça -->
@@ -202,6 +212,7 @@ import { hpWithShield } from '@/domain/token-effects'
 import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
 import { isTypingTarget } from '@/domain/drawing-history'
+import { groupMoveBlocked, groupMoves, tokensInRect, toggleInSelection, type TokenMove } from '@/domain/selection'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
 import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogShape, Wall } from '@/types/table.types'
@@ -254,10 +265,14 @@ const props = defineProps<{
   rulers?: { id: string; name: string; from: Point; to: Point }[]
   /** Batalha: peça que está na vez (ganha um anel em volta). */
   currentTokenId?: number | null
+  /** Modo "Selecionar várias" (celular): tocar põe/tira da seleção e arrastar no vazio faz o retângulo. */
+  multiSelect?: boolean
 }>()
 
 const emit = defineEmits<{
   move: [id: number, cell: Cell]
+  /** Várias peças selecionadas soltas juntas (mesmo deslocamento). */
+  'move-group': [moves: TokenMove[]]
   /** Novo lado (em casas) da peça, pela alça do canto. */
   resize: [id: number, size: number]
   draw: [input: DrawingInput]
@@ -275,6 +290,23 @@ const emit = defineEmits<{
 
 const camera = defineModel<Camera>('camera', { required: true })
 const selected = defineModel<number | null>('selected', { default: null })
+/** Seleção de várias peças (vazia = só `selected`, ou nada). `selected` é a principal (mostra o cartão). */
+const selection = defineModel<number[]>('selection', { default: () => [] })
+
+/** Peças escolhidas agora (a seleção múltipla ou a única selecionada). */
+const picked = computed<number[]>(() => (selection.value.length ? selection.value : selected.value !== null ? [selected.value] : []))
+const isPicked = (id: number) => picked.value.includes(id)
+
+/** Escolhe estas peças: uma só vira a seleção simples; várias, a múltipla (a principal é a primeira). */
+function pick(ids: number[]) {
+  if (ids.length <= 1) {
+    selection.value = []
+    selected.value = ids[0] ?? null
+    return
+  }
+  selection.value = ids
+  if (selected.value === null || !ids.includes(selected.value)) selected.value = ids[0]!
+}
 
 /** Tamanho-base da casa no plano das peças (o zoom é um `scale` sobre ele). */
 const UNIT = 64
@@ -308,6 +340,10 @@ defineExpose({ size, mapAspect })
 
 interface TokenDrag {
   id: number
+  /** Casa onde a peça estava (o grupo anda o mesmo tanto que ela). */
+  origin: Cell
+  /** Seleção múltipla: as peças que andam juntas (inclui `id`). */
+  group?: number[]
   /** Onde o dedo pegou a peça, em casas, a partir do canto dela. */
   grab: Point
   /** Canto superior esquerdo da peça (em casas) enquanto arrasta. */
@@ -318,7 +354,8 @@ interface TokenDrag {
 }
 type Gesture =
   | { kind: 'pan'; lastX: number; lastY: number; startX: number; startY: number; moved: boolean; tap: boolean }
-  | { kind: 'token'; id: number }
+  | { kind: 'token'; id: number; additive: boolean }
+  | { kind: 'marquee'; start: Point; startX: number; startY: number; moved: boolean }
   | { kind: 'draw'; points: Point[] }
   | { kind: 'erase'; erased: Set<number> }
   | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
@@ -385,9 +422,41 @@ const dropCell = computed<Cell | null>(() => {
   const d = drag.value
   return d ? cellAt({ x: d.pos.x + 0.5, y: d.pos.y + 0.5 }) : null
 })
+/** Retângulo de seleção (de onde começou até o mouse), em casas. */
+const marquee = shallowRef<{ from: Point; to: Point } | null>(null)
+const marqueeStyle = computed(() => {
+  const m = marquee.value
+  if (!m) return null
+  const a = worldToScreen(camera.value, m.from.x, m.from.y)
+  const b = worldToScreen(camera.value, m.to.x, m.to.y)
+  return { left: `${Math.min(a.x, b.x)}px`, top: `${Math.min(a.y, b.y)}px`, width: `${Math.abs(b.x - a.x)}px`, height: `${Math.abs(b.y - a.y)}px` }
+})
+
+/** Quanto o arraste andou, em casas inteiras (o grupo todo anda isso). */
+const dragDelta = computed<Cell | null>(() => {
+  const d = drag.value
+  if (!d?.moved || !dropCell.value) return null
+  return { x: dropCell.value.x - d.origin.x, y: dropCell.value.y - d.origin.y }
+})
+/** Casas novas das peças do grupo (arraste de várias). */
+const groupDrop = computed<TokenMove[] | null>(() => {
+  const d = drag.value
+  const delta = dragDelta.value
+  return d?.group && delta ? groupMoves(props.tokens, d.group, delta) : null
+})
+/** Onde cada peça vai cair (uma área por peça). */
+const dropAreas = computed(() => {
+  if (groupDrop.value) return groupDrop.value.map((m) => ({ ...m, size: props.tokens.find((t) => t.id === m.id)?.size ?? 1 }))
+  return drag.value?.moved && dropCell.value ? [{ id: drag.value.id, ...dropCell.value, size: dragSize.value }] : []
+})
+const isDragging = (id: number) => !!drag.value?.moved && (drag.value.id === id || !!drag.value.group?.includes(id))
+
 /** Lado (em casas) da peça sendo arrastada. */
 const dragSize = computed(() => props.tokens.find((t) => t.id === drag.value?.id)?.size ?? 1)
-const dropBlocked = computed(() => !!dropCell.value && isOccupied({ ...dropCell.value, size: dragSize.value }, props.tokens, drag.value?.id))
+const dropBlocked = computed(() => {
+  if (groupDrop.value) return groupMoveBlocked(groupDrop.value, props.tokens)
+  return !!dropCell.value && isOccupied({ ...dropCell.value, size: dragSize.value }, props.tokens, drag.value?.id)
+})
 
 function cellStyle(cell: Cell, size = 1) {
   return { left: `${cell.x * UNIT}px`, top: `${cell.y * UNIT}px`, width: `${size * UNIT}px`, height: `${size * UNIT}px` }
@@ -420,7 +489,13 @@ const handleStyle = computed(() => {
 
 function tokenStyle(token: BoardToken) {
   const d = drag.value
-  const pos = d?.id === token.id && d.moved ? d.pos : token
+  // Peça arrastada segue o dedo; as outras do grupo andam o mesmo tanto
+  const pos =
+    d?.moved && d.id === token.id
+      ? d.pos
+      : d?.moved && d.group?.includes(token.id)
+        ? { x: token.x + d.pos.x - d.origin.x, y: token.y + d.pos.y - d.origin.y }
+        : token
   const side = (resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size) * UNIT
   return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${side}px`, height: `${side}px`, padding: '5px' }
 }
@@ -540,14 +615,31 @@ function onDown(event: PointerEvent) {
     return
   }
 
+  // Ctrl/Shift (ou o modo "Selecionar várias"): seleção de várias peças, como no Windows
+  const additive = event.ctrlKey || event.metaKey || event.shiftKey || !!props.multiSelect
   const tokenEl = target.closest<HTMLElement>('[data-token-id]')
   const token = tokenEl ? props.tokens.find((t) => t.id === Number(tokenEl.dataset.tokenId)) : undefined
   if (token) {
-    gesture = { kind: 'token', id: token.id }
+    gesture = { kind: 'token', id: token.id, additive }
     if (props.canControl(token)) {
       const w = worldPoint(event)
-      drag.value = { id: token.id, grab: { x: w.x - token.x, y: w.y - token.y }, pos: { x: token.x, y: token.y }, startX: p.x, startY: p.y, moved: false }
+      // Arrastar uma peça da seleção leva as outras (só as que você controla)
+      const group = isPicked(token.id) && picked.value.length > 1 ? controllableIds(picked.value) : undefined
+      drag.value = {
+        id: token.id,
+        origin: { x: token.x, y: token.y },
+        group: group && group.length > 1 ? group : undefined,
+        grab: { x: w.x - token.x, y: w.y - token.y },
+        pos: { x: token.x, y: token.y },
+        startX: p.x,
+        startY: p.y,
+        moved: false,
+      }
     }
+    return
+  }
+  if (additive && props.tool === 'move') {
+    gesture = { kind: 'marquee', start: worldPoint(event), startX: p.x, startY: p.y, moved: false }
     return
   }
   gesture = panGesture
@@ -586,6 +678,10 @@ function onMove(event: PointerEvent) {
     camera.value = panBy(camera.value, p.x - gesture.lastX, p.y - gesture.lastY)
     gesture.lastX = p.x
     gesture.lastY = p.y
+  } else if (gesture.kind === 'marquee') {
+    if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
+    gesture.moved = true
+    marquee.value = { from: gesture.start, to: worldPoint(event) }
   } else if (gesture.kind === 'token' && drag.value) {
     const d = drag.value
     if (!d.moved && Math.abs(p.x - d.startX) + Math.abs(p.y - d.startY) < TAP_SLOP) return
@@ -645,10 +741,18 @@ function onUp(event: PointerEvent) {
     drag.value = null
     if (d?.moved) {
       const cell = cellAt({ x: d.pos.x + 0.5, y: d.pos.y + 0.5 })
-      tryMove(d.id, cell)
+      if (d.group) tryMoveGroup(d.group, { x: cell.x - d.origin.x, y: cell.y - d.origin.y })
+      else tryMove(d.id, cell)
+    } else if (g.additive) {
+      pick(toggleInSelection(picked.value, g.id))
     } else {
-      selected.value = selected.value === g.id ? null : g.id
+      pick(selected.value === g.id && picked.value.length === 1 ? [] : [g.id])
     }
+  } else if (g.kind === 'marquee') {
+    const area = marquee.value
+    marquee.value = null
+    // Seleciona as suas peças (as que pode mover) que aparecem dentro do retângulo
+    if (g.moved && area) pick(tokensInRect(shownTokens.value.filter(props.canControl), area.from, area.to))
   } else if (g.kind === 'ruler') {
     setRuler(null)
   } else if (g.kind === 'resize') {
@@ -695,6 +799,7 @@ function onCancel(event: PointerEvent) {
   fogDraft.value = null
   wallDraft.value = null
   resizeDraft.value = null
+  marquee.value = null
   setRuler(null)
 }
 
@@ -749,12 +854,33 @@ function finishResize(id: number) {
 
 /** Toque numa casa vazia: com uma peça sua selecionada, ela vai até lá; senão, tira a seleção. */
 function tapEmptyCell(event: PointerEvent) {
+  // Várias selecionadas: tocar no vazio solta a seleção (não manda todas para a mesma casa)
+  if (selection.value.length > 1) {
+    pick([])
+    return
+  }
   const token = props.tokens.find((t) => t.id === selected.value)
   if (!token || !props.canControl(token)) {
     selected.value = null
     return
   }
   tryMove(token.id, cellAt(worldPoint(event)))
+}
+
+/** Só as peças que você controla (o Mestre, todas). */
+function controllableIds(ids: readonly number[]): number[] {
+  return props.tokens.filter((t) => ids.includes(t.id) && props.canControl(t)).map((t) => t.id)
+}
+
+/** Solta o grupo: todas andam `delta`, ou nenhuma (se alguma bater). */
+function tryMoveGroup(ids: number[], delta: Cell) {
+  if (!delta.x && !delta.y) return
+  const moves = groupMoves(props.tokens, ids, delta)
+  if (groupMoveBlocked(moves, props.tokens)) {
+    emit('blocked')
+    return
+  }
+  emit('move-group', moves)
 }
 
 function tryMove(id: number, cell: Cell) {
@@ -804,17 +930,23 @@ function onWheel(event: WheelEvent) {
 
 function onTokenKey(event: KeyboardEvent, token: BoardToken) {
   if (event.key === 'Escape') {
-    selected.value = null
+    pick([])
     return
   }
   if (event.key === 'Enter') {
-    selected.value = selected.value === token.id ? null : token.id
+    pick(isPicked(token.id) && picked.value.length === 1 ? [] : [token.id])
     return
   }
   const step = arrowStep(event.key)
   if (!step || !props.canControl(token)) return
   event.preventDefault()
-  selected.value = token.id
+  // Peça de uma seleção de várias: as setas levam o grupo todo
+  const group = isPicked(token.id) && picked.value.length > 1 ? controllableIds(picked.value) : []
+  if (group.length > 1) {
+    tryMoveGroup(group, step)
+    return
+  }
+  pick([token.id])
   tryMove(token.id, { x: token.x + step.x, y: token.y + step.y })
 }
 

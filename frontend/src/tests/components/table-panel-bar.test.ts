@@ -29,6 +29,15 @@ const barLabels = (wrapper: ReturnType<typeof setup>) =>
   wrapper.findAll('nav > button[title]').map((b) => b.attributes('title')).filter((t) => !t!.startsWith('Mais'))
 
 describe('TablePanelBar — menus de cima', () => {
+  test('a posição vem de quem usa (canto superior direito): a raiz não tem "relative"', () => {
+    const wrapper = mount(TablePanelBar, {
+      props: { panels, pinned: ['chat'], open: null, chatOpen: false, badges: {} },
+      attrs: { class: 'absolute top-3 right-3' },
+    })
+    expect(wrapper.get('nav').classes()).toContain('absolute')
+    expect(wrapper.get('nav').classes()).not.toContain('relative')
+  })
+
   test('só os fixados ficam na barra; o resto fica em "Mais"', () => {
     const wrapper = setup(['chat'])
     expect(barLabels(wrapper)).toEqual(['Chat'])

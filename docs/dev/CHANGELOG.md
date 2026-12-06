@@ -18,6 +18,25 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: cores no chat, chat em madeira e várias peças de uma vez  (branch `feat/chat-e-selecao`)
+- **Onde (backend):**
+  - `tables/domain/group-move.ts` (+ spec): `groupMoveConflict(moves, sceneTokens)`, `GROUP_MOVE_LIMIT = 50`;
+  - `table-access.service.ts`: `controllableTokens(userId, tableId, ids)` (todas existem, são da mesma cena, você controla e a cena não está só em preparo);
+  - `tables.service.ts` (`moveTokens`), `tables.controller.ts` (`POST /tables/:id/tokens/move`), `dto/table-input.dto.ts` (`MoveTokensDto`, 1 a 50 `{ id, x, y }`);
+  - `test/tables.e2e-spec.ts`: grupo andando em fila; 403/409/400/404 sem mover nada.
+- **Onde (frontend):**
+  - `domain/selection.ts` (+ teste): `toggleInSelection`, `tokensInRect` (pelo centro da peça), `groupMoves`, `groupMoveBlocked` (espelha o servidor);
+  - `TableCanvas.vue`: `v-model:selection`, prop `multiSelect`, emit `move-group`; gesto `marquee` (Ctrl/Shift/Meta ou `multiSelect` + arrastar no vazio, ferramenta Mover); arrastar uma peça escolhida leva o grupo (prévia com uma casa de destino por peça); setas movem o grupo; tocar no vazio com várias escolhidas solta a seleção; + teste de montagem `table-canvas-selection.test.ts`;
+  - `TableView.vue`: barra `selection-bar` (contagem, **Selecionar várias**/**Pronto**, **Soltar**), `moveGroup` otimista (reverte tudo se o servidor recusar); com várias escolhidas o cartão da peça some; `api/tables.api.ts`: `moveTokens`;
+  - `domain/chat-colors.ts` (+ teste): Mestre em latão (`MASTER_COLOR`), jogadores numa paleta de 8 cores do tema, na ordem da mesa; quem saiu da mesa ganha uma cor fixa pelo id;
+  - `ChatPanel.vue`: `FloatingPanel wood`; mensagens em cartas (`border-l-4` na cor do autor, nome na mesma cor); o "rolar em nome de" (`roll-as`) foi para o cabeçalho e a contagem de mensagens saiu; área dos dados recolhível (`dice-toggle`, `localStorage['rpgmaker.chat.dice']`); + teste `chat-panel.test.ts`;
+  - `FloatingPanel.vue`: prop `wood`; `main.css`: `.wood-panel` (madeira com veio vertical, independente de `hud-classic`);
+  - `TablePanelBar.vue`: tirado o `relative` da raiz (anulava o `absolute` do TableView e jogava a barra para a esquerda); + teste de regressão;
+  - `domain/tutorial.ts`: temas **Peças** (várias de uma vez) e **Chat e dados** (seletor no alto, dados recolhíveis, cores).
+- **O quê / Por quê:** pedidos do autor: cor por jogador no chat; madeira **no chat** (onde ficam os dados), com as rolagens em cartas claras para se destacarem; o seletor no lugar da contagem; dados minimizáveis; mover várias peças "como no Windows"; e o conserto da barra de cima.
+- **Por que uma rota em lote:** mover as peças uma a uma faria cada uma bater nas posições antigas das outras (uma fila andando uma casa). `POST …/tokens/move` confere tudo de uma vez contra as posições finais e grava numa transação: todas ou nenhuma. Os avisos continuam `token:updated` (um por peça), sem evento novo.
+- **Impacto:** sem migration. Rota nova (`POST /tables/:id/tokens/move`). Testes: backend unit (`group-move.spec.ts`) e e2e (`tables`); frontend `selection`, `chat-colors`, `chat-panel`, `table-canvas-selection`, `table-panel-bar`.
+
 ### style: barras da mesa em madeira, com o visual clássico guardado como opção  (branch `style/barras-madeira`)
 - **Onde:** `assets/main.css`:
   - `.hud*` passam a ser madeira: veio horizontal, borda escura, brilho em cima e botão ativo em latão (`--c-accent-bg` com sombra interna);

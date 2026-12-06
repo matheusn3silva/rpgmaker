@@ -17,6 +17,8 @@
           ref="board"
           v-model:camera="camera"
           v-model:selected="selectedToken"
+          v-model:selection="selection"
+          :multi-select="multiSelect"
           :tokens="table.board.tokens"
           :drawings="table.board.drawings"
           :tool="tool"
@@ -38,6 +40,7 @@
           :rulers="remoteRulers"
           :current-token-id="combat?.currentTokenId ?? null"
           @move="(id, cell) => updateToken(id, cell)"
+          @move-group="moveGroup"
           @resize="(id, size) => updateToken(id, { size })"
           @move-map="moveMap"
           @fog="onFogShape"
@@ -262,6 +265,7 @@
             :loading-older="loadingOlder"
             :sending="rolling"
             :quick-rolls="table.system.quickRolls"
+            :members="table.members"
             @close="chatOpen = false"
             @load-older="loadOlder"
             @send="sendChat"
@@ -284,8 +288,40 @@
           <!-- Embaixo: peça selecionada + ferramentas -->
           <!-- Com o chat aberto (canto inferior esquerdo), a peça e as ferramentas vão para a direita dele -->
           <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch" :class="chatOpen && 'sm:pl-[22.75rem]'">
+            <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
+            <div
+              v-if="tool === 'move' && (selected || multiSelect)"
+              class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
+              role="status"
+              data-testid="selection-bar"
+            >
+              <span v-if="selection.length > 1 || multiSelect" class="hud-text px-1.5" data-testid="selection-count">
+                {{ selection.length > 1 ? `${selection.length} peças selecionadas` : 'Toque nas peças para escolher' }}
+              </span>
+              <button
+                type="button"
+                class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
+                :class="multiSelect && 'hud-btn-on'"
+                :aria-pressed="multiSelect"
+                data-testid="multi-select"
+                @click="multiSelect = !multiSelect"
+              >
+                <AppIcon :name="multiSelect ? 'check' : 'square'" :size="14" />
+                {{ multiSelect ? 'Pronto' : 'Selecionar várias' }}
+              </button>
+              <button
+                v-if="selection.length > 1"
+                type="button"
+                class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
+                data-testid="selection-clear"
+                @click="clearSelection"
+              >
+                <AppIcon name="x" :size="14" />
+                Soltar
+              </button>
+            </div>
             <TokenCard
-              v-if="selected"
+              v-if="selected && selection.length <= 1"
               class="sm:self-start"
               :token="selected"
               :owner-name="ownerName(selected.ownerId)"
@@ -467,6 +503,7 @@ import { canEndTurn, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import TablePanelBar, { type PanelBadge } from '@/components/table/TablePanelBar.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
+import type { TokenMove } from '@/domain/selection'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
 import TokenCard from '@/components/table/TokenCard.vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
@@ -605,6 +642,33 @@ const drawColor = ref<string>(DRAW_COLORS[0].value)
 const drawWidth = ref<number>(DRAW_WIDTHS[1].value)
 const selectedToken = ref<number | null>(null)
 const selected = computed(() => table.value?.board.tokens.find((t) => t.id === selectedToken.value) ?? null)
+/** Seleção de várias peças (Ctrl/Shift + clique, retângulo, ou o modo "Selecionar várias"). */
+const selection = ref<number[]>([])
+const multiSelect = ref(false)
+
+function clearSelection() {
+  selection.value = []
+  selectedToken.value = null
+  multiSelect.value = false
+}
+
+// Sem peça principal, não há seleção; peças que saíram do tabuleiro saem da seleção
+watch(selectedToken, (id) => {
+  if (id === null) selection.value = []
+})
+watch(
+  () => table.value?.board.tokens,
+  (tokens) => {
+    if (!selection.value.length) return
+    const ids = new Set((tokens ?? []).map((t) => t.id))
+    const kept = selection.value.filter((id) => ids.has(id))
+    if (kept.length !== selection.value.length) selection.value = kept.length > 1 ? kept : []
+  },
+)
+// Trocar de ferramenta encerra o modo de escolher várias
+watch(tool, (value) => {
+  if (value !== 'move') multiSelect.value = false
+})
 
 /** Peças com mudança minha ainda sem resposta: ignora o "eco" dela no tempo real. */
 const pendingTokens = new Map<number, number>()
@@ -751,6 +815,23 @@ async function updateToken(id: number, input: TokenUpdateInput) {
     toast.error(err instanceof Error ? err.message : 'Não foi possível mudar a peça.')
   } finally {
     markPending(id, -1)
+  }
+}
+
+/** Solta várias peças juntas: mostra na hora, o servidor confere tudo de uma vez (todas ou nenhuma). */
+async function moveGroup(moves: TokenMove[]) {
+  const ids = moves.map((m) => m.id)
+  const before = table.value?.board.tokens.filter((t) => ids.includes(t.id)) ?? []
+  setTokens((tokens) => moves.reduce((acc, m) => patchToken(acc, m.id, { x: m.x, y: m.y }), tokens))
+  ids.forEach((id) => markPending(id, 1))
+  try {
+    const { data } = await tablesApi.moveTokens(tableId.value, moves)
+    setTokens((tokens) => data.reduce((acc, token) => (pendingTokens.get(token.id) === 1 ? upsertById(acc, token) : acc), tokens))
+  } catch (err) {
+    setTokens((tokens) => before.reduce((acc, token) => upsertById(acc, token), tokens))
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mover as peças.')
+  } finally {
+    ids.forEach((id) => markPending(id, -1))
   }
 }
 

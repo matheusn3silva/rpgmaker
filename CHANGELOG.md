@@ -254,6 +254,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
 
+**Chat com cores e várias peças de uma vez**
+- **Cada pessoa com a sua cor no chat:** as mensagens ganham uma faixa colorida ao lado e o nome na mesma cor. O Mestre fica em dourado; cada jogador tem uma cor diferente (até 8 jogadores sem repetir).
+- **Chat com fundo de madeira:** as mensagens e as rolagens ficam em "cartas" claras por cima da madeira, então cada dado rolado se destaca.
+- **Rolar em nome de:** a escolha entre **Você** e os seus personagens agora fica no alto do chat (a contagem de mensagens saiu).
+- **Dados recolhíveis:** toque em **Dados**, acima dos botões d4 a d100, para esconder ou mostrar essa área. O chat lembra a sua escolha.
+- **Mexer em várias peças, como no Windows:** segure **Ctrl** ou **Shift** e clique nas peças, ou segure e arraste no vazio para fazer um retângulo de seleção. Arrastar uma das escolhidas leva todas juntas (ou nenhuma, se alguma fosse cair em cima de outra peça). As setas do teclado também movem o grupo. No celular, toque numa peça e depois em **Selecionar várias**; **Soltar** desfaz a seleção.
+- **Corrigido:** os menus de cima da mesa voltaram para o canto superior direito (tinham ido para a esquerda).
+
 **Barras da mesa em madeira**
 - Os menus e as ferramentas que ficam sobre o tabuleiro (nome da mesa, menus de cima, barra de baixo e as opções de cada ferramenta, bandeja de dados e barra da batalha) agora têm **fundo de madeira**, com uma borda escura. Eles se destacam de qualquer mapa, claro ou escuro. A ferramenta escolhida fica em **latão**.
 - Preferia o visual de antes? Em **Configurações → Aparência → Barras da mesa**, escolha **Clássico**.
