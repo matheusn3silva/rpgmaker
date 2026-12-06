@@ -105,6 +105,14 @@ export function tokenSize(size: number | null | undefined): number {
   return clamp(n, TOKEN_SIZE.min, TOKEN_SIZE.max)
 }
 
+/**
+ * Tamanho ao arrastar a alça do canto da peça: o canto superior esquerdo fica parado e o
+ * lado acompanha o ponto (em casas), o maior entre largura e altura, entre 1 e 5.
+ */
+export function sizeFromCorner(origin: Cell, point: Point): number {
+  return tokenSize(Math.max(point.x - origin.x, point.y - origin.y))
+}
+
 /** As duas áreas dividem alguma casa? */
 export function overlaps(a: Cell & { size?: number }, b: Cell & { size?: number }): boolean {
   const sa = tokenSize(a.size)

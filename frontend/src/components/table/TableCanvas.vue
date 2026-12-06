@@ -118,6 +118,25 @@
           {{ token.name }}<template v-if="token.dead"> (morto)</template>
         </span>
       </button>
+
+      <!-- Redimensionar (como no Owlbear): a peça selecionada ganha uma alça no canto; arrastar muda o tamanho -->
+      <template v-if="resizable">
+        <div
+          v-if="resizeDraft"
+          class="pointer-events-none absolute rounded-sm border-[3px] border-dashed"
+          :class="resizeBlocked ? 'border-danger bg-danger/15' : 'border-accent-bg bg-accent-bg/15'"
+          :style="cellStyle(resizable, resizeDraft.size)"
+          data-testid="resize-preview"
+        />
+        <span
+          class="absolute z-40 cursor-nwse-resize rounded-sm border-2 border-surface bg-accent-bg shadow-md"
+          :style="handleStyle"
+          data-resize-handle
+          data-testid="resize-handle"
+          title="Arraste para mudar o tamanho"
+          aria-hidden="true"
+        />
+      </template>
     </div>
 
     <canvas
@@ -141,6 +160,7 @@ import {
   hpVisible,
   isOccupied,
   panBy,
+  sizeFromCorner,
   resourcePercent,
   screenToWorld,
   visibleCells,
@@ -164,10 +184,11 @@ export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog'
  *  - arrastar o fundo (ou segurar Espaço, ou o botão do meio) anda pela mesa;
  *  - roda do mouse / pinça com dois dedos: zoom;
  *  - peça: arrastar, ou tocar nela e depois na casa; setas do teclado com ela focada;
+ *  - peça selecionada (sua): a alça do canto muda o tamanho (1 a 5 casas);
  *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho;
  *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo;
  *  - ferramenta "névoa" (Mestre): arrastar marca um retângulo para revelar (ou cobrir de novo).
- * O componente só AVISA (`move`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
+ * O componente só AVISA (`move`, `resize`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
  */
 const props = defineProps<{
   tokens: BoardToken[]
@@ -188,6 +209,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   move: [id: number, cell: Cell]
+  /** Novo lado (em casas) da peça, pela alça do canto. */
+  resize: [id: number, size: number]
   draw: [input: DrawingInput]
   erase: [id: number]
   blocked: []
@@ -244,6 +267,7 @@ type Gesture =
   | { kind: 'pinch'; startDist: number; startMid: Point; startCamera: Camera }
   | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
   | { kind: 'fog'; start: Point }
+  | { kind: 'resize'; id: number }
 
 const drag = ref<TokenDrag | null>(null)
 const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
@@ -251,6 +275,8 @@ const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
 const fogDraft = shallowRef<FogRect | null>(null)
 /** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
 const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
+/** Tamanho que a peça vai ter enquanto a alça do canto é arrastada. */
+const resizeDraft = ref<{ id: number; size: number } | null>(null)
 let gesture: Gesture | null = null
 const pointers = new Map<number, Point>()
 
@@ -292,10 +318,35 @@ function cellStyle(cell: Cell, size = 1) {
   return { left: `${cell.x * UNIT}px`, top: `${cell.y * UNIT}px`, width: `${size * UNIT}px`, height: `${size * UNIT}px` }
 }
 
+/** A peça selecionada que pode mudar de tamanho agora (sua, ferramenta Mover, sem arrastar). */
+const resizable = computed(() => {
+  if (props.tool !== 'move' || drag.value?.moved) return null
+  const token = props.tokens.find((t) => t.id === selected.value)
+  return token && props.canControl(token) ? token : null
+})
+const resizeBlocked = computed(() => {
+  const token = resizable.value
+  const draft = resizeDraft.value
+  return !!token && !!draft && isOccupied({ x: token.x, y: token.y, size: draft.size }, props.tokens, token.id)
+})
+
+/** Alça no canto inferior direito, sempre com uns 18 px na tela (o plano das peças tem zoom). */
+const handleStyle = computed(() => {
+  const token = resizable.value!
+  const size = resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size
+  const side = (18 * UNIT) / camera.value.scale
+  return {
+    left: `${(token.x + size) * UNIT - side * 0.75}px`,
+    top: `${(token.y + size) * UNIT - side * 0.75}px`,
+    width: `${side}px`,
+    height: `${side}px`,
+  }
+})
+
 function tokenStyle(token: BoardToken) {
   const d = drag.value
   const pos = d?.id === token.id && d.moved ? d.pos : token
-  const side = token.size * UNIT
+  const side = (resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size) * UNIT
   return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${side}px`, height: `${side}px`, padding: '5px' }
 }
 
@@ -393,7 +444,15 @@ function onDown(event: PointerEvent) {
     return
   }
 
-  const tokenEl = (event.target as HTMLElement).closest<HTMLElement>('[data-token-id]')
+  // Alça do canto da peça selecionada: muda o tamanho
+  const target = event.target as HTMLElement
+  if (resizable.value && target.closest('[data-resize-handle]')) {
+    gesture = { kind: 'resize', id: resizable.value.id }
+    resizeDraft.value = { id: resizable.value.id, size: resizable.value.size }
+    return
+  }
+
+  const tokenEl = target.closest<HTMLElement>('[data-token-id]')
   const token = tokenEl ? props.tokens.find((t) => t.id === Number(tokenEl.dataset.tokenId)) : undefined
   if (token) {
     gesture = { kind: 'token', id: token.id }
@@ -449,6 +508,9 @@ function onMove(event: PointerEvent) {
     } else {
       draft.value = { shape: props.drawShape, points: [gesture.points[0]!, w] }
     }
+  } else if (gesture.kind === 'resize') {
+    const token = props.tokens.find((t) => t.id === (gesture as { id: number }).id)
+    if (token) resizeDraft.value = { id: token.id, size: sizeFromCorner(token, worldPoint(event)) }
   } else if (gesture.kind === 'erase') {
     eraseAt(event)
   } else if (gesture.kind === 'fog') {
@@ -482,6 +544,8 @@ function onUp(event: PointerEvent) {
     } else {
       selected.value = selected.value === g.id ? null : g.id
     }
+  } else if (g.kind === 'resize') {
+    finishResize(g.id)
   } else if (g.kind === 'pan' && !g.moved && g.tap) {
     tapEmptyCell(event)
   } else if (g.kind === 'draw') {
@@ -506,6 +570,21 @@ function onCancel(event: PointerEvent) {
   draft.value = null
   mapDraft.value = null
   fogDraft.value = null
+  resizeDraft.value = null
+}
+
+/** Soltou a alça: avisa o tamanho novo, se mudou e se a área estiver livre. */
+function finishResize(id: number) {
+  const draft = resizeDraft.value
+  const blocked = resizeBlocked.value
+  resizeDraft.value = null
+  const token = props.tokens.find((t) => t.id === id)
+  if (!draft || !token || draft.size === token.size) return
+  if (blocked) {
+    emit('blocked')
+    return
+  }
+  emit('resize', id, draft.size)
 }
 
 /** Toque numa casa vazia: com uma peça sua selecionada, ela vai até lá; senão, tira a seleção. */

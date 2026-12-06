@@ -11,6 +11,7 @@ const base: BoardToken = {
   y: 0,
   size: 1,
   dead: false,
+  clone: false,
   ownerId: 2,
   name: 'Lobo',
   hp: 0,
@@ -81,5 +82,34 @@ describe('TokenCard — tamanho', () => {
 
   test('quem não controla a peça não muda o tamanho', () => {
     expect(mountCard({}, { canControl: false, isMaster: false }).find('button[aria-label="Aumentar a peça"]').exists()).toBe(false)
+  })
+})
+
+describe('TokenCard — cópias', () => {
+  const iris = {
+    id: 9,
+    name: 'Iris',
+    photoUrl: null,
+    level: 2,
+    kind: 'PERSONAGEM',
+    class: { id: 1, name: 'Lumen', archetype: 'LUMEN' },
+  } as unknown as BoardToken['character']
+
+  test('qualquer peça que a pessoa controla pode ser duplicada (criatura ou personagem)', async () => {
+    const creature = mountCard({ hp: 4 })
+    await creature.findAll('button').find((b) => b.text() === 'Duplicar')!.trigger('click')
+    expect(creature.emitted('duplicate')).toHaveLength(1)
+    const character = mountCard({ hp: 4, character: iris }, { isMaster: false })
+    expect(character.findAll('button').some((b) => b.text() === 'Duplicar')).toBe(true)
+  })
+
+  test('quem não controla a peça não duplica', () => {
+    const wrapper = mountCard({ hp: 4 }, { isMaster: false, canControl: false })
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Duplicar')).toBe(false)
+  })
+
+  test('a cópia de um personagem aparece como "Cópia"', () => {
+    expect(mountCard({ hp: 4, character: iris, clone: true, name: 'Iris 2' }).text()).toContain('Cópia · ')
+    expect(mountCard({ hp: 4, character: iris }).text()).not.toContain('Cópia')
   })
 })

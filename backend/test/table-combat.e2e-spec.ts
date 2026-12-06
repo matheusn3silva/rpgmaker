@@ -199,3 +199,42 @@ describe('tamanho da peça', () => {
     expect(overlap).toBe(false)
   })
 })
+
+describe('cópias de peças (duplicar e clonagem)', () => {
+  it('clone de personagem: mesma ficha, nome numerado, Vida própria; o dono controla', async () => {
+    const { master, player, outsider, tableId, token, profId } = await setup()
+    const base = `/tables/${tableId}/tokens/${token.id}`
+    await http().post(`${base}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 2 }).expect(201)
+    await http().patch(base).set('Cookie', player).send({ size: 2 }).expect(200)
+
+    const clone = (await http().post(`${base}/copy`).set('Cookie', player).expect(201)).body
+    expect(clone).toMatchObject({ name: 'Iris 2', clone: true, size: 2, hp: token.maxHp - 2, ownerId: expect.any(Number) })
+    expect(clone.character.id).toBe((await http().get(base.replace(/\/tokens\/\d+$/, '')).set('Cookie', player)).body.board.tokens[0].character.id)
+
+    // O clone tem Vida própria e rola testes com a mesma ficha
+    await http().post(`/tables/${tableId}/tokens/${clone.id}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 1 }).expect(201)
+    const original = (await http().get(`/tables/${tableId}`).set('Cookie', player)).body.board.tokens.find((t: { id: number }) => t.id === token.id)
+    expect(original.hp).toBe(token.maxHp - 2)
+    await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId: clone.id, proficiencyId: profId }).expect(201)
+
+    // Copiar de novo numera; o Mestre também pode clonar, e quem é de fora não
+    expect((await http().post(`${base}/copy`).set('Cookie', master).expect(201)).body.name).toBe('Iris 3')
+    await http().post(`${base}/copy`).set('Cookie', outsider).expect(404)
+
+    // As cópias não impedem tirar a original e colocar o personagem de novo
+    await http().delete(base).set('Cookie', player).expect(204)
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', player).send({ characterId: clone.character.id, x: 20, y: 20 }).expect(201)
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', player).send({ characterId: clone.character.id, x: 30, y: 20 }).expect(409)
+  })
+
+  it('duplicar criatura: o jogador não copia peça do Mestre; a cópia nasce ao lado e não morta', async () => {
+    const { master, player, tableId, wolfId } = await setup()
+    const base = `/tables/${tableId}/tokens/${wolfId}`
+    await http().post(`${base}/copy`).set('Cookie', player).expect(403)
+    await http().post(`${base}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 99 }).expect(201)
+    await http().post(`${base}/death`).set('Cookie', master).send({ dead: true }).expect(201)
+    const copy = (await http().post(`${base}/copy`).set('Cookie', master).expect(201)).body
+    expect(copy).toMatchObject({ name: 'Lobo 2', clone: false, dead: false, hp: 0, maxHp: 12 })
+    expect(copy.x === 3 && copy.y === 0).toBe(false)
+  })
+})

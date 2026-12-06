@@ -112,6 +112,11 @@ export const tablesApi = {
     return api.patch<BoardToken>(`/tables/${id}/tokens/${tokenId}`, input)
   },
 
+  /** Cópia ao lado (duplicar criatura, clonagem de personagem). */
+  copyToken(id: number, tokenId: number) {
+    return api.post<BoardToken>(`/tables/${id}/tokens/${tokenId}/copy`)
+  },
+
   removeToken(id: number, tokenId: number) {
     return api.delete(`/tables/${id}/tokens/${tokenId}`)
   },

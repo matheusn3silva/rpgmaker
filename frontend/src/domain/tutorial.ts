@@ -167,13 +167,14 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Peças** e toque num dos seus personagens. Ele aparece no meio da tela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
-      '**Tamanho:** no cartão da peça, use **−** e **+** para ela ocupar de 1×1 até 5×5 casas (um ogro, um dragão). Ela só cresce se houver espaço livre.',
+      '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** no cartão. Ela ocupa de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço livre.',
+      '**Duplicar:** cria uma cópia ao lado, com a Vida e os efeitos de agora. A cópia de um personagem (clonagem) usa a mesma ficha, mas tem Vida e Centelha próprias.',
     ],
     tips: [
-      'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa.',
+      'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa; para ter mais, use **Duplicar**.',
       'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
     ],
-    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** uma criatura ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** qualquer uma ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
   },
   {
     id: 'combat',

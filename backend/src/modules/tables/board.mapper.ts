@@ -65,7 +65,10 @@ export function toBoardToken(row: TokenRow) {
     /** Morta nesta mesa (o Mestre confirmou). */
     dead: row.dead,
     ownerId: row.ownerId,
-    name: row.character?.name ?? row.name ?? 'Criatura',
+    /** Cópia de personagem guarda o próprio nome ("Iris 2"); a original usa o da ficha. */
+    name: (row.clone && row.name) || (row.character?.name ?? row.name ?? 'Criatura'),
+    /** Cópia de um personagem (clonagem): mesma ficha, Vida/Centelha próprias. */
+    clone: row.clone,
     hp: currentResource(row.hp, maxHp),
     maxHp,
     spark: maxSpark === null ? null : currentResource(row.spark, maxSpark),

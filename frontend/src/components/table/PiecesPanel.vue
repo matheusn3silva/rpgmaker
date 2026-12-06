@@ -184,7 +184,7 @@ const creatureHp = ref<string | number>(10)
 const creatureError = ref('')
 
 function tokenOf(characterId: number) {
-  return props.tokens.find((t) => t.character?.id === characterId)
+  return props.tokens.find((t) => t.character?.id === characterId && !t.clone)
 }
 
 function addCreature() {

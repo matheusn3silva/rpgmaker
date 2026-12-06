@@ -5,6 +5,10 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
 import { clampResource, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DEAD_TOKEN } from './domain/token-death'
+import { nextCopyName } from './domain/token-copy'
+
+/** Peças por cena (um limite de segurança; cópias e criaturas somam). */
+export const TOKENS_PER_SCENE = 300
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { readQuickRolls } from '../systems/domain/system-policy'
@@ -193,7 +197,11 @@ export class TablesService {
       // Fichas são separadas por sistema: a mesa só aceita as do sistema dela
       const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
       if (character.systemId !== table.systemId) throw new BadRequestException(OTHER_SYSTEM)
-      const already = await this.prisma.tableToken.findFirst({ where: { tableId, characterId: dto.characterId }, select: { id: true, sceneId: true, size: true } })
+      // O personagem "de verdade" fica uma vez por mesa (as cópias de clonagem não contam)
+      const already = await this.prisma.tableToken.findFirst({
+        where: { tableId, characterId: dto.characterId, clone: false },
+        select: { id: true, sceneId: true, size: true },
+      })
       if (already?.sceneId === scene.id) throw new ConflictException('Esse personagem já está no tabuleiro')
       // Ficou numa cena antiga: vem para esta (um personagem fica em uma cena só)
       if (already) return this.bringToken(userId, tableId, already, scene, dto)
@@ -213,9 +221,7 @@ export class TablesService {
     const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true, size: true } })
     const size = dto.size ?? 1
     const cell = nearestFreeCell({ x: dto.x, y: dto.y }, taken, size)
-    const row = await this.withFriendlyTokenErrors(() =>
-      this.prisma.tableToken.create({ data: { ...data, ...cell, size }, include: TOKEN_INCLUDE }),
-    )
+    const row = await this.prisma.tableToken.create({ data: { ...data, ...cell, size }, include: TOKEN_INCLUDE })
     const token = toBoardToken(row)
     this.events.tokenAdded(tableId, token, userId, scene.audience)
     return token
@@ -275,6 +281,46 @@ export class TablesService {
     const updated = await this.prisma.tableToken.update({ where: { id: row.id }, data, include: TOKEN_INCLUDE })
     const token = toBoardToken(updated)
     this.events.tokenUpdated(tableId, token, userId, await this.access.audienceOf(tableId, row.sceneId))
+    return token
+  }
+
+  /**
+   * Cópia da peça ao lado dela (duplicar criatura, clonagem de personagem), com tudo o que a
+   * original tem agora (`domain/token-copy.ts`). Quem controla a original pode copiar.
+   */
+  async copyToken(userId: number, tableId: number, tokenId: number) {
+    const row = await this.controllableToken(userId, tableId, tokenId)
+    const sceneTokens = await this.prisma.tableToken.findMany({
+      where: { sceneId: row.sceneId },
+      select: { x: true, y: true, size: true, name: true, clone: true, character: { select: { name: true } } },
+    })
+    if (sceneTokens.length >= TOKENS_PER_SCENE) throw new BadRequestException(`Cada cena pode ter até ${TOKENS_PER_SCENE} peças`)
+    const names = sceneTokens.map((t) => (t.clone || !t.character ? (t.name ?? '') : t.character.name))
+    const cell = nearestFreeCell({ x: row.x + row.size, y: row.y }, sceneTokens, row.size)
+    const copy = await this.prisma.tableToken.create({
+      data: {
+        tableId,
+        sceneId: row.sceneId,
+        ownerId: row.ownerId,
+        characterId: row.characterId,
+        clone: row.characterId !== null,
+        creatureId: row.creatureId,
+        name: nextCopyName(toBoardToken(row).name, names),
+        maxHp: row.maxHp,
+        hp: row.hp,
+        spark: row.spark,
+        embers: row.embers,
+        shield: row.shield,
+        effects: row.effects as Prisma.InputJsonValue,
+        size: row.size,
+        pulsesUsed: row.pulsesUsed,
+        emberPulsesUsed: row.emberPulsesUsed,
+        ...cell,
+      },
+      include: TOKEN_INCLUDE,
+    })
+    const token = toBoardToken(copy)
+    this.events.tokenAdded(tableId, token, userId, await this.access.audienceOf(tableId, row.sceneId))
     return token
   }
 
@@ -364,18 +410,6 @@ export class TablesService {
       tokens.map((t) => t.id),
       member.userId,
     )
-  }
-
-  /** O mesmo personagem colocado duas vezes ao mesmo tempo: a unique do banco segura. */
-  private async withFriendlyTokenErrors<T>(write: () => Promise<T>): Promise<T> {
-    try {
-      return await write()
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new ConflictException('Esse personagem já está no tabuleiro')
-      }
-      throw err
-    }
   }
 
   /** Tenta de novo no caso (raríssimo) de o código sorteado já existir. */

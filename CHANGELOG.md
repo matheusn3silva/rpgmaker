@@ -231,7 +231,8 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Quando a Vida de uma peça chega a 0, o Mestre vê **Morreu?** no cartão dela. Ao tocar em **Morreu**, a peça ganha uma **caveira**, fica em cinza e aparece **riscada** na lista de **Peças**; o chat avisa "… morreu.".
 - A peça morta não recebe dano, cura nem escudo e não faz testes. Ainda dá para arrastá-la.
 - O Mestre pode desfazer com **Reviver**. A morte vale só para aquela mesa: a ficha do personagem continua igual.
-- **Tamanho da peça:** no cartão, **−** e **+** mudam a peça de 1×1 até 5×5 casas (um ogro, um dragão). Ela só cresce se houver espaço, e duplicar uma criatura grande gera outra do mesmo tamanho.
+- **Tamanho da peça:** toque na peça e arraste o **quadradinho do canto** (como no Owlbear), ou use **−** e **+** no cartão. Ela vai de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço.
+- **Cópias de qualquer peça:** o botão **Duplicar** agora aparece em todas as peças que você controla, inclusive personagens (para habilidades de clonagem). A cópia nasce ao lado com a Vida, o tamanho e os efeitos de agora, ganha um número no nome ("Iris 2") e tem Vida e Centelha próprias; a ficha é a mesma. No cartão, ela aparece como **Cópia**.
 
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.

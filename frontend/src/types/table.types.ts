@@ -61,6 +61,8 @@ export interface BoardToken {
   size: number
   /** Morta nesta mesa (o Mestre confirmou; a ficha não muda). */
   dead: boolean
+  /** Cópia de um personagem (clonagem): mesma ficha, Vida/Centelha próprias. */
+  clone: boolean
   /** Quem controla a peça (dono do personagem ou o Mestre que criou a criatura). */
   ownerId: number
   name: string

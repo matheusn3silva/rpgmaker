@@ -24,6 +24,7 @@ const token: BoardToken = {
   emberPulses: null,
   size: 1,
   dead: false,
+  clone: false,
   shield: 3,
   effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM' }],
 }

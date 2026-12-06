@@ -26,6 +26,7 @@ const token: BoardToken = {
   emberPulses: null,
   size: 1,
   dead: false,
+  clone: false,
   shield: 0,
   effects: [],
 }

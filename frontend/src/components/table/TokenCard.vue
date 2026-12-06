@@ -25,7 +25,7 @@
           </span>
         </p>
         <p class="truncate text-sm text-fg-muted">
-          <template v-if="token.character">{{ token.character.kind === 'NPC' ? 'NPC · ' : '' }}{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
+          <template v-if="token.character">{{ token.clone ? 'Cópia · ' : '' }}{{ token.character.kind === 'NPC' ? 'NPC · ' : '' }}{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
           <template v-else>{{ token.creature ? 'Criatura do bestiário' : 'Criatura do Mestre' }}</template>
         </p>
       </div>
@@ -137,7 +137,13 @@
       <BaseButton v-if="token.character && isMine" variant="secondary" size="sm" :to="`/characters/${token.character.id}`">
         <AppIcon name="scroll" :size="14" /> Ficha
       </BaseButton>
-      <BaseButton v-if="!token.character && canControl" variant="secondary" size="sm" title="Colocar mais uma igual ao lado" @click="$emit('duplicate')">
+      <BaseButton
+        v-if="canControl"
+        variant="secondary"
+        size="sm"
+        :title="token.character ? 'Criar uma cópia ao lado (clonagem): mesma ficha, Vida própria' : 'Colocar mais uma igual ao lado'"
+        @click="$emit('duplicate')"
+      >
         <AppIcon name="copy" :size="14" /> Duplicar
       </BaseButton>
       <BaseButton v-if="canControl" variant="danger-ghost" size="sm" class="ml-auto" @click="$emit('remove')">

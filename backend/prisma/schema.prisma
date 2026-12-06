@@ -324,14 +324,17 @@ model TableScene {
 /// do Mestre (sem personagem: nome e Vida máxima na própria peça).
 /// Posição em casas; a grade é infinita (pode ser negativa).
 model TableToken {
-  id   Int     @id @default(autoincrement())
+  id    Int     @id @default(autoincrement())
   /// Canto de cima à esquerda; a peça ocupa `size` × `size` casas a partir dele.
-  x    Int
-  y    Int
+  x     Int
+  y     Int
   /// Lado da peça em casas (1 a 5).
-  size Int     @default(1)
+  size  Int     @default(1)
   /// O Mestre confirmou a morte (só nesta mesa; a ficha não muda). Só com a Vida em 0.
-  dead Boolean @default(false)
+  dead  Boolean @default(false)
+  /// Cópia de um personagem (habilidade de clonagem): mesma ficha, Vida/Centelha próprias.
+  /// O personagem "de verdade" (clone = false) fica uma vez por mesa.
+  clone Boolean @default(false)
 
   /// Vida e Centelha atuais NA MESA. `null` = cheia (o máximo vem da ficha).
   hp     Int?
@@ -373,7 +376,7 @@ model TableToken {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([tableId, characterId])
+  @@index([tableId, characterId])
   @@index([tableId])
   @@index([sceneId])
   @@index([creatureId])

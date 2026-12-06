@@ -12,6 +12,7 @@ import {
   overlaps,
   tokenSize,
   TOKEN_SIZE,
+  sizeFromCorner,
   nextCreatureName,
   panBy,
   patchToken,
@@ -175,6 +176,15 @@ describe('peças grandes (tamanho N = N×N casas, igual ao servidor)', () => {
     expect(isOccupied({ x: 3, y: 0 }, tokens)).toBe(false)
     expect(isOccupied({ x: 2, y: 2, size: 2 }, tokens)).toBe(true)
     expect(isOccupied({ x: 0, y: 0, size: 3 }, tokens, 1)).toBe(false)
+  })
+
+  it('a alça do canto: o lado segue o ponto arrastado (o maior eixo), de 1 a 5', () => {
+    const origin = { x: 2, y: 3 }
+    expect(sizeFromCorner(origin, { x: 3.2, y: 4.1 })).toBe(1)
+    expect(sizeFromCorner(origin, { x: 4.6, y: 3.5 })).toBe(3)
+    expect(sizeFromCorner(origin, { x: 2.5, y: 6 })).toBe(3)
+    expect(sizeFromCorner(origin, { x: 0, y: 0 })).toBe(1)
+    expect(sizeFromCorner(origin, { x: 40, y: 40 })).toBe(TOKEN_SIZE.max)
   })
 
   it('overlaps compara os dois lados', () => {

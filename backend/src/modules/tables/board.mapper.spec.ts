@@ -24,6 +24,7 @@ const base = {
   effects: [],
   size: 1,
   dead: false,
+  clone: false,
 } satisfies TokenRow
 
 const iris = {

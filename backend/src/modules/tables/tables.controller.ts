@@ -127,6 +127,16 @@ export class TablesController {
     return this.tables.updateToken(user.id, id, tokenId, dto)
   }
 
+  /** Cópia da peça ao lado dela (duplicar criatura, clonagem de personagem). */
+  @Post(':id/tokens/:tokenId/copy')
+  copyToken(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('tokenId', ParseIdPipe) tokenId: number,
+  ) {
+    return this.tables.copyToken(user.id, id, tokenId)
+  }
+
   /** Tira a peça do tabuleiro. */
   @Delete(':id/tokens/:tokenId')
   @HttpCode(204)

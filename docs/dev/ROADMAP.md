@@ -152,8 +152,8 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 Decisões do autor: a regra de usar habilidade fica como está (confirmada); a morte vale **só para a peça na mesa**; a ordem da batalha vem da **Iniciativa da ficha** (empate: maior DES; o Mestre digita a das criaturas e pode reordenar); efeitos por rodada agem no **início do turno do alvo**; com obstáculos, o que o jogador já viu fica em **penumbra**.
 - [x] Escudo, dano/cura e efeitos (buffs/debuffs) com Vida/Centelha máx. ± e vantagem/desvantagem nos testes (branch `feat/mesa-efeitos`)
-- [x] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças de 1×1 a 5×5 (branch `feat/mesa-morte-e-tamanho`)
-- [ ] Régua de distância estilo Owlbear, vista por todos em tempo real (branch `feat/mesa-regua`)
+- [x] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças de 1×1 a 5×5, também pela alça do canto, e cópias de qualquer peça (clonagem) (branch `feat/mesa-morte-e-tamanho`)
+- [ ] Régua de distância estilo Owlbear, vista por todos em tempo real, e **Ctrl+Z** nos desenhos (branch `feat/mesa-regua`)
 - [ ] Fila de iniciativa e rodadas (finalizar ação, passar rodada, automática quando todos agiram, finalizar batalha) + duração e dano/cura por turno dos efeitos (branch `feat/mesa-combate`)
 - [ ] Névoa: pincel circular do Mestre e raio de visão por peça (branch `feat/nevoa-pincel-e-visao`)
 - [ ] Névoa: obstáculos com linha de visão e penumbra do que já foi visto (branch `feat/nevoa-obstaculos`)
