@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { BROWSER_BAR_COLORS, useThemeStore } from '@/stores/theme.store'
+import { BROWSER_BAR_COLORS, isLightWood, toggledTheme, useThemeStore } from '@/stores/theme.store'
 
 describe('theme store', () => {
   beforeEach(() => {
@@ -88,5 +88,43 @@ describe('theme store', () => {
     setActivePinia(createPinia())
     localStorage.setItem('hud-style', 'neon')
     expect(useThemeStore().hudStyle).toBe('madeira')
+  })
+
+  test('madeira da mesa "acompanha o tema": clara nos temas claros, escura nos escuros', async () => {
+    const store = useThemeStore()
+    const light = () => document.documentElement.classList.contains('wood-light')
+    expect(light()).toBe(false)
+    store.setTheme('light')
+    await nextTick()
+    expect(light()).toBe(true)
+    store.setHudStyle('madeira-escura')
+    await nextTick()
+    expect(light()).toBe(false)
+
+    expect(isLightWood('madeira', 'madeira-clara')).toBe(true)
+    expect(isLightWood('madeira', 'roxo')).toBe(false)
+    expect(isLightWood('madeira-clara', 'dark')).toBe(true)
+    expect(isLightWood('classico', 'light')).toBe(false)
+  })
+
+  test('tema de madeira na página toda: a escura é um tema escuro e o ☀/☾ troca com a clara', () => {
+    const store = useThemeStore()
+    const classes = document.documentElement.classList
+    store.setTheme('madeira')
+    expect(classes.contains('dark')).toBe(true)
+    expect(classes.contains('madeira')).toBe(true)
+    expect(barColor()).toBe(BROWSER_BAR_COLORS.madeira)
+
+    store.toggle()
+    expect(store.theme).toBe('madeira-clara')
+    expect(classes.contains('dark')).toBe(false)
+    expect(classes.contains('madeira')).toBe(false)
+    expect(classes.contains('madeira-clara')).toBe(true)
+    store.toggle()
+    expect(store.theme).toBe('madeira')
+
+    // O Claro comum continua voltando para o Escuro/Roxo, nunca para a madeira
+    expect(toggledTheme('light', 'roxo')).toBe('roxo')
+    expect(toggledTheme('dark', 'dark')).toBe('light')
   })
 })

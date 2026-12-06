@@ -41,7 +41,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - **Sistemas de RPG:** o oficial, com livro de regras, e os criados pelos usuários (com campos próprios na ficha e a escolha de quais partes da ficha do RPG Maker usar)
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
-- Temas claro, escuro e roxo; tutorial animado; feito primeiro para o celular
+- Temas claro, escuro, roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
 
 ---
 
