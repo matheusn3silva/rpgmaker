@@ -176,7 +176,17 @@
         <AppIcon name="dice" :size="18" />
         <span class="hidden text-sm font-semibold md:inline">Dados</span>
       </button>
-      <button v-if="isMaster" type="button" :class="[toolButton, toolOff]" title="Apagar todos os desenhos" aria-label="Limpar desenhos" @click="$emit('clear')">
+      <button
+        v-if="canUndo"
+        type="button"
+        :class="[toolButton, toolOff]"
+        title="Desfazer o último desenho, borracha ou limpeza (Ctrl+Z)"
+        aria-label="Desfazer"
+        @click="$emit('undo')"
+      >
+        <AppIcon name="undo" :size="18" />
+      </button>
+      <button v-if="isMaster" type="button" :class="[toolButton, toolOff]" title="Apagar todos os desenhos (Ctrl+Z desfaz)" aria-label="Limpar desenhos" @click="$emit('clear')">
         <AppIcon name="trash" :size="18" />
       </button>
 
@@ -214,11 +224,14 @@ const props = defineProps<{
   fogEnabled: boolean
   /** Uma rolagem a caminho do servidor (a bandeja espera). */
   rolling: boolean
+  /** Há desenho seu para desfazer (Ctrl+Z). */
+  canUndo?: boolean
 }>()
 const emit = defineEmits<{
   zoom: [direction: 1 | -1]
   fit: []
   clear: []
+  undo: []
   upload: [file: File]
   resize: [width: number]
   'toggle-grid': []
@@ -241,6 +254,7 @@ const TOOLS: { value: BoardTool; label: string; icon: IconName; hint: string }[]
   { value: 'move', label: 'Mover', icon: 'pointer', hint: 'Mover peças e andar pela mesa (arraste o fundo ou segure Espaço)' },
   { value: 'draw', label: 'Desenhar', icon: 'pen', hint: 'Desenhar no tabuleiro' },
   { value: 'erase', label: 'Borracha', icon: 'eraser', hint: 'Apagar desenhos (toque ou arraste por cima)' },
+  { value: 'ruler', label: 'Régua', icon: 'ruler', hint: 'Medir distâncias: arraste de uma casa a outra (todos veem)' },
   { value: 'map', label: 'Mapa', icon: 'image', hint: 'Colocar, mover e redimensionar o mapa de fundo' },
   { value: 'fog', label: 'Névoa', icon: 'cloud', hint: 'Névoa de guerra: esconder a cena e revelar aos poucos' },
 ]

@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: régua, Ctrl+Z nos desenhos e README  (branch `feat/mesa-regua`)
+- **Onde:**
+  - **Banco:** `TableDrawing.removedAt` (DateTime?) e `TableDrawing.cleared` (bool, false). Migration `20261220000000_lixeira_de_desenhos` (aditiva).
+  - **Backend:** `tables/domain/drawing-rules.ts` (`DRAWING_TRASH_MS`, `trashCutoff`; + spec), `tables/domain/ruler.ts` (`parseRuler`; + spec). `tables.service.ts`: `removeDrawing` vira "mandar para a lixeira"; `restoreDrawing`, `restoreClearedDrawings`, `erasableDrawing`, `emptyTrash`; `clearDrawings` guarda a limpeza (`cleared`) e descarta a anterior; contagem e leitura ignoram a lixeira (`table-scenes.service.ts`). Rotas `POST /tables/:id/drawings/restore` e `POST /tables/:id/drawings/:drawingId/restore`. `realtime/table-events.ts`: `drawingsRestored` (`drawing:restored`) e `ruler`. `realtime/tables.gateway.ts`: `@SubscribeMessage('ruler:move')`, `stopMeasuring` ao soltar/sair/cair. E2e em `tables.e2e-spec` (desfazer) e `tables.realtime.e2e-spec` (régua).
+  - **Frontend:** `domain/ruler.ts` (`cellCenter`, `rulerCells`, `formatDistance`, `METERS_PER_CELL`, `sameRuler`; + teste), `domain/drawing-history.ts` (`pushUndo`, `replaceUndoId`, `isUndoShortcut`, `isTypingTarget`; + teste). `TableCanvas` (ferramenta `ruler`, camada SVG com a sua régua e as dos outros, rótulo de distância ao arrastar peça, evento `ruler`), `BoardToolbar` (**Régua** e **Desfazer**), `useTableRealtime` (`onRuler`, `onDrawingsRestored`, `sendRuler`), `TableView` (pilha `undoStack` por cena, Ctrl+Z na janela fora de campos de texto, réguas dos outros com nome), `tables.api.ts` (`restoreDrawing`, `restoreClearedDrawings`), `AppIcon` (`ruler`, `undo`), tutorial (tópico **Régua** + animação; dicas de Ctrl+Z em Desenhar).
+  - **Docs:** README reescrito na explicação, nas funcionalidades, na stack e no resumo das rotas; regra nova no CLAUDE.md (README sempre atualizado).
+- **O quê:**
+  - **Régua** (como no Owlbear): liga o centro de uma casa ao de outra; a diagonal conta 1 casa; mostra casas e metros. Não é salva: vai pelo WebSocket só quando muda de casa; os outros veem com o nome de quem mede.
+  - **Ctrl+Z / Desfazer:** cada pessoa desfaz o que fez na cena (desenhar, apagar e, para o Mestre, limpar tudo). O desenho apagado volta igual (mesmo autor e id), enquanto estiver na lixeira (1h).
+- **Por quê:** PR 3 de 6 do combate no tabuleiro (ROADMAP 4i) + pedido do autor (Ctrl+Z na limpeza dos desenhos e README atualizado).
+- **Impacto:**
+  - migration aditiva; desenhos apagados continuam no banco por até 1h (fora da contagem de 1.000);
+  - novas rotas `POST …/drawings/restore` e `POST …/drawings/:drawingId/restore`; novos eventos `drawing:restored` e `ruler`; o cliente passa a emitir `ruler:move`;
+  - 1 casa = 1,5 m é provisório (a confirmar com o autor; constante `METERS_PER_CELL`).
+
 ### feat: morte, tamanho e cópias das peças  (branch `feat/mesa-morte-e-tamanho`)
 - **Onde:**
   - **Banco:** `TableToken.dead` (bool, false) e `TableToken.size` (int, 1). Migration `20261219000000_morte_e_tamanho_da_peca` (aditiva). `TableToken.clone` (bool, false) e o índice único `(tableId, characterId)` virou índice comum: migration `20261219100000_copias_de_pecas`.

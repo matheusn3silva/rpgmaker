@@ -43,3 +43,14 @@ export function drawingPointsError({ shape, points }: DrawingInput): string | nu
 export function normalizePoints(points: number[]): number[] {
   return points.map((n) => Math.round(n * 100) / 100)
 }
+
+/**
+ * Lixeira: um desenho apagado (ou limpo pelo Mestre) fica guardado por este tempo,
+ * para o Ctrl+Z devolver igualzinho (mesmo autor, mesmos pontos). Depois some de vez.
+ */
+export const DRAWING_TRASH_MS = 60 * 60 * 1000
+
+/** Desenhos na lixeira desde antes disto já podem ser apagados de vez. */
+export function trashCutoff(now: Date): Date {
+  return new Date(now.getTime() - DRAWING_TRASH_MS)
+}

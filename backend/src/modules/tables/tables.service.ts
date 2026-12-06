@@ -9,7 +9,7 @@ import { nextCopyName } from './domain/token-copy'
 
 /** Peças por cena (um limite de segurança; cópias e criaturas somam). */
 export const TOKENS_PER_SCENE = 300
-import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './domain/drawing-rules'
+import { DRAWING_LIMITS, drawingPointsError, normalizePoints, trashCutoff } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { readQuickRolls } from '../systems/domain/system-policy'
 import { usableSystemId } from '../systems/system-access'
@@ -338,7 +338,7 @@ export class TablesService {
     const scene = await this.access.sceneFor(me, dto.sceneId)
     const problem = drawingPointsError(dto)
     if (problem) throw new BadRequestException(problem)
-    const count = await this.prisma.tableDrawing.count({ where: { tableId } })
+    const count = await this.prisma.tableDrawing.count({ where: { tableId, removedAt: null } })
     if (count >= DRAWING_LIMITS.maxPerTable) {
       throw new BadRequestException('O tabuleiro tem desenhos demais. Peça ao Mestre para limpar alguns.')
     }
@@ -358,18 +358,39 @@ export class TablesService {
     return drawing
   }
 
+  /** Apaga um desenho: ele vai para a lixeira por um tempo (o Ctrl+Z devolve). */
   async removeDrawing(userId: number, tableId: number, drawingId: number) {
+    const drawing = await this.erasableDrawing(userId, tableId, drawingId, false)
+    await this.prisma.tableDrawing.update({ where: { id: drawing.id }, data: { removedAt: new Date(), cleared: false } })
+    this.events.drawingRemoved(tableId, drawing.id, userId)
+    await this.emptyTrash(tableId)
+  }
+
+  /** Ctrl+Z de um desenho apagado: volta igual (mesmo autor e pontos), se ainda estiver na lixeira. */
+  async restoreDrawing(userId: number, tableId: number, drawingId: number) {
+    const drawing = await this.erasableDrawing(userId, tableId, drawingId, true)
+    const row = await this.prisma.tableDrawing.update({ where: { id: drawing.id }, data: { removedAt: null, cleared: false } })
+    const restored = toBoardDrawing(row)
+    this.events.drawingAdded(tableId, restored, userId, await this.access.audienceOf(tableId, row.sceneId))
+    return restored
+  }
+
+  /**
+   * Desenho que a pessoa pode apagar (ou devolver, com `trashed`): o autor ou o Mestre.
+   * Desenho de uma cena em preparo: o jogador nem o vê (404).
+   */
+  private async erasableDrawing(userId: number, tableId: number, drawingId: number, trashed: boolean) {
     const me = await this.membership(userId, tableId)
-    const drawing = await this.prisma.tableDrawing.findFirst({ where: { id: drawingId, tableId } })
-    // Desenho de uma cena em preparo: o jogador nem o vê
+    const drawing = await this.prisma.tableDrawing.findFirst({
+      where: { id: drawingId, tableId, removedAt: trashed ? { not: null } : null, ...(trashed && { cleared: false }) },
+    })
     if (!drawing || (!TablePolicy.canManage(me.role) && (await this.access.audienceOf(tableId, drawing.sceneId)) === 'master')) {
-      throw new NotFoundException('Desenho não encontrado')
+      throw new NotFoundException(trashed ? 'Esse desenho não pode mais voltar' : 'Desenho não encontrado')
     }
     if (!TablePolicy.canEraseDrawing(me.role, drawing.authorId === userId)) {
-      throw new ForbiddenException('Você só pode apagar os seus desenhos')
+      throw new ForbiddenException(trashed ? 'Você só pode desfazer os seus desenhos' : 'Você só pode apagar os seus desenhos')
     }
-    await this.prisma.tableDrawing.delete({ where: { id: drawing.id } })
-    this.events.drawingRemoved(tableId, drawing.id, userId)
+    return drawing
   }
 
   /** (Mestre) Apaga os desenhos de uma cena (padrão: a ativa). */
@@ -377,8 +398,34 @@ export class TablesService {
     const me = await this.membership(userId, tableId)
     if (!TablePolicy.canClearDrawings(me.role)) throw new ForbiddenException(ONLY_MASTER)
     const scene = await this.access.sceneFor(me, sceneId)
-    await this.prisma.tableDrawing.deleteMany({ where: { sceneId: scene.id } })
+    // Só a última limpeza de cada cena pode voltar: a anterior sai de vez
+    await this.prisma.$transaction([
+      this.prisma.tableDrawing.deleteMany({ where: { sceneId: scene.id, cleared: true } }),
+      this.prisma.tableDrawing.updateMany({ where: { sceneId: scene.id, removedAt: null }, data: { removedAt: new Date(), cleared: true } }),
+    ])
     this.events.drawingsCleared(tableId, scene.id, userId, scene.audience)
+    await this.emptyTrash(tableId)
+  }
+
+  /** (Mestre) Ctrl+Z do "Limpar desenhos": devolve os desenhos da última limpeza da cena. */
+  async restoreClearedDrawings(userId: number, tableId: number, sceneId?: number) {
+    const me = await this.membership(userId, tableId)
+    if (!TablePolicy.canClearDrawings(me.role)) throw new ForbiddenException(ONLY_MASTER)
+    const scene = await this.access.sceneFor(me, sceneId)
+    const { count } = await this.prisma.tableDrawing.updateMany({
+      where: { sceneId: scene.id, cleared: true, removedAt: { not: null } },
+      data: { removedAt: null, cleared: false },
+    })
+    if (!count) throw new NotFoundException('Não há desenhos para devolver')
+    const rows = await this.prisma.tableDrawing.findMany({ where: { sceneId: scene.id, removedAt: null }, orderBy: { id: 'asc' } })
+    const drawings = rows.map(toBoardDrawing)
+    this.events.drawingsRestored(tableId, scene.id, drawings, userId, scene.audience)
+    return drawings
+  }
+
+  /** Esvazia a lixeira: desenhos apagados há mais tempo que o limite somem de vez. */
+  private async emptyTrash(tableId: number) {
+    await this.prisma.tableDrawing.deleteMany({ where: { tableId, removedAt: { lt: trashCutoff(new Date()) } } })
   }
 
   // ── auxiliares ────────────────────────────────────────────

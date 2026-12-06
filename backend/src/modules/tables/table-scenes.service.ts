@@ -43,7 +43,7 @@ export class TableScenesService {
       select: {
         ...SCENE_SELECT,
         tokens: { orderBy: { id: 'asc' }, include: TOKEN_INCLUDE },
-        drawings: { orderBy: { id: 'asc' } },
+        drawings: { where: { removedAt: null }, orderBy: { id: 'asc' } },
       },
     })
     return {

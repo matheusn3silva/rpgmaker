@@ -455,6 +455,11 @@ model TableDrawing {
 
   createdAt DateTime @default(now())
 
+  /// Lixeira: apagado há pouco (o Ctrl+Z devolve). `null` = está no tabuleiro.
+  removedAt DateTime?
+  /// Saiu pelo "Limpar desenhos": o Ctrl+Z do Mestre devolve todos de uma vez.
+  cleared   Boolean   @default(false)
+
   @@index([tableId])
   @@index([sceneId])
 }

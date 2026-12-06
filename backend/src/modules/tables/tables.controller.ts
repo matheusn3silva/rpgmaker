@@ -172,6 +172,22 @@ export class TablesController {
     return this.tables.removeDrawing(user.id, id, drawingId)
   }
 
+  /** (Mestre) Desfaz o "Limpar desenhos" da cena (`?sceneId=`; padrão: a ativa). */
+  @Post(':id/drawings/restore')
+  restoreClearedDrawings(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery) {
+    return this.tables.restoreClearedDrawings(user.id, id, query.sceneId)
+  }
+
+  /** Desfaz o apagar de um desenho (o autor ou o Mestre), enquanto ele estiver na lixeira. */
+  @Post(':id/drawings/:drawingId/restore')
+  restoreDrawing(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('drawingId', ParseIdPipe) drawingId: number,
+  ) {
+    return this.tables.restoreDrawing(user.id, id, drawingId)
+  }
+
   /** (Jogador) Sai da mesa. */
   @Post(':id/leave')
   @HttpCode(204)

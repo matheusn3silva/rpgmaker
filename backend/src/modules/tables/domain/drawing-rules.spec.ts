@@ -1,4 +1,4 @@
-import { DRAWING_LIMITS, drawingPointsError, normalizePoints } from './drawing-rules'
+import { DRAWING_LIMITS, DRAWING_TRASH_MS, drawingPointsError, normalizePoints, trashCutoff } from './drawing-rules'
 
 describe('drawingPointsError', () => {
   it('traço livre precisa de pelo menos 2 pontos', () => {
@@ -26,5 +26,13 @@ describe('drawingPointsError', () => {
 describe('normalizePoints', () => {
   it('arredonda para centésimos de casa', () => {
     expect(normalizePoints([1.23456, -0.005, 2])).toEqual([1.23, -0, 2])
+  })
+})
+
+describe('trashCutoff (lixeira dos desenhos)', () => {
+  it('guarda os desenhos apagados por uma hora', () => {
+    const now = new Date('2026-12-05T20:00:00Z')
+    expect(DRAWING_TRASH_MS).toBe(60 * 60 * 1000)
+    expect(trashCutoff(now).toISOString()).toBe('2026-12-05T19:00:00.000Z')
   })
 })

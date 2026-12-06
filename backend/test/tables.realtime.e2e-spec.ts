@@ -166,6 +166,57 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await activated).sceneId).toBe(scene.id)
   })
 
+  it('régua: quem mede aparece para os outros (não para si); soltar ou cair apaga a linha', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    const playerSocket = connect(player)
+    await Promise.all([next(masterSocket, 'connect'), next(playerSocket, 'connect')])
+    await watch(masterSocket, tableId)
+    await watch(playerSocket, tableId)
+    const sceneId = (await http().get(`/tables/${tableId}`).set('Cookie', player).expect(200)).body.board.sceneId as number
+    const playerUser = await prisma.user.findUniqueOrThrow({ where: { email: 'jogador@test.com' } })
+
+    let echo = false
+    playerSocket.on('ruler', () => (echo = true))
+    const ruler = { sceneId, from: { x: 0.5, y: 0.5 }, to: { x: 3.5, y: 1.5 } }
+    const seen = next<{ id: string; userId: number; ruler: unknown }>(masterSocket, 'ruler')
+    playerSocket.emit('ruler:move', { ruler })
+    expect(await seen).toEqual({ id: playerSocket.id, userId: playerUser.id, ruler })
+
+    const released = next<{ ruler: unknown }>(masterSocket, 'ruler')
+    playerSocket.emit('ruler:move', { ruler: null })
+    expect((await released).ruler).toBeNull()
+
+    // Lixo é ignorado; quem cai no meio da medida também some da tela dos outros
+    playerSocket.emit('ruler:move', { ruler: { sceneId, from: { x: 'a', y: 0 }, to: { x: 1, y: 1 } } })
+    const again = next<{ ruler: unknown }>(masterSocket, 'ruler')
+    playerSocket.emit('ruler:move', { ruler })
+    expect((await again).ruler).toEqual(ruler)
+    const gone = next<{ id: string; ruler: unknown }>(masterSocket, 'ruler')
+    const playerId = playerSocket.id
+    playerSocket.disconnect()
+    expect(await gone).toEqual({ id: playerId, userId: playerUser.id, ruler: null })
+    expect(echo).toBe(false)
+  })
+
+  it('régua do Mestre numa cena em preparo não chega aos jogadores', async () => {
+    const { master, player, tableId } = await setup()
+    const masterSocket = connect(master)
+    const masterTab = connect(master)
+    const playerSocket = connect(player)
+    await Promise.all([next(masterSocket, 'connect'), next(masterTab, 'connect'), next(playerSocket, 'connect')])
+    for (const s of [masterSocket, masterTab, playerSocket]) await watch(s, tableId)
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Cripta' }).expect(201)).body
+
+    let playerGotIt = false
+    playerSocket.on('ruler', () => (playerGotIt = true))
+    const otherTab = next<{ ruler: { sceneId: number } }>(masterTab, 'ruler')
+    masterSocket.emit('ruler:move', { ruler: { sceneId: scene.id, from: { x: 0.5, y: 0.5 }, to: { x: 2.5, y: 0.5 } } })
+    expect((await otherTab).ruler.sceneId).toBe(scene.id)
+    await new Promise((r) => setTimeout(r, 200))
+    expect(playerGotIt).toBe(false)
+  })
+
   it('rolagens e mensagens chegam para todos pelo chat:message', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)

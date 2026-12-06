@@ -1,8 +1,8 @@
 # ⚔️ RPG Maker
 
-Aplicação fullstack para criação e gerenciamento de **fichas de personagem de um sistema de RPG de mesa autoral**. Cada jogador cria sua conta e monta fichas completas com atributos, status, perícias, habilidades por classe, foto e história em Markdown.
+Aplicação web fullstack para **jogar RPG de mesa online**, feita para um **sistema de RPG autoral**. Cada jogador cria sua conta e monta fichas completas (atributos, status, perícias, habilidades, foto e história). O Mestre abre uma **Mesa**: um tabuleiro virtual infinito, em tempo real, onde todos colocam suas peças, rolam testes, conversam no chat e acompanham o combate. Os jogadores entram só por um link de convite, do computador ou do celular.
 
-> O nome "RPG Maker" se refere ao app de fichas, não a uma ferramenta de criação de jogos digitais.
+> O nome "RPG Maker" se refere ao app de fichas e mesas, não a uma ferramenta de criação de jogos digitais.
 
 ## 🎲 Sobre o sistema
 
@@ -14,22 +14,32 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 | **Shard** | Velocidade | (DES + POD) / 2 |
 | **Lumen** | Magia | (INT + POD) / 2 |
 
-- **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença e Poder.
-- **Recursos:** **Centelha** é gasta para usar habilidades, **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento.
+- **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença, Tamanho e Poder.
+- **Recursos:** **Centelha** é gasta para usar habilidades, **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Alma e Movimento são calculados a partir dos atributos).
+- **Testes:** 1d20 contra a tabela do sistema (Normal, Bom e Extremo), com vantagem e desvantagem.
 - **Progressão:** o **Grau** é o nível do personagem e começa em 0. A moeda do mundo é o **Luminar**.
 - **Perícias:** 31, agrupadas em Combate, Sobrenatural, Investigação, Social, Prática e Especial.
 
 ## ✨ Funcionalidades
 
-- Autenticação com email/senha e Google OAuth
-- Verificação de email e recuperação de senha
-- CRUD completo de personagens, com foto
-- Ficha com dados gerais, atributos, status, perícias e história
-- Habilidades fixas de cada classe + habilidades próprias do personagem
-- História formatada em Markdown
-- Modal de detalhes da classe com habilidades
-- Tema dark/light persistido
-- Interface mobile-first
+**Fichas**
+- Personagens e **NPCs** com foto, atributos, status calculados, perícias, habilidades da classe e próprias, inventário e história em Markdown
+- Exportar e importar personagens em arquivo
+
+**Mesas (tabuleiro virtual em tempo real)**
+- Convite por link; papéis de **Mestre** e jogador; chat e rolagens de dados calculadas no servidor
+- Tabuleiro infinito com **cenas**, mapa de fundo, grade opcional e **névoa de guerra**
+- Peças de personagens e criaturas: mover, **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
+- **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
+- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa, rolagens prontas
+- **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
+- Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
+
+**Sistemas, bestiário e conta**
+- **Sistemas de RPG:** o oficial, com livro de regras, e os criados pelos usuários (com campos próprios na ficha)
+- **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
+- Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
+- Temas claro, escuro e roxo; tutorial animado; feito primeiro para o celular
 
 ---
 
@@ -37,13 +47,14 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 
 | Camada | Tecnologias |
 |---|---|
-| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4 |
-| Backend | Node.js 22, NestJS 11, TypeScript, Prisma, PostgreSQL |
+| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4, axios, marked + DOMPurify |
+| Backend | Node.js 22, NestJS 11, TypeScript, Prisma, PostgreSQL 16 |
+| Tempo real | Socket.IO (avisos da mesa e a régua) |
 | Auth | JWT (cookie HttpOnly), Passport, Google OAuth |
-| Email | Resend |
-| Arquivos | Supabase Storage (fotos dos personagens) |
+| Email | Resend (produção), Mailpit (teste local) |
+| Arquivos | Fotos e mapas em disco ou no Supabase Storage |
 | Testes | Jest + Supertest (backend: unitários e integração), Vitest + Vue Test Utils (frontend) |
-| Infra | Docker, Docker Compose, Nginx |
+| Infra | Docker, Docker Compose, Nginx, Caddy ou Cloudflare Tunnel, GitHub Actions (CI) |
 
 ---
 
@@ -51,7 +62,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 
 ### Pré-requisitos
 
-- [Node.js 20+](https://nodejs.org)
+- [Node.js 22+](https://nodejs.org)
 - [Docker](https://docker.com) (para rodar com Docker)
 - [PostgreSQL](https://postgresql.org) (para rodar localmente sem Docker)
 
@@ -168,14 +179,15 @@ rpgmaker/
 │   ├── src/                   # NestJS (TypeScript) — ver docs/dev/BACKEND.md
 │   │   ├── config/            # Variáveis de ambiente (tipadas e validadas)
 │   │   ├── common/            # Autenticação global, erros e validação
-│   │   └── modules/           # auth, users, characters, classes, proficiencies, mail, storage
+│   │   └── modules/           # auth, users, characters, tables (mesas + tempo real), systems, creatures, classes, proficiencies, mail, storage
 │   └── test/                  # Testes de integração (API completa + banco)
 │
 ├── frontend/
 │   └── src/
 │       ├── api/               # Instância Axios e serviços de API
-│       ├── components/        # Componentes reutilizáveis
-│       ├── composables/       # Lógica reutilizável (useToast, usePhotoUpload)
+│       ├── components/        # Componentes (ficha, mesa/tabuleiro, sistemas, tutorial, ui)
+│       ├── composables/       # Lógica reutilizável (useToast, useCharacterForm, useTableRealtime…)
+│       ├── domain/            # Regras puras do app (testadas): tabuleiro, combate, régua, testes…
 │       ├── layouts/           # AppLayout e AuthLayout
 │       ├── router/            # Rotas e navigation guards
 │       ├── stores/            # Estado global (Pinia)
@@ -226,7 +238,17 @@ rpgmaker/
 | `PUT` | `/user/name` | Altera o nome do usuário |
 | `PUT` | `/user/password` | Altera a senha |
 
-Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão.
+### Mesas, sistemas e bestiário (resumo)
+| Rota | Para quê |
+|---|---|
+| `/tables`, `/tables/join`, `/tables/:id` | Criar, entrar por convite, ver e editar mesas |
+| `/tables/:id/tokens[/:tokenId]` | Colocar, mover, redimensionar e tirar peças (`/copy`, `/hit`, `/death`, `/effects` no combate) |
+| `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa e mapa de fundo |
+| `/tables/:id/messages`, `/rolls` | Chat e rolagens |
+| `/systems`, `/creatures` | Sistemas de RPG e bestiário do usuário |
+| WebSocket `/tables` | Avisos em tempo real da mesa aberta (Socket.IO) |
+
+Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão. A lista completa fica em http://localhost:3000/docs.
 
 ---
 
@@ -258,15 +280,16 @@ Com o Docker rodando, dá para usar o próprio container: `docker exec rpgmaker-
 - [docs/dev/CHANGELOG.md](docs/dev/CHANGELOG.md): mudanças técnicas, com onde e por quê.
 - [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md): plano de refatoração e próximas funcionalidades.
 - [docs/dev/BACKEND.md](docs/dev/BACKEND.md): arquitetura do backend (NestJS) e como criar módulos.
+- [docs/dev/FRONTEND.md](docs/dev/FRONTEND.md): visual, temas e organização do frontend.
 - [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md): como pôr em produção numa máquina só (Docker + HTTPS + backup).
 
 Todo Pull Request roda o CI (testes, type-check, build e imagens Docker) no GitHub Actions.
 
 ## 🤝 Contribuindo
 
-1. Crie uma branch a partir da `main`: `feat/…`, `fix/…`, `refactor/…` ou `docs/…`.
+1. Crie uma branch a partir da `develop`: `feat/…`, `fix/…`, `refactor/…` ou `docs/…`.
 2. Use commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
-3. Atualize os changelogs e abra um Pull Request para a `main`.
+3. Atualize os changelogs (e este README, se mudar uma funcionalidade ou tecnologia) e abra um Pull Request para a `develop`. A `main` recebe a `develop` quando sai uma versão.
 
 ---
 
