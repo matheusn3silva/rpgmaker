@@ -2,6 +2,8 @@
 
 Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
+> Este é o histórico para quem joga. Os detalhes técnicos (arquivos, regras e testes) ficam num arquivo separado, para quem desenvolve: [docs/dev/CHANGELOG.md](docs/dev/CHANGELOG.md).
+
 ---
 
 ## Próxima versão (em revisão)
@@ -253,6 +255,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Ver como jogador** (Mestre): nas opções da **Névoa**, mostra a névoa como os jogadores a veem, com as paredes cortando a visão. Selecione uma peça para ver só pelos olhos dela; mova as peças para testar. Só você vê; **Sair** volta ao normal.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
+
+**Madeira em todas as janelas da mesa**
+- Os painéis (Ficha, Habilidades, Jogadores, Campanha…), o cartão da peça e o menu **Mais** agora têm a mesma **moldura de madeira** do chat, com o conteúdo numa folha clara (ou grafite) por cima.
+- **Madeira clara:** em **Configurações → Tema → Madeira da mesa**, escolha entre **Madeira escura**, **Madeira clara** (carvalho, com letras escuras) e o **Clássico** de antes.
+- **Cores do chat mais fortes:** a faixa ao lado da mensagem ficou mais grossa, o cartão ganha um leve tom da cor da pessoa e o nome aparece numa etiqueta colorida. O Mestre fica em dourado.
+- **Dados do chat numa linha só:** d4, d8, d10, d12, d20 e d100 (o d6 continua na bandeja **Dados** da barra de baixo e pela fórmula, como `2d6`).
+- **Corrigido:** com o chat aberto, a barra de baixo fica no centro da tela (antes, ia para o lado). Em telas menores, ela ainda desvia do chat para não ficar por cima dele.
+- **Corrigido:** a alça de mudar o tamanho da peça acompanha o zoom (antes, com pouco zoom, ficava maior que a própria peça).
 
 **Chat com cores e várias peças de uma vez**
 - **Cada pessoa com a sua cor no chat:** as mensagens ganham uma faixa colorida ao lado e o nome na mesma cor. O Mestre fica em dourado; cada jogador tem uma cor diferente (até 8 jogadores sem repetir).

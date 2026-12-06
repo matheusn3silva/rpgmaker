@@ -19,6 +19,14 @@ describe('FloatingPanel — mover e mudar a altura', () => {
     expect(style).toContain('height: 300px')
   })
 
+  test('toda janela tem moldura de madeira com o conteúdo numa folha; `bare` tira a folha (chat)', () => {
+    const panel = mount(FloatingPanel, { props: { title: 'Habilidades' } })
+    expect(panel.get('section').classes()).toContain('wood-panel')
+    expect(panel.get('[data-testid="panel-body"]').classes()).toContain('panel-sheet')
+    const chat = mount(FloatingPanel, { props: { title: 'Chat e dados', bare: true } })
+    expect(chat.get('[data-testid="panel-body"]').classes()).not.toContain('panel-sheet')
+  })
+
   test('sem nada salvo: lugar de sempre e sem botão de voltar', () => {
     const wrapper = mount(FloatingPanel, { props: { title: 'Habilidades' } })
     expect(wrapper.get('section').attributes('style') ?? '').not.toContain('position')

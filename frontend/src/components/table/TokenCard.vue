@@ -3,10 +3,11 @@
     Peça selecionada: retrato, Vida/Centelha e ações.
     Computador: arraste pelo topo para mover e pela alça de baixo para mudar a altura.
     Celular: a alça de cima muda a altura. A largura não muda.
+    Moldura de madeira como as outras janelas da mesa; o conteúdo fica numa folha.
   -->
   <section
     ref="card"
-    class="pointer-events-auto flex max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl sm:w-80"
+    class="wood-panel pointer-events-auto flex max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border shadow-xl sm:w-80"
     :style="style"
     :aria-label="`Peça: ${token.name}`"
   >
@@ -20,11 +21,11 @@
       @pointerdown="startResize"
       @keydown="resizeKey"
     >
-      <span class="h-1.5 w-10 rounded-full bg-line-strong" />
+      <span class="h-1.5 w-10 rounded-full bg-panel-line" />
     </div>
-    <div class="flex shrink-0 items-center gap-3 px-3 pt-3 pb-3 sm:cursor-move sm:select-none" data-testid="token-card-header" @pointerdown="startMove">
+    <div class="flex shrink-0 items-center gap-3 bg-panel-shade px-3 pt-3 pb-3 sm:cursor-move sm:select-none" data-testid="token-card-header" @pointerdown="startMove">
       <span
-        class="-mx-1 hidden self-center rounded p-0.5 text-fg-muted focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:block"
+        class="-mx-1 hidden self-center rounded p-0.5 text-panel-muted focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:block"
         tabindex="0"
         role="button"
         aria-label="Mover o cartão da peça: arraste ou use as setas"
@@ -42,8 +43,8 @@
       />
       <CreatureImage v-else :src="token.creature?.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
       <div class="min-w-0 flex-1">
-        <p class="flex items-center gap-1.5 font-semibold text-fg">
-          <span class="truncate" :class="token.dead && 'text-fg-muted line-through'">{{ token.name }}</span>
+        <p class="flex items-center gap-1.5 font-semibold text-panel-fg">
+          <span class="truncate" :class="token.dead && 'text-panel-muted line-through'">{{ token.name }}</span>
           <span
             v-if="token.dead"
             class="flex shrink-0 items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger"
@@ -52,7 +53,7 @@
             <AppIcon name="skull" :size="12" /> Morto
           </span>
         </p>
-        <p class="truncate text-sm text-fg-muted">
+        <p class="truncate text-sm text-panel-muted">
           <template v-if="token.character">{{ token.clone ? 'Cópia · ' : '' }}{{ token.character.kind === 'NPC' ? 'NPC · ' : '' }}{{ token.character.class.name }} · Grau {{ token.character.level }} · {{ ownerName }}</template>
           <template v-else>{{ token.creature ? 'Criatura do bestiário' : 'Criatura do Mestre' }}</template>
         </p>
@@ -60,7 +61,7 @@
       <button
         v-if="customized"
         type="button"
-        class="self-start rounded-md p-1.5 text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        class="self-start rounded-md p-1.5 text-panel-muted hover:bg-panel-active hover:text-panel-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
         aria-label="Voltar o cartão ao lugar e tamanho de sempre"
         title="Voltar ao lugar e tamanho de sempre"
         @click="reset"
@@ -69,7 +70,7 @@
       </button>
       <button
         type="button"
-        class="self-start rounded-md p-1.5 text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        class="self-start rounded-md p-1.5 text-panel-muted hover:bg-panel-active hover:text-panel-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
         aria-label="Fechar"
         @click="$emit('close')"
       >
@@ -77,7 +78,7 @@
       </button>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
+    <div class="panel-sheet min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3" data-testid="token-card-body">
       <!-- Morte: com a Vida em 0, o Mestre decide (vale só nesta mesa) -->
       <div
         v-if="token.dead || (isMaster && showHp && token.hp === 0)"
@@ -217,7 +218,7 @@
 
     <!-- Computador: alça para mudar a altura -->
     <div
-      class="hidden h-3 shrink-0 cursor-ns-resize touch-none items-center justify-center border-t border-line focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:flex"
+      class="hidden h-3 shrink-0 cursor-ns-resize touch-none items-center justify-center bg-panel-shade focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:flex"
       role="separator"
       aria-orientation="horizontal"
       tabindex="0"
@@ -226,7 +227,7 @@
       @pointerdown="startResize"
       @keydown="resizeKey"
     >
-      <span class="h-1 w-10 rounded-full bg-line-strong" />
+      <span class="h-1 w-10 rounded-full bg-panel-line" />
     </div>
   </section>
 </template>

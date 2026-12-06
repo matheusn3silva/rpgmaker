@@ -1,7 +1,7 @@
 <template>
   <!--
     Chat e dados da mesa. Fundo de madeira com as mensagens em "cartas" por cima
-    (as rolagens se destacam); cada pessoa tem a sua cor (faixa e nome).
+    (as rolagens se destacam); cada pessoa tem a sua cor (faixa, fundo tingido e nome).
     Em cima: em nome de quem rolar. Embaixo: os dados (dá para minimizar) e a mensagem.
   -->
   <FloatingPanel
@@ -9,7 +9,7 @@
     icon="message"
     body-class="flex flex-col overflow-hidden"
     dock="bottom-left"
-    wood
+    bare
     class="h-[62dvh] sm:h-[min(36rem,calc(100dvh-5.5rem))]"
     @close="$emit('close')"
   >
@@ -18,7 +18,7 @@
       <select
         :id="asId"
         v-model="rollAs"
-        class="h-8 max-w-[9.5rem] cursor-pointer rounded-md border border-black/30 bg-surface px-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+        class="h-8 max-w-[9.5rem] cursor-pointer rounded-md border border-panel-edge bg-surface px-1.5 text-sm text-fg focus:border-accent focus:outline-none"
         title="Em nome de quem rolar os dados"
         data-testid="roll-as"
       >
@@ -31,25 +31,22 @@
       <!-- Mensagens -->
       <ol ref="list" class="-mx-1 min-h-0 flex-1 space-y-2 overflow-y-auto px-1 pb-2" aria-live="polite" aria-label="Mensagens da mesa">
         <li v-if="hasOlder" class="text-center">
-          <button type="button" class="text-sm font-semibold text-wood-fg underline hover:text-wood-fg-muted" :disabled="loadingOlder" @click="$emit('load-older')">
+          <button type="button" class="text-sm font-semibold text-panel-fg underline hover:text-panel-muted" :disabled="loadingOlder" @click="$emit('load-older')">
             {{ loadingOlder ? 'Carregando…' : 'Ver mensagens anteriores' }}
           </button>
         </li>
-        <li v-if="!messages.length" class="py-6 text-center text-sm text-wood-fg-muted">
+        <li v-if="!messages.length" class="py-6 text-center text-sm text-panel-muted">
           Nada por aqui ainda. Mande um oi ou role um dado!
         </li>
         <li
           v-for="m in messages"
           :key="m.id"
-          class="rounded-lg border border-l-4 px-3 py-2 shadow-md"
-          :class="[
-            colorOf(m.authorId).border,
-            m.roll ? 'border-line-strong bg-raised' : m.authorId === myId ? 'border-accent-bg/60 bg-accent-soft' : 'border-line bg-surface',
-          ]"
+          class="chat-card rounded-lg px-3 py-2 shadow-md"
+          :style="{ '--who': colorOf(m.authorId) }"
           data-testid="chat-message"
         >
-          <p class="mb-0.5 flex items-baseline gap-1.5 text-xs text-fg-muted">
-            <span class="truncate font-semibold" :class="colorOf(m.authorId).text" data-testid="chat-author">{{ m.characterName ?? m.authorName }}</span>
+          <p class="mb-1 flex items-center gap-1.5 text-xs text-fg-muted">
+            <span class="chat-name truncate rounded px-1.5 py-px font-bold" data-testid="chat-author">{{ m.characterName ?? m.authorName }}</span>
             <span v-if="m.characterName" class="truncate">({{ m.authorName }})</span>
             <span class="ml-auto shrink-0 tabular-nums">{{ messageTime(m) }}</span>
           </p>
@@ -63,11 +60,11 @@
         </li>
       </ol>
 
-      <div class="border-t border-black/30 pt-2">
+      <div class="border-t border-panel-line pt-2">
         <!-- Dados (só eles aqui; dá para minimizar) -->
         <button
           type="button"
-          class="mb-1.5 flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs font-semibold tracking-wide text-wood-fg-muted uppercase hover:text-wood-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+          class="mb-1.5 flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs font-semibold tracking-wide text-panel-muted uppercase hover:text-panel-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
           :aria-expanded="diceOpen"
           :aria-controls="diceId"
           data-testid="dice-toggle"
@@ -78,12 +75,13 @@
           <span class="sr-only">{{ diceOpen ? '(minimizar)' : '(mostrar)' }}</span>
         </button>
         <div v-show="diceOpen" :id="diceId" data-testid="dice-buttons">
-          <div class="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Dados">
+          <!-- Uma linha só (sem o d6, pedido do autor: ele continua na bandeja Dados e pela fórmula) -->
+          <div class="mb-2 grid grid-cols-6 gap-1" role="group" aria-label="Dados">
             <button
-              v-for="d in ROLL_DICE"
+              v-for="d in CHAT_DICE"
               :key="d"
               type="button"
-              class="h-8 min-w-10 rounded-md border border-black/30 bg-black/15 px-2 text-sm font-bold text-wood-fg hover:bg-wood-active focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+              class="h-8 min-w-0 rounded-md border border-panel-line bg-panel-shade text-sm font-bold text-panel-fg hover:bg-panel-active focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
               :title="`Rolar 1d${d}`"
               @click="emitRoll({ formula: `1d${d}` })"
             >
@@ -97,7 +95,7 @@
               v-for="(q, i) in quickRolls"
               :key="i"
               type="button"
-              class="h-8 max-w-full truncate rounded-md border border-accent-bg/70 bg-black/20 px-2 text-sm font-semibold text-wood-fg hover:bg-wood-active focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+              class="h-8 max-w-full truncate rounded-md border border-panel-accent/70 bg-panel-shade px-2 text-sm font-semibold text-panel-fg hover:bg-panel-active focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
               :title="`${q.name}: ${q.formula}`"
               @click="emitRoll({ formula: q.formula, label: q.name })"
             >
@@ -115,13 +113,13 @@
             maxlength="500"
             autocomplete="off"
             placeholder="Mensagem, ou 2d6+3 para rolar"
-            class="min-w-0 flex-1 rounded-md border border-black/30 bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
+            class="min-w-0 flex-1 rounded-md border border-panel-edge bg-surface px-3 py-2 text-base text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
           />
           <BaseButton type="submit" size="icon" aria-label="Enviar" :disabled="!draft.trim() || sending">
             <AppIcon name="log-in" :size="18" />
           </BaseButton>
         </form>
-        <p class="mt-1 text-xs text-wood-fg-muted">Dica: <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem. <code>3#1d20+3</code> = rola 3 vezes.</p>
+        <p class="mt-1 text-xs text-panel-muted">Dica: <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem. <code>3#1d20+3</code> = rola 3 vezes.</p>
       </div>
     </div>
   </FloatingPanel>
@@ -134,7 +132,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import RollResultView from './RollResultView.vue'
 import { chatColorOf, chatColors } from '@/domain/chat-colors'
-import { messageTime, parseChatInput, ROLL_DICE } from '@/domain/dice'
+import { CHAT_DICE, messageTime, parseChatInput } from '@/domain/dice'
 import type { ChatMessage } from '@/types/play.types'
 import type { BoardToken, TableMember } from '@/types/table.types'
 import type { QuickRoll } from '@/types/system.types'
@@ -166,7 +164,7 @@ const asId = useId()
 const inputId = useId()
 const diceId = useId()
 
-/** Cor de cada pessoa (Mestre em latão; jogadores na ordem da mesa). */
+/** Cor de cada pessoa (Mestre em dourado; jogadores na ordem da mesa). */
 const colors = computed(() => chatColors(props.members ?? []))
 const colorOf = (userId: number) => chatColorOf(colors.value, userId)
 

@@ -6,6 +6,8 @@ import type { ChatMessage, RollResult } from '@/types/play.types'
 
 /** Dados dos botões rápidos do chat. Testes de perícia/atributo usam sempre o d20 (ver `test-rules.ts`). */
 export const ROLL_DICE = [4, 6, 8, 10, 12, 20, 100] as const
+/** Botões do chat: numa linha só, sem o d6 (pedido do autor; o d6 segue na bandeja e na fórmula). */
+export const CHAT_DICE = ROLL_DICE.filter((d) => d !== 6)
 
 /** Parece uma fórmula de dados? (`2d6+3`, `d20`, `4d6kh3`) */
 export function looksLikeFormula(text: string): boolean {

@@ -69,7 +69,7 @@ describe('theme store', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  test('barras da mesa: madeira por padrão; o clássico fica salvo e liga .hud-classic', async () => {
+  test('madeira da mesa: escura por padrão; clara liga .wood-light; o clássico fica salvo e liga .hud-classic', async () => {
     const store = useThemeStore()
     expect(store.hudStyle).toBe('madeira')
     expect(document.documentElement.classList.contains('hud-classic')).toBe(false)
@@ -78,6 +78,12 @@ describe('theme store', () => {
     await nextTick()
     expect(document.documentElement.classList.contains('hud-classic')).toBe(true)
     expect(localStorage.getItem('hud-style')).toBe('classico')
+
+    // Madeira clara: liga .wood-light e desliga o clássico
+    store.setHudStyle('madeira-clara')
+    await nextTick()
+    expect(document.documentElement.classList.contains('wood-light')).toBe(true)
+    expect(document.documentElement.classList.contains('hud-classic')).toBe(false)
 
     setActivePinia(createPinia())
     localStorage.setItem('hud-style', 'neon')
