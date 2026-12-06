@@ -17,6 +17,8 @@ describe('FloatingPanel — mover e mudar a altura', () => {
     expect(style).toContain('left: 40px')
     expect(style).toContain('top: 60px')
     expect(style).toContain('height: 300px')
+    // Sem a margem que desvia do chat: a janela solta vai para qualquer lado, até à esquerda do chat
+    expect(style).toContain('margin: 0')
   })
 
   test('toda janela tem moldura de madeira com o conteúdo numa folha; `bare` tira a folha (chat)', () => {

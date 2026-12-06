@@ -659,3 +659,137 @@
   --chat-7: #f778ba;
   --chat-8: #c6e05a;
 }
+
+/*
+ * Tema MADEIRA (em teste, pedido do autor em 2026-12-06): as mesmas cores servem para
+ *  - a página toda, nos temas `madeira` (escura, junto com `.dark`) e `madeira-clara`;
+ *  - o miolo das janelas da Mesa (.panel-sheet), que passa a ser madeira como a moldura,
+ *    na madeira escura ou clara escolhida em "Madeira da mesa" (o Clássico fica como era).
+ * Contraste: escura, texto ≈ 9,4:1 (secundário ≈ 7,4:1; apagado ≈ 5,4:1);
+ * clara, texto ≈ 9,6:1 (secundário ≈ 7:1; apagado ≈ 5,7:1 na folha e 4,7:1 no fundo).
+ */
+.dark.madeira,
+html:not(.hud-classic):not(.wood-light) .wood-panel .panel-sheet {
+  --c-page: #34261b;
+  --c-surface: #46352a;
+  --c-raised: #503d30;
+  --c-line: #5e4a3a;
+  --c-line-strong: #76604d;
+
+  --c-fg: #f0e6d8;
+  --c-fg-muted: #dccdb9;
+  --c-fg-faint: #c2ae96;
+
+  --c-accent: #e0c088;
+  --c-accent-soft: #4f3d2b;
+  --c-accent-bg: #c9a663;
+  --c-accent-bg-hover: #d4b475;
+  --c-on-accent: #241a0f;
+
+  --c-danger: #f2a99e;
+  --c-danger-soft: #5a342e;
+  --c-danger-bg: #9a473d;
+  --c-danger-bg-hover: #a8544a;
+  --c-on-danger: #f6ece6;
+  --c-success: #bcd6a6;
+  --c-success-soft: #3a4330;
+  --c-info: #acc8dd;
+  --c-info-soft: #33404a;
+
+  --c-vitality: #e0aaa2;
+  --c-spark: #a9c6dc;
+  --c-ember: #e2c39c;
+  --c-soul: #c3b7d8;
+  --c-shield: #b9b3aa;
+
+  --c-ashen: #e0b196;
+  --c-shard: #c4b8dc;
+  --c-lumen: #a6cfd6;
+
+  --c-hud: #503d30;
+  --c-hud-hover: #5e4a3a;
+
+  --board-line: rgb(255 235 210 / 0.04);
+  --grid-line: rgb(255 235 210 / 0.09);
+  --grid-line-strong: rgb(255 235 210 / 0.18);
+}
+.madeira-clara,
+html.wood-light:not(.hud-classic) .wood-panel .panel-sheet {
+  --c-page: #c9a57c;
+  --c-surface: #dcc19f;
+  --c-raised: #d2b48f;
+  --c-line: #a17c52;
+  --c-line-strong: #86643f;
+
+  --c-fg: #2a1b0e;
+  --c-fg-muted: #4a331d;
+  --c-fg-faint: #523a21;
+
+  --c-accent: #5c3307;
+  --c-accent-soft: #e6d0b2;
+  --c-accent-bg: #6b4423;
+  --c-accent-bg-hover: #7a5030;
+  --c-on-accent: #f6efe4;
+
+  --c-danger: #8a2a20;
+  --c-danger-soft: #ecd0c0;
+  --c-danger-bg: #8a2a20;
+  --c-danger-bg-hover: #7a241b;
+  --c-on-danger: #f8efe8;
+  --c-success: #3c5a2b;
+  --c-success-soft: #d9dcb8;
+  --c-info: #2c4f69;
+  --c-info-soft: #d4d3c4;
+
+  --c-vitality: #8a3f37;
+  --c-spark: #2f5874;
+  --c-ember: #6e4a22;
+  --c-soul: #54497a;
+  --c-shield: #5f5a55;
+
+  --c-ashen: #7a4a32;
+  --c-shard: #54497a;
+  --c-lumen: #2f6470;
+
+  --c-hud: #e3cba9;
+  --c-hud-hover: #d2b48f;
+
+  --board-line: rgb(60 35 10 / 0.06);
+  --grid-line: rgb(60 35 10 / 0.13);
+  --grid-line-strong: rgb(60 35 10 / 0.26);
+}
+/* Só na página (o menu lateral e as barras da mesa um tom mais escuros que o fundo) */
+.dark.madeira {
+  --wood-base: #2b1f16;
+  --hud-wood: #3b2c20;
+  --wood-fg: #eee4d6;
+  --wood-fg-muted: #d6c8b6;
+}
+.madeira-clara {
+  --wood-base: #6b4a2c;
+  --hud-wood: #6b4e33;
+  --wood-fg: #f6f0e7;
+  --wood-fg-muted: #ecdfcf;
+  color-scheme: light;
+}
+
+@layer components {
+  /* Fundo da página com veio de madeira por baixo da grade discreta */
+  .madeira .board,
+  .madeira-clara .board {
+    background-image:
+      linear-gradient(var(--board-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--board-line) 1px, transparent 1px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='240'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+    background-size: 32px 32px, 32px 32px, 480px 240px;
+  }
+
+  /* Miolo das janelas da Mesa em madeira, igual à moldura (pedido do autor em 2026-12-06) */
+  html:not(.hud-classic) .wood-panel .panel-sheet {
+    border-color: transparent;
+    border-top-color: var(--tbl-line);
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
