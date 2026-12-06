@@ -1,3 +1,4 @@
+import type { TableWorld } from '@/types/world.types'
 import type { BasePart, SavedSheetField, SheetValues } from '@/types/system.types'
 export interface RPGClass {
     id: number,
@@ -135,6 +136,8 @@ export interface CharacterSummary {
     archetype: 'ASHEN' | 'SHARD' | 'LUMEN' | null
     /** Sistema de RPG da ficha (a mesa só aceita fichas do sistema dela). */
     system?: CharacterSystem
+    /** Mundo da ficha (só entra nas mesas desse mundo ou sem mundo). */
+    world?: TableWorld | null
     photoUrl?: string | null
     createdAt: string
     history: string | null

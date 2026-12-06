@@ -104,6 +104,9 @@ describe('toCharacterPayload', () => {
 
     expect(payload.personality).toBeUndefined()
     expect(payload.history).toBeUndefined()
+    // Sem mundo vai como null (na edição, tira a ficha do mundo)
+    expect(payload.worldId).toBeNull()
+    expect(toCharacterPayload({ ...emptyForm(), worldId: 4 }, {}).worldId).toBe(4)
     expect(payload.proficiencies).toEqual([
       { proficiencyId: 4, value: 0 },
       { proficiencyId: 9, value: 16 },

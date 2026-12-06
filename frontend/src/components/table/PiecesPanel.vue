@@ -22,13 +22,14 @@
       </li>
     </ul>
     <p v-else class="mb-4 text-sm text-fg-muted">
-      {{ otherSystemCount ? `Você não tem fichas de ${system.name}.` : 'Você ainda não tem personagens.' }}
-      <RouterLink :to="`/characters/new?systemId=${system.id}`" class="font-semibold text-accent hover:underline">Criar uma</RouterLink>
+      {{ otherSystemCount ? `Você não tem fichas de ${system.name}${world ? ` em ${world.name}` : ''}.` : 'Você ainda não tem personagens.' }}
+      <RouterLink :to="newCharacterLink" class="font-semibold text-accent hover:underline">Criar uma</RouterLink>
     </p>
-    <!-- Fichas são separadas por sistema: as de outros sistemas não entram nesta mesa -->
+    <!-- Fichas são separadas por sistema e por mundo: as outras não entram nesta mesa -->
     <p v-if="otherSystemCount" class="-mt-2 mb-4 text-xs text-fg-muted">
-      {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema e não
-      {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong>.
+      {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema{{ world ? ' ou de outro mundo' : '' }} e não
+      {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong><template v-if="world">
+        no mundo <strong class="text-fg">{{ world.name }}</strong></template>.
     </p>
 
     <!-- Bestiário (só o Mestre) -->
@@ -150,6 +151,8 @@ const props = defineProps<{
   myCharacters: CharacterSummary[]
   /** Sistema da mesa e quantas fichas suas ficaram de fora (de outros sistemas). */
   system: { id: number; name: string }
+  /** Mundo da mesa: só entram fichas e criaturas dele (ou sem mundo). */
+  world?: { id: number; name: string } | null
   otherSystemCount: number
   /** Quem controla a peça (Mestre ou dono) vê a Vida de criaturas e NPCs. */
   canControl: (token: BoardToken) => boolean
@@ -169,6 +172,9 @@ const emit = defineEmits<{
 }>()
 
 const query = ref('')
+
+/** Ficha nova já no sistema (e no mundo) da mesa. */
+const newCharacterLink = computed(() => `/characters/new?systemId=${props.system.id}${props.world ? `&worldId=${props.world.id}` : ''}`)
 
 const kind = ref<KindFilter>('ALL')
 const kindCounts = computed(() => countByKind(props.myCharacters))

@@ -73,6 +73,7 @@ export class CharacterMapper {
 export const SUMMARY_INCLUDE = {
   class: { select: { name: true, archetype: true } },
   system: { select: { id: true, name: true, key: true, baseParts: true } },
+  world: { select: { id: true, name: true } },
   status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
 } satisfies Prisma.CharacterInclude
 
@@ -90,6 +91,8 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
     class_name: c.class?.name ?? null,
     archetype: c.class?.archetype ?? null,
     system: { ...c.system, baseParts: readBaseParts(c.system.baseParts) },
+    /** Mundo da ficha (opcional). */
+    world: c.world,
     photoUrl: c.photoUrl,
     createdAt: c.createdAt,
     history: c.history,

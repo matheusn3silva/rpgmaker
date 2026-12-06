@@ -16,6 +16,7 @@ vi.mock('@/api/characters.api', () => ({
 vi.mock('@/api/classes.api', () => ({ classesApi: { getAll: vi.fn() } }))
 vi.mock('@/api/proficiencies.api', () => ({ proficienciesApi: { getAll: vi.fn() } }))
 vi.mock('@/api/systems.api', () => ({ systemsApi: { list: vi.fn(), get: vi.fn() } }))
+vi.mock('@/api/worlds.api', () => ({ worldsApi: { list: vi.fn().mockResolvedValue({ data: [] }) } }))
 
 import { charactersApi } from '@/api/characters.api'
 import { classesApi } from '@/api/classes.api'

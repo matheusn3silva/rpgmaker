@@ -28,4 +28,11 @@ export class ListCharactersQuery {
   @IsInt({ message: 'Sistema de RPG inválido' })
   @Min(1, { message: 'Sistema de RPG inválido' })
   systemId?: number
+
+  /** Só as fichas de um mundo (`0` = as sem mundo). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'Mundo inválido' })
+  @Min(0, { message: 'Mundo inválido' })
+  worldId?: number
 }

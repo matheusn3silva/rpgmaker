@@ -35,7 +35,7 @@ export class WorldsController {
     return this.worlds.update(user.id, id, dto)
   }
 
-  /** (Dono) Exclui; as mesas dele ficam sem mundo. */
+  /** (Dono) Exclui; as mesas, as fichas e as criaturas dele ficam sem mundo. */
   @Delete(':id')
   @HttpCode(204)
   remove(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number) {

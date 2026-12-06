@@ -33,6 +33,8 @@
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <BaseInput v-model="query" class="w-full max-w-sm" label="Buscar" placeholder="Nome, descrição ou notas" :hint="hint" />
         <FilterChips v-model="kind" class="mb-6" label="Tipo de ficha" :options="KIND_FILTERS" :counts="counts" />
+        <!-- Criaturas por mundo (só aparece quando você tem mundos) -->
+        <BaseSelect v-if="worlds.length" v-model="worldFilter" class="w-full sm:w-56" label="Mundo" :options="worldSelectFilterOptions(worlds)" />
       </div>
 
       <p v-if="!filtered.length" class="text-fg-muted">Nenhuma criatura encontrada{{ query ? ` com “${query}”` : '' }}.</p>
@@ -55,6 +57,7 @@
                 <span class="flex items-center gap-1"><AppIcon name="heart" :size="14" class="text-vitality" /> Vitalidade {{ c.maxHp }}</span>
                 <span v-if="c.defense !== null">Defesa {{ c.defense }}</span>
                 <span v-if="c.pulses">{{ c.pulses }} {{ c.pulses === 1 ? 'Pulso' : 'Pulsos' }}</span>
+                <span v-if="c.world" class="inline-flex items-center gap-1"><AppIcon name="globe" :size="13" /> {{ c.world.name }}</span>
                 <span v-if="c.onBoard">{{ c.onBoard === 1 ? '1 no tabuleiro' : `${c.onBoard} no tabuleiro` }}</span>
               </p>
               <p v-if="c.description || c.notes" class="mt-1.5 line-clamp-2 text-sm text-fg-muted">{{ notesPreview(c.description || c.notes) }}</p>
@@ -78,6 +81,10 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { creaturesApi } from '@/api/creatures.api'
 import FilterChips from '@/components/ui/FilterChips.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
+import { worldsApi } from '@/api/worlds.api'
+import { matchesWorld, worldSelectFilterOptions } from '@/domain/worlds'
+import type { WorldSummary } from '@/types/world.types'
 import {
   countByCreatureKind,
   CREATURE_KIND_FILTERS,
@@ -102,9 +109,13 @@ const KIND_FILTERS = CREATURE_KIND_FILTERS
 const KIND_TONE: Record<CreatureKind, BadgeTone> = { MONSTRO: 'neutral', MINI_CHEFE: 'info', CHEFE: 'danger' }
 const counts = computed(() => countByCreatureKind(creatures.value))
 
+/** Filtro por mundo: 0 = todos, -1 = sem mundo (`domain/worlds.ts`). Só os mundos do Mestre. */
+const worlds = ref<WorldSummary[]>([])
+const worldFilter = ref(0)
+
 const filtered = computed(() =>
   searchCreatures(
-    filterByCreatureKind(creatures.value, kind.value),
+    filterByCreatureKind(creatures.value, kind.value).filter((c) => matchesWorld(c, worldFilter.value)),
     String(query.value),
   ),
 )
@@ -122,5 +133,8 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  worldsApi.list().then(({ data }) => (worlds.value = data.filter((w) => w.isMine)), () => {})
+})
 </script>

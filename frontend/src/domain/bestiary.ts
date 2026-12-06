@@ -153,8 +153,8 @@ export function emptyCreatureForm(kind: CreatureKind = 'MONSTRO'): CreatureInput
 
 /** Cópia funda (o formulário edita as listas sem mexer na criatura carregada). */
 export function creatureToForm(creature: Creature): CreatureInput {
-  const { id: _id, imageUrl: _img, onBoard: _on, ...input } = creature
-  return structuredClone({ ...input, attacks: input.attacks ?? [], abilities: input.abilities ?? [], effects: input.effects ?? [] })
+  const { id: _id, imageUrl: _img, onBoard: _on, world, ...input } = creature
+  return structuredClone({ ...input, worldId: world?.id ?? null, attacks: input.attacks ?? [], abilities: input.abilities ?? [], effects: input.effects ?? [] })
 }
 
 /** Troca o tipo: o que o novo tipo não tem sai, e os Pulsos vão para a faixa dele. */

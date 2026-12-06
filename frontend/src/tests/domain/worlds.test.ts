@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   emptyWorldForm,
+  fitsTableWorld,
+  matchesWorld,
+  NO_WORLD,
+  sheetWorldOptions,
+  worldQuery,
+  worldSelectFilterOptions,
   filterByWorld,
   groupWorlds,
   tableCountLabel,
@@ -62,6 +68,40 @@ describe('mundo da mesa', () => {
     expect(worldOptions(list, { id: 9, name: 'Antigo' }).map((o) => o.value)).toEqual([0, 9, 1])
     expect(worldIdPayload(0)).toBeNull()
     expect(worldIdPayload(4)).toBe(4)
+  })
+})
+
+describe('mundo da ficha', () => {
+  it('"Sem mundo", os seus e os das mesas onde joga (com o dono); o atual sempre aparece', () => {
+    const list = [world(1, 'Terra', true), world(2, 'Mar', false)]
+    expect(sheetWorldOptions(list)).toEqual([
+      { value: 0, label: 'Sem mundo' },
+      { value: 1, label: 'Terra' },
+      { value: 2, label: 'Mar (de Bia)' },
+    ])
+    expect(sheetWorldOptions(list, { id: 7, name: 'Antigo' }).map((o) => o.value)).toEqual([0, 7, 1, 2])
+  })
+})
+
+describe('filtro por mundo (fichas e criaturas)', () => {
+  it('todos, cada mundo e sem mundo', () => {
+    expect(worldSelectFilterOptions([{ id: 3, name: 'Terra' }]).map((o) => o.value)).toEqual([0, 3, NO_WORLD])
+    expect(worldQuery(0)).toBeUndefined()
+    expect(worldQuery(NO_WORLD)).toBe(0)
+    expect(worldQuery(3)).toBe(3)
+  })
+
+  it('filtra no navegador e sabe o que cabe na mesa', () => {
+    const terra = { world: { id: 3, name: 'Terra' } }
+    const free = { world: null }
+    expect(matchesWorld(terra, 0)).toBe(true)
+    expect(matchesWorld(terra, 3)).toBe(true)
+    expect(matchesWorld(terra, NO_WORLD)).toBe(false)
+    expect(matchesWorld(free, NO_WORLD)).toBe(true)
+    expect(fitsTableWorld(3, terra)).toBe(true)
+    expect(fitsTableWorld(4, terra)).toBe(false)
+    expect(fitsTableWorld(4, free)).toBe(true)
+    expect(fitsTableWorld(null, terra)).toBe(true)
   })
 })
 

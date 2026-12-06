@@ -16,7 +16,10 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - Ao **criar uma mesa**, escolha o mundo dela. Numa mesa que já existe, o Mestre troca no painel **Mesa**. Um mundo pode ter várias mesas.
 - Quem joga numa mesa de um mundo encontra esse mundo em **Mundos → Das mesas onde você joga** e pode ler o livro. Na mesa, o painel **Mesa** tem o botão **Ler o livro do mundo**. Só quem criou o mundo edita.
 - Na lista de **Mesas**, o mundo aparece no cartão e dá para filtrar as mesas por mundo.
-- Excluir um mundo não apaga as mesas: elas só ficam sem mundo.
+- **Fichas e criaturas de um mundo:** na ficha do personagem e na criatura do bestiário, escolha o **Mundo**. A ficha pode ser de um mundo seu ou do mundo de uma mesa onde você joga; a criatura, de um mundo seu.
+- A mesa de um mundo só aceita fichas e criaturas **desse mundo ou sem mundo**. No painel **Peças**, as outras nem aparecem. O link **Criar uma** já abre a ficha nova no sistema e no mundo da mesa.
+- Nas listas de **Personagens** e do **Bestiário**, filtre por mundo. O cartão da ficha e o da criatura mostram o mundo.
+- Excluir um mundo não apaga nada: as mesas, as fichas e as criaturas só ficam sem mundo.
 
 ---
 

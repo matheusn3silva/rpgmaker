@@ -3,6 +3,8 @@ import { charactersApi } from '@/api/characters.api'
 import { classesApi } from '@/api/classes.api'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { systemsApi } from '@/api/systems.api'
+import { worldsApi } from '@/api/worlds.api'
+import type { TableWorld, WorldSummary } from '@/types/world.types'
 import { officialSystemId } from '@/domain/systems'
 import { ALL_BASE_PARTS, hasPart, sheetValuesPayload } from '@/domain/system-sheet'
 import type { BasePart, SavedSheetField, SheetValues, SystemSummary } from '@/types/system.types'
@@ -34,6 +36,8 @@ export function useCharacterForm(
   initialKind: CharacterKind = 'PERSONAGEM',
   /** Sistema já escolhido (ex.: a lista estava filtrada por um sistema). */
   initialSystemId = 0,
+  /** Mundo já escolhido (ex.: "Criar uma" no painel Peças de uma mesa de um mundo). */
+  initialWorldId = 0,
 ) {
   const form = ref<CharacterForm>(emptyForm(initialKind))
   const proficiencyValues = ref<Record<number, number>>({})
@@ -58,6 +62,9 @@ export function useCharacterForm(
   const baseParts = ref<BasePart[]>([...ALL_BASE_PARTS])
   const fieldsCache = new Map<number, { fields: SavedSheetField[]; parts: BasePart[] }>()
 
+  /** Mundos que a ficha pode ter (os seus e os das mesas onde joga). */
+  const worlds = ref<WorldSummary[]>([])
+  const currentWorld = ref<TableWorld | null>(null)
   const loading = ref(false)
   const loadError = ref('')
   const submitting = ref(false)
@@ -76,6 +83,8 @@ export function useCharacterForm(
   async function load() {
     loading.value = true
     loadError.value = ''
+    // Sem a lista de mundos, o select mostra só o mundo atual
+    worldsApi.list().then(({ data }) => (worlds.value = data), () => {})
     try {
       const [classesRes, profRes, systemsRes, characterRes] = await Promise.all([
         classesApi.getAll(),
@@ -95,6 +104,7 @@ export function useCharacterForm(
         skills.value = (character.skills ?? []).map(skillDraftFrom)
         existingPhotoUrl.value = character.photoUrl ?? null
         currentSystem.value = character.system ?? null
+        currentWorld.value = character.world ?? null
         sheetValues.value = { ...character.systemSheet }
         if (character.system?.sheetFields) {
           fieldsCache.set(character.system.id, { fields: character.system.sheetFields, parts: character.system.baseParts ?? [...ALL_BASE_PARTS] })
@@ -113,6 +123,7 @@ export function useCharacterForm(
       }
       // Ficha nova: o sistema escolhido na lista (ou o da mesa), senão o oficial
       if (!form.value.systemId) form.value.systemId = initialSystemId || officialSystemId(systems.value) || 0
+      if (!characterRes && initialWorldId && !form.value.worldId) form.value.worldId = initialWorldId
       // Sistema privado de uma mesa onde joga: não vem na lista, mas pode ser usado na ficha
       if (initialSystemId && !characterRes && !systems.value.some((s) => s.id === initialSystemId)) {
         try {
@@ -219,6 +230,8 @@ export function useCharacterForm(
     proficiencies,
     systems,
     currentSystem,
+    worlds,
+    currentWorld,
     sheetFields,
     sheetValues,
     baseParts,

@@ -18,6 +18,16 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: fichas e criaturas de um mundo (Mundos, parte 2)  (branch `feat/mundos-fichas`)
+- **Onde:**
+  - migration `20261230000000_mundos_fichas`: `Character.worldId` e `Creature.worldId` (opcionais, `ON DELETE SET NULL`, com índice);
+  - `worlds/domain/world-policy.ts` (+ spec): `tableWorldError` virou `ownedWorldError` (mesa e criatura); novos `sheetWorldError` (ficha: um seu ou o de uma mesa onde joga) e `fitsTable`; `world-access.ts`: `ownedWorldId` e `sheetWorldId`;
+  - `characters`: DTO `worldId` (`null` tira; sem ele, mantém), `GET /characters?worldId=` (`0` = sem mundo), `world` na lista e no detalhe; `creatures`: DTO `worldId`, `world` na resposta; `tables.service.ts` (`placeToken`): ficha ou criatura de outro mundo = 400; `test/world-sheets.e2e-spec.ts`;
+  - frontend: `domain/worlds.ts` (+ teste: `sheetWorldOptions`, `worldSelectFilterOptions`, `worldQuery`, `matchesWorld`, `fitsTableWorld`), `character-form.ts` (`worldId` no formulário e no payload) + teste, `useCharacterForm` (lista de mundos; `initialWorldId` vindo de `?worldId=`), `FormGeneral` (select **Mundo**), `CharacterListView` + `character.store` (filtro por mundo) + teste, `CharacterCard` (mundo), `bestiary.ts` (`creatureToForm` troca `world` por `worldId`) + teste, `CreatureEditView` (select **Mundo**), `BestiaryView` (filtro e mundo no cartão), `TableView` + `PiecesPanel` (só fichas e criaturas que cabem na mesa; "Criar uma" leva o mundo; criatura salva da mesa vai para o mundo dela); tutorial (Mundos).
+- **O quê:** fichas e criaturas também podem ser de um mundo, e a mesa de um mundo só aceita as dele (ou sem mundo). Conclui a Fase 6c.
+- **Por quê:** completa o pedido "Mundos separados": sem isso, as fichas e o bestiário de campanhas diferentes continuariam misturados.
+- **Impacto:** migration nova (só colunas opcionais). Contrato: `GET /characters` e `GET /creatures` ganham `world`; `POST/PUT /characters` e `POST/PATCH /creatures` aceitam `worldId`. Peças já no tabuleiro não mudam. Testes: `world-policy.spec.ts`, `test/world-sheets.e2e-spec.ts`, `worlds.test.ts`, `character-form.test.ts`, `character.store.test.ts`, `bestiary.test.ts`.
+
 ### feat: Mundos (o cenário das campanhas; a mesa pode ser de um mundo)  (branch `feat/mundos`)
 - **Onde:**
   - migration `20261229000000_mundos`: tabela `World` (`ownerId` em cascata, `name`, `description`, `lore`) e `GameTable.worldId` (opcional, `ON DELETE SET NULL`, com índice);

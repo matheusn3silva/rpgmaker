@@ -21,6 +21,8 @@ export interface CharacterForm {
   npc: NpcSheet
   /** Sistema de RPG da ficha (0 = ainda não escolhido: o servidor usa o oficial). */
   systemId: number
+  /** Mundo da ficha (0 = sem mundo). */
+  worldId: number
   name: string
   race: string
   classId: number
@@ -51,6 +53,7 @@ export function emptyForm(kind: CharacterKind = 'PERSONAGEM'): CharacterForm {
     kind,
     npc: emptyNpc(),
     systemId: 0,
+    worldId: 0,
     name: '',
     race: '',
     classId: 0,
@@ -83,6 +86,7 @@ export function formFromCharacter(character: Character): CharacterForm {
     kind: character.kind ?? 'PERSONAGEM',
     npc: npcToForm(character.npc),
     systemId: character.system?.id ?? 0,
+    worldId: character.world?.id ?? 0,
     name: character.name,
     race: character.race,
     classId: character.classId ?? 0,
@@ -143,6 +147,7 @@ export function toCharacterPayload(form: CharacterForm, proficiencyValues: Recor
     // Personagem não guarda ficha de NPC (o servidor também descarta)
     npc: form.kind === 'NPC' ? npcPayload(form.npc) : null,
     systemId: form.systemId || undefined,
+    worldId: form.worldId || null,
     proficiencies: Object.entries(proficiencyValues).map(([id, value]) => ({
       proficiencyId: Number(id),
       value: Math.max(0, Math.trunc(Number(value) || 0)),

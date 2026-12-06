@@ -124,6 +124,9 @@ model Character {
   system      RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
   /// Valores dos campos próprios do sistema: { [campo]: número | texto | { current, max } }.
   systemSheet Json      @default("{}")
+  /// Mundo da ficha (opcional): um seu ou o de uma mesa onde joga. Só entra nas mesas desse mundo (ou sem mundo).
+  worldId     Int?
+  world       World?    @relation(fields: [worldId], references: [id], onDelete: SetNull)
 
   attributes    CharacterAttributes?
   status        CharacterStatus?
@@ -133,6 +136,7 @@ model Character {
   createdAt DateTime @default(now())
 
   @@index([userId, systemId])
+  @@index([worldId])
 }
 
 model CharacterAttributes {
@@ -264,7 +268,8 @@ model RpgSystem {
 
 // ── Mundos ────────────────────────────────────────────────
 // O cenário de uma ou mais campanhas, do Mestre que o criou. As mesas podem ser de um
-// mundo; quem joga numa delas lê o livro do mundo (worlds/domain/world-policy.ts).
+// mundo, e também as fichas e as criaturas; quem joga numa delas lê o livro do mundo
+// (worlds/domain/world-policy.ts).
 
 model World {
   id          Int    @id @default(autoincrement())
@@ -279,7 +284,9 @@ model World {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tables GameTable[]
+  tables     GameTable[]
+  characters Character[]
+  creatures  Creature[]
 
   @@index([ownerId])
 }
@@ -509,7 +516,10 @@ model Creature {
   effects     Json   @default("[]")
 
   ownerId Int
-  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Mundo da criatura (opcional; um mundo do dono). Só entra nas mesas desse mundo (ou sem mundo).
+  worldId Int?
+  world   World? @relation(fields: [worldId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -517,6 +527,7 @@ model Creature {
   tokens TableToken[]
 
   @@index([ownerId])
+  @@index([worldId])
 }
 
 /// Desenho no tabuleiro (traço livre, linha, retângulo ou círculo).
