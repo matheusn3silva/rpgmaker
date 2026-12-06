@@ -256,6 +256,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
 
+**Atalhos de teclado na mesa**
+- Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.
+- Em **Configurações → Atalhos**, troque a tecla de cada aba (pode usar Shift ou Alt junto), tire um atalho ou volte ao padrão. Se a tecla já estava em outra aba, o app avisa e tira de lá.
+- Passe o mouse num menu de cima (ou abra **Mais**) para ver o atalho dele.
+- **Corrigido:** a lista **Mais** abria escondida atrás de uma janela aberta; agora aparece por cima.
+
 **Madeira em todas as janelas da mesa**
 - Os painéis (Ficha, Habilidades, Jogadores, Campanha…), o cartão da peça e o menu **Mais** agora têm a mesma **moldura de madeira** do chat, com o conteúdo numa folha clara (ou grafite) por cima.
 - **Madeira clara:** em **Configurações → Tema → Madeira da mesa**, escolha entre **Madeira escura**, **Madeira clara** (carvalho, com letras escuras) e o **Clássico** de antes.

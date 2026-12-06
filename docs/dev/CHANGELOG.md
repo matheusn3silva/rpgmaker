@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: atalhos de teclado para as abas da mesa  (branch `feat/atalhos`)
+- **Onde:**
+  - `domain/shortcuts.ts` (+ teste): `DEFAULT_SHORTCUTS` (P, B, F, H, I, C, J, A, E, M, ?), `comboFromEvent` (letras/números pelo `code`, `Alt+`/`Shift+` na frente; Shift não conta em símbolos; Ctrl/⌘, Esc, Enter, Tab, Espaço, Backspace/Delete e setas recusados), `isCombo`, `readShortcuts` (escolhas salvas, inclusive `null`, + padrões ainda livres, sem repetir), `actionFor`, `assignShortcut` (devolve a aba que perdeu a tecla);
+  - `stores/shortcuts.store.ts`: `localStorage['rpgmaker.shortcuts']`; `set` / `reset`;
+  - `components/settings/ShortcutSettings.vue` (+ teste) na nova aba **Atalhos** de `AccountSettingsView` (aceita `?tab=shortcuts`): toque e aperte a tecla; Esc cancela, Backspace tira, aviso quando outra aba perde a tecla;
+  - `domain/table-panels.ts`: `PANEL_LABELS` e `MASTER_ONLY_PANELS` (o `PANELS` do TableView passa a usá-los);
+  - `TableView.vue`: `onShortcutKey` no `window` (ignora repetição, campos de texto e diálogos abertos; só abas visíveis para o papel) → `togglePanel`;
+  - `TablePanelBar.vue` (+ teste): prop `shortcuts`; dica "Ficha (atalho: F)", `aria-keyshortcuts` e `<kbd>` na lista "Mais"; no TableView a barra ganhou `z-35` (a lista "Mais" abria atrás das janelas abertas, `z-30`);
+  - `domain/tutorial.ts`: temas Tabuleiro (lista de atalhos) e Conta (Madeira da mesa e Atalhos).
+- **Por quê:** pedido do autor: atalhos para cada aba da mesa, configuráveis em Configurações, com padrões definidos.
+- **Impacto:** sem backend. Os atalhos ficam no navegador (por aparelho, não por conta).
+
 ### style: madeira em todas as janelas da mesa, madeira clara e ajustes  (branch `style/madeira-padrao`)
 - **Onde:**
   - `assets/main.css`: variáveis `--tbl-*` (madeira da mesa: escura = `--hud-wood`/`--wood-*`; `.wood-light` = carvalho `#cfab82` com texto `#2a1b0e` ≈ 7,8:1; `.hud-classic` = papel/grafite) e tokens Tailwind `panel*`; `.hud*` e `.wood-panel` passam a usar as variáveis; `.panel-sheet` (folha do conteúdo; no Clássico ocupa tudo); botão ativo marrom na madeira clara; `.chat-card` / `.chat-name` e as cores `--chat-*` (claro e escuros);

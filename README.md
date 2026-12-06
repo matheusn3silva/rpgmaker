@@ -34,7 +34,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - **Batalha:** fila de **iniciativa** pela ficha, rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
 - Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
-- Interface sob medida: menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
+- Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), madeira escura, clara ou clássica nas barras e janelas, menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
 
 **Sistemas, bestiário e conta**
