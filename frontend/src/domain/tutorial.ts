@@ -136,11 +136,13 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Sua conta e a aparência',
     icon: 'settings',
     group: 'app',
-    summary: 'Nome, senha e tema claro ou escuro.',
+    summary: 'Nome, senha, tema, madeira da mesa e atalhos.',
     steps: [
       'Abra **Configurações** no menu.',
       'Troque o **nome** que aparece para a mesa ou a **senha**.',
       'Em **Aparência**, escolha o tema **Escuro**, **Claro** ou **Roxo**. O ícone de sol e lua no menu alterna entre o claro e o último escuro que você usou.',
+      'Em **Madeira da mesa**, escolha o fundo das barras e janelas da mesa: **Madeira escura**, **Madeira clara** ou **Clássico**.',
+      'Em **Atalhos**, troque a tecla que abre cada aba da mesa: toque no atalho e aperte a tecla nova.',
     ],
     tips: ['Não lembra a senha? Na tela de entrar, toque em **Esqueceu a senha?**.'],
   },
@@ -158,7 +160,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'O menu do app fica guardado no botão do canto superior esquerdo.',
       '**Menus de cima:** os que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo.',
     ],
-    tips: ['Cada mesa lembra onde você parou da última vez.'],
+    tips: [
+      'Cada mesa lembra onde você parou da última vez.',
+      '**Atalhos de teclado:** **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas, **M** Mesa e **?** Ajuda. Troque em **Configurações → Atalhos**.',
+    ],
   },
   {
     id: 'pieces',

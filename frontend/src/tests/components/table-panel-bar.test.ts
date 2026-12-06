@@ -73,4 +73,14 @@ describe('TablePanelBar — menus de cima', () => {
     expect(wrapper.get('[data-testid="panels-more"]').find('[aria-label="2 mensagens novas"]').exists()).toBe(true)
     wrapper.unmount()
   })
+
+  test('mostra o atalho de cada aba: na dica do botão e na lista Mais', async () => {
+    const wrapper = setup(['chat'], { shortcuts: { chat: 'C', table: 'M', pieces: null } })
+    expect(barLabels(wrapper)).toEqual(['Chat (atalho: C)'])
+    expect(wrapper.get('nav > button[title="Chat (atalho: C)"]').attributes('aria-keyshortcuts')).toBe('C')
+    await wrapper.get('[data-testid="panels-more"]').trigger('click')
+    expect(wrapper.get('[data-testid="kbd-table"]').text()).toBe('M')
+    expect(wrapper.find('[data-testid="kbd-pieces"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })

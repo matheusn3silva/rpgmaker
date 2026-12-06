@@ -97,18 +97,22 @@
           </button>
         </div>
       </BaseCard>
+
+      <ShortcutSettings v-else-if="activeTab === 'shortcuts'" />
     </div>
   </AppLayout>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
+import ShortcutSettings from '@/components/settings/ShortcutSettings.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type HudStyle } from '@/stores/theme.store'
 import { userApi } from '@/api/user.api'
@@ -118,12 +122,15 @@ const toast = useToast()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 
-type TabId = 'account' | 'theme'
-const activeTab = ref<TabId>('account')
+type TabId = 'account' | 'theme' | 'shortcuts'
 const TABS: { id: TabId; label: string }[] = [
   { id: 'account', label: 'Conta' },
   { id: 'theme', label: 'Tema' },
+  { id: 'shortcuts', label: 'Atalhos' },
 ]
+/** `?tab=shortcuts` abre direto numa aba (a Ajuda da mesa usa para os atalhos). */
+const route = useRoute()
+const activeTab = ref<TabId>(TABS.find((t) => t.id === route.query.tab)?.id ?? 'account')
 
 const THEMES = [
   { id: 'dark', label: 'Escuro', icon: 'moon', page: '#1d1f22', surface: '#26292d', line: '#3b3f45', accent: '#b6a684' },

@@ -79,10 +79,12 @@
           </div>
 
           <!-- Canto superior direito: menus (os fixados; o resto fica em "Mais") -->
+          <!-- z-35: a lista "Mais" abre por cima das janelas abertas (z-30) -->
           <TablePanelBar
             v-model:pinned="pinnedPanels"
-            class="absolute top-3 right-3"
+            class="absolute top-3 right-3 z-35"
             :panels="visiblePanels"
+            :shortcuts="shortcutsStore.shortcuts"
             :open="panel"
             :chat-open="chatOpen"
             :badges="panelBadges"
@@ -549,11 +551,13 @@ import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
-import { pinnedStorageKey, readPinned, type PanelRole, type TablePanelId } from '@/domain/table-panels'
+import { MASTER_ONLY_PANELS, PANEL_LABELS, pinnedStorageKey, readPinned, TABLE_PANEL_IDS, type PanelRole, type TablePanelId } from '@/domain/table-panels'
 import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
 import { useFogVision } from '@/composables/useFogVision'
 import type { Segment } from '@/domain/vision'
 import { useAuthStore } from '@/stores/auth.store'
+import { useShortcutsStore } from '@/stores/shortcuts.store'
+import { actionFor, comboFromEvent } from '@/domain/shortcuts'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
@@ -580,19 +584,25 @@ import type {
 } from '@/types/table.types'
 
 type Panel = Exclude<TablePanelId, 'chat'>
-const PANELS: { value: TablePanelId; label: string; icon: IconName; masterOnly?: boolean }[] = [
-  { value: 'pieces', label: 'Peças', icon: 'layers' },
-  { value: 'battle', label: 'Batalha', icon: 'swords' },
-  { value: 'sheet', label: 'Ficha', icon: 'scroll' },
-  { value: 'skills', label: 'Habilidades', icon: 'sparkles' },
-  { value: 'inventory', label: 'Inventário', icon: 'backpack' },
-  { value: 'chat', label: 'Chat', icon: 'message' },
-  { value: 'players', label: 'Jogadores', icon: 'users' },
-  { value: 'campaign', label: 'Campanha', icon: 'book' },
-  { value: 'scenes', label: 'Cenas', icon: 'map', masterOnly: true },
-  { value: 'table', label: 'Mesa', icon: 'settings' },
-  { value: 'help', label: 'Ajuda', icon: 'help' },
-]
+const PANEL_ICONS: Record<TablePanelId, IconName> = {
+  pieces: 'layers',
+  battle: 'swords',
+  sheet: 'scroll',
+  skills: 'sparkles',
+  inventory: 'backpack',
+  chat: 'message',
+  players: 'users',
+  campaign: 'book',
+  scenes: 'map',
+  table: 'settings',
+  help: 'help',
+}
+const PANELS: { value: TablePanelId; label: string; icon: IconName; masterOnly?: boolean }[] = TABLE_PANEL_IDS.map((value) => ({
+  value,
+  label: PANEL_LABELS[value],
+  icon: PANEL_ICONS[value],
+  masterOnly: MASTER_ONLY_PANELS.includes(value),
+}))
 
 const route = useRoute()
 const router = useRouter()
@@ -1046,6 +1056,20 @@ function onUndoKey(event: KeyboardEvent) {
 }
 window.addEventListener('keydown', onUndoKey)
 onBeforeUnmount(() => window.removeEventListener('keydown', onUndoKey))
+
+// ── Atalhos das abas (Configurações → Atalhos; regras em domain/shortcuts.ts) ──
+const shortcutsStore = useShortcutsStore()
+
+function onShortcutKey(event: KeyboardEvent) {
+  if (event.repeat || event.defaultPrevented || isTypingTarget(event.target) || dialog.value) return
+  const combo = comboFromEvent(event)
+  const id = combo ? actionFor(shortcutsStore.shortcuts, combo) : null
+  if (!id || !visiblePanels.value.some((p) => p.value === id)) return
+  event.preventDefault()
+  togglePanel(id)
+}
+window.addEventListener('keydown', onShortcutKey)
+onBeforeUnmount(() => window.removeEventListener('keydown', onShortcutKey))
 
 // ── Régua dos outros (não é salva; chega pelo WebSocket) ─────
 

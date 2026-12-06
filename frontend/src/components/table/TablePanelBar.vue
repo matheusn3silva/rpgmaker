@@ -14,7 +14,8 @@
       class="hud-btn relative flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
       :class="isOpen(p.value) && 'hud-btn-on'"
       :aria-pressed="isOpen(p.value)"
-      :title="p.label"
+      :aria-keyshortcuts="ariaKey(p.value)"
+      :title="withKey(p)"
       @click="$emit('toggle', p.value)"
     >
       <AppIcon :name="p.icon" :size="18" />
@@ -58,7 +59,13 @@
         >
           <AppIcon :name="p.icon" :size="18" class="shrink-0" />
           <span class="truncate">{{ p.label }}</span>
-          <span v-if="badges[p.value]" class="ml-auto rounded-full px-1.5 text-[10px] font-bold" :class="TONES[badges[p.value]!.tone]">{{ badges[p.value]!.text }}</span>
+          <kbd
+            v-if="shortcuts?.[p.value]"
+            class="ml-auto shrink-0 rounded border border-current/40 px-1 font-mono text-[11px] leading-4 font-semibold"
+            :data-testid="`kbd-${p.value}`"
+            >{{ shortcuts[p.value] }}</kbd
+          >
+          <span v-if="badges[p.value]" class="rounded-full px-1.5 text-[10px] font-bold" :class="[TONES[badges[p.value]!.tone], !shortcuts?.[p.value] && 'ml-auto']">{{ badges[p.value]!.text }}</span>
         </button>
         <button
           type="button"
@@ -94,6 +101,8 @@ const props = defineProps<{
   open: string | null
   chatOpen: boolean
   badges: Partial<Record<TablePanelId, PanelBadge>>
+  /** Atalho de teclado de cada aba (Configurações → Atalhos). */
+  shortcuts?: Partial<Record<TablePanelId, string | null>>
 }>()
 const emit = defineEmits<{ toggle: [panel: TablePanelId] }>()
 /** Menus fixados na barra (o resto fica em "Mais"). */
@@ -110,6 +119,13 @@ const moreBadge = computed(() => {
   const labels = split.value.more.map((p) => props.badges[p.value]?.label).filter(Boolean)
   return labels.length ? labels.join(', ') : null
 })
+
+/** "Ficha (F)": o nome com o atalho, para a dica do botão. */
+function withKey(p: { value: TablePanelId; label: string }) {
+  const key = props.shortcuts?.[p.value]
+  return key ? `${p.label} (atalho: ${key})` : p.label
+}
+const ariaKey = (id: TablePanelId) => props.shortcuts?.[id] ?? undefined
 
 function openFromMenu(id: TablePanelId) {
   menuOpen.value = false

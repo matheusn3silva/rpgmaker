@@ -57,3 +57,21 @@ export function splitPanels<T extends { value: string }>(available: readonly T[]
   const isPinned = (p: T) => (pinned as readonly string[]).includes(p.value)
   return { bar: available.filter(isPinned), more: available.filter((p) => !isPinned(p)) }
 }
+
+/** Nome de cada menu (barra de cima, "Mais" e Configurações → Atalhos). */
+export const PANEL_LABELS: Record<TablePanelId, string> = {
+  pieces: 'Peças',
+  battle: 'Batalha',
+  sheet: 'Ficha',
+  skills: 'Habilidades',
+  inventory: 'Inventário',
+  chat: 'Chat',
+  players: 'Jogadores',
+  campaign: 'Campanha',
+  scenes: 'Cenas',
+  table: 'Mesa',
+  help: 'Ajuda',
+}
+
+/** Menus que só o Mestre vê. */
+export const MASTER_ONLY_PANELS: readonly TablePanelId[] = ['scenes']
