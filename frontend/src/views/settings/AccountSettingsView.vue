@@ -147,7 +147,7 @@ const HUD_OPTIONS: { id: HudStyle; label: string; hint: string; bar: Record<stri
   {
     id: 'madeira',
     label: 'Madeira (acompanha o tema)',
-    hint: 'Clara no tema claro, escura no escuro',
+    hint: 'Clara no tema claro, escura no escuro; nos temas de madeira, ao contrário do fundo',
     bar: { background: 'var(--tbl-wood)', color: 'var(--tbl-fg-muted)', borderColor: 'var(--tbl-edge)' },
     sep: 'var(--tbl-line)',
   },

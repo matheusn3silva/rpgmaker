@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: nos temas de madeira, cartões e janelas ao contrário do fundo  (branch `style/madeira-contraste`)
+- **Onde:** `assets/main.css` (a paleta clara vale para `.dark.madeira .frame` e a escura para `.madeira-clara .frame`, com `color-scheme` próprio); `stores/theme.store.ts` (`isLightWood`: com "Madeira (acompanha o tema)", o tema `madeira` dá janelas claras e o `madeira-clara`, escuras; os outros temas seguem iguais) + `theme.store.test.ts`; dica da opção em `AccountSettingsView.vue`; tutorial (Conta), CLAUDE.md, FRONTEND.md.
+- **O quê:** fundo escuro → cartões, modais, avisos e janelas da mesa claros; fundo claro → escuros.
+- **Por quê:** pedido do autor ("fundo escuro, aba clara, fundo claro, aba escuro"); na escolha, "Cartões e janelas" (o menu lateral fica como estava).
+- **Impacto:** só visual. `.frame` é usada por `BaseCard`, `BaseModal`, toasts e cards das listas; dentro de um `.frame` invertido os tokens `--c-*` são os da outra madeira, então os componentes não mudam. A variante `dark:` do Tailwind (só no `AppWordmark`, fora dos cartões) continua seguindo o `<html>`.
+
 ### feat: sistemas prontos (D&D 5e SRD, Ordem Paranormal, Chamado de Cthulhu) e atributo das perícias  (branch `feat/sistemas-prontos`)
 - **Onde:**
   - migration `20261226000000_sistemas_prontos`: insere `DND5E`, `ORDEM_PARANORMAL` e `CTHULHU7` em `RpgSystem` (sem dono, `baseParts = []`, `lifeField = 'pv'`, campos, rolagens rápidas e livro com créditos; `ON CONFLICT DO NOTHING`);

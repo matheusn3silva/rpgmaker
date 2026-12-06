@@ -667,9 +667,14 @@
  *    na madeira escura ou clara escolhida em "Madeira da mesa" (o Clássico fica como era).
  * Contraste: escura, texto ≈ 9,4:1 (secundário ≈ 7,4:1; apagado ≈ 5,4:1);
  * clara, texto ≈ 9,6:1 (secundário ≈ 7:1; apagado ≈ 5,7:1 na folha e 4,7:1 no fundo).
+ *
+ * Cartões, modais e avisos (.frame) ficam AO CONTRÁRIO do fundo (pedido do autor em
+ * 2026-12-06): no tema madeira escura são de madeira clara; no madeira clara, de madeira
+ * escura. As janelas da Mesa seguem a mesma ideia pela "Madeira da mesa" (theme.store).
  */
 .dark.madeira,
-html:not(.hud-classic):not(.wood-light) .wood-panel .panel-sheet {
+html:not(.hud-classic):not(.wood-light) .wood-panel .panel-sheet,
+.madeira-clara .frame {
   --c-page: #34261b;
   --c-surface: #46352a;
   --c-raised: #503d30;
@@ -714,7 +719,8 @@ html:not(.hud-classic):not(.wood-light) .wood-panel .panel-sheet {
   --grid-line-strong: rgb(255 235 210 / 0.18);
 }
 .madeira-clara,
-html.wood-light:not(.hud-classic) .wood-panel .panel-sheet {
+html.wood-light:not(.hud-classic) .wood-panel .panel-sheet,
+.dark.madeira .frame {
   --c-page: #c9a57c;
   --c-surface: #dcc19f;
   --c-raised: #d2b48f;
@@ -757,6 +763,13 @@ html.wood-light:not(.hud-classic) .wood-panel .panel-sheet {
   --board-line: rgb(60 35 10 / 0.06);
   --grid-line: rgb(60 35 10 / 0.13);
   --grid-line-strong: rgb(60 35 10 / 0.26);
+}
+/* Controles nativos (seleção, rolagem) na cor do cartão invertido */
+.dark.madeira .frame {
+  color-scheme: light;
+}
+.madeira-clara .frame {
+  color-scheme: dark;
 }
 /* Só na página (o menu lateral e as barras da mesa um tom mais escuros que o fundo) */
 .dark.madeira {
