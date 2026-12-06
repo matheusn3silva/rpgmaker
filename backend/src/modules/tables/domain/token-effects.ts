@@ -9,6 +9,9 @@ import type { TestMode } from '../../systems/domain/test-rules'
  *   Os máximos da peça já somam os modificadores (nunca abaixo de 0).
  * - **Testes:** a vantagem e a desvantagem dos efeitos se juntam à escolhida na hora;
  *   havendo as duas, uma anula a outra (teste normal).
+ * - **Por turno** (na batalha): dano (negativo) ou cura (positivo) no **início do turno do alvo**
+ *   (regra do autor). A **duração** conta os turnos do alvo: o efeito acaba no **fim** do último
+ *   (`null` = até alguém tirar).
  */
 
 export const EFFECT_KINDS = ['BUFF', 'DEBUFF'] as const
@@ -26,6 +29,10 @@ export const EFFECT_LIMITS = {
   modifier: 999,
   /** Escudo e dano/cura de uma vez. */
   amount: 9999,
+  /** Dano/cura por turno, para cada lado. */
+  perTurn: 999,
+  /** Duração máxima, em turnos do alvo. */
+  turns: 99,
 } as const
 
 export interface TokenEffect {
@@ -37,9 +44,13 @@ export interface TokenEffect {
   /** Soma na Centelha máxima (pode ser negativo; criaturas não têm Centelha). */
   maxSpark: number
   test: EffectTest | null
+  /** No início de cada turno do alvo: negativo = dano (o escudo absorve primeiro), positivo = cura. */
+  perTurn: number
+  /** Turnos do alvo que ainda faltam (`null` = até alguém tirar). */
+  turns: number | null
 }
 
-export type EffectInput = Omit<TokenEffect, 'id'>
+export type EffectInput = Omit<TokenEffect, 'id' | 'perTurn' | 'turns'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns'>>
 
 const clampInt = (value: unknown, min: number, max: number) => {
   const n = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0
@@ -55,6 +66,8 @@ export function normalizeEffect(id: string, input: EffectInput): TokenEffect {
     maxHp: clampInt(input.maxHp, -EFFECT_LIMITS.modifier, EFFECT_LIMITS.modifier),
     maxSpark: clampInt(input.maxSpark, -EFFECT_LIMITS.modifier, EFFECT_LIMITS.modifier),
     test: input.test === 'VANTAGEM' || input.test === 'DESVANTAGEM' ? input.test : null,
+    perTurn: clampInt(input.perTurn, -EFFECT_LIMITS.perTurn, EFFECT_LIMITS.perTurn),
+    turns: typeof input.turns === 'number' && Number.isFinite(input.turns) ? clampInt(input.turns, 1, EFFECT_LIMITS.turns) : null,
   }
 }
 
@@ -117,4 +130,47 @@ export function testModeWithEffects(requested: TestMode, effects: Pick<TokenEffe
 /** Nomes dos efeitos que mexem nos testes (para mostrar no chat por que o teste mudou). */
 export function testEffectNames(effects: Pick<TokenEffect, 'test' | 'name'>[]): string[] {
   return effects.filter((e) => e.test !== null).map((e) => e.name)
+}
+
+/** O que um efeito por turno fez no início do turno (para o chat). */
+export interface TurnTick {
+  name: string
+  /** Negativo = dano, positivo = cura. */
+  amount: number
+}
+
+/**
+ * Início do turno do alvo: aplica, em ordem, o dano/cura por turno dos efeitos.
+ * O dano passa primeiro pelo escudo; a cura não passa do máximo. Peça morta não sofre nada.
+ */
+export function startOfTurn(state: { hp: number; shield: number; maxHp: number; dead: boolean }, effects: TokenEffect[]) {
+  let { hp, shield } = state
+  const ticks: TurnTick[] = []
+  if (state.dead) return { hp, shield, ticks }
+  for (const effect of effects) {
+    if (!effect.perTurn) continue
+    if (effect.perTurn < 0) ({ hp, shield } = applyDamage({ hp, shield }, -effect.perTurn))
+    else hp = applyHealing(hp, state.maxHp, effect.perTurn)
+    ticks.push({ name: effect.name, amount: effect.perTurn })
+  }
+  return { hp, shield, ticks }
+}
+
+/** Fim do turno do alvo: os efeitos com duração perdem um turno; os que chegam a 0 acabam. */
+export function endOfTurn(effects: TokenEffect[]): { effects: TokenEffect[]; expired: string[] } {
+  const expired: string[] = []
+  const left: TokenEffect[] = []
+  for (const effect of effects) {
+    if (effect.turns === null) left.push(effect)
+    else if (effect.turns > 1) left.push({ ...effect, turns: effect.turns - 1 })
+    else expired.push(effect.name)
+  }
+  return { effects: left, expired }
+}
+
+/** Texto do chat para o que os efeitos fizeram no início do turno ("Iris: Sangrando, 2 de dano."). */
+export function tickMessage(name: string, ticks: TurnTick[], showAmounts: boolean): string | null {
+  if (!ticks.length) return null
+  const parts = ticks.map((t) => (showAmounts ? `${t.name}, ${Math.abs(t.amount)} de ${t.amount < 0 ? 'dano' : 'cura'}` : t.name))
+  return `${name}: ${parts.join('; ')}.`.slice(0, 500)
 }

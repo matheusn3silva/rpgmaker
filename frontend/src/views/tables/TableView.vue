@@ -31,6 +31,7 @@
           :fog="table.board.fog"
           :fog-reveal="fogReveal"
           :rulers="remoteRulers"
+          :current-token-id="combat?.currentTokenId ?? null"
           @move="(id, cell) => updateToken(id, cell)"
           @resize="(id, size) => updateToken(id, { size })"
           @move-map="moveMap"
@@ -239,6 +240,24 @@
             @rename="renameScene"
             @remove="removeScene"
           />
+          <BattlePanel
+            v-else-if="panel === 'battle'"
+            :combat="combat"
+            :tokens="table.board.tokens"
+            :is-master="isMaster"
+            :can-end="canEndMyTurn"
+            :busy="busyKey === 'battle'"
+            @close="panel = null"
+            @start="startBattle"
+            @end-turn="endTurn"
+            @next-round="nextRound"
+            @end-battle="dialog = 'battle'"
+            @add="(tokenId) => battleAction(() => tablesApi.addCombatant(tableId, tokenId, sceneParam()))"
+            @remove="(tokenId) => battleAction(() => tablesApi.removeCombatant(tableId, tokenId, sceneParam()))"
+            @move="(tokenId, position) => battleAction(() => tablesApi.updateCombatant(tableId, tokenId, { position }, sceneParam()))"
+            @initiative="(tokenId, initiative) => battleAction(() => tablesApi.updateCombatant(tableId, tokenId, { initiative }, sceneParam()))"
+            @focus="focusToken"
+          />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
           <!-- Chat (canto inferior esquerdo): no computador grande, fica aberto junto com outro painel -->
@@ -295,6 +314,16 @@
               @duplicate="copyToken(selected)"
               @attack="(a) => creatureAttack(selected!, a)"
               @ability="(a) => creatureAbility(selected!, a)"
+            />
+            <BattleBar
+              v-if="combat"
+              class="sm:self-center"
+              :combat="combat"
+              :tokens="table.board.tokens"
+              :can-end="canEndMyTurn"
+              :busy="busyKey === 'battle'"
+              @open="panel = 'battle'"
+              @end-turn="endTurn"
             />
             <BoardToolbar
               v-model:tool="tool"
@@ -363,6 +392,19 @@
           </template>
         </BaseModal>
 
+        <BaseModal
+          v-if="dialog === 'battle'"
+          size="sm"
+          title="Finalizar batalha"
+          description="A fila de turnos some para todos. As peças, a Vida e os efeitos continuam como estão."
+          @close="dialog = null"
+        >
+          <template #footer>
+            <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
+            <BaseButton variant="danger" class="flex-1" :loading="busy" @click="endBattle">Finalizar</BaseButton>
+          </template>
+        </BaseModal>
+
         <BaseModal v-if="dialog === 'clear'" size="sm" title="Limpar desenhos" description="Todos os desenhos do tabuleiro serão apagados, para todos." @close="dialog = null">
           <template #footer>
             <BaseButton variant="secondary" class="flex-1" @click="dialog = null">Cancelar</BaseButton>
@@ -410,6 +452,9 @@ import SheetPanel from '@/components/table/SheetPanel.vue'
 import SkillsPanel from '@/components/table/SkillsPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
 import PlayersPanel from '@/components/table/PlayersPanel.vue'
+import BattlePanel from '@/components/table/BattlePanel.vue'
+import BattleBar from '@/components/table/BattleBar.vue'
+import { canEndTurn, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
@@ -460,6 +505,7 @@ import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
   FogInput,
+  BoardCombat,
   BoardDrawing,
   BoardScene,
   BoardToken,
@@ -474,9 +520,10 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 
-type Panel = 'pieces' | 'sheet' | 'skills' | 'inventory' | 'players' | 'campaign' | 'scenes' | 'table' | 'help'
+type Panel = 'pieces' | 'battle' | 'sheet' | 'skills' | 'inventory' | 'players' | 'campaign' | 'scenes' | 'table' | 'help'
 const PANELS: { value: Panel | 'chat'; label: string; icon: IconName; masterOnly?: boolean }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
+  { value: 'battle', label: 'Batalha', icon: 'swords' },
   { value: 'sheet', label: 'Ficha', icon: 'scroll' },
   { value: 'skills', label: 'Habilidades', icon: 'sparkles' },
   { value: 'inventory', label: 'Inventário', icon: 'backpack' },
@@ -501,7 +548,7 @@ const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
 const busyKey = ref<string | null>(null)
-const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | 'fog' | null>(null)
+const dialog = ref<'delete' | 'leave' | 'regenerate' | 'clear' | 'map' | 'fog' | 'battle' | null>(null)
 const removeTarget = ref<TableMember | null>(null)
 const panel = ref<Panel | null>(null)
 
@@ -771,6 +818,59 @@ function clearDrawings() {
     dialog.value = null
     toast.info('Desenhos limpos. Ctrl+Z (ou Desfazer) traz de volta.')
   }, 'Não foi possível limpar os desenhos.')
+}
+
+// ── Batalha: fila de iniciativa, turnos e rodadas ──────────
+
+/** Batalha da cena que estou vendo (`null` = nenhuma). */
+const combat = computed(() => table.value?.board.combat ?? null)
+/** A vez é de uma peça que eu controlo (ou sou o Mestre). */
+const canEndMyTurn = computed(() => !!table.value && canEndTurn(combat.value, table.value.board.tokens, canControl))
+
+function setCombat(next: BoardCombat | null) {
+  if (!table.value) return
+  const before = table.value.board.combat
+  table.value.board.combat = next
+  // Avisa o jogador quando a vez chega numa peça dele
+  const mine = isMaster.value ? null : myTurnStarted(before, next, table.value.board.tokens, myId.value)
+  if (mine) toast.info(`Sua vez: ${mine.name}`)
+}
+
+/** Chama a API da batalha e mostra o resultado (o aviso em tempo real chega para os outros). */
+async function battleAction(action: () => Promise<{ data: BoardCombat }>, fallback = 'Não foi possível mudar a batalha.') {
+  if (busyKey.value === 'battle') return
+  busyKey.value = 'battle'
+  try {
+    setCombat((await action()).data)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : fallback)
+  } finally {
+    busyKey.value = null
+  }
+}
+
+function startBattle(tokenIds: number[]) {
+  return battleAction(() => tablesApi.startCombat(tableId.value, tokenIds, sceneParam()), 'Não foi possível começar a batalha.')
+}
+
+function endTurn() {
+  const current = combat.value?.currentTokenId
+  if (current == null) return
+  return battleAction(() => tablesApi.endTurn(tableId.value, current, sceneParam()), 'Não foi possível finalizar a ação.')
+}
+
+function nextRound() {
+  const round = combat.value?.round
+  if (!round) return
+  return battleAction(() => tablesApi.nextRound(tableId.value, round, sceneParam()), 'Não foi possível passar a rodada.')
+}
+
+function endBattle() {
+  return run(async () => {
+    await tablesApi.endCombat(tableId.value, sceneParam())
+    setCombat(null)
+    dialog.value = null
+  }, 'Não foi possível finalizar a batalha.')
 }
 
 // ── Desfazer (Ctrl+Z) dos desenhos ──────────────────────────
@@ -1355,6 +1455,9 @@ const { connected, online, sendRuler } = useTableRealtime(tableId, {
   },
   onDrawingsRestored({ sceneId, drawings }) {
     if (sceneId === table.value?.board.sceneId) setDrawings(() => drawings)
+  },
+  onCombat({ sceneId, combat: next }) {
+    if (sceneId === table.value?.board.sceneId) setCombat(next)
   },
   onRuler,
   onScene({ byUserId, ...scene }) {

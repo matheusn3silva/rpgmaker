@@ -16,6 +16,10 @@ export interface TokenEffect {
   maxSpark: number
   /** Vantagem ou desvantagem nos testes da peça. */
   test: 'VANTAGEM' | 'DESVANTAGEM' | null
+  /** Na batalha, no início do turno do alvo: negativo = dano, positivo = cura. 0 quando a Vida é segredo. */
+  perTurn: number
+  /** Turnos do alvo que faltam (`null` = até alguém tirar). */
+  turns: number | null
 }
 
 /** Personagem de uma peça (o essencial para o retrato). */
@@ -157,6 +161,8 @@ export interface BackgroundInput {
 export interface Board extends BoardScene {
   tokens: BoardToken[]
   drawings: BoardDrawing[]
+  /** Batalha em andamento na cena (`null` = nenhuma). */
+  combat: BoardCombat | null
 }
 
 /** `GET /tables/:id`. `inviteCode` só vem para o Mestre. */
@@ -222,5 +228,16 @@ export interface TokenHitInput {
 }
 
 export type EffectInput = Omit<TokenEffect, 'id'>
+
+/** Batalha da cena: fila de iniciativa, rodada e de quem é a vez. */
+export interface BoardCombat {
+  round: number
+  /** Posição na fila de quem está na vez. */
+  turn: number
+  /** Peça na vez (`null` = fila vazia). */
+  currentTokenId: number | null
+  /** Fila, na ordem em que agem. */
+  entries: { tokenId: number; initiative: number }[]
+}
 
 export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId' | 'sceneId'> & { sceneId?: number }

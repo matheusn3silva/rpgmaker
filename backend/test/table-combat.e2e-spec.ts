@@ -87,7 +87,7 @@ describe('efeitos', () => {
     const added = await http().post(`${base}/effects`).set('Cookie', player).send({ name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2 }).expect(201)
     expect(added.body).toMatchObject({ maxHp: token.maxHp + 5, hp: token.maxHp + 1, maxSpark: token.maxSpark + 2, spark: token.maxSpark + 2 })
     const effect = added.body.effects[0] as { id: string }
-    expect(added.body.effects).toEqual([{ id: effect.id, name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2, test: null }])
+    expect(added.body.effects).toEqual([{ id: effect.id, name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2, test: null, perTurn: 0, turns: null }])
 
     const removed = await http().delete(`${base}/effects/${effect.id}`).set('Cookie', player).expect(200)
     expect(removed.body).toMatchObject({ maxHp: token.maxHp, hp: token.maxHp, effects: [] })

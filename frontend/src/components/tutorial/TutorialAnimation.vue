@@ -226,6 +226,23 @@
       </g>
     </g>
 
+    <!-- ── Batalha: a vez desce pela fila; depois do último, vira a rodada ── -->
+    <g v-else-if="topic === 'battle'" class="scene" style="--d: 8s">
+      <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
+      <rect x="70" y="14" width="180" height="152" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="84" y="36" font-weight="700" class="bt-round1 fill-fg">Rodada 1</text>
+      <text x="84" y="36" font-weight="700" class="bt-round2 fill-fg">Rodada 2</text>
+      <rect x="80" y="46" width="160" height="24" rx="5" class="bt-turn fill-accent-soft stroke-accent" />
+      <g v-for="(row, i) in [['Iris', '12'], ['Lobo', '8'], ['Corvo', '3']]" :key="row[0]">
+        <text x="90" :y="63 + i * 28" font-size="11" font-weight="700" class="fill-fg">{{ i + 1 }}. {{ row[0] }}</text>
+        <text x="228" :y="63 + i * 28" font-size="11" text-anchor="end" class="fill-fg-muted">{{ row[1] }}</text>
+      </g>
+      <g class="bt-press">
+        <rect x="100" y="134" width="120" height="22" rx="5" class="fill-accent-bg" />
+        <text x="160" y="149" text-anchor="middle" font-size="11" font-weight="700" class="fill-on-accent">Finalizar ação</text>
+      </g>
+    </g>
+
     <!-- ── Régua: arrasta de uma peça até outra e mostra casas e metros ── -->
     <g v-else-if="topic === 'ruler'" class="scene" style="--d: 6s">
       <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
@@ -730,6 +747,22 @@ const PLAYERS = [
   35%, 66% { stroke-dashoffset: 0; opacity: 1; }
   80%, 100% { stroke-dashoffset: 0; opacity: 0; }
 }
+.bt-turn { animation-name: bt-turn; }
+@keyframes bt-turn {
+  0%, 22% { transform: translateY(0); }
+  28%, 50% { transform: translateY(28px); }
+  56%, 78% { transform: translateY(56px); }
+  84%, 100% { transform: translateY(0); }
+}
+.bt-press { animation-name: bt-press; transform-origin: 160px 145px; }
+@keyframes bt-press {
+  0%, 18% { transform: scale(1); } 21% { transform: scale(0.9); } 24%, 46% { transform: scale(1); }
+  49% { transform: scale(0.9); } 52%, 74% { transform: scale(1); } 77% { transform: scale(0.9); } 80%, 100% { transform: scale(1); }
+}
+.bt-round1 { animation-name: bt-round1; }
+@keyframes bt-round1 { 0%, 80% { opacity: 1; } 84%, 100% { opacity: 0; } }
+.bt-round2 { animation-name: bt-round2; }
+@keyframes bt-round2 { 0%, 80% { opacity: 0; } 84%, 100% { opacity: 1; } }
 .rl-line { stroke-dasharray: 1; animation-name: rl-line; }
 @keyframes rl-line {
   0%, 12% { stroke-dashoffset: 1; opacity: 1; }
@@ -1003,7 +1036,8 @@ const PLAYERS = [
   .tut .scene {
     animation: none !important;
   }
-  .tut .cursor {
+  .tut .cursor,
+  .tut .bt-round2 {
     display: none;
   }
 }

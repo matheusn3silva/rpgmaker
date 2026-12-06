@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import {
   EFFECT_LIMITS,
   EFFECT_PRESETS,
@@ -95,5 +95,27 @@ describe('hitAmount (dano/cura digitado)', () => {
     expect(hitAmount(-3)).toBeNull()
     expect(hitAmount(EFFECT_LIMITS.amount + 1)).toBeNull()
     expect(hitAmount('abc')).toBeNull()
+  })
+})
+
+describe('efeitos por turno (formulário e resumo)', () => {
+  it('o resumo mostra o dano/cura por turno e a duração', () => {
+    expect(effectSummary({ maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 3 })).toBe('2 de dano por turno · 3 turnos')
+    expect(effectSummary({ maxHp: 0, maxSpark: 0, test: null, perTurn: 1, turns: 1 })).toBe('1 de cura por turno · 1 turno')
+  })
+
+  it('valida o dano por turno e a duração', () => {
+    const base = { name: 'Veneno', kind: 'DEBUFF' as const, maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 3 }
+    expect(effectError(base)).toBeNull()
+    expect(effectError({ ...base, perTurn: -1000 })).toBe('Dano/cura por turno alto demais')
+    expect(effectError({ ...base, turns: 0 })).toMatch(/duração/)
+    expect(effectError({ ...base, turns: null })).toBeNull()
+  })
+
+  it('os modelos de sangramento, veneno e regeneração agem por turno', () => {
+    const byName = Object.fromEntries(EFFECT_PRESETS.map((p) => [p.name, p]))
+    expect(byName.Sangrando).toMatchObject({ perTurn: -2, turns: 3 })
+    expect(byName.Envenenado!.perTurn).toBeLessThan(0)
+    expect(byName.Regenerando!.perTurn).toBeGreaterThan(0)
   })
 })

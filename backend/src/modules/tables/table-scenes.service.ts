@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { type BoardViewer, TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer } from './board.mapper'
+import { boardCombat } from './combat.mapper'
 import { normalizePlacement } from './domain/background-rules'
 import { nearestFreeCell } from './domain/board-rules'
 import { nextSceneName, pushFogRect, readFog, SCENE_LIMITS, sceneDeleteError } from './domain/scene-rules'
@@ -44,12 +45,15 @@ export class TableScenesService {
         ...SCENE_SELECT,
         tokens: { orderBy: { id: 'asc' }, include: TOKEN_INCLUDE },
         drawings: { where: { removedAt: null }, orderBy: { id: 'asc' } },
+        combat: { select: { round: true, turn: true, entries: true } },
       },
     })
     return {
       ...toBoardScene(scene),
       tokens: scene.tokens.map((t) => tokenForViewer(toBoardToken(t), viewer)),
       drawings: scene.drawings.map(toBoardDrawing),
+      /** Batalha em andamento na cena (`null` = nenhuma). */
+      combat: boardCombat(scene.combat, scene.tokens),
     }
   }
 

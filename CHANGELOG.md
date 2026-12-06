@@ -234,6 +234,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tamanho da peça:** toque na peça e arraste o **quadradinho do canto** (como no Owlbear), ou use **−** e **+** no cartão. Ela vai de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço.
 - **Cópias de qualquer peça:** o botão **Duplicar** agora aparece em todas as peças que você controla, inclusive personagens (para habilidades de clonagem). A cópia nasce ao lado com a Vida, o tamanho e os efeitos de agora, ganha um número no nome ("Iris 2") e tem Vida e Centelha próprias; a ficha é a mesma. No cartão, ela aparece como **Cópia**.
 
+**Batalha: turnos e rodadas**
+- Novo painel **Batalha**. O Mestre marca quem entra e toca em **Começar batalha**. A ordem segue a **Iniciativa** da ficha (empate: maior Destreza); as criaturas começam com 0 e o Mestre digita a delas.
+- Uma barra embaixo mostra **Rodada · Vez de…**, e a peça da vez ganha um anel tracejado. Quando a vez chega no seu personagem, o app avisa **Sua vez**.
+- Na sua vez, toque em **Finalizar ação**. Depois do último da fila, a próxima rodada começa sozinha. O Mestre também pode **Passar rodada** e **Finalizar batalha**.
+- O Mestre reordena a fila com as setas, muda a Iniciativa, põe e tira peças. Peças mortas continuam na fila, riscadas, mas a vez pula por elas.
+- **Efeitos por turno:** um efeito agora pode dar **dano ou cura no começo de cada turno** de quem o tem (Sangrando, Envenenado, Queimando, Regenerando…) e ter uma **duração** em turnos. O chat conta o que aconteceu ("Iris: Sangrando, 2 de dano.") e quando o efeito acaba.
+
 **Régua e desfazer desenhos**
 - **Régua:** escolha **Régua** na barra de baixo e arraste de uma casa a outra. Ela mostra as **casas** e os **metros** (1 casa = 1,5 m), e a diagonal conta como 1 casa. Enquanto você mede, **todos na mesa veem a sua régua**, com o seu nome.
 - Ao arrastar uma peça, ela mostra quantas casas está andando.

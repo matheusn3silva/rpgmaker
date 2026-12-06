@@ -1,7 +1,7 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/api/axios.instance'
-import type { BoardDrawing, BoardScene, BoardToken } from '@/types/table.types'
+import type { BoardCombat, BoardDrawing, BoardScene, BoardToken } from '@/types/table.types'
 import type { ChatMessage } from '@/types/play.types'
 import type { JournalEntry } from '@/types/campaign.types'
 import type { RulerLine } from '@/domain/ruler'
@@ -30,6 +30,8 @@ export interface TableRealtimeHandlers {
   onDrawingsRestored: (payload: { sceneId: number; drawings: BoardDrawing[] } & ByUser) => void
   /** Alguém está medindo com a régua (ou parou). */
   onRuler: (payload: RemoteRuler) => void
+  /** A batalha da cena começou, mudou (vez, rodada, fila) ou terminou (`combat: null`). */
+  onCombat: (payload: { sceneId: number; combat: BoardCombat | null } & ByUser) => void
   /** O Mestre trocou/ajustou o mapa, a grade ou a névoa de uma cena. */
   onScene: (payload: BoardScene & ByUser) => void
   /** O Mestre mudou a cena que todos veem: recarregue a mesa. */
@@ -86,6 +88,7 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
   socket.on('drawing:cleared', handlers.onDrawingsCleared)
   socket.on('drawing:restored', handlers.onDrawingsRestored)
   socket.on('ruler', handlers.onRuler)
+  socket.on('combat:changed', handlers.onCombat)
   socket.on('board:scene', handlers.onScene)
   socket.on('scene:activated', handlers.onSceneActivated)
   socket.on('chat:message', (payload: { message: ChatMessage }) => handlers.onChatMessage(payload.message))

@@ -81,6 +81,13 @@
           <AppIcon v-else name="skull" :size="28 * token.size" class="text-danger" />
         </span>
 
+        <!-- Batalha: anel em volta de quem está na vez -->
+        <span
+          v-if="currentTokenId === token.id"
+          class="pointer-events-none absolute -inset-1.5 animate-pulse rounded-full border-4 border-dashed border-accent"
+          data-testid="token-turn"
+        />
+
         <!-- Morta: caveira por cima do retrato -->
         <span v-if="token.dead" class="pointer-events-none absolute inset-0 flex items-center justify-center" data-testid="token-dead">
           <span class="flex items-center justify-center rounded-full border-2 border-danger bg-surface p-1.5 shadow-md">
@@ -231,6 +238,8 @@ const props = defineProps<{
   fogReveal: boolean
   /** Réguas de quem mais está medindo nesta cena. */
   rulers?: { id: string; name: string; from: Point; to: Point }[]
+  /** Batalha: peça que está na vez (ganha um anel em volta). */
+  currentTokenId?: number | null
 }>()
 
 const emit = defineEmits<{

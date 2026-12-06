@@ -138,14 +138,14 @@ describe('escudo e efeitos na peça', () => {
   it('leva o escudo e os efeitos lidos do banco (descarta os estragados)', () => {
     const token = toBoardToken({ ...base, shield: 6, effects: [effect({}), { name: 'sem id' }] })
     expect(token.shield).toBe(6)
-    expect(token.effects).toEqual([{ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null }])
+    expect(token.effects).toEqual([{ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }])
   })
 
   it('Vida secreta: o escudo e os números dos efeitos somem, o nome fica', () => {
     const wolf = toBoardToken({ ...base, name: 'Lobo', maxHp: 12, shield: 3, effects: [effect({ name: 'Fúria', maxHp: 4 })] })
     const seen = tokenForViewer(wolf, { userId: 99, isMaster: false })
     expect(seen).toMatchObject({ hp: 0, maxHp: 0, shield: 0 })
-    expect(seen.effects).toEqual([expect.objectContaining({ name: 'Fúria', maxHp: 0 })])
+    expect(seen.effects).toEqual([expect.objectContaining({ name: 'Fúria', maxHp: 0, perTurn: 0 })])
     expect(tokenForViewer(wolf, { userId: 99, isMaster: true })).toMatchObject({ shield: 3, maxHp: 16 })
   })
 })
