@@ -19,6 +19,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'ruler',
   'map',
   'scenes',
+  'walls',
   'sheet',
   'skills',
   'chat',
@@ -155,6 +156,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Zoom:** use a rodinha do mouse, o gesto de pinça com dois dedos ou os botões **−** e **+**.',
       'O botão de **mira** mostra todas as peças de uma vez.',
       'O menu do app fica guardado no botão do canto superior esquerdo.',
+      '**Menus de cima:** os que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo.',
     ],
     tips: ['Cada mesa lembra onde você parou da última vez.'],
   },
@@ -166,7 +168,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Cada peça é um personagem ou uma criatura no tabuleiro.',
     steps: [
-      'Abra **Peças** e toque num dos seus personagens. Ele aparece no meio da tela.',
+      'Abra **Peças** (para os jogadores, ela fica em **Mais**, os três pontinhos) e toque num dos seus personagens. Ele aparece no meio da tela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
       '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** no cartão. Ela ocupa de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço livre.',
@@ -234,14 +236,14 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Escolha **Desenhar** na barra de baixo.',
       'Escolha a forma (**traço livre**, **linha**, **retângulo** ou **círculo**), a cor e a espessura.',
       'Arraste no tabuleiro para desenhar.',
-      'Para apagar, escolha **Borracha** e toque ou passe por cima do desenho.',
+      'Para apagar, toque em **Borracha** (nas opções de **Desenhar**) e toque ou passe por cima do desenho. **Lápis** volta a desenhar.',
       'Volte para **Mover** quando terminar.',
     ],
     tips: [
       'Cada um apaga os próprios desenhos.',
       'Errou? **Ctrl+Z** (ou o botão **Desfazer**, na barra de baixo) desfaz o último desenho ou borracha. Dá para voltar vários passos.',
     ],
-    master: 'O Mestre apaga qualquer desenho e pode **limpar todos** de uma vez. Limpou sem querer? **Ctrl+Z** traz todos de volta.',
+    master: 'O Mestre apaga qualquer desenho e pode **Limpar tudo** de uma vez (nas opções de **Desenhar**). Limpou sem querer? **Ctrl+Z** traz todos de volta.',
   },
   {
     id: 'ruler',
@@ -294,7 +296,29 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. A ferramenta **Paredes** põe obstáculos: arraste de uma ponta a outra para pôr, toque numa parede para tirar, **Tirar todas** limpa a cena. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
+  },
+  {
+    id: 'walls',
+    label: 'Paredes',
+    title: 'Paredes e a visão das peças',
+    icon: 'wall',
+    group: 'mesa',
+    summary: 'Com a névoa ligada, cada peça enxerga em volta dela. Paredes cortam essa visão: o que está atrás fica escondido.',
+    steps: [
+      'As paredes só valem com a **névoa ligada** (ferramenta **Névoa**, botão **Névoa ligada**).',
+      'Dê visão às peças: toque na peça e, no cartão, use **Visão** − e + para dizer quantas casas ela enxerga. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
+      'Na barra de baixo, toque em **Névoa** e depois em **Paredes**.',
+      'Arraste no tabuleiro de uma ponta a outra para pôr uma parede (ela encaixa nos cantos e no meio das casas). Toque numa parede para tirar; **Tirar todas** limpa a cena.',
+      'Para testar, toque em **Ver como jogador**: você passa a ver a névoa como os jogadores. Mova a peça e veja a parede esconder o que está atrás. **Sair** volta ao normal.',
+    ],
+    tips: [
+      'Selecione uma peça antes de **Ver como jogador** para ver só pelos olhos dela. Sem seleção, vale a visão de todas as peças de personagens.',
+      'As paredes bloqueiam só a visão: as peças continuam andando por elas.',
+      'O que a peça já viu fica em **penumbra** para o jogador: o mapa continua à vista, mais escuro.',
+    ],
+    master:
+      'Só o Mestre põe e tira paredes e vê as linhas delas (nas ferramentas **Névoa** e **Paredes**). Os jogadores não veem as paredes: só o que elas escondem. **Ver como jogador** é só para você; não muda nada para eles.',
   },
   {
     id: 'sheet',
@@ -382,7 +406,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Veja quem faz parte da mesa e quem está com ela aberta agora.',
     steps: [
-      'Abra **Jogadores**. A **bolinha verde** mostra quem está online.',
+      'Abra **Jogadores** (para os jogadores, fica em **Mais**). A **bolinha verde** mostra quem está online.',
       'O selo **Mestre** mostra quem conduz a mesa.',
       'Embaixo de cada nome aparecem as peças da pessoa no tabuleiro.',
     ],
@@ -416,7 +440,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Nome, sistema de RPG e saída da mesa.',
     steps: [
-      'Abra o painel **Mesa** (a engrenagem).',
+      'Abra o painel **Mesa** (a engrenagem). Ele fica em **Mais** (os três pontinhos, no alto, à direita).',
       'O Mestre muda o **nome** e o **Sistema de RPG** e toca em **Salvar**.',
       'Toque em **Ver as regras do sistema** para abrir o livro de regras.',
       'O jogador encontra aqui o botão **Sair da mesa**.',
@@ -460,6 +484,7 @@ export function topicForPanel(panel: string | null | undefined, tool?: string): 
   if (tool === 'draw' || tool === 'erase') return 'drawing'
   if (tool === 'map') return 'map'
   if (tool === 'fog') return 'scenes'
+  if (tool === 'walls') return 'walls'
   if (tool === 'ruler') return 'ruler'
   return 'board'
 }

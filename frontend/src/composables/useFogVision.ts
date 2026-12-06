@@ -18,6 +18,11 @@ interface Options {
   board: () => Board | null | undefined
   isMaster: () => boolean
   canControl: (token: BoardToken) => boolean
+  /**
+   * Mestre em "Ver como jogador": as peças de onde ele olha (`null` = desligado).
+   * Só mostra; nada vai para a penumbra guardada.
+   */
+  previewIds?: () => number[] | null
   /** Junta o que acabou de ser visto ao tabuleiro na tela. */
   setExplored: (spans: number[]) => void
   /** Guarda no servidor (na cena e versão da névoa em que foi visto). */
@@ -32,17 +37,22 @@ const center = (t: BoardToken): Point => ({ x: t.x + t.size / 2, y: t.y + t.size
  * já viu, guardado aos poucos no servidor). O Mestre vê tudo: nada disso vale para ele.
  */
 export function useFogVision(options: Options) {
-  const active = computed(() => {
+  /** Peças de onde se olha: as suas (jogador) ou as escolhidas pelo Mestre na prévia; `null` = sem névoa para você. */
+  const viewerIds = computed<Set<number> | null>(() => {
     const board = options.board()
-    return !!board?.fog.enabled && !options.isMaster()
+    if (!board?.fog.enabled) return null
+    if (!options.isMaster()) return new Set(board.tokens.filter(options.canControl).map((t) => t.id))
+    const preview = options.previewIds?.()
+    return preview ? new Set(preview) : null
   })
 
-  /** Polígonos (em casas) do que as suas peças enxergam; `undefined` = névoa desligada ou Mestre. */
+  /** Polígonos (em casas) do que as peças enxergam; `undefined` = névoa desligada ou Mestre (sem prévia). */
   const visionAreas = computed<Point[][] | undefined>(() => {
     const board = options.board()
-    if (!board || !active.value) return undefined
+    const viewers = viewerIds.value
+    if (!board || !viewers) return undefined
     return board.tokens
-      .filter(options.canControl)
+      .filter((t) => viewers.has(t.id))
       .map((t) => visibilityPolygon(center(t), visionRadius(t), board.walls))
   })
 
@@ -50,11 +60,12 @@ export function useFogVision(options: Options) {
   const hiddenTokenIds = computed<number[]>(() => {
     const board = options.board()
     const areas = visionAreas.value
-    if (!board || !areas) return []
+    const viewers = viewerIds.value
+    if (!board || !areas || !viewers) return []
     return board.tokens
       .filter(
         (t) =>
-          !options.canControl(t) &&
+          !viewers.has(t.id) &&
           !pointVisible(center(t), areas, isPointFogged(center(t), board.fog.rects)),
       )
       .map((t) => t.id)
@@ -85,7 +96,8 @@ export function useFogVision(options: Options) {
     visionAreas,
     (areas) => {
       const board = options.board()
-      if (!board || !areas?.length) return
+      // A prévia do Mestre não vira penumbra (é só para ele testar)
+      if (!board || !areas?.length || options.isMaster()) return
       const seen = areas.reduce<number[]>((all, area) => mergeExplored(all, polygonSpans(area)), [])
       const fresh = newSpans(board.explored, seen)
       if (!fresh.length) return

@@ -18,6 +18,23 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: mesa mais organizada — animação da rolagem repetida, menus recolhíveis, ferramentas agrupadas, "Ver como jogador" e janelas móveis  (branch `feat/mesa-organizada`)
+- **Onde (só frontend):**
+  - **Dados:** `domain/dice-tray.ts` (`rollLines`, `RollLine`, `MAX_ANIMATED_LINES`, `MAX_LINE_DICE`; `rollFaces` junta os dados de todas as repetições; + testes), `DiceRollOverlay` (linhas numeradas com o total de cada repetição, `aria-label` em `computed`, `z-35`; + teste novo `dice-roll-overlay.test.ts`), `TableView` (`animateRoll` manda `lines`; os avisos de rolagem também em `z-35`).
+  - **Menus de cima:** `domain/table-panels.ts` (`TABLE_PANEL_IDS`, `DEFAULT_PINNED` por papel, `readPinned`, `togglePinned`, `splitPanels`; + testes) e `components/table/TablePanelBar.vue` (barra com os fixados + "Mais" com alfinete por menu; badges; + teste). O `TableView` deixou de ter a `<nav>` própria: guarda a escolha em `localStorage` (`rpgmaker.table.pinned.<master|player>`) **só quando a pessoa muda** (quem nunca mexeu acompanha o padrão) e monta os badges (`panelBadges`).
+  - **Ferramentas:** `BoardToolbar` agrupa `erase` em **Desenhar** (Lápis/Borracha + **Limpar tudo** do Mestre) e `walls` em **Névoa** (Névoa/Paredes + **Ver como jogador**); `pick` lembra a última escolha de cada grupo. Os valores de `BoardTool` não mudaram (o `TableCanvas` continua igual nisso). + teste `board-toolbar.test.ts`.
+  - **Ver como jogador:** `useFogVision` ganhou `previewIds` (Mestre: peças de onde ele olha; a prévia não grava penumbra; + testes). `TableCanvas` troca `isMaster` por `seeThrough` (= Mestre sem `visionAreas`) na opacidade, na penumbra e no recorte da visão. `TableView`: `fogPreview`, `fogPreviewIds` (peça selecionada ou, sem seleção, as peças de personagens) e o aviso **Vendo como jogador · Sair**.
+  - **Janelas móveis:** `domain/panel-layout.ts` (`clampPlace`, `clampHeight`, `clampSheetHeight`, `readLayout`, `isCustomLayout`; + testes) e `composables/useMovablePanel.ts` (arrastar pelo título no computador, alça de altura embaixo no computador e em cima no celular, setas do teclado, `reset`, reencaixe ao redimensionar a tela; sem `matchMedia` vale como computador). Aplicado no `FloatingPanel` (chave = `layoutKey` ou o título; botão "voltar ao lugar") e no `TokenCard` (cabeçalho fixo e corpo com rolagem própria). Guardado em `rpgmaker.table.layout.<chave>`. + teste `floating-panel.test.ts`.
+  - **Visual:** classes `.hud`, `.hud-btn`, `.hud-btn-on`, `.hud-sep`, `.hud-text`, `.hud-muted` em `assets/main.css` (mesmo visual de antes, agora num lugar só) usadas pela barra de cima e pela barra de ferramentas. Ícones novos: `more`, `pin`, `pin-off`, `grip`, `reset`.
+  - **Tutorial:** tema novo `walls` (texto em `domain/tutorial.ts` e cena animada em `TutorialAnimation.vue`), `topicForPanel(null, 'walls')` → `walls`; textos de Desenhar, Cenas, Peças, Jogadores, Mesa e Tabuleiro citam os botões novos.
+- **O quê / Por quê (pedidos do autor):**
+  - `2#d20+3` aparecia certo no chat, mas a animação usava só `roll.terms` (a 1ª repetição) e o total dela.
+  - No celular, a animação (`z-20`) ficava atrás das gavetas (`FloatingPanel`, `z-30`). Agora `z-35`: acima dos painéis, abaixo do menu do app (`z-40`/`z-50`) e das janelas de confirmação.
+  - As paredes funcionavam (e2e e testes do `useFogVision`), mas o Mestre não tinha como ver o efeito: ele enxerga através da névoa e, sem **Visão** na peça, ela só vê a si mesma. "Ver como jogador" e o tutorial resolvem isso.
+  - Menos botões na barra de baixo e nos menus de cima (o jogador quase não usa Peças; o Mestre mexe pouco em Mesa).
+  - Janelas móveis com altura ajustável e largura fixa (o conteúdo foi desenhado para 22rem/20rem).
+- **Impacto:** sem backend, sem migration. Duas chaves novas no `localStorage`. Os botões de ferramenta mudaram (testes de ponta a ponta futuros devem usar Desenhar → Borracha e Névoa → Paredes).
+
 ### feat: rolagem repetida `N#fórmula`  (branch `feat/dados-repetidos`)
 - **Onde:**
   - **Backend:** `tables/domain/dice.ts` (`DICE_LIMITS.maxRepeat`, `parseRepeatFormula`, `rollRepeated`, `RepeatedRollResult`; + spec) e `table-play.service.ts` (`roll` e `addMacro` usam a leitura com repetição). E2e em `test/table-play.e2e-spec.ts`.

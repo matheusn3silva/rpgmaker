@@ -311,6 +311,41 @@
     color: var(--wood-fg);
   }
 
+  /*
+   * HUD da Mesa: barras que flutuam sobre o tabuleiro (menus de cima, barra de
+   * ferramentas e as opções de cada ferramenta). O visual delas fica só aqui.
+   *  .hud         fundo da barra
+   *  .hud-btn     botão apagado; .hud-btn-on = ferramenta/menu ativo
+   *  .hud-sep     risquinho entre grupos de botões
+   *  .hud-text    texto da barra; .hud-muted = texto secundário (dicas)
+   */
+  .hud {
+    border: 1px solid var(--c-line-strong);
+    background-color: var(--c-hud);
+    color: var(--c-fg);
+  }
+  .hud-btn {
+    color: var(--c-fg-muted);
+  }
+  .hud-btn:hover:not(:disabled) {
+    background-color: var(--c-hud-hover);
+    color: var(--c-fg);
+  }
+  .hud-btn.hud-btn-on,
+  .hud-btn.hud-btn-on:hover {
+    background-color: var(--c-accent-bg);
+    color: var(--c-on-accent);
+  }
+  .hud-sep {
+    background-color: var(--c-line-strong);
+  }
+  .hud-text {
+    color: var(--c-fg);
+  }
+  .hud-muted {
+    color: var(--c-fg-muted);
+  }
+
   /* Painel (cards, modais, toasts): peça de jogo com borda e sombra leves */
   .frame {
     border: 1px solid var(--c-line);

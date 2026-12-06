@@ -44,7 +44,7 @@ function makeBoard(over: Partial<Board> = {}): Board {
   }
 }
 
-function setup(board: Board, master = false) {
+function setup(board: Board, master = false, preview: number[] | null = null) {
   const state = ref(board)
   const save = vi.fn(() => Promise.resolve())
   const scope = effectScope()
@@ -53,6 +53,7 @@ function setup(board: Board, master = false) {
       board: () => state.value,
       isMaster: () => master,
       canControl: (t) => t.ownerId === 7,
+      previewIds: () => preview,
       setExplored: (spans) => (state.value.explored = spans),
       save,
     }),
@@ -98,5 +99,21 @@ describe('useFogVision', () => {
     vi.advanceTimersByTime(1000)
     expect(save).toHaveBeenCalledTimes(1)
     scope.stop()
+  })
+
+  test('Ver como jogador: o Mestre vê pela peça escolhida, com as paredes, sem gravar penumbra', async () => {
+    const walls = [{ id: 'w', x1: 2, y1: -3, x2: 2, y2: 3 }]
+    const { visionAreas, hiddenTokenIds, state, save } = setup(makeBoard({ walls }), true, [1])
+    expect(visionAreas.value).toHaveLength(1)
+    // A peça 1 vê 4 casas, mas a parede esconde a 2; a 3 está longe
+    expect(hiddenTokenIds.value).toEqual([2, 3])
+    await nextTick()
+    vi.advanceTimersByTime(1000)
+    expect(state.value.explored).toEqual([])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  test('Ver como jogador com a névoa desligada: nada muda', () => {
+    expect(setup(makeBoard({ fog: { enabled: false, rects: [], version: 0 } }), true, [1]).visionAreas.value).toBeUndefined()
   })
 })

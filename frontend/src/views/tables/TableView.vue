@@ -75,46 +75,16 @@
             </div>
           </div>
 
-          <!-- Canto superior direito: painéis (celular: 2 colunas, para não ficar embaixo do painel aberto) -->
-          <nav
-            class="pointer-events-auto absolute top-3 right-3 grid grid-cols-2 gap-1 rounded-xl border border-line-strong bg-hud p-1 shadow-lg sm:flex"
-            aria-label="Painéis da mesa"
-          >
-            <button
-              v-for="p in visiblePanels"
-              :key="p.value"
-              type="button"
-              class="relative flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-              :class="isOpen(p.value) ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:bg-hud-hover hover:text-fg'"
-              :aria-pressed="isOpen(p.value)"
-              :title="p.label"
-              @click="togglePanel(p.value)"
-            >
-              <AppIcon :name="p.icon" :size="18" />
-              <span class="hidden text-sm font-semibold lg:inline">{{ p.label }}</span>
-              <span
-                v-if="p.value === 'chat' && unread > 0"
-                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-bg px-1 text-[10px] font-bold text-on-danger"
-                :aria-label="`${unread} mensagens novas`"
-              >
-                {{ unread > 9 ? '9+' : unread }}
-              </span>
-              <span
-                v-else-if="p.value === 'campaign' && newContents > 0"
-                class="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-bg px-1 text-[10px] font-bold text-on-accent"
-                :aria-label="`${newContents} conteúdos revelados`"
-              >
-                {{ newContents > 9 ? '9+' : newContents }}
-              </span>
-              <span
-                v-else-if="p.value === 'players' && online.length > 1"
-                class="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success-soft text-[10px] font-bold text-success ring-1 ring-success/60"
-                :aria-label="`${online.length} pessoas na mesa agora`"
-              >
-                {{ online.length }}
-              </span>
-            </button>
-          </nav>
+          <!-- Canto superior direito: menus (os fixados; o resto fica em "Mais") -->
+          <TablePanelBar
+            v-model:pinned="pinnedPanels"
+            class="absolute top-3 right-3"
+            :panels="visiblePanels"
+            :open="panel"
+            :chat-open="chatOpen"
+            :badges="panelBadges"
+            @toggle="togglePanel"
+          />
 
           <!-- Mestre preparando outra cena: os jogadores continuam na ativa -->
           <div
@@ -129,6 +99,21 @@
             </span>
             <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId, true)">Mostrar a todos</BaseButton>
             <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar</BaseButton>
+          </div>
+
+          <!-- Mestre vendo a névoa como os jogadores (para testar a visão e as paredes) -->
+          <div
+            v-if="fogPreviewIds"
+            class="pointer-events-auto absolute left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-info/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
+            :class="previewing ? 'top-32 sm:top-28' : 'top-16'"
+            role="status"
+            data-testid="fog-preview-banner"
+          >
+            <AppIcon name="users" :size="16" class="text-info" />
+            <span class="min-w-0 flex-1">
+              Vendo como jogador{{ selected ? `: pela peça ${selected.name}` : ': pelas peças dos personagens' }}. Mova as peças para testar.
+            </span>
+            <BaseButton size="sm" variant="ghost" @click="fogPreview = false">Sair</BaseButton>
           </div>
 
           <!-- Painéis (um por vez) -->
@@ -287,7 +272,7 @@
           <DiceRollOverlay v-if="diceShow" :show="diceShow" @close="hideDice" />
 
           <!-- Rolagens que chegam com o chat fechado -->
-          <ol v-if="!chatOpen && popups.length" class="absolute right-3 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
+          <ol v-if="!chatOpen && popups.length" class="absolute right-3 z-35 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
             <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
               <p class="mb-1 truncate text-xs text-fg-muted">
                 <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
@@ -340,6 +325,7 @@
               v-model:dice="diceOpen"
               v-model:fog-reveal="fogReveal"
               v-model:fog-brush="fogBrush"
+              v-model:fog-preview="fogPreview"
               class="sm:self-center"
               :is-master="isMaster"
               :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
@@ -479,6 +465,7 @@ import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
 import { canEndTurn, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
+import TablePanelBar, { type PanelBadge } from '@/components/table/TablePanelBar.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
 import TokenCard from '@/components/table/TokenCard.vue'
@@ -511,13 +498,14 @@ import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { isTypingTarget, isUndoShortcut, pushUndo, replaceUndoId, type DrawingUndo } from '@/domain/drawing-history'
 import type { RulerLine } from '@/domain/ruler'
 import { readImageAspect } from '@/utils/image'
-import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
+import { pendingFaces, RESULT_MS, rollFaces, rollLines, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
 import { isBrush, pushFogShape } from '@/domain/fog'
 import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
+import { pinnedStorageKey, readPinned, type PanelRole, type TablePanelId } from '@/domain/table-panels'
 import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
 import { useFogVision } from '@/composables/useFogVision'
 import type { Segment } from '@/domain/vision'
@@ -547,8 +535,8 @@ import type {
   TokenUpdateInput,
 } from '@/types/table.types'
 
-type Panel = 'pieces' | 'battle' | 'sheet' | 'skills' | 'inventory' | 'players' | 'campaign' | 'scenes' | 'table' | 'help'
-const PANELS: { value: Panel | 'chat'; label: string; icon: IconName; masterOnly?: boolean }[] = [
+type Panel = Exclude<TablePanelId, 'chat'>
+const PANELS: { value: TablePanelId; label: string; icon: IconName; masterOnly?: boolean }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
   { value: 'battle', label: 'Batalha', icon: 'swords' },
   { value: 'sheet', label: 'Ficha', icon: 'scroll' },
@@ -583,6 +571,29 @@ const tableId = computed(() => Number(route.params.id))
 const isMaster = computed(() => table.value?.myRole === 'MESTRE')
 /** Cenas só aparecem para o Mestre. */
 const visiblePanels = computed(() => PANELS.filter((p) => !p.masterOnly || isMaster.value))
+
+/** Menus fixados na barra de cima (cada um escolhe; vale para o papel, Mestre ou jogador). */
+const panelRole = computed<PanelRole>(() => (isMaster.value ? 'master' : 'player'))
+const pinnedByRole = ref<Partial<Record<PanelRole, TablePanelId[]>>>({})
+const pinnedPanels = computed<TablePanelId[]>({
+  get: () => pinnedByRole.value[panelRole.value] ?? readPinned(localStorage.getItem(pinnedStorageKey(panelRole.value)), panelRole.value),
+  // Só grava quando a pessoa muda (quem nunca mexeu acompanha o padrão)
+  set(pinned) {
+    pinnedByRole.value = { ...pinnedByRole.value, [panelRole.value]: pinned }
+    localStorage.setItem(pinnedStorageKey(panelRole.value), JSON.stringify(pinned))
+  },
+})
+
+/** Avisos nos menus: mensagens novas, conteúdos revelados e quem está na mesa. */
+const panelBadges = computed(() => {
+  const badges: Partial<Record<TablePanelId, PanelBadge>> = {}
+  if (unread.value > 0) badges.chat = { text: unread.value > 9 ? '9+' : String(unread.value), label: `${unread.value} mensagens novas`, tone: 'danger' }
+  if (newContents.value > 0) {
+    badges.campaign = { text: newContents.value > 9 ? '9+' : String(newContents.value), label: `${newContents.value} conteúdos revelados`, tone: 'accent' }
+  }
+  if (online.value.length > 1) badges.players = { text: String(online.value.length), label: `${online.value.length} pessoas na mesa agora`, tone: 'success' }
+  return badges
+})
 const myId = computed(() => authStore.user?.id)
 
 // ── Tabuleiro: câmera, ferramentas e seleção ────────────────
@@ -651,10 +662,6 @@ wide.addEventListener('change', onWideChange)
 onBeforeUnmount(() => wide.removeEventListener('change', onWideChange))
 
 const chatOpen = ref(false)
-
-function isOpen(value: Panel | 'chat') {
-  return value === 'chat' ? chatOpen.value : panel.value === value
-}
 
 /** Tema da Ajuda: o do painel/ferramenta em uso quando ela foi aberta. */
 const helpTopic = ref<TutorialTopicId>('board')
@@ -1187,10 +1194,21 @@ function clearWalls() {
 }
 
 /** O que as peças do jogador enxergam, as peças fora da vista e a penumbra (névoa ligada). */
+/** Mestre em "Ver como jogador": a névoa aparece como os jogadores a veem (só para ele). */
+const fogPreview = ref(false)
+/** De onde o Mestre olha na prévia: a peça selecionada ou, sem seleção, as peças dos personagens. */
+const fogPreviewIds = computed<number[] | null>(() => {
+  const board = table.value?.board
+  if (!fogPreview.value || !isMaster.value || !board?.fog.enabled) return null
+  if (selected.value) return [selected.value.id]
+  return board.tokens.filter((t) => t.character !== null).map((t) => t.id)
+})
+
 const { visionAreas, hiddenTokenIds } = useFogVision({
   board: () => table.value?.board,
   isMaster: () => isMaster.value,
   canControl,
+  previewIds: () => fogPreviewIds.value,
   setExplored(spans) {
     if (table.value) table.value.board.explored = spans
   },
@@ -1381,6 +1399,7 @@ function animateRoll(message: ChatMessage) {
     title: message.characterName ?? message.authorName,
     label: message.text,
     faces,
+    lines: rollLines(message.roll),
     total: message.roll.total,
     outcome: message.roll.test?.outcome ?? null,
     damage: message.roll.damage?.total ?? null,

@@ -447,6 +447,29 @@
       </g>
     </g>
 
+    <!-- ── Paredes: a peça enxerga em volta; a parede arrastada corta a visão e esconde o lobo ── -->
+    <g v-else-if="topic === 'walls'" class="scene" style="--d: 7s">
+      <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
+      <circle cx="205" cy="95" r="11" stroke-width="3" class="fill-surface stroke-danger" />
+      <text x="205" y="99" text-anchor="middle" font-size="11" font-weight="700" class="fill-danger">L</text>
+      <!-- névoa com o buraco da visão da peça -->
+      <mask :id="wallMaskId">
+        <rect x="0" y="0" width="320" height="180" fill="white" />
+        <circle cx="100" cy="95" r="115" fill="black" />
+      </mask>
+      <rect x="0" y="0" width="320" height="180" fill="#16181d" :mask="`url(#${wallMaskId})`" class="sc-fog" />
+      <!-- sombra atrás da parede (o que a peça deixa de ver) -->
+      <path d="M160 45L320 -88L320 278L160 145Z" fill="#16181d" class="wl-shadow" />
+      <path d="M160 45V145" pathLength="1" stroke-width="6" stroke-linecap="round" class="wl-wall stroke-accent" />
+      <circle cx="100" cy="95" r="13" stroke-width="3" class="fill-surface stroke-lumen" />
+      <text x="100" y="99" text-anchor="middle" font-size="12" font-weight="700" class="fill-lumen">I</text>
+      <g class="sc-badge">
+        <rect x="14" y="14" width="118" height="20" rx="10" class="fill-info-soft stroke-info" />
+        <text x="73" y="28" text-anchor="middle" font-size="10" font-weight="700" class="fill-info">Ver como jogador</text>
+      </g>
+      <g class="cursor wl-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+    </g>
+
     <!-- ── Campanha: o Mestre revela um conteúdo ── -->
     <g v-else-if="topic === 'campaign'" class="scene" style="--d: 6s">
       <rect x="50" y="10" width="220" height="160" rx="8" class="fill-surface stroke-line-strong" />
@@ -544,6 +567,7 @@ defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean }>()
 /** Ids únicos por instância (o padrão da grade é referenciado por `url(#id)`). */
 const gridId = `tut-grid-${useId().replace(/[^\w-]/g, '')}`
 const fogMaskId = `${gridId}-fog`
+const wallMaskId = `${gridId}-walls`
 
 /** Seta do mouse com a ponta em (0, 0). */
 const CURSOR = 'M0 0v14l3.6-3.4 2.6 6 2.3-1-2.6-5.8H11z'
@@ -980,6 +1004,18 @@ const PLAYERS = [
 .sc-cursor { animation-name: sc-cursor; }
 @keyframes sc-cursor { 0%, 20% { transform: translate(0, 0); opacity: 0; } 24% { opacity: 1; } 60% { transform: translate(100px, 70px); opacity: 1; } 70%, 100% { transform: translate(100px, 70px); opacity: 0; } }
 .sc-badge { animation-name: sc-badge; }
+/* Paredes */
+.wl-wall { stroke-dasharray: 1; animation-name: wl-wall; }
+@keyframes wl-wall { 0%, 16% { stroke-dashoffset: 1; } 46%, 100% { stroke-dashoffset: 0; } }
+.wl-shadow { animation-name: wl-shadow; }
+@keyframes wl-shadow { 0%, 48% { opacity: 0; } 58%, 100% { opacity: 0.92; } }
+.wl-cursor { animation-name: wl-cursor; }
+@keyframes wl-cursor {
+  0%, 12% { transform: translate(160px, 45px); opacity: 0; }
+  16% { transform: translate(160px, 45px); opacity: 1; }
+  46% { transform: translate(160px, 145px); opacity: 1; }
+  54%, 100% { transform: translate(160px, 145px); opacity: 0; }
+}
 @keyframes sc-badge { 0%, 74% { opacity: 0; transform: translateY(-6px); } 80%, 100% { opacity: 1; transform: translateY(0); } }
 .cp-reveal { animation-name: press-70; transform-origin: 114px 114px; }
 .cp-hidden { animation-name: cp-hidden; }

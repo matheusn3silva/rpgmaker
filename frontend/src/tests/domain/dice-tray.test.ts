@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampDiceCount, dieShape, faceTone, pendingFaces, randomFace, rollFaces, trayFormula } from '@/domain/dice-tray'
+import { clampDiceCount, dieShape, faceTone, pendingFaces, randomFace, rollFaces, rollLines, trayFormula } from '@/domain/dice-tray'
 import type { RollResult } from '@/types/play.types'
 
 describe('bandeja de dados', () => {
@@ -60,5 +60,33 @@ describe('animação', () => {
     expect(faceTone({ sides: 20, value: 1, kept: true })).toBe('fumble')
     expect(faceTone({ sides: 20, value: 1, kept: false })).toBeNull()
     expect(faceTone({ sides: 6, value: 6, kept: true })).toBeNull()
+  })
+})
+
+describe('animação da rolagem repetida (3#1d20+3)', () => {
+  const line = (value: number): RollResult => ({
+    formula: '1d20+3',
+    total: value + 3,
+    terms: [
+      { kind: 'dice', sign: 1, count: 1, sides: 20, rolls: [value], kept: [true], subtotal: value },
+      { kind: 'flat', sign: 1, value: 3, subtotal: 3 },
+    ],
+  })
+  const repeated: RollResult = { ...line(14), formula: '3#1d20+3', repeat: [line(14), line(9), line(8)] }
+
+  it('uma linha por repetição, com os dados e o total de cada uma', () => {
+    expect(rollLines(repeated)).toEqual([
+      { faces: [{ sides: 20, value: 14, kept: true }], total: 17 },
+      { faces: [{ sides: 20, value: 9, kept: true }], total: 12 },
+      { faces: [{ sides: 20, value: 8, kept: true }], total: 11 },
+    ])
+  })
+
+  it('enquanto rola, gira os dados de todas as repetições', () => {
+    expect(rollFaces(repeated).map((f) => f.value)).toEqual([14, 9, 8])
+  })
+
+  it('rolagem comum não tem linhas', () => {
+    expect(rollLines(line(5))).toBeNull()
   })
 })

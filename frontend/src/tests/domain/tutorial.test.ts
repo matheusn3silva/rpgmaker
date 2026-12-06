@@ -59,6 +59,8 @@ describe('topicForPanel', () => {
     expect(topicForPanel(null, 'map')).toBe('map')
     expect(topicForPanel(null, 'draw')).toBe('drawing')
     expect(topicForPanel(null, 'erase')).toBe('drawing')
+    expect(topicForPanel(null, 'fog')).toBe('scenes')
+    expect(topicForPanel(null, 'walls')).toBe('walls')
     expect(topicForPanel(null, 'move')).toBe('board')
     expect(topicForPanel('help')).toBe('board')
   })
