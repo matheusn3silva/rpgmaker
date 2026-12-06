@@ -18,6 +18,14 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: rolagem repetida `N#fórmula`  (branch `feat/dados-repetidos`)
+- **Onde:**
+  - **Backend:** `tables/domain/dice.ts` (`DICE_LIMITS.maxRepeat`, `parseRepeatFormula`, `rollRepeated`, `RepeatedRollResult`; + spec) e `table-play.service.ts` (`roll` e `addMacro` usam a leitura com repetição). E2e em `test/table-play.e2e-spec.ts`.
+  - **Frontend:** `domain/dice.ts` (`looksLikeRoll`, `MAX_REPEAT`; `parseChatInput` e `describeRoll` entendem a repetição; + testes), `RollResultView` (uma linha numerada por resultado, prop `compact`; + teste), `SkillsPanel` (rolagem pronta aceita `N#`), dica no `ChatPanel`, tipo `RollResult.repeat`, tutorial.
+- **O quê:** `3#1d20+3` rola `1d20+3` três vezes e publica **uma** mensagem no chat. `roll.formula` = `3#1d20+3`, `roll.repeat` = os três resultados (cada um com `formula: '1d20+3'`) e, em cima, o primeiro (quem não conhece `repeat` ainda mostra algo certo). Sem `#`, ou com `1#`, é a rolagem comum. Repete de 1 a 20 vezes; o limite de 100 dados soma as repetições. Vale no chat (`3#1d20+3`, `/r 3#1d20+3 Ataques`) e nas rolagens prontas; os testes de perícia, atributo e habilidade não repetem. Os ataques do bestiário continuam com a fórmula simples (`looksLikeFormula`).
+- **Por quê:** pedido do autor (exemplo: `3#1d20+3` → três linhas `1d20+3`, cada uma com o total).
+- **Impacto:** `POST /tables/:id/rolls` e `POST …/macros` aceitam `N#`. Mensagens novas podem trazer `roll.repeat`; as antigas não mudam. Sem migration.
+
 ### feat: névoa com paredes, linha de visão e penumbra  (branch `feat/nevoa-obstaculos`)
 - **Onde:**
   - **Banco:** migration `20261223000000_obstaculos_e_penumbra` (aditiva): `TableScene.walls` (JSON `[{ id, x1, y1, x2, y2 }]`), `TableScene.fogVersion` e o modelo `TableSceneMemory` (o que cada jogador viu em cada cena: `spans` = faixas `[y, x0, x1, …]`, `version`; único por cena e usuário, cascade).

@@ -62,7 +62,7 @@
 
       <!-- Rolagens prontas (macros) -->
       <h3 class="mt-5 mb-1 text-sm font-semibold text-fg-muted">Rolagens prontas</h3>
-      <p class="mb-2 text-xs text-fg-muted">Salve uma conta uma vez (ex.: ataque <code>1d20+3</code>, dano <code>1d8+2</code>) e role com um toque.</p>
+      <p class="mb-2 text-xs text-fg-muted">Salve uma conta uma vez (ex.: ataque <code>1d20+3</code>, dano <code>1d8+2</code>, dois ataques <code>2#1d20+3</code>) e role com um toque.</p>
       <ul v-if="sheet.macros.length" class="mb-2 space-y-1">
         <li v-for="m in sheet.macros" :key="m.id" class="flex items-center gap-2 rounded-md border border-line px-2 py-1">
           <button
@@ -99,7 +99,7 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import SheetPicker from './SheetPicker.vue'
-import { looksLikeFormula } from '@/domain/dice'
+import { looksLikeRoll } from '@/domain/dice'
 import { canUpgrade, skillUseProblem } from '@/domain/skill-use'
 import { ATTRIBUTES, skillType } from '@/domain/labels'
 import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '@/utils/spark'
@@ -138,7 +138,7 @@ function add() {
   const name = String(macroName.value).trim()
   const formula = String(macroFormula.value).trim()
   if (!name || !formula) return toast.error('Dê um nome e escreva a rolagem.')
-  if (!looksLikeFormula(formula)) return toast.error('Rolagem inválida. Use algo como 1d20+3.')
+  if (!looksLikeRoll(formula)) return toast.error('Rolagem inválida. Use algo como 1d20+3 (ou 3#1d20+3 para repetir).')
   emit('add-macro', { name, formula })
   macroName.value = ''
   macroFormula.value = ''

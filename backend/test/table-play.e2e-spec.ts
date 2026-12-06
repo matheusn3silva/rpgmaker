@@ -85,6 +85,23 @@ describe('rolagens', () => {
     expect(res.body.roll.total).toBeLessThanOrEqual(15)
   })
 
+  it('rolagem repetida (3#1d20+3): uma mensagem com os três resultados', async () => {
+    const { player, tableId } = await setup()
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '3#1d20+3', label: 'Ataques' }).expect(201)
+    expect(res.body).toMatchObject({ text: 'Ataques', roll: { formula: '3#1d20+3' } })
+    const repeat = res.body.roll.repeat as { formula: string; total: number }[]
+    expect(repeat).toHaveLength(3)
+    for (const r of repeat) {
+      expect(r.formula).toBe('1d20+3')
+      expect(r.total).toBeGreaterThanOrEqual(4)
+      expect(r.total).toBeLessThanOrEqual(23)
+    }
+    // Sem nome: o texto da mensagem é a própria fórmula
+    expect((await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '2#1d6' }).expect(201)).body.text).toBe('2#1d6')
+    const tooMany = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '21#1d20' }).expect(400)
+    expect(tooMany.body.message).toBe('Repita de 1 a 20 vezes')
+  })
+
   it('fórmula inválida → 400 com mensagem amigável', async () => {
     const { player, tableId } = await setup()
     const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ formula: '2d6++3' })
@@ -299,5 +316,11 @@ describe('ficha na mesa', () => {
 
     await http().delete(`${base}/${macro.id}`).set('Cookie', player).expect(204)
     await http().delete(`${base}/${macro.id}`).set('Cookie', player).expect(404)
+
+    // Rolagem pronta repetida (ataques múltiplos)
+    const multi = (await http().post(base).set('Cookie', player).send({ name: 'Rajada', formula: '2 # 1d20+3' }).expect(201)).body
+    expect(multi.formula).toBe('2#1d20+3')
+    const burst = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, macroId: multi.id }).expect(201)
+    expect(burst.body.roll.repeat).toHaveLength(2)
   })
 })

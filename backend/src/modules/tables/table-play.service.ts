@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
-import { parseFormula, rollTerms } from './domain/dice'
+import { parseFormula, parseRepeatFormula, rollRepeated, rollTerms } from './domain/dice'
 import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
@@ -112,9 +112,10 @@ export class TablePlayService {
       label = test.name
     }
 
-    const parsed = parseFormula(formula)
+    // `3#1d20+3`: a mesma rolagem 3 vezes, numa mensagem só (testes nunca repetem)
+    const parsed = parseRepeatFormula(formula)
     if (!parsed.ok) throw new BadRequestException(parsed.error)
-    const result = rollTerms(parsed.formula, parsed.terms)
+    const result = rollRepeated(parsed)
     const roll = test && rule ? { ...result, test: testResult(rule, test, result) } : result
     return this.publish(tableId, {
       tableId,
@@ -288,7 +289,7 @@ export class TablePlayService {
 
   async addMacro(userId: number, tableId: number, tokenId: number, dto: CreateMacroDto) {
     const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
-    const parsed = parseFormula(dto.formula)
+    const parsed = parseRepeatFormula(dto.formula)
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const count = await this.prisma.characterMacro.count({ where: { characterId: token.characterId } })
     if (count >= 30) throw new BadRequestException('Cada personagem pode ter até 30 rolagens prontas')
