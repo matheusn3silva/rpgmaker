@@ -18,7 +18,11 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
-Nada ainda.
+### docs: decisões de 2026-12-06 (sem Admin, temas de madeira mantidos, fichas pela tela e Mundos no ROADMAP)  (branch `docs/decisoes-2026-12-06`)
+- **Onde:** `docs/dev/ROADMAP.md` (Fase 5: o Admin não é necessário; nova Fase 6b, as fichas montadas pela tela, em 4 partes; nova Fase 6c, os Mundos, em 2 PRs); `CLAUDE.md`; `FRONTEND.md`, `main.css` e `theme.store.ts` (comentários sem "em teste").
+- **O quê:** registra as decisões do autor e a definição das fichas pela tela (tipos Marcador, Escolha e Marcas; seções e prévia ao vivo; campos Calculado e Rolagem; Listas).
+- **Por quê:** o autor respondeu às pendências: "não precisa de um usuário admin", "mantem os temas", pediu que eu definisse o que os usuários fariam nas fichas pela tela e que os Mundos fossem feitos.
+- **Impacto:** só documentação e comentários.
 
 ---
 

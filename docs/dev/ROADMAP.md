@@ -160,7 +160,7 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 
 ### Fase 5 — Infra
 - [x] `docker compose` de produção numa VM só, com HTTPS (Caddy), backups diários do Postgres, fotos em disco (sem Supabase) e importação dos dados do Supabase (branch `infra/producao-oracle`; [DEPLOY.md](./DEPLOY.md))
-- Setup inicial: o primeiro acesso cria o Admin
+- ~~Setup inicial: o primeiro acesso cria o Admin~~ — **não precisa** (decidido pelo autor em 2026-12-06): cada usuário cuida das suas fichas, mesas e sistemas; não há área de administração
 - [x] Acesso dos jogadores **só por link** (D2): Cloudflare Tunnel no PC (sem portas abertas) ou Caddy numa nuvem (branch `infra/hospedagem-pc`)
 - [x] Rate limiting e helmet (branch `fix/seguranca-sessao`)
 
@@ -176,5 +176,16 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] O sistema escolhe quais partes da ficha base do RPG Maker aparecem (branch `feat/sistemas-partes-da-ficha`): Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos, um Recurso do sistema vira a Vida da peça na mesa
 - [x] Sistemas prontos (branch `feat/sistemas-prontos`): D&D 5ª edição (SRD 5.1) e Chamado de Cthulhu (7ª edição), só leitura e copiáveis; regras de teste `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO`; perícia ligada a um atributo. Ordem Paranormal entrou e saiu (branch `feat/sistemas-so-gratis`): ficam só os de regras oficiais grátis
 
-- **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
-- Mundos separados (multi-tenant por mundo)
+**6b — Fichas montadas pela tela** (definido em 2026-12-06; o autor pediu que eu definisse o que os usuários fariam)
+
+Os campos próprios dos sistemas (6a) já deixam criar Atributo, Perícia, Recurso, Número e Texto, e os sistemas públicos e as cópias já servem de modelo para outros jogadores. O que falta para montar uma ficha de verdade pela tela:
+- [ ] **Tipos de campo novos, simples:** **Marcador** (sim/não: Inspiração, condições), **Escolha** (lista de opções: classe, raça, alinhamento) e **Marcas** (N bolinhas: testes contra a morte, níveis de exaustão)
+- [ ] **Seções e prévia:** o dono cria seções com nome (Combate, Magias, Equipamento) e põe os campos nelas, na ordem que quiser (hoje a ficha agrupa por tipo); ordenar arrastando; **prévia ao vivo** da ficha ao lado do editor (no celular, uma aba "Prévia")
+- [ ] **Campos com fórmula:** **Calculado** (só leitura, a partir de outros campos: modificador = (FOR − 10) / 2, Defesa = 10 + AGI) e **Rolagem** (dados que usam campos, ex.: Ataque = 1d20 + FOR; na mesa, tocar rola no chat). A fórmula é conferida no servidor, como as rolagens de hoje
+- [ ] **Listas:** linhas repetidas com colunas (Armas: nome, dano, alcance; Magias: nome, custo, efeito); cada linha pode ter a sua rolagem
+
+**6c — Mundos** (pedido do autor em 2026-12-06: "Mundos separados (faça)")
+
+Um **Mundo** é o cenário de uma ou mais campanhas, criado pelo Mestre: nome, descrição e o **livro do mundo** (Markdown: lugares, povos, história). As mesas, as fichas e as criaturas podem pertencer a um mundo, para campanhas diferentes não se misturarem.
+- [ ] Mundos (branch `feat/mundos`): aba **Mundos** (criar, editar, excluir), livro do mundo; a mesa escolhe o mundo (ao criar e nas configurações); os jogadores das mesas de um mundo leem o livro dele; a página do mundo mostra as mesas
+- [ ] Fichas e criaturas por mundo (branch `feat/mundos-fichas`): a ficha e a criatura do bestiário podem ser de um mundo; filtro por mundo nas listas; a mesa de um mundo só aceita fichas desse mundo (ou sem mundo) e o painel Peças mostra as criaturas dele
