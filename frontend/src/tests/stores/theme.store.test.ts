@@ -101,10 +101,23 @@ describe('theme store', () => {
     await nextTick()
     expect(light()).toBe(false)
 
-    expect(isLightWood('madeira', 'madeira-clara')).toBe(true)
+    expect(isLightWood('madeira', 'light')).toBe(true)
     expect(isLightWood('madeira', 'roxo')).toBe(false)
     expect(isLightWood('madeira-clara', 'dark')).toBe(true)
     expect(isLightWood('classico', 'light')).toBe(false)
+  })
+
+  test('nos temas de madeira, as janelas da mesa ficam ao contrário do fundo', async () => {
+    expect(isLightWood('madeira', 'madeira')).toBe(true)
+    expect(isLightWood('madeira', 'madeira-clara')).toBe(false)
+    // Quem escolheu uma madeira fixa continua com ela
+    expect(isLightWood('madeira-escura', 'madeira')).toBe(false)
+    expect(isLightWood('madeira-clara', 'madeira-clara')).toBe(true)
+
+    const store = useThemeStore()
+    store.setTheme('madeira')
+    await nextTick()
+    expect(document.documentElement.classList.contains('wood-light')).toBe(true)
   })
 
   test('tema de madeira na página toda: a escura é um tema escuro e o ☀/☾ troca com a clara', () => {

@@ -50,9 +50,15 @@ export function isHudStyle(value: unknown): value is HudStyle {
   return typeof value === 'string' && (HUD_STYLES as readonly string[]).includes(value)
 }
 
-/** A madeira da mesa fica clara? (`madeira` segue o tema.) */
+/**
+ * A madeira da mesa fica clara? `madeira` segue o tema (claro no claro, escura no escuro),
+ * menos nos temas de madeira: lá as janelas ficam ao contrário do fundo, como os cartões
+ * (madeira escura → janelas claras; madeira clara → janelas escuras).
+ */
 export function isLightWood(style: HudStyle, theme: Theme): boolean {
-  return style === 'madeira-clara' || (style === 'madeira' && !isDarkTheme(theme))
+  if (style !== 'madeira') return style === 'madeira-clara'
+  if (isWoodTheme(theme)) return theme === 'madeira'
+  return !isDarkTheme(theme)
 }
 
 export const useThemeStore = defineStore('theme', () => {

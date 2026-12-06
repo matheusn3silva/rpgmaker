@@ -143,8 +143,8 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Configurações** no menu.',
       'Troque o **nome** que aparece para a mesa ou a **senha**.',
-      'Em **Aparência**, escolha o tema **Escuro**, **Claro**, **Roxo**, **Madeira escura** ou **Madeira clara** (o app todo em madeira). O ícone de sol e lua no menu alterna entre claro e escuro: na madeira, troca a escura pela clara.',
-      'Em **Madeira da mesa**, escolha o fundo das barras e janelas da mesa: **Madeira (acompanha o tema)**, que fica clara no tema claro e escura no escuro, **Madeira escura**, **Madeira clara** ou **Clássico**.',
+      'Em **Aparência**, escolha o tema **Escuro**, **Claro**, **Roxo**, **Madeira escura** ou **Madeira clara** (o app todo em madeira, com os cartões ao contrário do fundo). O ícone de sol e lua no menu alterna entre claro e escuro: na madeira, troca a escura pela clara.',
+      'Em **Madeira da mesa**, escolha o fundo das barras e janelas da mesa: **Madeira (acompanha o tema)**, que fica clara no tema claro e escura no escuro (nos temas de madeira, ao contrário do fundo), **Madeira escura**, **Madeira clara** ou **Clássico**.',
       'Em **Atalhos**, troque a tecla que abre cada aba da mesa: toque no atalho e aperte a tecla nova.',
     ],
     tips: ['Não lembra a senha? Na tela de entrar, toque em **Esqueceu a senha?**.'],

@@ -260,6 +260,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Janelas da mesa todas em madeira:** o miolo da ficha da peça, dos painéis e das janelas agora é madeira, igual à moldura (antes ficava cinza ou claro, como o resto do app).
 - **Madeira que acompanha o tema:** a nova opção padrão em **Configurações → Tema → Madeira da mesa** deixa a madeira **clara no tema claro e escura no escuro**. A escura, a clara e o Clássico continuam lá, para quem quiser fixar uma.
 - **Temas de madeira para o app todo:** em **Configurações → Tema**, experimente **Madeira escura** e **Madeira clara**: menu, páginas e cartões em madeira. O ícone de sol e lua troca entre as duas.
+- **Cartões ao contrário do fundo nos temas de madeira:** na **Madeira escura**, os cartões, as janelas (modais) e as janelas da mesa ficam em madeira **clara**; na **Madeira clara**, ficam em madeira **escura**. Assim eles se destacam do fundo. Na mesa, isso vale com a opção **Madeira (acompanha o tema)**; quem escolheu uma madeira fixa continua com ela.
 - **Corrigido:** com o chat aberto, a ficha da peça (e as outras janelas) não passava para o lado esquerdo do chat ao ser arrastada. Agora vai para qualquer lugar da tela.
 
 **Cada cena com a sua configuração, e o grupo pode se separar**
