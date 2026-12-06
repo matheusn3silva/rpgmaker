@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { nextTick } from 'vue'
 import { BROWSER_BAR_COLORS, useThemeStore } from '@/stores/theme.store'
 
 describe('theme store', () => {
@@ -66,5 +67,20 @@ describe('theme store', () => {
     localStorage.setItem('theme', 'light')
     useThemeStore()
     expect(document.documentElement.classList.contains('dark')).toBe(false)
+  })
+
+  test('barras da mesa: madeira por padrão; o clássico fica salvo e liga .hud-classic', async () => {
+    const store = useThemeStore()
+    expect(store.hudStyle).toBe('madeira')
+    expect(document.documentElement.classList.contains('hud-classic')).toBe(false)
+
+    store.setHudStyle('classico')
+    await nextTick()
+    expect(document.documentElement.classList.contains('hud-classic')).toBe(true)
+    expect(localStorage.getItem('hud-style')).toBe('classico')
+
+    setActivePinia(createPinia())
+    localStorage.setItem('hud-style', 'neon')
+    expect(useThemeStore().hudStyle).toBe('madeira')
   })
 })

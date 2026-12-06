@@ -254,6 +254,10 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
 
+**Barras da mesa em madeira**
+- Os menus e as ferramentas que ficam sobre o tabuleiro (nome da mesa, menus de cima, barra de baixo e as opções de cada ferramenta, bandeja de dados e barra da batalha) agora têm **fundo de madeira**, com uma borda escura. Eles se destacam de qualquer mapa, claro ou escuro. A ferramenta escolhida fica em **latão**.
+- Preferia o visual de antes? Em **Configurações → Aparência → Barras da mesa**, escolha **Clássico**.
+
 **Névoa: pincel e visão das peças**
 - Na ferramenta **Névoa**, além de arrastar um retângulo, o Mestre agora tem um **pincel redondo** em três tamanhos (pequeno, médio e grande) para **Revelar** ou **Cobrir** pintando, como numa tela. Com o mouse, um círculo mostra o tamanho do pincel.
 - **Visão das peças:** no cartão da peça, o Mestre define a **Visão** (em casas; 1 casa = 1,5 m). Com a névoa ligada, o dono da peça enxerga esse raio em volta dela, mesmo onde o Mestre não revelou. Sem visão, aparece só a própria peça, como antes. A cópia de uma peça leva a mesma visão.

@@ -62,12 +62,12 @@
             >
               <AppIcon name="menu" :size="20" />
             </button>
-            <div class="min-w-0 rounded-lg border border-line-strong bg-hud px-3 py-1.5 shadow-lg">
-              <h1 class="truncate font-display text-base font-bold text-fg sm:text-lg">{{ table.name }}</h1>
-              <p class="flex items-center gap-2 text-xs text-fg-muted">
+            <div class="hud min-w-0 rounded-lg px-3 py-1.5 shadow-lg">
+              <h1 class="hud-text truncate font-display text-base font-bold sm:text-lg">{{ table.name }}</h1>
+              <p class="hud-muted flex items-center gap-2 text-xs">
                 <span>{{ TABLE_ROLES[table.myRole].label }}</span>
                 <span aria-hidden="true">·</span>
-                <span class="flex items-center gap-1" :class="connected ? 'text-success' : ''" role="status">
+                <span class="flex items-center gap-1" role="status">
                   <span class="size-1.5 rounded-full" :class="connected ? 'bg-success' : 'animate-pulse bg-fg-muted'" aria-hidden="true" />
                   {{ connected ? 'Ao vivo' : 'Conectando…' }}
                 </span>
