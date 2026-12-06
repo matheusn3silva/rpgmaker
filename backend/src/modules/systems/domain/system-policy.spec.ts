@@ -30,9 +30,16 @@ describe('SystemPolicy', () => {
     expect(SystemPolicy.canUseForSheet(othersPrivate, 1, true)).toBe(true)
   })
 
-  it('oficial = tem chave', () => {
+  it('oficial = o RPG Maker; pronto = veio com o app (tem chave): ninguém edita, todos usam', () => {
     expect(SystemPolicy.isOfficial(official)).toBe(true)
     expect(SystemPolicy.isOfficial(mine)).toBe(false)
+    const ready = { key: 'DND5E', ownerId: null, isPublic: true }
+    expect(SystemPolicy.isOfficial(ready)).toBe(false)
+    expect(SystemPolicy.isBuiltIn(ready)).toBe(true)
+    expect(SystemPolicy.isBuiltIn(official)).toBe(true)
+    expect(SystemPolicy.isBuiltIn(mine)).toBe(false)
+    expect(SystemPolicy.canEdit(ready, 1)).toBe(false)
+    expect(SystemPolicy.canUse(ready, 1)).toBe(true)
   })
 })
 

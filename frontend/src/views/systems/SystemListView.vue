@@ -33,7 +33,7 @@
             <article class="frame group relative flex h-full flex-col gap-3 rounded-md p-4 transition-colors hover:border-line-strong focus-within:border-line-strong sm:p-5">
               <div class="flex items-start gap-3">
                 <span class="flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-accent">
-                  <AppIcon :name="s.official ? 'crown' : 'library'" :size="22" />
+                  <AppIcon :name="s.official ? 'crown' : s.builtIn ? 'book' : 'library'" :size="22" />
                 </span>
                 <div class="min-w-0 flex-1">
                   <h3 class="line-clamp-2 break-words font-display text-lg font-bold leading-snug text-fg">
@@ -44,7 +44,7 @@
                       {{ s.name }}
                     </RouterLink>
                   </h3>
-                  <BaseBadge class="mt-1" :tone="s.official ? 'accent' : s.isMine && s.isPublic ? 'success' : 'neutral'">{{ systemBadge(s) }}</BaseBadge>
+                  <BaseBadge class="mt-1" :tone="s.official ? 'accent' : s.builtIn ? 'info' : s.isMine && s.isPublic ? 'success' : 'neutral'">{{ systemBadge(s) }}</BaseBadge>
                 </div>
               </div>
 

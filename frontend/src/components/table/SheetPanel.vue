@@ -141,10 +141,11 @@
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
                 :disabled="rolling"
-                :title="`Teste de ${field.label}: ${describeTest(testRule, numberValue(systemValues, field.id))}`"
+                :title="`Teste de ${field.label}: ${describeTest(testRule, numberValue(systemValues, field.id), fieldContext(field))}`"
                 @click="rollField(field.id)"
               >
                 <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+                <span v-if="attributeName(field)" class="shrink-0 text-[0.7rem] font-semibold tracking-wide text-fg-muted">{{ attributeName(field) }}</span>
                 <span class="text-sm font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</span>
               </button>
             </li>
@@ -193,12 +194,13 @@ import SheetPicker from './SheetPicker.vue'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
-import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestMode } from '@/domain/test-rules'
-import { ALL_BASE_PARTS, groupSheetFields, hasPart, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
+import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestContext, type TestMode } from '@/domain/test-rules'
+import { ALL_BASE_PARTS, fieldAttribute, fieldAttributeShort, groupSheetFields, hasPart, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
 import { testEffects } from '@/domain/token-effects'
 import type { CharacterAttributes, NpcSheet, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
+import type { SavedSheetField } from '@/types/system.types'
 
 const props = defineProps<{
   options: BoardToken[]
@@ -254,6 +256,13 @@ const systemGroups = computed(() => {
   const fields = (props.sheet?.systemSheet?.fields ?? []).filter((f) => f.id !== lifeField)
   return groupSheetFields(fields).map((g) => ({ ...g, rollable: isRollable(g.info.type) }))
 })
+
+/** Atributo da perícia do sistema (o teste usa nas regras estilo D&D e Ordem Paranormal). */
+function fieldContext(field: SavedSheetField): TestContext {
+  const attribute = fieldAttribute(props.sheet?.systemSheet?.fields ?? [], field)
+  return { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', ...(attribute ? { attribute: numberValue(systemValues.value, attribute) } : {}) }
+}
+const attributeName = (field: SavedSheetField) => fieldAttributeShort(props.sheet?.systemSheet?.fields ?? [], field)
 
 /** Fichas antigas (sem `baseParts`) usam a ficha completa. */
 const usesProficiencies = computed(() => hasPart(props.sheet?.baseParts ?? ALL_BASE_PARTS, 'PERICIAS'))

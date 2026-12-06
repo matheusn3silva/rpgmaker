@@ -277,6 +277,18 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - As fichas desse sistema só mostram o que ele usa: sem Arquétipo, não pedem classe nem mostram Centelha e Brasa; as abas de Atributos, Perícias e Habilidades somem quando a parte está desligada. Na mesa, a ficha e o cartão da peça seguem a mesma regra.
 - Os sistemas que já existiam continuam com a ficha completa.
 
+**Sistemas prontos: D&D, Ordem Paranormal e Chamado de Cthulhu**
+- Na aba **Sistemas**, o novo grupo **Prontos para usar** traz três sistemas famosos, com a ficha montada: **D&D 5ª edição (SRD 5.1)**, **Ordem Paranormal** e **Chamado de Cthulhu (7ª edição)**. Escolha um ao criar a mesa e faça as fichas nele.
+- Cada um rola os testes do seu jeito:
+  - **D&D:** 1d20 + modificador do atributo. Nas perícias e resistências, guarde só o bônus de proficiência: o app soma o modificador do atributo.
+  - **Ordem Paranormal:** um d20 por ponto do atributo, fica o maior. A perícia rola os dados do atributo dela e soma o treino.
+  - **Chamado de Cthulhu:** 1d100 abaixo do valor, com sucesso Normal, Bom e Extremo.
+- Em todos, **Pontos de Vida** vira a barra de Vida da peça, e as rolagens rápidas aparecem no chat.
+- Os sistemas prontos não podem ser alterados, mas dá para tocar em **Fazer uma cópia** e adaptar do seu jeito.
+- No editor do sistema, cada **perícia** agora pode ter um **atributo** (por exemplo, Furtividade → Destreza). Na ficha da mesa, ele aparece como sigla ao lado da perícia.
+- Duas regras de teste novas para os seus sistemas: **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo** (estilo Ordem Paranormal).
+- As fichas são não oficiais e resumem como jogar no app. As regras completas estão nos livros de cada jogo.
+
 **Atalhos de teclado na mesa**
 - Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.
 - Em **Configurações → Atalhos**, troque a tecla de cada aba (pode usar Shift ou Alt junto), tire um atalho ou volte ao padrão. Se a tecla já estava em outra aba, o app avisa e tira de lá.

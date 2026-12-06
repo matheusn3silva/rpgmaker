@@ -8,13 +8,16 @@ export interface QuickRoll {
 /** Item de `GET /systems` (o oficial, os seus e os públicos). */
 export interface SystemSummary {
   id: number
-  /** Só o oficial tem chave ("RPGMAKER"). */
+  /** Os que vêm com o app têm chave: o oficial ("RPGMAKER") e os prontos ("DND5E"…). */
   key: string | null
   name: string
   description: string
   testRule: TestRule
   isPublic: boolean
+  /** O RPG Maker, sistema autoral do app. */
   official: boolean
+  /** Veio com o app (o oficial e os prontos): ninguém edita, todos usam e copiam. */
+  builtIn: boolean
   isMine: boolean
   ownerName: string | null
   /** Em quantas mesas está (só nos seus). */
@@ -61,6 +64,8 @@ export interface SheetField {
   id?: string
   label: string
   type: SheetFieldType
+  /** Só em perícias: id do atributo dela (D&D, Ordem Paranormal). */
+  attribute?: string
 }
 
 /** Campo salvo (sempre com id). */

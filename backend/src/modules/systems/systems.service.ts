@@ -10,8 +10,8 @@ import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from 
 
 export const SYSTEM_NOT_FOUND = 'Sistema não encontrado'
 
-/** Ordem da lista: o oficial, depois os seus, depois os da comunidade (por nome). */
-const GROUP_ORDER = (s: { official: boolean; isMine: boolean }) => (s.official ? 0 : s.isMine ? 1 : 2)
+/** Ordem da lista: o oficial, os prontos, os seus e os da comunidade (por nome). */
+const GROUP_ORDER = (s: { official: boolean; builtIn: boolean; isMine: boolean }) => (s.official ? 0 : s.builtIn ? 1 : s.isMine ? 2 : 3)
 
 @Injectable()
 export class SystemsService {
@@ -134,6 +134,7 @@ export class SystemsService {
   private async editable(userId: number, id: number): Promise<SystemRow> {
     const row = await this.viewable(userId, id)
     if (SystemPolicy.isOfficial(row)) throw new ForbiddenException('O sistema oficial não pode ser editado. Faça uma cópia para adaptar.')
+    if (SystemPolicy.isBuiltIn(row)) throw new ForbiddenException('Os sistemas prontos não podem ser editados. Faça uma cópia para adaptar.')
     if (!SystemPolicy.canEdit(row, userId)) throw new ForbiddenException('Só quem criou o sistema pode alterá-lo')
     return row
   }

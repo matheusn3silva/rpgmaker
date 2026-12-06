@@ -98,6 +98,19 @@
                 <option v-for="t in SHEET_FIELD_TYPES" :key="t.type" :value="t.type">{{ t.label }}</option>
               </select>
             </div>
+            <!-- Perícia: o atributo dela (as regras estilo D&D e Ordem Paranormal usam no teste) -->
+            <div v-if="field.type === 'PERICIA' && attributes.length" class="min-w-0 flex-1 sm:w-40 sm:flex-none">
+              <select
+                :value="field.attribute ?? ''"
+                :aria-label="`Atributo da perícia ${field.label || i + 1}`"
+                :class="[fieldClasses, 'border-line']"
+                :data-testid="`field-attribute-${i}`"
+                @change="field.attribute = ($event.target as HTMLSelectElement).value || undefined"
+              >
+                <option value="">Sem atributo</option>
+                <option v-for="a in attributes" :key="a.id" :value="a.id">{{ a.label }}</option>
+              </select>
+            </div>
             <div class="flex shrink-0 gap-1">
               <BaseButton variant="ghost" size="icon" :disabled="i === 0" :aria-label="`Subir ${field.label || 'o campo'}`" @click="move(i, -1)">
                 <AppIcon name="chevron-up" :size="16" />
@@ -223,6 +236,7 @@ import {
   SHEET_FIELD_TYPES,
   SHEET_LIMITS,
   toggleBasePart,
+  attributeOptions,
 } from '@/domain/system-sheet'
 import type { BasePart, SystemInput } from '@/types/system.types'
 
@@ -263,6 +277,9 @@ const lifeField = computed({
   set: (value: string) => (form.value.lifeField = value || null),
 })
 
+/** Atributos da lista, para ligar cada perícia ao seu. */
+const attributes = computed(() => attributeOptions(form.value.sheetFields))
+
 function move(index: number, direction: -1 | 1) {
   form.value.sheetFields = moveField(form.value.sheetFields, index, direction)
 }
@@ -282,7 +299,9 @@ watch(
       if (!data.canEdit) {
         loadError.value = data.official
           ? 'O sistema oficial não pode ser editado. Faça uma cópia para adaptar.'
-          : 'Só quem criou o sistema pode alterá-lo.'
+          : data.builtIn
+            ? 'Os sistemas prontos não podem ser editados. Faça uma cópia para adaptar.'
+            : 'Só quem criou o sistema pode alterá-lo.'
         return
       }
       form.value = systemToForm(data)

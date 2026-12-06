@@ -3,7 +3,7 @@
  * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
-import { ALL_BASE_PARTS, sheetFieldsError, validLifeField } from './system-sheet'
+import { ALL_BASE_PARTS, fieldAttribute, sheetFieldsError, validLifeField } from './system-sheet'
 import type { QuickRoll, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
@@ -17,27 +17,30 @@ export const SYSTEM_LIMITS = {
   perUser: 20,
 } as const
 
-export type SystemGroup = 'official' | 'mine' | 'community'
+export type SystemGroup = 'official' | 'ready' | 'mine' | 'community'
 
 export const SYSTEM_GROUPS: { id: SystemGroup; label: string; empty: string }[] = [
   { id: 'official', label: 'Oficial', empty: '' },
+  { id: 'ready', label: 'Prontos para usar', empty: '' },
   { id: 'mine', label: 'Meus sistemas', empty: 'Você ainda não criou um sistema. Crie um do zero ou faça uma cópia de um existente.' },
   { id: 'community', label: 'Da comunidade', empty: 'Ninguém compartilhou um sistema ainda.' },
 ]
 
-export function systemGroup(s: Pick<SystemSummary, 'official' | 'isMine'>): SystemGroup {
-  return s.official ? 'official' : s.isMine ? 'mine' : 'community'
+/** Grupo da lista (`builtIn` ausente = resposta antiga: conta como de usuário). */
+export function systemGroup(s: Pick<SystemSummary, 'official' | 'isMine'> & { builtIn?: boolean }): SystemGroup {
+  return s.official ? 'official' : s.builtIn ? 'ready' : s.isMine ? 'mine' : 'community'
 }
 
-export function groupSystems<T extends Pick<SystemSummary, 'official' | 'isMine'>>(list: T[]): Record<SystemGroup, T[]> {
-  const groups: Record<SystemGroup, T[]> = { official: [], mine: [], community: [] }
+export function groupSystems<T extends Pick<SystemSummary, 'official' | 'isMine'> & { builtIn?: boolean }>(list: T[]): Record<SystemGroup, T[]> {
+  const groups: Record<SystemGroup, T[]> = { official: [], ready: [], mine: [], community: [] }
   for (const s of list) groups[systemGroup(s)].push(s)
   return groups
 }
 
-/** Selo do card: "Oficial", "Público", "Privado" ou "de Ana". */
-export function systemBadge(s: Pick<SystemSummary, 'official' | 'isMine' | 'isPublic' | 'ownerName'>): string {
+/** Selo do card: "Oficial", "Pronto", "Público", "Privado" ou "de Ana". */
+export function systemBadge(s: Pick<SystemSummary, 'official' | 'isMine' | 'isPublic' | 'ownerName'> & { builtIn?: boolean }): string {
   if (s.official) return 'Oficial'
+  if (s.builtIn) return 'Pronto'
   if (s.isMine) return s.isPublic ? 'Público' : 'Privado'
   return s.ownerName ? `de ${s.ownerName}` : 'Da comunidade'
 }
@@ -49,11 +52,14 @@ export function systemBadge(s: Pick<SystemSummary, 'official' | 'isMine' | 'isPu
 export function systemOptions(list: SystemSummary[], current?: { id: number; name: string } | null) {
   const options = list.map((s) => ({
     value: s.id,
-    label: s.official ? `${s.name} (oficial)` : s.isMine ? s.name : `${s.name} — ${systemBadge(s)}`,
+    label: s.official ? `${s.name} (oficial)` : s.isMine || s.builtIn ? s.name : `${s.name} — ${systemBadge(s)}`,
   }))
   if (current && !options.some((o) => o.value === current.id)) options.unshift({ value: current.id, label: current.name })
   return options
 }
+
+/** Chave do sistema oficial (RPG Maker). */
+export const OFFICIAL_SYSTEM_KEY = 'RPGMAKER'
 
 /** Id do oficial (padrão ao criar mesa). */
 export function officialSystemId(list: SystemSummary[]): number | null {
@@ -68,7 +74,7 @@ export function charactersOfSystem<T extends { system?: { id: number; key: strin
   list: T[],
   system: { id: number; key?: string | null },
 ): T[] {
-  return list.filter((c) => (c.system ? c.system.id === system.id : !!system.key))
+  return list.filter((c) => (c.system ? c.system.id === system.id : system.key === OFFICIAL_SYSTEM_KEY))
 }
 
 /** Opções do filtro de sistema da lista de personagens ("Todos os sistemas" = 0). */
@@ -153,7 +159,10 @@ export function systemPayload(form: SystemInput): SystemInput {
     rules: form.rules,
     testRule: form.testRule,
     quickRolls,
-    sheetFields: form.sheetFields.map((f) => ({ ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type })),
+    sheetFields: form.sheetFields.map((f) => {
+      const attribute = fieldAttribute(form.sheetFields, f)
+      return { ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type, ...(attribute && { attribute }) }
+    }),
     baseParts: [...form.baseParts],
     // Com os Atributos (ou sem um Recurso válido), a Vida vem da ficha base
     lifeField: validLifeField(form.sheetFields, form.baseParts, form.lifeField),

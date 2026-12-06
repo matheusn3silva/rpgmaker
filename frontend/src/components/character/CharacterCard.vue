@@ -23,7 +23,7 @@
         </p>
         <p v-else-if="archetype" class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
         <!-- Ficha de outro sistema que não o oficial -->
-        <p v-if="character.system && !character.system.key" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
+        <p v-if="character.system && character.system.key !== OFFICIAL_SYSTEM_KEY" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
           <AppIcon name="library" :size="13" /> <span class="truncate">{{ character.system.name }}</span>
         </p>
       </div>
@@ -75,6 +75,7 @@ import CharacterAvatar from './CharacterAvatar.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
 import { markdownExcerpt } from '@/utils/markdown'
 import { hasPart, partsOf } from '@/domain/system-sheet'
+import { OFFICIAL_SYSTEM_KEY } from '@/domain/systems'
 import type { CharacterSummary } from '@/types/character.types'
 
 const props = defineProps<{ character: CharacterSummary }>()

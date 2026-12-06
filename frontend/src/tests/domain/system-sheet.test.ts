@@ -9,6 +9,10 @@ import {
   sheetValuesPayload,
   SHEET_LIMITS,
   ALL_BASE_PARTS,
+  attributeOptions,
+  fieldAttribute,
+  fieldAttributeLabel,
+  fieldAttributeShort,
   hasPart,
   lifeFieldOptions,
   newFieldId,
@@ -135,5 +139,38 @@ describe('partes da ficha base', () => {
     expect(newFieldId([])).toBe('c1')
     expect(newFieldId(['c2', undefined])).toBe('c3')
     expect(newFieldId(['c3', 'c4', 'x'])).toBe('c5')
+  })
+})
+
+describe('atributo da perícia', () => {
+  const fields: SavedSheetField[] = [
+    { id: 'des', label: 'Destreza', type: 'ATRIBUTO' },
+    { id: 'furt', label: 'Furtividade', type: 'PERICIA', attribute: 'des' },
+    { id: 'atl', label: 'Atletismo', type: 'PERICIA', attribute: 'sumiu' },
+    { id: 'san', label: 'Sanidade', type: 'RECURSO', attribute: 'des' },
+  ]
+
+  it('opções = os atributos da lista', () => {
+    expect(attributeOptions(fields)).toEqual([{ id: 'des', label: 'Destreza' }])
+  })
+
+  it('só vale em perícia e apontando para um atributo', () => {
+    expect(fieldAttribute(fields, fields[1]!)).toBe('des')
+    expect(fieldAttribute(fields, fields[2]!)).toBeUndefined()
+    expect(fieldAttribute(fields, fields[3]!)).toBeUndefined()
+    expect(fieldAttributeLabel(fields, fields[1]!)).toBe('Destreza')
+    expect(fieldAttributeLabel(fields, fields[2]!)).toBeNull()
+    expect(fieldAttributeShort(fields, fields[1]!)).toBe('DES')
+    expect(fieldAttributeShort(fields, fields[2]!)).toBeNull()
+    const coc: SavedSheetField[] = [
+      { id: 'for', label: 'Força (FOR)', type: 'ATRIBUTO' },
+      { id: 'a', label: 'Atletismo', type: 'PERICIA', attribute: 'for' },
+    ]
+    expect(fieldAttributeShort(coc, coc[1]!)).toBe('FOR')
+  })
+
+  it('o payload do sistema leva a ligação só quando ela vale', () => {
+    const payload = systemPayload({ ...emptySystemForm(), name: 'X', sheetFields: fields })
+    expect(payload.sheetFields.map((f) => f.attribute)).toEqual([undefined, 'des', undefined, undefined])
   })
 })
