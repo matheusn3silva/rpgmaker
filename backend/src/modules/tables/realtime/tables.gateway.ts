@@ -14,6 +14,7 @@ import { AUTH_COOKIE } from '../../../common/auth/jwt-auth.guard'
 import type { JwtPayload } from '../../../common/auth/authenticated-user'
 import { readCookie } from '../../../common/auth/cookies'
 import { PrismaService } from '../../../prisma/prisma.service'
+import { parseRuler } from '../domain/ruler'
 import { TableEvents, tableRoom } from './table-events'
 
 interface SocketData {
@@ -21,6 +22,8 @@ interface SocketData {
   tableId?: number
   /** Mestre da mesa aberta (recebe a Vida das criaturas e NPCs). */
   isMaster?: boolean
+  /** Está medindo com a régua (ao sair, os outros precisam apagar a linha). */
+  measuring?: boolean
 }
 
 /**
@@ -29,6 +32,7 @@ interface SocketData {
  * Os comandos (mover peça, escolher personagem…) continuam na API REST, que
  * valida e salva; o gateway só autentica a conexão pelo mesmo cookie do login,
  * coloca o usuário na sala da mesa (se for membro) e repassa os avisos.
+ * A exceção é a régua: ela não é salva, então vai direto de uma conexão para as outras.
  */
 @WebSocketGateway({ namespace: '/tables' })
 export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
@@ -57,8 +61,37 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
   }
 
   async handleDisconnect(socket: Socket) {
-    const { tableId } = socket.data as SocketData
-    if (tableId) await this.events.presence(tableId).catch(() => undefined)
+    const data = socket.data as SocketData
+    if (!data.tableId) return
+    this.stopMeasuring(socket, data.tableId)
+    await this.events.presence(data.tableId).catch(() => undefined)
+  }
+
+  /**
+   * Régua (como no Owlbear): `{ ruler: { sceneId, from, to } }` enquanto mede, `{ ruler: null }` ao soltar.
+   * Vai para os outros da mesa; numa cena que o Mestre está preparando, só para o Mestre.
+   */
+  @SubscribeMessage('ruler:move')
+  async ruler(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown) {
+    const data = socket.data as SocketData
+    const ruler = parseRuler(body)
+    if (!data.tableId || ruler === undefined) return
+    if (ruler === null) return this.stopMeasuring(socket, data.tableId)
+    let audience: 'all' | 'master' = 'all'
+    if (data.isMaster) {
+      const table = await this.prisma.gameTable.findUnique({ where: { id: data.tableId }, select: { activeSceneId: true } })
+      if (table?.activeSceneId !== ruler.sceneId) audience = 'master'
+    }
+    data.measuring = true
+    this.events.ruler(data.tableId, { id: socket.id, userId: data.userId }, ruler, audience)
+  }
+
+  /** Apaga a régua desta conexão para os outros (soltou, fechou a mesa ou caiu). */
+  private stopMeasuring(socket: Socket, tableId: number) {
+    const data = socket.data as SocketData
+    if (!data.measuring) return
+    data.measuring = false
+    this.events.ruler(tableId, { id: socket.id, userId: data.userId }, null)
   }
 
   /** Abre a mesa: entra na sala dela (só membros). Resposta via ack. */
@@ -88,6 +121,7 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     const data = socket.data as SocketData
     if (!data.tableId) return { ok: true }
     const tableId = data.tableId
+    this.stopMeasuring(socket, tableId)
     await socket.leave(tableRoom(tableId))
     data.tableId = undefined
     data.isMaster = undefined

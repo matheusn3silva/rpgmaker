@@ -226,6 +226,21 @@
       </g>
     </g>
 
+    <!-- ── Régua: arrasta de uma peça até outra e mostra casas e metros ── -->
+    <g v-else-if="topic === 'ruler'" class="scene" style="--d: 6s">
+      <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
+      <circle cx="70" cy="120" r="16" stroke-width="3" class="fill-surface stroke-lumen" />
+      <text x="70" y="124" text-anchor="middle" font-size="12" font-weight="700" class="fill-lumen">I</text>
+      <circle cx="250" cy="60" r="16" stroke-width="3" class="fill-surface stroke-danger" />
+      <text x="250" y="64" text-anchor="middle" font-size="12" font-weight="700" class="fill-danger">L</text>
+      <path d="M70 120L250 60" pathLength="1" fill="none" stroke-width="3" stroke-linecap="round" class="rl-line stroke-accent" />
+      <g class="rl-label">
+        <rect x="196" y="16" width="108" height="22" rx="5" class="fill-surface stroke-line-strong" />
+        <text x="250" y="31" text-anchor="middle" font-size="11" font-weight="700" class="fill-fg">6 casas · 9 m</text>
+      </g>
+      <g class="cursor rl-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+    </g>
+
     <!-- ── Mapa: a imagem é arrastada, cresce e a grade some ── -->
     <g v-else-if="topic === 'map'" class="scene" style="--d: 8s">
       <g class="mp-map">
@@ -714,6 +729,21 @@ const PLAYERS = [
   0%, 8% { stroke-dashoffset: 1; opacity: 1; }
   35%, 66% { stroke-dashoffset: 0; opacity: 1; }
   80%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.rl-line { stroke-dasharray: 1; animation-name: rl-line; }
+@keyframes rl-line {
+  0%, 12% { stroke-dashoffset: 1; opacity: 1; }
+  50%, 75% { stroke-dashoffset: 0; opacity: 1; }
+  85%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.rl-label { animation-name: rl-label; }
+@keyframes rl-label { 0%, 45% { opacity: 0; } 52%, 75% { opacity: 1; } 85%, 100% { opacity: 0; } }
+.rl-cursor { animation-name: rl-cursor; }
+@keyframes rl-cursor {
+  0% { transform: translate(70px, 120px); opacity: 0; }
+  8%, 12% { transform: translate(70px, 120px); opacity: 1; }
+  50%, 75% { transform: translate(250px, 60px); opacity: 1; }
+  85%, 100% { transform: translate(250px, 60px); opacity: 0; }
 }
 .dr-circle { stroke-dasharray: 1; animation-name: dr-circle; }
 @keyframes dr-circle { 0%, 40% { stroke-dashoffset: 1; } 58%, 100% { stroke-dashoffset: 0; } }

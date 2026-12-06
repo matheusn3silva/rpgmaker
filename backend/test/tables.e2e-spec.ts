@@ -526,6 +526,58 @@ describe('desenhos', () => {
     await http().delete(`${url}/${theirs.id}`).set('Cookie', player).expect(204)
     await http().delete(url).set('Cookie', player).expect(403)
     await http().delete(url).set('Cookie', master).expect(204)
-    expect(await prisma.tableDrawing.count({ where: { tableId: table.id } })).toBe(0)
+    expect(await prisma.tableDrawing.count({ where: { tableId: table.id, removedAt: null } })).toBe(0)
+    const detail = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(detail.body.board.drawings).toEqual([])
+  })
+
+  it('Ctrl+Z: o desenho apagado volta igual, pelo autor ou pelo Mestre', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    const url = `/tables/${table.id}/drawings`
+    const theirs = (await http().post(url).set('Cookie', player).send(line)).body
+    await http().delete(`${url}/${theirs.id}`).set('Cookie', player).expect(204)
+
+    const outsider = await loginAs(app, prisma, 'fora@test.com')
+    await http().post(`${url}/${theirs.id}/restore`).set('Cookie', outsider).expect(404)
+    const back = await http().post(`${url}/${theirs.id}/restore`).set('Cookie', player).expect(201)
+    expect(back.body).toEqual(theirs)
+    // Já voltou: não dá para devolver de novo
+    await http().post(`${url}/${theirs.id}/restore`).set('Cookie', player).expect(404)
+
+    const mine = (await http().post(url).set('Cookie', master).send(line)).body
+    await http().delete(`${url}/${mine.id}`).set('Cookie', master).expect(204)
+    await http().post(`${url}/${mine.id}/restore`).set('Cookie', player).expect(403)
+    await http().post(`${url}/${mine.id}/restore`).set('Cookie', master).expect(201)
+    const detail = await http().get(`/tables/${table.id}`).set('Cookie', player).expect(200)
+    expect(detail.body.board.drawings.map((d: { id: number }) => d.id)).toEqual([theirs.id, mine.id])
+  })
+
+  it('Ctrl+Z do Mestre: desfaz o "Limpar desenhos" (só a última limpeza)', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    const url = `/tables/${table.id}/drawings`
+    const first = (await http().post(url).set('Cookie', player).send(line)).body
+    await http().delete(url).set('Cookie', master).expect(204)
+    const second = (await http().post(url).set('Cookie', master).send(line)).body
+    await http().delete(url).set('Cookie', master).expect(204)
+
+    await http().post(`${url}/restore`).set('Cookie', player).expect(403)
+    const restored = await http().post(`${url}/restore`).set('Cookie', master).expect(201)
+    expect(restored.body.map((d: { id: number }) => d.id)).toEqual([second.id])
+    // A limpeza anterior saiu de vez; um desenho limpo não volta pelo "desfazer" de um só
+    await http().post(`${url}/${first.id}/restore`).set('Cookie', master).expect(404)
+    await http().post(`${url}/restore`).set('Cookie', master).expect(404)
+  })
+
+  it('a lixeira é esvaziada depois de uma hora', async () => {
+    const { player, table } = await tableWithPlayer()
+    const url = `/tables/${table.id}/drawings`
+    const old = (await http().post(url).set('Cookie', player).send(line)).body
+    await http().delete(`${url}/${old.id}`).set('Cookie', player).expect(204)
+    await prisma.tableDrawing.update({ where: { id: old.id }, data: { removedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) } })
+
+    const recent = (await http().post(url).set('Cookie', player).send(line)).body
+    await http().delete(`${url}/${recent.id}`).set('Cookie', player).expect(204)
+    expect(await prisma.tableDrawing.findUnique({ where: { id: old.id } })).toBeNull()
+    await http().post(`${url}/${recent.id}/restore`).set('Cookie', player).expect(201)
   })
 })

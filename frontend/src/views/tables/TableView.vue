@@ -30,6 +30,7 @@
           :show-grid="table.board.showGrid"
           :fog="table.board.fog"
           :fog-reveal="fogReveal"
+          :rulers="remoteRulers"
           @move="(id, cell) => updateToken(id, cell)"
           @resize="(id, size) => updateToken(id, { size })"
           @move-map="moveMap"
@@ -37,6 +38,7 @@
           @draw="addDrawing"
           @erase="eraseDrawing"
           @blocked="toast.error('Essa casa já está ocupada')"
+          @ruler="(line) => sendRuler(line && { sceneId: table!.board.sceneId, ...line })"
         />
 
         <!-- Tudo abaixo flutua sobre o tabuleiro (cliques passam pelos espaços vazios) -->
@@ -309,7 +311,9 @@
               :map-busy="busyKey === 'map'"
               :fog-enabled="table.board.fog.enabled"
               :rolling="rolling"
+              :can-undo="undoStack.length > 0"
               @roll-dice="rollTray"
+              @undo="undoDrawing"
               @zoom="zoom"
               @fit="fitAll"
               @clear="dialog = 'clear'"
@@ -436,6 +440,8 @@ import {
 } from '@/domain/board'
 import { initialPlacement, mapFileError, patchScene, resizeAround, snapToCells, type MapPlacement } from '@/domain/board-map'
 import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
+import { isTypingTarget, isUndoShortcut, pushUndo, replaceUndoId, type DrawingUndo } from '@/domain/drawing-history'
+import type { RulerLine } from '@/domain/ruler'
 import { readImageAspect } from '@/utils/image'
 import { pendingFaces, RESULT_MS, rollFaces, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
@@ -444,7 +450,7 @@ import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
-import { useTableRealtime } from '@/composables/useTableRealtime'
+import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
 import { useAuthStore } from '@/stores/auth.store'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
@@ -732,11 +738,14 @@ let tempId = 0
 async function addDrawing(input: DrawingInput) {
   const temp: BoardDrawing = { ...input, id: --tempId, authorId: myId.value ?? 0, sceneId: table.value?.board.sceneId ?? 0 }
   setDrawings((drawings) => [...drawings, temp])
+  undoStack.value = pushUndo(undoStack.value, { kind: 'draw', id: temp.id })
   try {
     const { data } = await tablesApi.addDrawing(tableId.value, { ...input, ...sceneParam() })
     setDrawings((drawings) => upsertById(withoutIds(drawings, [temp.id]), data))
+    undoStack.value = replaceUndoId(undoStack.value, temp.id, data.id)
   } catch (err) {
     setDrawings((drawings) => withoutIds(drawings, [temp.id]))
+    undoStack.value = undoStack.value.filter((e) => e.kind === 'clear' || e.id !== temp.id)
     toast.error(err instanceof Error ? err.message : 'Não foi possível salvar o desenho.')
   }
 }
@@ -747,6 +756,7 @@ async function eraseDrawing(id: number) {
   setDrawings((drawings) => withoutIds(drawings, [id]))
   try {
     await tablesApi.removeDrawing(tableId.value, id)
+    undoStack.value = pushUndo(undoStack.value, { kind: 'erase', id })
   } catch (err) {
     setDrawings((drawings) => upsertById(drawings, drawing))
     toast.error(err instanceof Error ? err.message : 'Não foi possível apagar o desenho.')
@@ -757,9 +767,74 @@ function clearDrawings() {
   return run(async () => {
     await tablesApi.clearDrawings(tableId.value, table.value!.board.sceneId)
     setDrawings(() => [])
+    undoStack.value = pushUndo(undoStack.value, { kind: 'clear' })
     dialog.value = null
+    toast.info('Desenhos limpos. Ctrl+Z (ou Desfazer) traz de volta.')
   }, 'Não foi possível limpar os desenhos.')
 }
+
+// ── Desfazer (Ctrl+Z) dos desenhos ──────────────────────────
+
+/** O que você fez nesta cena com os desenhos, do mais antigo ao mais novo. */
+const undoStack = ref<DrawingUndo[]>([])
+let undoing = false
+
+// Cada cena tem a sua pilha: trocar de cena (ou de mesa) começa do zero
+watch(
+  () => [tableId.value, table.value?.board.sceneId],
+  () => (undoStack.value = []),
+)
+
+async function undoDrawing() {
+  const entry = undoStack.value[undoStack.value.length - 1]
+  const sceneId = table.value?.board.sceneId
+  // Desenho ainda a caminho do servidor: espera ele chegar
+  if (!entry || !sceneId || undoing || (entry.kind === 'draw' && entry.id < 0)) return
+  undoStack.value = undoStack.value.slice(0, -1)
+  undoing = true
+  try {
+    if (entry.kind === 'draw') {
+      await tablesApi.removeDrawing(tableId.value, entry.id)
+      setDrawings((drawings) => withoutIds(drawings, [entry.id]))
+    } else if (entry.kind === 'erase') {
+      const { data } = await tablesApi.restoreDrawing(tableId.value, entry.id)
+      if (data.sceneId === table.value?.board.sceneId) setDrawings((drawings) => upsertById(drawings, data))
+    } else {
+      const { data } = await tablesApi.restoreClearedDrawings(tableId.value, sceneId)
+      if (sceneId === table.value?.board.sceneId) setDrawings(() => data)
+    }
+  } catch (err) {
+    toast.error(`Não deu para desfazer: ${err instanceof Error ? err.message : 'tente de novo.'}`)
+  } finally {
+    undoing = false
+  }
+}
+
+function onUndoKey(event: KeyboardEvent) {
+  if (!isUndoShortcut(event) || isTypingTarget(event.target) || dialog.value || !undoStack.value.length) return
+  event.preventDefault()
+  void undoDrawing()
+}
+window.addEventListener('keydown', onUndoKey)
+onBeforeUnmount(() => window.removeEventListener('keydown', onUndoKey))
+
+// ── Régua dos outros (não é salva; chega pelo WebSocket) ─────
+
+const rulers = ref<Record<string, { userId: number; ruler: RulerLine }>>({})
+
+function onRuler({ id, userId, ruler }: RemoteRuler) {
+  const next = { ...rulers.value }
+  if (ruler) next[id] = { userId, ruler }
+  else delete next[id]
+  rulers.value = next
+}
+
+/** Réguas de quem está medindo na cena que você vê, com o nome da pessoa. */
+const remoteRulers = computed(() =>
+  Object.entries(rulers.value)
+    .filter(([, r]) => r.ruler.sceneId === table.value?.board.sceneId)
+    .map(([id, r]) => ({ id, name: ownerName(r.userId), from: r.ruler.from, to: r.ruler.to })),
+)
 
 // ── Bestiário (Mestre) ──────────────────────────────────────
 
@@ -1255,7 +1330,7 @@ async function saveInventory(tokenId: number, inventory: string, done: (ok: bool
 
 // ── Tempo real ──────────────────────────────────────────────
 
-const { connected, online } = useTableRealtime(tableId, {
+const { connected, online, sendRuler } = useTableRealtime(tableId, {
   onToken({ token, byUserId }) {
     if (token.sceneId !== table.value?.board.sceneId) {
       // A peça foi para outra cena (ex.: personagem colocado de novo): sai desta
@@ -1278,6 +1353,10 @@ const { connected, online } = useTableRealtime(tableId, {
   onDrawingsCleared({ sceneId }) {
     if (sceneId === table.value?.board.sceneId) setDrawings(() => [])
   },
+  onDrawingsRestored({ sceneId, drawings }) {
+    if (sceneId === table.value?.board.sceneId) setDrawings(() => drawings)
+  },
+  onRuler,
   onScene({ byUserId, ...scene }) {
     if (byUserId === myId.value && scenePending > 0) return
     setScene(scene)

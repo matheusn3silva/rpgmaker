@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common'
 import type { Namespace } from 'socket.io'
 import { type BoardScene, type BoardToken, type BoardViewer, hpPublic, tokenForViewer } from '../board.mapper'
+import type { RulerLine } from '../domain/ruler'
 
 /** Sala do Socket.IO de uma mesa. */
 export const tableRoom = (tableId: number) => `table:${tableId}`
@@ -25,6 +26,10 @@ export const TABLE_EVENTS = {
   sceneActivated: 'scene:activated',
   /** O Mestre limpou os desenhos de uma cena: `{ sceneId, byUserId }`. */
   drawingsCleared: 'drawing:cleared',
+  /** O Mestre desfez a limpeza: `{ sceneId, drawings, byUserId }` (a lista inteira da cena). */
+  drawingsRestored: 'drawing:restored',
+  /** Régua de alguém (não é salva): `{ id, userId, ruler }`; `ruler: null` = parou de medir. `id` = a conexão. */
+  ruler: 'ruler',
   /** Mensagem nova no chat (texto ou rolagem): `{ message }`. */
   chatMessage: 'chat:message',
   /** Ficha de um personagem mudou (inventário, rolagens prontas): `{ characterId }`. */
@@ -86,7 +91,7 @@ export class TableEvents {
     })
   }
 
-  private async eachSocket(tableId: number, fn: (socket: { emit: (event: string, payload: object) => void }, viewer: BoardViewer) => void) {
+  private async eachSocket(tableId: number, fn: (socket: { id: string; emit: (event: string, payload: object) => void }, viewer: BoardViewer) => void) {
     if (!this.server) return
     try {
       const sockets = await this.server.in(tableRoom(tableId)).fetchSockets()
@@ -140,6 +145,26 @@ export class TableEvents {
 
   drawingsCleared(tableId: number, sceneId: number, byUserId: number, audience: SceneAudience = 'all') {
     this.emitScoped(tableId, audience, TABLE_EVENTS.drawingsCleared, { sceneId, byUserId })
+  }
+
+  drawingsRestored(tableId: number, sceneId: number, drawings: BoardDrawingPayload[], byUserId: number, audience: SceneAudience = 'all') {
+    this.emitScoped(tableId, audience, TABLE_EVENTS.drawingsRestored, { sceneId, drawings, byUserId })
+  }
+
+  /**
+   * Régua de quem está medindo, para os outros da mesa (não volta para a própria conexão).
+   * Numa cena em preparo, só as conexões do Mestre recebem.
+   */
+  ruler(tableId: number, from: { id: string; userId: number }, ruler: RulerLine | null, audience: SceneAudience = 'all') {
+    if (!this.server) return
+    const payload = { id: from.id, userId: from.userId, ruler }
+    if (audience === 'all') {
+      this.server.to(tableRoom(tableId)).except(from.id).emit(TABLE_EVENTS.ruler, payload)
+      return
+    }
+    void this.eachSocket(tableId, (socket, viewer) => {
+      if (viewer.isMaster && socket.id !== from.id) socket.emit(TABLE_EVENTS.ruler, payload)
+    })
   }
 
   chatMessage(tableId: number, message: object) {

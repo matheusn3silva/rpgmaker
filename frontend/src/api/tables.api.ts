@@ -149,6 +149,16 @@ export const tablesApi = {
     return api.delete(`/tables/${id}/drawings/${drawingId}`)
   },
 
+  /** Ctrl+Z da borracha: devolve o desenho da lixeira. */
+  restoreDrawing(id: number, drawingId: number) {
+    return api.post<BoardDrawing>(`/tables/${id}/drawings/${drawingId}/restore`)
+  },
+
+  /** (Mestre) Ctrl+Z do "Limpar desenhos": devolve a última limpeza da cena (a lista inteira). */
+  restoreClearedDrawings(id: number, sceneId: number) {
+    return api.post<BoardDrawing[]>(`/tables/${id}/drawings/restore`, null, { params: { sceneId } })
+  },
+
   clearDrawings(id: number, sceneId: number) {
     return api.delete(`/tables/${id}/drawings`, { params: { sceneId } })
   },

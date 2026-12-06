@@ -111,6 +111,10 @@ const ICONS = {
   /** Estante de livros (Sistemas de RPG). */
   image: ['M3 3h18v18H3z', 'm21 15-5-5L5 21', 'M8.5 10.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],
   library: ['M4 4h4v16H4z', 'M10 4h4v16h-4z', 'm16.5 4.5 3.9-1 3.6 15.5-3.9 1z', 'M4 9h4', 'M10 15h4'],
+  /** Régua (medir distâncias no tabuleiro). */
+  ruler: ['m15 2 7 7L9 22l-7-7z', 'm12 5 2 2', 'm9 8 2 2', 'm6 11 2 2', 'm15 8 1.5 1.5'],
+  /** Desfazer (Ctrl+Z). */
+  undo: ['M9 14 4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
 } as const satisfies Record<string, readonly string[]>
 
 export type IconName = keyof typeof ICONS

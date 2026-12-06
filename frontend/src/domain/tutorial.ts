@@ -15,6 +15,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'pieces',
   'combat',
   'drawing',
+  'ruler',
   'map',
   'scenes',
   'sheet',
@@ -213,8 +214,28 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Para apagar, escolha **Borracha** e toque ou passe por cima do desenho.',
       'Volte para **Mover** quando terminar.',
     ],
-    tips: ['Cada um apaga os próprios desenhos.'],
-    master: 'O Mestre apaga qualquer desenho e pode **limpar todos** de uma vez.',
+    tips: [
+      'Cada um apaga os próprios desenhos.',
+      'Errou? **Ctrl+Z** (ou o botão **Desfazer**, na barra de baixo) desfaz o último desenho ou borracha. Dá para voltar vários passos.',
+    ],
+    master: 'O Mestre apaga qualquer desenho e pode **limpar todos** de uma vez. Limpou sem querer? **Ctrl+Z** traz todos de volta.',
+  },
+  {
+    id: 'ruler',
+    label: 'Régua',
+    title: 'Medir distâncias',
+    icon: 'ruler',
+    group: 'mesa',
+    summary: 'Meça de uma casa a outra. Todos veem a sua régua enquanto você mede.',
+    steps: [
+      'Escolha **Régua** na barra de baixo.',
+      'Toque numa casa e arraste até outra. A régua mostra as **casas** e os **metros** (1 casa = 1,5 m).',
+      'Solte para a régua sumir. Volte para **Mover** quando terminar.',
+    ],
+    tips: [
+      'A diagonal conta como 1 casa, igual ao movimento das peças.',
+      'Ao arrastar uma peça, ela também mostra quantas casas está andando.',
+    ],
   },
   {
     id: 'map',
@@ -414,6 +435,7 @@ export function topicForPanel(panel: string | null | undefined, tool?: string): 
   if (tool === 'draw' || tool === 'erase') return 'drawing'
   if (tool === 'map') return 'map'
   if (tool === 'fog') return 'scenes'
+  if (tool === 'ruler') return 'ruler'
   return 'board'
 }
 

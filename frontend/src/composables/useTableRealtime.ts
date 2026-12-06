@@ -4,6 +4,14 @@ import { API_URL } from '@/api/axios.instance'
 import type { BoardDrawing, BoardScene, BoardToken } from '@/types/table.types'
 import type { ChatMessage } from '@/types/play.types'
 import type { JournalEntry } from '@/types/campaign.types'
+import type { RulerLine } from '@/domain/ruler'
+
+/** Régua de outra pessoa (`id` = a conexão dela; `ruler: null` = parou de medir). */
+export interface RemoteRuler {
+  id: string
+  userId: number
+  ruler: RulerLine | null
+}
 
 /** Cada aviso traz quem fez a mudança (para ignorar o "eco" das suas). */
 interface ByUser {
@@ -18,6 +26,10 @@ export interface TableRealtimeHandlers {
   onDrawingRemoved: (payload: { id: number } & ByUser) => void
   /** O Mestre limpou os desenhos de uma cena. */
   onDrawingsCleared: (payload: { sceneId: number } & ByUser) => void
+  /** O Mestre desfez a limpeza: a lista inteira de desenhos da cena. */
+  onDrawingsRestored: (payload: { sceneId: number; drawings: BoardDrawing[] } & ByUser) => void
+  /** Alguém está medindo com a régua (ou parou). */
+  onRuler: (payload: RemoteRuler) => void
   /** O Mestre trocou/ajustou o mapa, a grade ou a névoa de uma cena. */
   onScene: (payload: BoardScene & ByUser) => void
   /** O Mestre mudou a cena que todos veem: recarregue a mesa. */
@@ -72,6 +84,8 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
   socket.on('drawing:added', handlers.onDrawingAdded)
   socket.on('drawing:removed', handlers.onDrawingRemoved)
   socket.on('drawing:cleared', handlers.onDrawingsCleared)
+  socket.on('drawing:restored', handlers.onDrawingsRestored)
+  socket.on('ruler', handlers.onRuler)
   socket.on('board:scene', handlers.onScene)
   socket.on('scene:activated', handlers.onSceneActivated)
   socket.on('chat:message', (payload: { message: ChatMessage }) => handlers.onChatMessage(payload.message))
@@ -93,5 +107,10 @@ export function useTableRealtime(tableId: Ref<number>, handlers: TableRealtimeHa
     socket.disconnect()
   })
 
-  return { connected, online }
+  /** Manda a sua régua para os outros da mesa (`null` = parou de medir). Não é salva. */
+  function sendRuler(ruler: RulerLine | null) {
+    if (socket.connected) socket.emit('ruler:move', { ruler })
+  }
+
+  return { connected, online, sendRuler }
 }

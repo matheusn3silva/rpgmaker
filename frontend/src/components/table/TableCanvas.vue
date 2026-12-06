@@ -147,6 +147,26 @@
       aria-hidden="true"
       data-testid="fog"
     />
+
+    <!-- Régua (a sua e a de quem mais estiver medindo) e a distância ao arrastar uma peça -->
+    <svg v-if="rulerLines.length" class="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
+      <g v-for="r in rulerLines" :key="r.key">
+        <line :x1="r.a.x" :y1="r.a.y" :x2="r.b.x" :y2="r.b.y" class="stroke-surface" stroke-width="7" stroke-linecap="round" opacity="0.85" />
+        <line :x1="r.a.x" :y1="r.a.y" :x2="r.b.x" :y2="r.b.y" :class="r.mine ? 'stroke-accent' : 'stroke-fg-muted'" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 6" />
+        <circle :cx="r.a.x" :cy="r.a.y" r="6" class="stroke-surface" :class="r.mine ? 'fill-accent' : 'fill-fg-muted'" stroke-width="2" />
+        <circle :cx="r.b.x" :cy="r.b.y" r="6" class="stroke-surface" :class="r.mine ? 'fill-accent' : 'fill-fg-muted'" stroke-width="2" />
+      </g>
+    </svg>
+    <span
+      v-for="label in rulerLabels"
+      :key="label.key"
+      class="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-md border border-line bg-surface px-2 py-0.5 text-sm font-semibold whitespace-nowrap text-fg tabular-nums shadow"
+      :style="{ left: `${label.x}px`, top: `${label.y - 10}px` }"
+      :role="label.mine ? 'status' : undefined"
+      :data-testid="label.mine ? 'ruler-label' : 'ruler-label-other'"
+    >
+      {{ label.text }}
+    </span>
   </div>
 </template>
 
@@ -164,6 +184,7 @@ import {
   resourcePercent,
   screenToWorld,
   visibleCells,
+  worldToScreen,
   zoomAt,
   type Camera,
   type Cell,
@@ -172,12 +193,14 @@ import {
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
 import { hpWithShield } from '@/domain/token-effects'
 import { fogRectFromDrag } from '@/domain/fog'
+import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
+import { isTypingTarget } from '@/domain/drawing-history'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
 import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogRect } from '@/types/table.types'
 
-/** `map` e `fog`: só o Mestre; arrastar move o mapa de fundo / revela ou cobre a névoa. */
-export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog'
+/** `map` e `fog`: só o Mestre; arrastar move o mapa de fundo / revela ou cobre a névoa. `ruler`: medir. */
+export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog' | 'ruler'
 
 /**
  * Como usar:
@@ -187,7 +210,8 @@ export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog'
  *  - peça selecionada (sua): a alça do canto muda o tamanho (1 a 5 casas);
  *  - ferramenta "desenhar": traço livre, linha, retângulo ou círculo; "borracha": toque/arraste sobre o desenho;
  *  - ferramenta "mapa" (Mestre): arrastar em qualquer lugar move o mapa de fundo;
- *  - ferramenta "névoa" (Mestre): arrastar marca um retângulo para revelar (ou cobrir de novo).
+ *  - ferramenta "névoa" (Mestre): arrastar marca um retângulo para revelar (ou cobrir de novo);
+ *  - ferramenta "régua": arrastar mede de casa a casa (todos veem enquanto você mede).
  * O componente só AVISA (`move`, `resize`, `draw`, `erase`, `move-map`, `fog`); quem chama salva e atualiza as listas.
  */
 const props = defineProps<{
@@ -205,6 +229,8 @@ const props = defineProps<{
   fog: BoardFog
   /** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
   fogReveal: boolean
+  /** Réguas de quem mais está medindo nesta cena. */
+  rulers?: { id: string; name: string; from: Point; to: Point }[]
 }>()
 
 const emit = defineEmits<{
@@ -216,6 +242,8 @@ const emit = defineEmits<{
   blocked: []
   'move-map': [pos: Point]
   fog: [rect: FogRect]
+  /** A sua régua mudou de casa (`null` = soltou): quem chama manda para os outros. */
+  ruler: [line: { from: Point; to: Point } | null]
 }>()
 
 const camera = defineModel<Camera>('camera', { required: true })
@@ -268,6 +296,7 @@ type Gesture =
   | { kind: 'map'; grab: Point; origin: Point; startX: number; startY: number; moved: boolean }
   | { kind: 'fog'; start: Point }
   | { kind: 'resize'; id: number }
+  | { kind: 'ruler'; from: Point }
 
 const drag = ref<TokenDrag | null>(null)
 const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
@@ -275,6 +304,8 @@ const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
 const fogDraft = shallowRef<FogRect | null>(null)
 /** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
 const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
+/** A sua régua enquanto mede (centro da casa de saída → centro da casa atual). */
+const rulerDraft = shallowRef<{ from: Point; to: Point } | null>(null)
 /** Tamanho que a peça vai ter enquanto a alça do canto é arrastada. */
 const resizeDraft = ref<{ id: number; size: number } | null>(null)
 let gesture: Gesture | null = null
@@ -300,7 +331,7 @@ const cursorClass = computed(() => {
   if (panning.value) return 'cursor-grabbing'
   if (spaceHeld.value) return 'cursor-grab'
   if (props.tool === 'map') return props.background ? 'cursor-move' : 'cursor-default'
-  if (props.tool === 'fog') return 'cursor-crosshair'
+  if (props.tool === 'fog' || props.tool === 'ruler') return 'cursor-crosshair'
   if (props.tool === 'draw') return 'cursor-crosshair'
   if (props.tool === 'erase') return hoverDrawingId.value ? 'cursor-pointer' : 'cursor-cell'
   return 'cursor-default'
@@ -437,6 +468,13 @@ function onDown(event: PointerEvent) {
     return
   }
 
+  if (props.tool === 'ruler') {
+    const from = cellCenter(worldPoint(event))
+    gesture = { kind: 'ruler', from }
+    setRuler({ from, to: from })
+    return
+  }
+
   if (props.tool === 'fog') {
     const w = worldPoint(event)
     gesture = { kind: 'fog', start: w }
@@ -508,6 +546,8 @@ function onMove(event: PointerEvent) {
     } else {
       draft.value = { shape: props.drawShape, points: [gesture.points[0]!, w] }
     }
+  } else if (gesture.kind === 'ruler') {
+    setRuler({ from: gesture.from, to: cellCenter(worldPoint(event)) })
   } else if (gesture.kind === 'resize') {
     const token = props.tokens.find((t) => t.id === (gesture as { id: number }).id)
     if (token) resizeDraft.value = { id: token.id, size: sizeFromCorner(token, worldPoint(event)) }
@@ -544,6 +584,8 @@ function onUp(event: PointerEvent) {
     } else {
       selected.value = selected.value === g.id ? null : g.id
     }
+  } else if (g.kind === 'ruler') {
+    setRuler(null)
   } else if (g.kind === 'resize') {
     finishResize(g.id)
   } else if (g.kind === 'pan' && !g.moved && g.tap) {
@@ -571,7 +613,43 @@ function onCancel(event: PointerEvent) {
   mapDraft.value = null
   fogDraft.value = null
   resizeDraft.value = null
+  setRuler(null)
 }
+
+/** Atualiza a sua régua e avisa só quando ela muda de casa (poucas mensagens pelo WebSocket). */
+function setRuler(next: { from: Point; to: Point } | null) {
+  if (sameRuler(rulerDraft.value, next)) return
+  rulerDraft.value = next
+  emit('ruler', next)
+}
+
+/** Linhas da régua na tela: a sua (destacada) e as dos outros. */
+const rulerLines = computed(() => {
+  const cam = camera.value
+  const toScreen = (p: Point) => worldToScreen(cam, p.x, p.y)
+  const lines = (props.rulers ?? []).map((r) => ({ key: r.id, mine: false, name: r.name, from: r.from, to: r.to }))
+  if (rulerDraft.value) lines.push({ key: 'mine', mine: true, name: '', ...rulerDraft.value })
+  return lines.map((r) => ({ ...r, a: toScreen(r.from), b: toScreen(r.to) }))
+})
+
+/** Rótulos: distância de cada régua e, ao arrastar uma peça, quantas casas ela anda. */
+const rulerLabels = computed(() => {
+  const labels = rulerLines.value.map((r) => ({
+    key: r.key,
+    mine: r.mine,
+    x: r.b.x,
+    y: r.b.y,
+    text: `${r.mine ? '' : `${r.name}: `}${formatDistance(rulerCells(r.from, r.to))}`,
+  }))
+  const d = drag.value
+  const cell = dropCell.value
+  const token = d && props.tokens.find((t) => t.id === d.id)
+  if (d?.moved && cell && token) {
+    const top = worldToScreen(camera.value, cell.x + dragSize.value / 2, cell.y)
+    labels.push({ key: 'drag', mine: true, x: top.x, y: top.y, text: formatDistance(rulerCells(token, cell)) })
+  }
+  return labels
+})
 
 /** Soltou a alça: avisa o tamanho novo, se mudou e se a área estiver livre. */
 function finishResize(id: number) {
@@ -660,13 +738,8 @@ function onTokenKey(event: KeyboardEvent, token: BoardToken) {
 
 // ── Espaço = mãozinha para andar pela mesa ──────────────────
 
-function isTyping(target: EventTarget | null) {
-  const el = target as HTMLElement | null
-  return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
-}
-
 function onKeyDown(event: KeyboardEvent) {
-  if (event.code !== 'Space' || isTyping(event.target)) return
+  if (event.code !== 'Space' || isTypingTarget(event.target)) return
   // Botões fora do tabuleiro (painéis, barra) continuam funcionando com Espaço
   const active = document.activeElement
   if (active && active !== document.body && !root.value?.contains(active)) return

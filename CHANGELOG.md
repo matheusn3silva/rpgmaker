@@ -234,6 +234,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tamanho da peça:** toque na peça e arraste o **quadradinho do canto** (como no Owlbear), ou use **−** e **+** no cartão. Ela vai de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço.
 - **Cópias de qualquer peça:** o botão **Duplicar** agora aparece em todas as peças que você controla, inclusive personagens (para habilidades de clonagem). A cópia nasce ao lado com a Vida, o tamanho e os efeitos de agora, ganha um número no nome ("Iris 2") e tem Vida e Centelha próprias; a ficha é a mesma. No cartão, ela aparece como **Cópia**.
 
+**Régua e desfazer desenhos**
+- **Régua:** escolha **Régua** na barra de baixo e arraste de uma casa a outra. Ela mostra as **casas** e os **metros** (1 casa = 1,5 m), e a diagonal conta como 1 casa. Enquanto você mede, **todos na mesa veem a sua régua**, com o seu nome.
+- Ao arrastar uma peça, ela mostra quantas casas está andando.
+- **Ctrl+Z** (ou o botão **Desfazer** na barra de baixo, bom para o celular) desfaz o último desenho ou borracha. Dá para voltar vários passos.
+- O Mestre também desfaz o **Limpar desenhos**: todos os desenhos voltam, para todos.
+- Os desenhos apagados ficam guardados por 1 hora para poderem voltar.
+
 **Correções**
 - O e-mail não diferencia mais maiúsculas de minúsculas: `Ana@Gmail.com` e `ana@gmail.com` são a mesma conta, no cadastro e na hora de entrar.
 - Quem abre um **link de convite** sem ter conta agora volta sozinho para a mesa depois de criar a conta ou de entrar com o Google. Antes, era preciso abrir o link de novo.
