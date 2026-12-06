@@ -18,6 +18,16 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### style: madeira no miolo das janelas, madeira que acompanha o tema e temas de madeira  (branch `style/madeira-pagina`)
+- **Onde:**
+  - `assets/main.css`: paletas de madeira (escura e clara) com todos os tokens `--c-*`, aplicadas aos temas `.dark.madeira` / `.madeira-clara` e ao `.panel-sheet` das janelas da Mesa (que fica transparente sobre a madeira; o Clássico continua como era); veio de madeira no `.board` dos temas de madeira;
+  - `stores/theme.store.ts` (+ testes): `THEMES` ganha `madeira` e `madeira-clara`; `toggledTheme` (☀/☾: madeira ↔ madeira-clara; claro ↔ último entre escuro/roxo); `HUD_STYLES` = `madeira` (acompanha o tema, `isLightWood`) | `madeira-escura` | `madeira-clara` | `classico`;
+  - `AccountSettingsView.vue`: os dois temas novos e as quatro opções de madeira da mesa;
+  - `composables/useMovablePanel.ts` (+ teste em `floating-panel.test.ts`): janela movida ganha `margin: 0`;
+  - tutorial (tema Conta), README, CLAUDE.md, FRONTEND.md.
+- **Por quê:** pedidos do autor: o miolo das janelas deve ser madeira como as bordas; ver o app todo em madeira; madeira clara no tema claro e escura no escuro; a ficha da peça não passava para a esquerda do chat (a margem `sm:ml-[22.75rem]` que desvia do chat continuava valendo com `position: fixed`).
+- **Impacto:** sem backend. Quem tinha "Madeira escura" salva (`hud-style = madeira`) passa a ter a madeira que acompanha o tema (é o pedido). Contraste: madeira escura, texto ≈ 9,4:1; clara, ≈ 9,6:1 (apagado ≥ 4,7:1).
+
 ### feat: cada jogador numa cena, escolhida pelo Mestre  (branch `feat/cenas-por-jogador`)
 - **Onde:**
   - `prisma/schema.prisma` + migration `20261224000000_cena_de_cada_jogador`: `TableMember.sceneId` (`null` = a principal, `GameTable.activeSceneId`; FK `ON DELETE SET NULL`, índice);

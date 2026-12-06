@@ -256,6 +256,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
 
+**Madeira por todo lado (em teste)**
+- **Janelas da mesa todas em madeira:** o miolo da ficha da peça, dos painéis e das janelas agora é madeira, igual à moldura (antes ficava cinza ou claro, como o resto do app).
+- **Madeira que acompanha o tema:** a nova opção padrão em **Configurações → Tema → Madeira da mesa** deixa a madeira **clara no tema claro e escura no escuro**. A escura, a clara e o Clássico continuam lá, para quem quiser fixar uma.
+- **Temas de madeira para o app todo:** em **Configurações → Tema**, experimente **Madeira escura** e **Madeira clara**: menu, páginas e cartões em madeira. O ícone de sol e lua troca entre as duas.
+- **Corrigido:** com o chat aberto, a ficha da peça (e as outras janelas) não passava para o lado esquerdo do chat ao ser arrastada. Agora vai para qualquer lugar da tela.
+
 **Cada cena com a sua configuração, e o grupo pode se separar**
 - **As peças não mudam de cena sozinhas:** cada cena guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Ao mostrar uma cena nova, os personagens não vão mais junto; se o seu não estiver lá, coloque-o pela aba **Peças** (ele sai da cena anterior com a mesma Vida).
 - **O Mestre escolhe quem vê cada cena:** no painel **Cenas**, cada cena mostra quem está nela. **Levar jogadores** escolhe quem vai para ela; os outros continuam onde estavam. Assim dá para separar o grupo (uma parte na cripta, outra na taverna).
