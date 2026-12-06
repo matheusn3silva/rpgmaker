@@ -6,7 +6,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão (em revisão)
+## 2.0.0 — 06/12/2026
+
+A maior atualização até agora: Mesas com tabuleiro, Sistemas de RPG, bestiário, temas novos e o app no novo endereço.
 
 **Segurança**
 - Corrigida uma falha que permitia a um usuário alterar ou apagar habilidades de personagens de outros jogadores.
@@ -349,7 +351,8 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 ---
 
 ## Em breve
-- **Conteúdos:** textos e imagens revelados na hora certa.
+- **Fichas montadas pela tela:** escolher e arrumar os campos da ficha sem precisar de um sistema novo.
+- **Mundos separados:** cada campanha com o seu próprio mundo.
 
 ---
 

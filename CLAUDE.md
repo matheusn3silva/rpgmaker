@@ -32,7 +32,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 - No futuro: **fichas customizáveis pela tela** e **mundos separados**.
 
 - Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). **Hoje** (no ar desde 2026-12-06): `docker-compose.prod.yml` numa máquina só, o PC do autor (Docker Desktop, pasta `C:UsersManasipgmaker-prod`, separada da de desenvolvimento), com o Cloudflare Tunnel; depois, uma nuvem. A Vercel e o Supabase antigos não atendem mais o domínio. Entrada por `COMPOSE_PROFILES`: `tunnel` (Cloudflare Tunnel, sem portas) ou `caddy` (HTTPS na 80/443). Site em `DOMAIN`, API/WebSocket em `api.DOMAIN`; Postgres sem porta exposta; fotos em `data/uploads`; backup diário em `BACKUP_DIR`. Segredos em `.env.prod`, só na máquina. Mudança de máquina: `deploy/export.sh` → `deploy/restore.sh`. Tudo em [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md).
-- Repositório: `github.com/matheusn3silva/rpgmaker`. Versão atual: v1.9.1.
+- Repositório: `github.com/matheusn3silva/rpgmaker`. Versão atual: v2.0.0 (lançada em 2026-12-06).
 - Idioma: **interface, mensagens de erro e commits em PT-BR**; identificadores de código em inglês (com alguns comentários em PT).
 
 ## 2. Tema e sistema de jogo (interpretação)
