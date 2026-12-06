@@ -174,7 +174,7 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] Fichas separadas por sistema (branch `feat/fichas-por-sistema`): cada ficha é de um sistema, filtro na lista, a mesa só aceita fichas do sistema dela
 - [x] Ficha com campos próprios por sistema (branch `feat/ficha-por-sistema`): o sistema define campos (Atributo, Perícia, Recurso, Número, Texto) que se somam à ficha base; aba **Ficha do sistema** na ficha e seção no painel Ficha da mesa (testes e recursos)
 - [x] O sistema escolhe quais partes da ficha base do RPG Maker aparecem (branch `feat/sistemas-partes-da-ficha`): Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos, um Recurso do sistema vira a Vida da peça na mesa
-- [x] Sistemas prontos (branch `feat/sistemas-prontos`): D&D 5ª edição (SRD 5.1), Ordem Paranormal e Chamado de Cthulhu (7ª edição), só leitura e copiáveis; regras de teste `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO`; perícia ligada a um atributo
+- [x] Sistemas prontos (branch `feat/sistemas-prontos`): D&D 5ª edição (SRD 5.1) e Chamado de Cthulhu (7ª edição), só leitura e copiáveis; regras de teste `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO`; perícia ligada a um atributo. Ordem Paranormal entrou e saiu (branch `feat/sistemas-so-gratis`): ficam só os de regras oficiais grátis
 
 - **Criador de modelo de fichas:** fichas customizáveis pela tela (templates com campos definidos pelo usuário), ligadas a um sistema de RPG, que outros jogadores podem usar
 - Mundos separados (multi-tenant por mundo)

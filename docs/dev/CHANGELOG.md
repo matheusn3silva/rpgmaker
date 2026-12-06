@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: sistemas prontos só com regras oficiais grátis (sai Ordem Paranormal)  (branch `feat/sistemas-so-gratis`)
+- **Onde:** migration `20261228000000_tirar_ordem_paranormal` (DELETE do `RpgSystem` com `key = 'ORDEM_PARANORMAL'` se nenhuma `GameTable` nem `Character` o usa; a ligação é `RESTRICT`); `test/ready-systems.e2e-spec.ts` (a lista de prontos é só `RPGMAKER`, `DND5E`, `CTHULHU7`; o teste de edição/cópia passou para o D&D; a regra `D20_DADOS_ATRIBUTO` é testada num sistema do usuário); `test/systems.e2e-spec.ts`; comentário de `system-policy.ts`; tutorial, README, CLAUDE.md, BACKEND.md, ROADMAP.
+- **O quê:** ficam só D&D 5e (SRD 5.1) e Chamado de Cthulhu (7ª edição). A regra `D20_DADOS_ATRIBUTO` continua, para os sistemas dos usuários. As cópias já feitas pelos usuários não mudam.
+- **Por quê:** pedido do autor ("tire o ordem paranormal, mantenha só os gratis"): as regras de Ordem Paranormal são de um livro pago.
+- **Impacto:** migration só de dados. As migrations `20261226…` e `20261227…` não foram editadas (o Prisma confere o checksum das já aplicadas); numa base nova o sistema entra e sai na mesma subida. A produção ainda não tem os sistemas prontos.
+
 ### feat: links das regras oficiais nos sistemas prontos  (branch `feat/sistemas-links-oficiais`)
 - **Onde:** migration `20261227000000_links_regras_oficiais` (UPDATE do `rules` de `DND5E`, `ORDEM_PARANORMAL` e `CTHULHU7`: seção "Regras oficiais" antes de "Créditos", só se ainda não existir); `utils/markdown.ts` (hook do DOMPurify: links `http(s)` ganham `target="_blank"` e `rel="noopener noreferrer"`) + `markdown.test.ts`; `test/ready-systems.e2e-spec.ts`.
 - **O quê:** D&D → dndbeyond.com/srd e as regras gratuitas; Ordem Paranormal → página do livro na Jambô; Chamado de Cthulhu → Quick-Start grátis e página do jogo na Chaosium. Links conferidos em 2026-12-06.
