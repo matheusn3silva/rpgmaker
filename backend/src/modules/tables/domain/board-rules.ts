@@ -28,6 +28,14 @@ export function clampTokenSize(size: number | null | undefined): number {
   return Math.min(Math.max(n, TOKEN_SIZE.min), TOKEN_SIZE.max)
 }
 
+/** Raio de visão da peça na névoa, em casas a partir da borda (1 a 60; `null` = sem visão própria). */
+export const TOKEN_VISION = { min: 1, max: 60 } as const
+
+export function clampVision(vision: number | null | undefined): number | null {
+  if (typeof vision !== 'number' || !Number.isFinite(vision) || vision < TOKEN_VISION.min) return null
+  return Math.min(Math.round(vision), TOKEN_VISION.max)
+}
+
 /** As duas áreas dividem alguma casa? */
 export function overlaps(a: Area, b: Area): boolean {
   const sa = clampTokenSize(a.size)

@@ -25,6 +25,7 @@ const base = {
   size: 1,
   dead: false,
   clone: false,
+  vision: null,
 } satisfies TokenRow
 
 const iris = {
@@ -69,7 +70,7 @@ describe('toBoardToken', () => {
   })
 
   it('tamanho (1 a 5 casas) e morte vão para a peça', () => {
-    expect(toBoardToken(base)).toMatchObject({ size: 1, dead: false })
+    expect(toBoardToken(base)).toMatchObject({ size: 1, dead: false, vision: null })
     expect(toBoardToken({ ...base, size: 3, dead: true })).toMatchObject({ size: 3, dead: true })
     expect(toBoardToken({ ...base, size: 40 }).size).toBe(5)
   })

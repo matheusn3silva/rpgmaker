@@ -5,7 +5,7 @@
  */
 import { cellAt, type Point } from './board'
 
-/** Quantos metros vale uma casa (as habilidades falam em metros; a confirmar com o autor). */
+/** Quantos metros vale uma casa (as habilidades falam em metros; confirmado pelo autor). */
 export const METERS_PER_CELL = 1.5
 
 export interface RulerLine {

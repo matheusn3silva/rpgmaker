@@ -142,12 +142,40 @@
         <span class="text-sm font-semibold">Cobrir</span>
       </button>
       <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
+      <!-- Forma: retângulo arrastado ou pincel redondo (três tamanhos) -->
+      <button
+        type="button"
+        :class="[toolButton, fogBrush === null ? toolOn : toolOff]"
+        :aria-pressed="fogBrush === null"
+        title="Arraste um retângulo"
+        aria-label="Retângulo"
+        @click="fogBrush = null"
+      >
+        <AppIcon name="square" :size="18" />
+      </button>
+      <button
+        v-for="b in FOG_BRUSHES"
+        :key="b.r"
+        type="button"
+        :class="[toolButton, fogBrush === b.r ? toolOn : toolOff]"
+        :aria-pressed="fogBrush === b.r"
+        :title="`Pincel ${b.label.toLowerCase()}: pinte para revelar ou cobrir`"
+        :aria-label="`Pincel ${b.label.toLowerCase()}`"
+        @click="fogBrush = b.r"
+      >
+        <span class="block rounded-full bg-current" :style="{ width: `${8 + b.r * 4}px`, height: `${8 + b.r * 4}px` }" />
+      </button>
+      <span class="mx-1 h-6 w-px bg-line-strong" aria-hidden="true" />
       <button type="button" :class="[toolButton, toolOff]" title="Cobrir a cena inteira de novo" @click="$emit('reset-fog')">
         <AppIcon name="refresh" :size="18" />
         <span class="text-sm font-semibold">Cobrir tudo</span>
       </button>
       <p class="w-full px-1 text-center text-xs text-fg-muted">
-        {{ fogEnabled ? 'Arraste no tabuleiro. Você vê através da névoa; os jogadores não.' : 'Ligue a névoa para os jogadores a verem.' }}
+        {{
+          fogEnabled
+            ? `${fogBrush === null ? 'Arraste um retângulo' : 'Pinte'} no tabuleiro. Você vê através da névoa; os jogadores não.`
+            : 'Ligue a névoa para os jogadores a verem.'
+        }}
       </p>
     </div>
 
@@ -211,6 +239,7 @@ import { computed, useTemplateRef } from 'vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import { MAP_IMAGE, MAP_LIMITS, resizeStep } from '@/domain/board-map'
 import { DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
+import { FOG_BRUSHES } from '@/domain/fog'
 import type { BoardBackground, DrawingShape } from '@/types/table.types'
 import type { BoardTool } from './TableCanvas.vue'
 import DiceTray from './DiceTray.vue'
@@ -249,6 +278,8 @@ const width = defineModel<number>('width', { required: true })
 const dice = defineModel<boolean>('dice', { default: false })
 /** Ferramenta névoa: revelar (true) ou cobrir (false). */
 const fogReveal = defineModel<boolean>('fogReveal', { default: true })
+/** Ferramenta névoa: raio do pincel em casas (`null` = retângulo). */
+const fogBrush = defineModel<number | null>('fogBrush', { default: null })
 
 const TOOLS: { value: BoardTool; label: string; icon: IconName; hint: string }[] = [
   { value: 'move', label: 'Mover', icon: 'pointer', hint: 'Mover peças e andar pela mesa (arraste o fundo ou segure Espaço)' },

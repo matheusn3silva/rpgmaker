@@ -14,7 +14,7 @@
     @pointermove="onMove"
     @pointerup="onUp"
     @pointercancel="onCancel"
-    @pointerleave="hoverDrawingId = null"
+    @pointerleave="onLeave"
     @wheel.prevent="onWheel"
     @contextmenu.prevent
   >
@@ -199,12 +199,12 @@ import {
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
 import { hpWithShield } from '@/domain/token-effects'
-import { fogRectFromDrag } from '@/domain/fog'
+import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
 import { isTypingTarget } from '@/domain/drawing-history'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
-import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogRect } from '@/types/table.types'
+import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogShape } from '@/types/table.types'
 
 /** `map` e `fog`: só o Mestre; arrastar move o mapa de fundo / revela ou cobre a névoa. `ruler`: medir. */
 export type BoardTool = 'move' | 'draw' | 'erase' | 'map' | 'fog' | 'ruler'
@@ -236,6 +236,8 @@ const props = defineProps<{
   fog: BoardFog
   /** Ferramenta névoa: revelar (true) ou cobrir de novo (false). */
   fogReveal: boolean
+  /** Ferramenta névoa: raio do pincel em casas (`null`/ausente = arrastar um retângulo). */
+  fogBrush?: number | null
   /** Réguas de quem mais está medindo nesta cena. */
   rulers?: { id: string; name: string; from: Point; to: Point }[]
   /** Batalha: peça que está na vez (ganha um anel em volta). */
@@ -250,7 +252,7 @@ const emit = defineEmits<{
   erase: [id: number]
   blocked: []
   'move-map': [pos: Point]
-  fog: [rect: FogRect]
+  fog: [shape: FogShape]
   /** A sua régua mudou de casa (`null` = soltou): quem chama manda para os outros. */
   ruler: [line: { from: Point; to: Point } | null]
 }>()
@@ -309,8 +311,10 @@ type Gesture =
 
 const drag = ref<TokenDrag | null>(null)
 const draft = shallowRef<{ shape: DrawingShape; points: Point[] } | null>(null)
-/** Retângulo da névoa enquanto o Mestre arrasta (já em casas inteiras). */
-const fogDraft = shallowRef<FogRect | null>(null)
+/** Retângulo (já em casas inteiras) ou pincelada da névoa enquanto o Mestre arrasta. */
+const fogDraft = shallowRef<FogShape | null>(null)
+/** Pincel da névoa: onde o mouse está (mostra o tamanho antes de pintar). */
+const brushHover = shallowRef<Point | null>(null)
 /** A névoa aparece se estiver ligada, ou enquanto o Mestre usa a ferramenta (para ver o que faz). */
 const fogVisible = computed(() => props.fog.enabled || props.tool === 'fog')
 /** A sua régua enquanto mede (centro da casa de saída → centro da casa atual). */
@@ -487,7 +491,8 @@ function onDown(event: PointerEvent) {
   if (props.tool === 'fog') {
     const w = worldPoint(event)
     gesture = { kind: 'fog', start: w }
-    fogDraft.value = fogRectFromDrag(w, w, props.fogReveal)
+    const r = props.fogBrush
+    fogDraft.value = r ? { shape: 'brush', points: addBrushPoint([], w, r), r, reveal: props.fogReveal } : fogRectFromDrag(w, w, props.fogReveal)
     return
   }
 
@@ -516,6 +521,7 @@ function onMove(event: PointerEvent) {
   if (pointers.has(event.pointerId)) pointers.set(event.pointerId, localPoint(event))
 
   if (!gesture) {
+    brushHover.value = props.tool === 'fog' && props.fogBrush && event.pointerType === 'mouse' ? worldPoint(event) : null
     if (props.tool === 'erase' && event.pointerType === 'mouse') {
       const hit = drawingAt(props.drawings.filter(props.canErase), worldPoint(event), 6 / camera.value.scale)
       hoverDrawingId.value = hit?.id ?? null
@@ -563,7 +569,14 @@ function onMove(event: PointerEvent) {
   } else if (gesture.kind === 'erase') {
     eraseAt(event)
   } else if (gesture.kind === 'fog') {
-    fogDraft.value = fogRectFromDrag(gesture.start, worldPoint(event), props.fogReveal)
+    const current = fogDraft.value
+    if (current && isBrush(current)) {
+      const points = addBrushPoint(current.points, worldPoint(event), current.r)
+      if (points !== current.points) fogDraft.value = { ...current, points }
+      if (event.pointerType === 'mouse') brushHover.value = worldPoint(event)
+    } else {
+      fogDraft.value = fogRectFromDrag(gesture.start, worldPoint(event), props.fogReveal)
+    }
   } else if (gesture.kind === 'map') {
     if (!gesture.moved && Math.abs(p.x - gesture.startX) + Math.abs(p.y - gesture.startY) < TAP_SLOP) return
     gesture.moved = true
@@ -602,15 +615,20 @@ function onUp(event: PointerEvent) {
   } else if (g.kind === 'draw') {
     finishDrawing()
   } else if (g.kind === 'fog') {
-    const rect = fogDraft.value
+    const shape = fogDraft.value
     fogDraft.value = null
-    if (rect) emit('fog', rect)
+    if (shape) emit('fog', shape)
   } else if (g.kind === 'map') {
     const pos = mapDraft.value
     // Quem escuta já aplica a posição nova (otimista), então o rascunho pode sair sem "pulo"
     if (g.moved && pos) emit('move-map', pos)
     mapDraft.value = null
   }
+}
+
+function onLeave() {
+  hoverDrawingId.value = null
+  brushHover.value = null
 }
 
 function onCancel(event: PointerEvent) {
@@ -810,7 +828,8 @@ const FOG_COLOR = '#16181d'
 
 /**
  * Névoa: pinta a tela inteira e, em ordem, recorta (revelar) ou pinta de novo (cobrir).
- * Para os jogadores, as peças deles ficam sempre visíveis (um círculo em volta).
+ * Para os jogadores, as peças deles ficam sempre visíveis: um círculo do raio de visão
+ * (sem visão própria, só a peça).
  */
 function renderFog(width: number, height: number, dpr: number) {
   const el = fogCanvas.value
@@ -826,12 +845,12 @@ function renderFog(width: number, height: number, dpr: number) {
   if (!fogVisible.value) return
 
   const cam = camera.value
-  const toScreen = (r: FogRect) => [(r.x - cam.x) * cam.scale, (r.y - cam.y) * cam.scale, r.w * cam.scale, r.h * cam.scale] as const
   ctx.fillStyle = FOG_COLOR
+  ctx.strokeStyle = FOG_COLOR
   ctx.fillRect(0, 0, width, height)
-  for (const r of props.fog.rects) {
-    ctx.globalCompositeOperation = r.reveal ? 'destination-out' : 'source-over'
-    ctx.fillRect(...toScreen(r))
+  for (const s of props.fog.rects) {
+    ctx.globalCompositeOperation = s.reveal ? 'destination-out' : 'source-over'
+    paintFogShape(ctx, cam, s)
   }
   ctx.globalCompositeOperation = 'destination-out'
   if (!props.isMaster) {
@@ -839,7 +858,7 @@ function renderFog(width: number, height: number, dpr: number) {
       if (!props.canControl(t)) continue
       ctx.beginPath()
       const half = t.size / 2
-      ctx.arc((t.x + half - cam.x) * cam.scale, (t.y + half - cam.y) * cam.scale, cam.scale * 0.75 * t.size, 0, Math.PI * 2)
+      ctx.arc((t.x + half - cam.x) * cam.scale, (t.y + half - cam.y) * cam.scale, cam.scale * visionRadius(t), 0, Math.PI * 2)
       ctx.fill()
     }
   }
@@ -847,17 +866,57 @@ function renderFog(width: number, height: number, dpr: number) {
 
   const pending = fogDraft.value
   if (pending) {
-    const [x, y, w, h] = toScreen(pending)
     ctx.save()
     ctx.globalCompositeOperation = pending.reveal ? 'destination-out' : 'source-over'
-    ctx.fillRect(x, y, w, h)
+    paintFogShape(ctx, cam, pending)
     ctx.globalCompositeOperation = 'source-over'
-    ctx.setLineDash([8, 6])
-    ctx.lineWidth = 3
-    ctx.strokeStyle = cssVar('--c-accent')
-    ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
+    if (!isBrush(pending)) {
+      const [x, y, w, h] = [(pending.x - cam.x) * cam.scale, (pending.y - cam.y) * cam.scale, pending.w * cam.scale, pending.h * cam.scale]
+      ctx.setLineDash([8, 6])
+      ctx.lineWidth = 3
+      ctx.strokeStyle = cssVar('--c-accent')
+      ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3)
+    }
     ctx.restore()
   }
+
+  // Pincel: contorno do tamanho onde o mouse está
+  const hover = brushHover.value
+  if (hover && props.tool === 'fog' && props.fogBrush) {
+    ctx.save()
+    ctx.setLineDash([6, 5])
+    ctx.lineWidth = 2
+    ctx.strokeStyle = cssVar('--c-accent')
+    ctx.beginPath()
+    ctx.arc((hover.x - cam.x) * cam.scale, (hover.y - cam.y) * cam.scale, props.fogBrush * cam.scale, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+
+/** Uma forma da névoa na tela: retângulo cheio ou traço grosso de pontas redondas (o pincel). */
+function paintFogShape(ctx: CanvasRenderingContext2D, cam: Camera, shape: FogShape) {
+  const sx = (x: number) => (x - cam.x) * cam.scale
+  const sy = (y: number) => (y - cam.y) * cam.scale
+  if (!isBrush(shape)) {
+    ctx.fillRect(sx(shape.x), sy(shape.y), shape.w * cam.scale, shape.h * cam.scale)
+    return
+  }
+  const pts = shape.points
+  if (pts.length < 2) return
+  ctx.beginPath()
+  if (pts.length === 2) {
+    ctx.arc(sx(pts[0]!), sy(pts[1]!), shape.r * cam.scale, 0, Math.PI * 2)
+    ctx.fill()
+    return
+  }
+  ctx.lineWidth = shape.r * 2 * cam.scale
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.setLineDash([])
+  ctx.moveTo(sx(pts[0]!), sy(pts[1]!))
+  for (let i = 2; i + 1 < pts.length; i += 2) ctx.lineTo(sx(pts[i]!), sy(pts[i + 1]!))
+  ctx.stroke()
 }
 
 function paintGrid(ctx: CanvasRenderingContext2D, cam: Camera, width: number, height: number) {
@@ -933,6 +992,8 @@ watch(
     () => props.fog,
     fogDraft,
     fogVisible,
+    brushHover,
+    () => props.fogBrush,
     () => props.tokens,
   ],
   scheduleRender,
@@ -944,6 +1005,7 @@ watch(
     hoverDrawingId.value = null
     draft.value = null
     fogDraft.value = null
+    brushHover.value = null
   },
 )
 

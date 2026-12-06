@@ -18,6 +18,22 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: névoa com pincel redondo e visão das peças  (branch `feat/nevoa-pincel-e-visao`)
+- **Onde:**
+  - **Banco:** `TableToken.vision Int?` (migration `20261222000000_visao_das_pecas`, aditiva). A névoa (`TableScene.fog`, JSON) passa a aceitar pinceladas ao lado dos retângulos (sem migration).
+  - **Backend:** `tables/domain/scene-rules.ts` (`FogBrush`, `FogShape`, `isBrush`, `normalizeFogBrush`, `fogBounds`, `brushPointCount`, `pushFogShape` no lugar de `pushFogRect`, `readFog` lê as duas formas; + spec), `domain/board-rules.ts` (`TOKEN_VISION`, `clampVision`; + spec), `dto/scene-input.dto.ts` (`FogBrushDto`, `UpdateFogDto.brush`), `dto/table-input.dto.ts` (`UpdateTokenDto.vision`), `table-scenes.service.ts` (`updateFog` com `brush`), `tables.service.ts` (`updateToken`: visão só do Mestre, 403; `copyToken` copia a visão), `board.mapper.ts` (`vision` na peça). E2e em `test/table-scenes.e2e-spec.ts`.
+  - **Frontend:** `domain/fog.ts` (espelho das regras + `addBrushPoint`, `shapeContains`, `isPointFogged`, `visionRadius`, `visionLabel`, `stepVision`; + testes), `BoardToolbar` (Retângulo / Pincel pequeno, médio e grande), `TableCanvas` (gesto do pincel, traço de pontas redondas na névoa, contorno do pincel sob o mouse, círculo de visão das peças do jogador), `TokenCard` (**Visão** com − e +, só para o Mestre; + teste), `TableView` (`fogBrush`, `onFogShape`), tipos (`FogBrush`, `FogShape`, `BoardToken.vision`), tutorial.
+- **O quê:**
+  - **Pincel:** a pincelada é um traço grosso de pontas redondas: `{ shape: 'brush', points: [x0, y0, …], r, reveal }`, em casas. Um ponto só = um círculo. Raio de 0,5 a 10 casas, até 400 pontos por pincelada e 20.000 na cena; o cliente só guarda pontos afastados (`max(0,2; r × 0,35)` casa). Um retângulo novo tira as formas que ficam inteiras por baixo dele.
+  - **Visão:** raio em casas a partir da borda da peça (1 a 60; `null` = só a peça, como antes). Só o Mestre define. Com a névoa ligada, o jogador vê esse círculo em volta das peças que controla. Os botões andam de 1 em 1 até 10 e depois de 5 em 5.
+  - **Régua:** 1 casa = 1,5 m foi confirmado pelo autor (deixou de ser provisório).
+- **Por quê:** PR 5 de 6 do combate no tabuleiro (ROADMAP 4i), pedido do autor.
+- **Impacto:**
+  - migration aditiva;
+  - `PATCH /tables/:id/scenes/:sceneId/fog` aceita `brush`;
+  - `PATCH /tables/:id/tokens/:tokenId` aceita `vision` (número ou `null`, só o Mestre);
+  - `board.fog.rects` pode trazer pinceladas, e todas as peças trazem `vision`.
+
 ### feat: batalha — fila de iniciativa, rodadas e efeitos por turno  (branch `feat/mesa-combate`)
 - **Onde:**
   - **Banco:** modelo `TableCombat` (um por cena, `sceneId` único, cascade; `round`, `turn`, `entries` JSON, `updatedAt` para concorrência otimista). Migration `20261221000000_batalha_e_iniciativa` (aditiva). Os efeitos (JSON) ganharam `perTurn` e `turns` (sem migration: lidos com padrão 0/null).

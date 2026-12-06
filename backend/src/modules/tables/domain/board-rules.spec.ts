@@ -1,4 +1,4 @@
-import { clampResource, clampTokenSize, currentResource, isOccupied, isValidCell, nearestFreeCell, overlaps, BOARD_LIMIT } from './board-rules'
+import { clampResource, clampTokenSize, clampVision, currentResource, isOccupied, isValidCell, nearestFreeCell, overlaps, BOARD_LIMIT } from './board-rules'
 
 describe('isValidCell', () => {
   it('aceita casas inteiras, inclusive negativas (grade infinita)', () => {
@@ -52,6 +52,15 @@ describe('peças grandes (tamanho N = N×N casas)', () => {
     expect(clampTokenSize(0)).toBe(1)
     expect(clampTokenSize(null)).toBe(1)
     expect(clampTokenSize(2.4)).toBe(2)
+  })
+
+  it('visão: 1 a 60 casas; vazia, zero ou estranha = sem visão própria', () => {
+    expect(clampVision(6)).toBe(6)
+    expect(clampVision(6.6)).toBe(7)
+    expect(clampVision(500)).toBe(60)
+    expect(clampVision(0)).toBeNull()
+    expect(clampVision(null)).toBeNull()
+    expect(clampVision(Number.NaN)).toBeNull()
   })
 
   it('sobreposição considera o lado das duas peças', () => {

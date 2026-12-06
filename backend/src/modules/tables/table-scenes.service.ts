@@ -6,7 +6,7 @@ import { type BoardViewer, TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardT
 import { boardCombat } from './combat.mapper'
 import { normalizePlacement } from './domain/background-rules'
 import { nearestFreeCell } from './domain/board-rules'
-import { nextSceneName, pushFogRect, readFog, SCENE_LIMITS, sceneDeleteError } from './domain/scene-rules'
+import { nextSceneName, pushFogShape, readFog, SCENE_LIMITS, sceneDeleteError, type FogShape } from './domain/scene-rules'
 import type { UpdateBackgroundDto } from './dto/table-input.dto'
 import type { ActivateSceneDto, CreateSceneDto, RenameSceneDto, UpdateFogDto } from './dto/scene-input.dto'
 import { TableEvents } from './realtime/table-events'
@@ -167,19 +167,20 @@ export class TableScenesService {
 
   // ── Névoa de guerra (Mestre) ─────────────────────────────
 
-  /** Liga/desliga, revela/cobre um retângulo ou cobre tudo de novo. */
+  /** Liga/desliga, revela/cobre um retângulo ou uma pincelada, ou cobre tudo de novo. */
   async updateFog(userId: number, tableId: number, sceneId: number, dto: UpdateFogDto) {
     const target = await this.masterScene(userId, tableId, sceneId)
     const current = await this.prisma.tableScene.findUniqueOrThrow({ where: { id: target.id }, select: { fog: true } })
     let rects = dto.reset ? [] : readFog(current.fog)
-    if (dto.rect) {
-      const next = pushFogRect(rects, dto.rect)
+    const shape: FogShape | undefined = dto.rect ?? (dto.brush && { shape: 'brush', ...dto.brush })
+    if (shape) {
+      const next = pushFogShape(rects, shape)
       if (!next) throw new BadRequestException('A névoa tem recortes demais. Use "Cobrir tudo" e revele de novo em áreas maiores.')
       rects = next
     }
     return this.save(userId, tableId, target, {
       fogEnabled: dto.enabled,
-      ...(dto.reset || dto.rect ? { fog: rects as unknown as Prisma.InputJsonValue } : {}),
+      ...(dto.reset || shape ? { fog: rects as unknown as Prisma.InputJsonValue } : {}),
     })
   }
 
