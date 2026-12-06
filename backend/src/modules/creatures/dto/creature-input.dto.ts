@@ -85,6 +85,14 @@ function Stat(label: string) {
 }
 
 export class CreateCreatureDto {
+  /** Mundo da criatura (um mundo seu); `null` tira do mundo. Na edição, sem ele continua o mesmo. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Escolha um mundo' })
+  @Min(1, { message: 'Escolha um mundo' })
+  worldId?: number | null
+
   @Trim()
   @IsString({ message: 'Dê um nome à criatura' })
   @IsNotEmpty({ message: 'Dê um nome à criatura' })

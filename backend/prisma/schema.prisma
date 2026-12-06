@@ -58,6 +58,7 @@ model User {
   journalEntries   TableJournalEntry[]
   rpgSystems       RpgSystem[]
   creatures        Creature[]
+  worlds           World[]
 }
 
 model RPGClass {
@@ -123,6 +124,9 @@ model Character {
   system      RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
   /// Valores dos campos próprios do sistema: { [campo]: número | texto | { current, max } }.
   systemSheet Json      @default("{}")
+  /// Mundo da ficha (opcional): um seu ou o de uma mesa onde joga. Só entra nas mesas desse mundo (ou sem mundo).
+  worldId     Int?
+  world       World?    @relation(fields: [worldId], references: [id], onDelete: SetNull)
 
   attributes    CharacterAttributes?
   status        CharacterStatus?
@@ -132,6 +136,7 @@ model Character {
   createdAt DateTime @default(now())
 
   @@index([userId, systemId])
+  @@index([worldId])
 }
 
 model CharacterAttributes {
@@ -261,6 +266,31 @@ model RpgSystem {
   @@index([isPublic])
 }
 
+// ── Mundos ────────────────────────────────────────────────
+// O cenário de uma ou mais campanhas, do Mestre que o criou. As mesas podem ser de um
+// mundo, e também as fichas e as criaturas; quem joga numa delas lê o livro do mundo
+// (worlds/domain/world-policy.ts).
+
+model World {
+  id          Int    @id @default(autoincrement())
+  name        String @db.VarChar(60)
+  description String @default("") @db.VarChar(300)
+  /// Livro do mundo em Markdown (lugares, povos, história).
+  lore        String @default("")
+
+  ownerId Int
+  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tables     GameTable[]
+  characters Character[]
+  creatures  Creature[]
+
+  @@index([ownerId])
+}
+
 enum TableRole {
   MESTRE
   JOGADOR
@@ -275,6 +305,9 @@ model GameTable {
   /// Não dá para excluir um sistema em uso (Restrict).
   systemId   Int
   system     RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  /// Mundo da mesa (opcional; só um mundo do Mestre). Excluir o mundo deixa a mesa sem mundo.
+  worldId    Int?
+  world      World?    @relation(fields: [worldId], references: [id], onDelete: SetNull)
 
   /// Cena principal: onde os jogadores entram e para onde "Mostrar a todos" leva todo mundo.
   /// Cada jogador pode estar em outra (`TableMember.sceneId`). Toda mesa tem uma.
@@ -293,6 +326,7 @@ model GameTable {
   journal  TableJournalEntry[]
 
   @@index([systemId])
+  @@index([worldId])
 }
 
 /// Cena da mesa: um tabuleiro com o seu mapa de fundo, grade, peças, desenhos e névoa.
@@ -482,7 +516,10 @@ model Creature {
   effects     Json   @default("[]")
 
   ownerId Int
-  owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Mundo da criatura (opcional; um mundo do dono). Só entra nas mesas desse mundo (ou sem mundo).
+  worldId Int?
+  world   World? @relation(fields: [worldId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -490,6 +527,7 @@ model Creature {
   tokens TableToken[]
 
   @@index([ownerId])
+  @@index([worldId])
 }
 
 /// Desenho no tabuleiro (traço livre, linha, retângulo ou círculo).

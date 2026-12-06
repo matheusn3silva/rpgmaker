@@ -11,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
@@ -143,6 +144,13 @@ export class CharacterInputDto {
   @IsInt({ message: 'Sistema de RPG inválido' })
   @Min(1, { message: 'Sistema de RPG inválido' })
   systemId?: number
+
+  /** Mundo da ficha (um seu ou o de uma mesa onde você joga); `null` tira do mundo. Sem ele: na criação, sem mundo; na edição, continua o mesmo. */
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Escolha um mundo' })
+  @Min(1, { message: 'Escolha um mundo' })
+  worldId?: number | null
 
   /**
    * Valores dos campos próprios do sistema (`{ [campo]: número | texto | { current, max } }`),

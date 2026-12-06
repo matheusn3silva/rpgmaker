@@ -32,6 +32,15 @@
         :options="systemFilterOptions(systems)"
         @update:model-value="changeSystem"
       />
+      <!-- Fichas por mundo (só aparece quando você tem ou joga em algum mundo) -->
+      <BaseSelect
+        v-if="worlds.length"
+        :model-value="store.worldId"
+        class="w-full sm:w-64"
+        label="Mundo"
+        :options="worldSelectFilterOptions(worlds)"
+        @update:model-value="changeWorld"
+      />
     </div>
 
     <StateMessage v-if="store.loading" tone="loading">Carregando personagens...</StateMessage>
@@ -110,6 +119,9 @@ import FilterChips from '@/components/ui/FilterChips.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { systemsApi } from '@/api/systems.api'
 import { systemFilterOptions } from '@/domain/systems'
+import { worldsApi } from '@/api/worlds.api'
+import { NO_WORLD, worldSelectFilterOptions } from '@/domain/worlds'
+import type { WorldSummary } from '@/types/world.types'
 import type { SystemSummary } from '@/types/system.types'
 import { KIND_FILTERS, type KindFilter } from '@/domain/npc'
 import { useCharacterStore } from '@/stores/character.store'
@@ -141,15 +153,24 @@ const newLink = computed(() => {
 })
 
 const systems = ref<SystemSummary[]>([])
+const worlds = ref<WorldSummary[]>([])
 
 const emptyLabel = computed(() => {
   const what = store.kind === 'NPC' ? 'Nenhum NPC' : 'Nenhum personagem'
   const system = store.systemId ? systems.value.find((s) => s.id === store.systemId) : null
+  const world = store.worldId > 0 ? worlds.value.find((w) => w.id === store.worldId) : null
+  if (world) return `${what} em ${world.name} ainda.`
+  if (store.worldId === NO_WORLD) return `${what} sem mundo.`
   return system ? `${what} de ${system.name} ainda.` : `${what} criado ainda.`
 })
 
 function changeSystem(id: number) {
   store.systemId = id
+  store.fetchCharacters(1)
+}
+
+function changeWorld(id: number) {
+  store.worldId = id
   store.fetchCharacters(1)
 }
 
@@ -186,6 +207,8 @@ async function onImportFile(event: Event) {
 
 onMounted(async () => {
   store.fetchCharacters(1)
+  // Sem a lista, o filtro de mundo só não aparece
+  worldsApi.list().then(({ data }) => (worlds.value = data), () => {})
   try {
     systems.value = (await systemsApi.list()).data
   } catch {

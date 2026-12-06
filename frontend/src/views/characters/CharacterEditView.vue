@@ -34,6 +34,8 @@
             :classes="state.classes.value"
             :systems="state.systems.value"
             :current-system="state.currentSystem.value"
+            :worlds="state.worlds.value"
+            :current-world="state.currentWorld.value"
             :selected-class="state.selectedClass.value"
             :hide-class="!hasPart(state.baseParts.value, 'ARQUETIPO')"
             :photo-src="photo.previewUrl.value || state.existingPhotoUrl.value"
@@ -140,7 +142,12 @@ const characterId = route.params.id ? Number(route.params.id) : null
 const isEditing = characterId !== null
 
 // "Novo NPC" na lista abre /characters/new?kind=NPC
-const state = useCharacterForm(characterId, route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM', Number(route.query.systemId) || 0)
+const state = useCharacterForm(
+  characterId,
+  route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM',
+  Number(route.query.systemId) || 0,
+  Number(route.query.worldId) || 0,
+)
 const isNpc = computed(() => state.form.value.kind === 'NPC')
 const noun = computed(() => (isNpc.value ? 'NPC' : 'personagem'))
 const photo = usePhotoUpload()

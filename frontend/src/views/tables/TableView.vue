@@ -127,12 +127,13 @@
             :tokens="table.board.tokens"
             :my-characters="tableCharacters"
             :system="table.system"
+            :world="table.world"
             :other-system-count="myCharacters.length - tableCharacters.length"
             :can-control="canControl"
             :is-master="isMaster"
             :selected="selectedToken"
             :busy-key="busyKey"
-            :creatures="creatures"
+            :creatures="tableCreatures"
             @close="panel = null"
             @focus="focusToken"
             @place-character="(characterId) => placeToken({ characterId }, `c${characterId}`)"
@@ -527,6 +528,7 @@ import { creaturesApi } from '@/api/creatures.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
 import { charactersOfSystem } from '@/domain/systems'
+import { fitsTableWorld } from '@/domain/worlds'
 import {
   canControlToken,
   hpVisible,
@@ -614,8 +616,10 @@ const authStore = useAuthStore()
 
 const table = ref<TableDetail | null>(null)
 const myCharacters = ref<CharacterSummary[]>([])
-/** Fichas são separadas por sistema: só as do sistema da mesa entram nela. */
-const tableCharacters = computed(() => (table.value ? charactersOfSystem(myCharacters.value, table.value.system) : []))
+/** Fichas são separadas por sistema e por mundo: só as do sistema da mesa (e do mundo dela, ou sem mundo) entram nela. */
+const tableCharacters = computed(() =>
+  table.value ? charactersOfSystem(myCharacters.value, table.value.system).filter((c) => fitsTableWorld(table.value?.world?.id, c)) : [],
+)
 const loading = ref(true)
 const error = ref('')
 const busy = ref(false)
@@ -1096,6 +1100,8 @@ const remoteRulers = computed(() =>
 
 /** Bestiário do Mestre (`null` = carregando ou não é Mestre). */
 const creatures = ref<Creature[] | null>(null)
+/** No painel Peças, só as criaturas do mundo da mesa (ou sem mundo). */
+const tableCreatures = computed(() => creatures.value?.filter((c) => fitsTableWorld(table.value?.world?.id, c)) ?? null)
 
 async function loadCreatures() {
   try {
@@ -1147,7 +1153,8 @@ async function placeCreature(input: { name: string; maxHp: number }, save: boole
   if (!save) return placeToken(input, 'creature')
   busyKey.value = 'creature'
   try {
-    const { data } = await creaturesApi.create({ ...input, notes: '' })
+    // Salva no mundo da mesa (o mundo da mesa é sempre do Mestre)
+    const { data } = await creaturesApi.create({ ...input, notes: '', worldId: table.value?.world?.id ?? null })
     creatures.value = [...(creatures.value ?? []), data].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
     await placeToken({ creatureId: data.id, name: data.name }, 'creature')
   } catch (err) {

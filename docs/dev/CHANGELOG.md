@@ -18,6 +18,42 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: fichas e criaturas de um mundo (Mundos, parte 2)  (branch `feat/mundos-fichas`)
+- **Onde:**
+  - migration `20261230000000_mundos_fichas`: `Character.worldId` e `Creature.worldId` (opcionais, `ON DELETE SET NULL`, com índice);
+  - `worlds/domain/world-policy.ts` (+ spec): `tableWorldError` virou `ownedWorldError` (mesa e criatura); novos `sheetWorldError` (ficha: um seu ou o de uma mesa onde joga) e `fitsTable`; `world-access.ts`: `ownedWorldId` e `sheetWorldId`;
+  - `characters`: DTO `worldId` (`null` tira; sem ele, mantém), `GET /characters?worldId=` (`0` = sem mundo), `world` na lista e no detalhe; `creatures`: DTO `worldId`, `world` na resposta; `tables.service.ts` (`placeToken`): ficha ou criatura de outro mundo = 400; `test/world-sheets.e2e-spec.ts`;
+  - frontend: `domain/worlds.ts` (+ teste: `sheetWorldOptions`, `worldSelectFilterOptions`, `worldQuery`, `matchesWorld`, `fitsTableWorld`), `character-form.ts` (`worldId` no formulário e no payload) + teste, `useCharacterForm` (lista de mundos; `initialWorldId` vindo de `?worldId=`), `FormGeneral` (select **Mundo**), `CharacterListView` + `character.store` (filtro por mundo) + teste, `CharacterCard` (mundo), `bestiary.ts` (`creatureToForm` troca `world` por `worldId`) + teste, `CreatureEditView` (select **Mundo**), `BestiaryView` (filtro e mundo no cartão), `TableView` + `PiecesPanel` (só fichas e criaturas que cabem na mesa; "Criar uma" leva o mundo; criatura salva da mesa vai para o mundo dela); tutorial (Mundos).
+- **O quê:** fichas e criaturas também podem ser de um mundo, e a mesa de um mundo só aceita as dele (ou sem mundo). Conclui a Fase 6c.
+- **Por quê:** completa o pedido "Mundos separados": sem isso, as fichas e o bestiário de campanhas diferentes continuariam misturados.
+- **Impacto:** migration nova (só colunas opcionais). Contrato: `GET /characters` e `GET /creatures` ganham `world`; `POST/PUT /characters` e `POST/PATCH /creatures` aceitam `worldId`. Peças já no tabuleiro não mudam. Testes: `world-policy.spec.ts`, `test/world-sheets.e2e-spec.ts`, `worlds.test.ts`, `character-form.test.ts`, `character.store.test.ts`, `bestiary.test.ts`.
+
+### feat: Mundos (o cenário das campanhas; a mesa pode ser de um mundo)  (branch `feat/mundos`)
+- **Onde:**
+  - migration `20261229000000_mundos`: tabela `World` (`ownerId` em cascata, `name`, `description`, `lore`) e `GameTable.worldId` (opcional, `ON DELETE SET NULL`, com índice);
+  - backend `modules/worlds`: `domain/world-policy.ts` (+ spec: `canView`, `canEdit`, `tableWorldError`, `sortWorlds`, `WORLD_LIMITS`), `world-access.ts` (`tableWorldId`, usado por `tables.service.ts`), `world.mapper.ts`, `worlds.service.ts` (lista os seus e os das mesas onde joga; `tableCount` = mesas do mundo em que você está; editar ou excluir avisa as mesas), `worlds.controller.ts` (`/worlds`, `/worlds/:id`), DTOs; `WorldsModule` em `app.module.ts`;
+  - `tables`: `CreateTableDto.worldId`, `UpdateTableDto.worldId` (`null` tira); `listForUser` e `findOne` devolvem `world: { id, name } | null`; `test/worlds.e2e-spec.ts`;
+  - frontend: `types/world.types.ts`, `api/worlds.api.ts`, `domain/worlds.ts` (+ teste: formulário, grupos, `worldOptions`, `worldIdPayload`, filtro das mesas), `views/worlds/{List,Detail,Edit}View`, rotas `/worlds…`, item **Mundos** no menu (ícone `globe` novo em `AppIcon`), `TableFormModal` (select **Mundo** quando há mundos), `TableSettingsPanel` (Mestre troca; todos veem e abrem **Ler o livro do mundo** em outra aba), `TableListView` (mundo no cartão + `FilterChips` por mundo), tutorial (aba **Mundos** com animação; Mesas e Config. da mesa citam o mundo) + teste.
+- **O quê:** o Mestre cria mundos com livro em Markdown e liga as mesas a eles. Quem joga numa mesa do mundo vê e lê o mundo (404 para os outros); só o dono edita. Primeira parte da Fase 6c; a segunda (`feat/mundos-fichas`) liga fichas e criaturas ao mundo.
+- **Por quê:** pedido do autor ("Mundos separados. (faça)"). O modelo foi definido por mim: o mundo é o cenário da campanha e separa as mesas (e, na parte 2, as fichas e as criaturas) de campanhas diferentes.
+- **Impacto:** migration nova (tabela e coluna opcional; nada muda nas mesas existentes). Contrato: `GET /tables` e `GET /tables/:id` ganham `world`. Testes: `world-policy.spec.ts`, `test/worlds.e2e-spec.ts`, `worlds.test.ts`, `tutorial.test.ts`.
+
+### docs: decisões de 2026-12-06 (sem Admin, temas de madeira mantidos, fichas pela tela e Mundos no ROADMAP)  (branch `docs/decisoes-2026-12-06`)
+- **Onde:** `docs/dev/ROADMAP.md` (Fase 5: o Admin não é necessário; nova Fase 6b, as fichas montadas pela tela, em 4 partes; nova Fase 6c, os Mundos, em 2 PRs); `CLAUDE.md`; `FRONTEND.md`, `main.css` e `theme.store.ts` (comentários sem "em teste").
+- **O quê:** registra as decisões do autor e a definição das fichas pela tela (tipos Marcador, Escolha e Marcas; seções e prévia ao vivo; campos Calculado e Rolagem; Listas).
+- **Por quê:** o autor respondeu às pendências: "não precisa de um usuário admin", "mantem os temas", pediu que eu definisse o que os usuários fariam nas fichas pela tela e que os Mundos fossem feitos.
+- **Impacto:** só documentação e comentários.
+
+---
+
+## [2.0.0] — 2026-12-06
+
+### docs: versão 2.0.0  (branch `docs/versao-2.0.0`)
+- **Onde:** `CHANGELOG.md` (seção "Próxima versão" vira 2.0.0; "Em breve" sem os Conteúdos, que já existem); este arquivo (o que estava em "Não lançado" vira 2.0.0); `CLAUDE.md` (versão atual); `frontend/package.json` e `package-lock.json` (0.0.0 → 2.0.0, igual ao backend).
+- **O quê:** marca o lançamento. A `develop` foi mesclada na `main` pelo autor (#68) e a produção passou a rodar a partir da `main`.
+- **Por quê:** o CHANGELOG ainda tratava como "em revisão" o que já está no ar desde 2026-12-06.
+- **Impacto:** só documentação e número de versão. A branch saiu da `main`, então o PR também traz para a `develop` os commits de merge #61 e #68.
+
 ### feat: sistemas prontos só com regras oficiais grátis (sai Ordem Paranormal)  (branch `feat/sistemas-so-gratis`)
 - **Onde:** migration `20261228000000_tirar_ordem_paranormal` (DELETE do `RpgSystem` com `key = 'ORDEM_PARANORMAL'` se nenhuma `GameTable` nem `Character` o usa; a ligação é `RESTRICT`); `test/ready-systems.e2e-spec.ts` (a lista de prontos é só `RPGMAKER`, `DND5E`, `CTHULHU7`; o teste de edição/cópia passou para o D&D; a regra `D20_DADOS_ATRIBUTO` é testada num sistema do usuário); `test/systems.e2e-spec.ts`; comentário de `system-policy.ts`; tutorial, README, CLAUDE.md, BACKEND.md, ROADMAP.
 - **O quê:** ficam só D&D 5e (SRD 5.1) e Chamado de Cthulhu (7ª edição). A regra `D20_DADOS_ATRIBUTO` continua, para os sistemas dos usuários. As cópias já feitas pelos usuários não mudam.

@@ -38,6 +38,13 @@ export class CreateTableDto {
   @IsInt({ message: 'Escolha um sistema de RPG' })
   @Min(1, { message: 'Escolha um sistema de RPG' })
   systemId?: number
+
+  /** Mundo da mesa (um mundo seu). Sem ele, a mesa fica sem mundo. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Escolha um mundo' })
+  @Min(1, { message: 'Escolha um mundo' })
+  worldId?: number
 }
 
 /** Edição (Mestre): só os campos enviados mudam. */
@@ -56,6 +63,14 @@ export class UpdateTableDto {
   @IsInt({ message: 'Escolha um sistema de RPG' })
   @Min(1, { message: 'Escolha um sistema de RPG' })
   systemId?: number
+
+  /** Mundo da mesa (um mundo seu); `null` tira a mesa do mundo. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Escolha um mundo' })
+  @Min(1, { message: 'Escolha um mundo' })
+  worldId?: number | null
 }
 
 export class JoinTableDto {

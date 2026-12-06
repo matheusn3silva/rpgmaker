@@ -7,6 +7,7 @@ import { CREATURE_INCLUDE, sheetOf, toCreature } from './creature.mapper'
 import { CREATURE_LIMITS, DEFAULT_CREATURE_MAX_HP } from './domain/creature-rules'
 import { emptySheet, normalizeSheet, type CreatureSheet } from './domain/creature-sheet'
 import type { CreateCreatureDto, UpdateCreatureDto } from './dto/creature-input.dto'
+import { ownedWorldId } from '../worlds/world-access'
 
 export const CREATURE_NOT_FOUND = 'Criatura não encontrada no seu bestiário'
 
@@ -40,8 +41,9 @@ export class CreaturesService {
       throw new BadRequestException(`Você pode ter até ${CREATURE_LIMITS.perUser} criaturas no bestiário`)
     }
     const sheet = { ...emptySheet(dto.kind), ...sheetFields(dto) }
+    const worldId = (await ownedWorldId(this.prisma, userId, dto.worldId)) ?? null
     const row = await this.prisma.creature.create({
-      data: { ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP, notes: dto.notes ?? '', ...sheetData(sheet) },
+      data: { ownerId: userId, worldId, name: dto.name, maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP, notes: dto.notes ?? '', ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)
@@ -55,9 +57,10 @@ export class CreaturesService {
     const current = await this.prisma.creature.findFirst({ where: { id, ownerId: userId } })
     if (!current) throw new NotFoundException(CREATURE_NOT_FOUND)
     const sheet = { ...sheetOf(current), ...sheetFields(dto) }
+    const worldId = await ownedWorldId(this.prisma, userId, dto.worldId, current.worldId)
     const row = await this.prisma.creature.update({
       where: { id },
-      data: { name: dto.name, maxHp: dto.maxHp, notes: dto.notes, ...sheetData(sheet) },
+      data: { worldId, name: dto.name, maxHp: dto.maxHp, notes: dto.notes, ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)

@@ -14,6 +14,8 @@ import { DRAWING_LIMITS, drawingPointsError, normalizePoints, trashCutoff } from
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { readQuickRolls } from '../systems/domain/system-policy'
 import { usableSystemId } from '../systems/system-access'
+import { ownedWorldId } from '../worlds/world-access'
+import { OTHER_WORLD_CHARACTER, OTHER_WORLD_CREATURE, WorldPolicy } from '../worlds/domain/world-policy'
 import { TablePolicy } from './domain/table-policy'
 import { tokenFromCreature } from '../creatures/domain/creature-rules'
 import { clampUses } from '../creatures/domain/creature-sheet'
@@ -49,12 +51,17 @@ export class TablesService {
     const memberships = await this.prisma.tableMember.findMany({
       where: { userId },
       orderBy: { table: { updatedAt: 'desc' } },
-      include: { table: { include: { _count: { select: { members: true } }, system: { select: { id: true, name: true } } } } },
+      include: {
+        table: {
+          include: { _count: { select: { members: true } }, system: { select: { id: true, name: true } }, world: { select: { id: true, name: true } } },
+        },
+      },
     })
     return memberships.map((m) => ({
       id: m.table.id,
       name: m.table.name,
       system: m.table.system,
+      world: m.table.world,
       role: m.role,
       memberCount: m.table._count.members,
     }))
@@ -62,11 +69,13 @@ export class TablesService {
 
   async create(userId: number, dto: CreateTableDto) {
     const systemId = await this.usableSystemId(userId, dto.systemId)
+    const worldId = (await ownedWorldId(this.prisma, userId, dto.worldId)) ?? null
     const table = await this.withUniqueInvite((inviteCode) =>
       this.prisma.gameTable.create({
         data: {
           name: dto.name,
           systemId,
+          worldId,
           inviteCode,
           members: { create: { userId, role: 'MESTRE' } },
         },
@@ -84,6 +93,7 @@ export class TablesService {
       include: {
         members: { orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }], include: { user: { select: { id: true, name: true } } } },
         system: true,
+        world: { select: { id: true, name: true } },
       },
     })
     const isMaster = me.role === 'MESTRE'
@@ -100,6 +110,8 @@ export class TablesService {
         testRule: table.system.testRule,
         quickRolls: readQuickRolls(table.system.quickRolls),
       },
+      /** Mundo da mesa (todos na mesa leem o livro dele). */
+      world: table.world,
       inviteCode: TablePolicy.canSeeInvite(me.role) ? table.inviteCode : null,
       myRole: me.role,
       members: table.members.map((m) => ({
@@ -117,13 +129,14 @@ export class TablesService {
 
   async update(userId: number, tableId: number, dto: UpdateTableDto) {
     await this.requireMaster(userId, tableId)
+    const current = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true, worldId: true } })
     let systemId: number | undefined
     if (dto.systemId !== undefined) {
-      const current = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
       // Manter o sistema atual é sempre permitido (mesmo que ele tenha virado privado)
       systemId = dto.systemId === current.systemId ? undefined : await this.usableSystemId(userId, dto.systemId)
     }
-    await this.prisma.gameTable.update({ where: { id: tableId }, data: { name: dto.name, systemId } })
+    const worldId = await ownedWorldId(this.prisma, userId, dto.worldId, current.worldId)
+    await this.prisma.gameTable.update({ where: { id: tableId }, data: { name: dto.name, systemId, worldId } })
     this.events.changed(tableId)
     return this.findOne(userId, tableId)
   }
@@ -197,11 +210,12 @@ export class TablesService {
     let data: Prisma.TableTokenUncheckedCreateInput
 
     if (dto.characterId !== undefined) {
-      const character = await this.prisma.character.findFirst({ where: { id: dto.characterId, userId }, select: { systemId: true } })
+      const character = await this.prisma.character.findFirst({ where: { id: dto.characterId, userId }, select: { systemId: true, worldId: true } })
       if (!character) throw new NotFoundException('Personagem não encontrado')
-      // Fichas são separadas por sistema: a mesa só aceita as do sistema dela
-      const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true } })
+      // Fichas são separadas por sistema (a mesa só aceita as do sistema dela) e por mundo
+      const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true, worldId: true } })
       if (character.systemId !== table.systemId) throw new BadRequestException(OTHER_SYSTEM)
+      if (!WorldPolicy.fitsTable(table.worldId, character.worldId)) throw new BadRequestException(OTHER_WORLD_CHARACTER)
       // O personagem "de verdade" fica uma vez por mesa (as cópias de clonagem não contam)
       const already = await this.prisma.tableToken.findFirst({
         where: { tableId, characterId: dto.characterId, clone: false },
@@ -217,6 +231,8 @@ export class TablesService {
         // Só do próprio bestiário (o de outra pessoa nem "existe" para quem pede)
         const creature = await this.prisma.creature.findFirst({ where: { id: dto.creatureId, ownerId: userId } })
         if (!creature) throw new NotFoundException('Criatura não encontrada no seu bestiário')
+        const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { worldId: true } })
+        if (!WorldPolicy.fitsTable(table.worldId, creature.worldId)) throw new BadRequestException(OTHER_WORLD_CREATURE)
         data = { tableId, sceneId: scene.id, ownerId: userId, ...tokenFromCreature(creature, dto), x: 0, y: 0 }
       } else {
         data = { tableId, sceneId: scene.id, ownerId: userId, name: dto.name, maxHp: dto.maxHp ?? null, x: 0, y: 0 }

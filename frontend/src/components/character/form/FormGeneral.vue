@@ -20,6 +20,14 @@
         hint="A mesa só aceita fichas do sistema dela. O sistema decide quais partes da ficha aparecem (abas e campos)."
         class="sm:col-span-2"
       />
+      <BaseSelect
+        v-if="worldOptionList.length > 1"
+        v-model="form.worldId"
+        label="Mundo"
+        :options="worldOptionList"
+        hint="Opcional. A ficha de um mundo só entra nas mesas desse mundo (ou sem mundo)."
+        class="sm:col-span-2"
+      />
       <BaseInput
         v-model="form.name"
         label="Nome"
@@ -88,6 +96,8 @@ import { LIMITS, type CharacterForm, type FormErrors } from '@/domain/character-
 import type { CharacterSystem, RPGClass } from '@/types/character.types'
 import type { SystemSummary } from '@/types/system.types'
 import { systemOptions } from '@/domain/systems'
+import { sheetWorldOptions } from '@/domain/worlds'
+import type { TableWorld, WorldSummary } from '@/types/world.types'
 import PhotoPicker from './PhotoPicker.vue'
 
 const form = defineModel<CharacterForm>('form', { required: true })
@@ -103,6 +113,9 @@ const props = defineProps<{
   currentSystem?: CharacterSystem | null
   /** O sistema não usa o Arquétipo (partes da ficha base). */
   hideClass?: boolean
+  /** Mundos que dá para escolher e o salvo na ficha. */
+  worlds?: WorldSummary[]
+  currentWorld?: TableWorld | null
 }>()
 
 defineEmits<{ showClass: []; selectPhoto: [event: Event] }>()
@@ -114,6 +127,7 @@ const KIND_OPTIONS = CHARACTER_KINDS.map((k) => ({
 }))
 
 const systemOptionList = computed(() => systemOptions(props.systems, props.currentSystem))
+const worldOptionList = computed(() => sheetWorldOptions(props.worlds ?? [], props.currentWorld))
 
 const classOptions = computed(() => props.classes.map((c) => ({ value: c.id, label: c.name })))
 </script>

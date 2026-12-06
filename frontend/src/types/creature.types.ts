@@ -1,3 +1,4 @@
+import type { TableWorld } from '@/types/world.types'
 /** Tipo de ficha do bestiário (fichas do sistema RPG Maker). */
 export type CreatureKind = 'MONSTRO' | 'MINI_CHEFE' | 'CHEFE'
 
@@ -52,6 +53,8 @@ export interface Creature extends CreatureSheet {
   /** Notas do Mestre (Markdown). */
   notes: string
   imageUrl: string | null
+  /** Mundo da criatura (só entra nas mesas desse mundo ou sem mundo). */
+  world: TableWorld | null
   /** Peças desta criatura nas mesas agora. */
   onBoard: number
 }
@@ -60,4 +63,6 @@ export interface CreatureInput extends CreatureSheet {
   name: string
   maxHp: number
   notes: string
+  /** Um mundo do Mestre; `null` = sem mundo (na edição, tira do mundo). */
+  worldId?: number | null
 }

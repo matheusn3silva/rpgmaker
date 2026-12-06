@@ -26,6 +26,9 @@
         <p v-if="character.system && character.system.key !== OFFICIAL_SYSTEM_KEY" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
           <AppIcon name="library" :size="13" /> <span class="truncate">{{ character.system.name }}</span>
         </p>
+        <p v-if="character.world" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
+          <AppIcon name="globe" :size="13" /> <span class="truncate">{{ character.world.name }}</span>
+        </p>
       </div>
 
       <!-- Grau em destaque, como um selo -->

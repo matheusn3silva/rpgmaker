@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 /**
- * Temas da página. `madeira` / `madeira-clara` pintam o app todo de madeira (em teste,
- * pedido do autor em 2026-12-06); os outros são os de sempre.
+ * Temas da página. `madeira` / `madeira-clara` pintam o app todo de madeira (pedido do
+ * autor em 2026-12-06 e mantido por ele); os outros são os de sempre.
  */
 export const THEMES = ['dark', 'light', 'roxo', 'madeira', 'madeira-clara'] as const
 export type Theme = (typeof THEMES)[number]

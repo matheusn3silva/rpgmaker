@@ -14,6 +14,7 @@ import { ClassesModule } from './modules/classes/classes.module'
 import { ProficienciesModule } from './modules/proficiencies/proficiencies.module'
 import { SystemsModule } from './modules/systems/systems.module'
 import { CreaturesModule } from './modules/creatures/creatures.module'
+import { WorldsModule } from './modules/worlds/worlds.module'
 import { TablesModule } from './modules/tables/tables.module'
 import { UsersModule } from './modules/users/users.module'
 import { PrismaModule } from './prisma/prisma.module'
@@ -42,6 +43,7 @@ import { PrismaModule } from './prisma/prisma.module'
     TablesModule,
     SystemsModule,
     CreaturesModule,
+    WorldsModule,
   ],
   providers: [
     // Primeiro o limite de pedidos por IP (vale também para quem não está logado)

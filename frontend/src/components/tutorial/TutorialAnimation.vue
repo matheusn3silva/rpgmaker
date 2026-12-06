@@ -66,6 +66,23 @@
       </g>
     </g>
 
+    <!-- ── Mundos: o mundo com o livro, e as mesas que se ligam a ele ── -->
+    <g v-else-if="topic === 'worlds'" class="scene" style="--d: 7s">
+      <rect x="14" y="22" width="140" height="136" rx="8" stroke-width="1.5" class="fill-surface stroke-accent" />
+      <circle cx="40" cy="48" r="13" fill="none" stroke-width="2" class="stroke-accent" />
+      <path d="M40 35a20 20 0 0 0 0 26 20 20 0 0 0 0-26M27 48h26" fill="none" stroke-width="1.5" class="stroke-accent" />
+      <text x="60" y="45" font-size="11" font-weight="700" class="fill-fg">Terra em</text>
+      <text x="60" y="58" font-size="11" font-weight="700" class="fill-fg">Queda</text>
+      <text x="26" y="84" font-size="9.5" font-weight="700" class="fill-fg-muted">Livro do mundo</text>
+      <rect v-for="(w, i) in [110, 92, 104, 70]" :key="i" x="26" :y="92 + i * 14" :width="w" height="6" rx="3" class="fill-line-strong" />
+      <g v-for="(t, i) in ['Mesa de sexta', 'Mesa de sábado']" :key="t" :class="`wd-table${i}`">
+        <path :d="`M154 90 C 175 90, 175 ${52 + i * 76}, 196 ${52 + i * 76}`" fill="none" stroke-width="1.5" stroke-dasharray="4 3" class="stroke-accent" />
+        <rect x="196" :y="30 + i * 76" width="110" height="44" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
+        <text x="208" :y="49 + i * 76" font-size="10" font-weight="700" class="fill-fg">{{ t }}</text>
+        <text x="208" :y="63 + i * 76" font-size="9" class="fill-fg-muted">Terra em Queda</text>
+      </g>
+    </g>
+
     <!-- ── Sistemas: o oficial, um sistema novo com a sua regra de teste, e compartilhar ── -->
     <g v-else-if="topic === 'systems'" class="scene" style="--d: 7s">
       <g v-for="(card, i) in SYSTEM_CARDS" :key="card.name" :class="card.anim">
@@ -968,6 +985,11 @@ const PLAYERS = [
   10% { opacity: 1; }
   26%, 100% { transform: translate(0, 0); opacity: 1; }
 }
+.wd-table0, .wd-table1 { opacity: 0; }
+.wd-table0 { animation-name: wd-table0; }
+.wd-table1 { animation-name: wd-table1; }
+@keyframes wd-table0 { 0%, 18% { opacity: 0; transform: translateX(16px); } 28%, 100% { opacity: 1; transform: translateX(0); } }
+@keyframes wd-table1 { 0%, 50% { opacity: 0; transform: translateX(16px); } 60%, 100% { opacity: 1; transform: translateX(0); } }
 .sy-new { animation-name: sy-new; }
 @keyframes sy-new { 0%, 12% { opacity: 0; transform: translateY(12px); } 24%, 100% { opacity: 1; transform: translateY(0); } }
 .sy-chip { animation-name: sy-chip; }
@@ -1075,6 +1097,11 @@ const PLAYERS = [
   .tut .cursor,
   .tut .bt-round2 {
     display: none;
+  }
+  /* Sem animação, as mesas do mundo aparecem paradas */
+  .tut .wd-table0,
+  .tut .wd-table1 {
+    opacity: 1;
   }
 }
 </style>
