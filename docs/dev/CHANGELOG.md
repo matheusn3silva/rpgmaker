@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: links das regras oficiais nos sistemas prontos  (branch `feat/sistemas-links-oficiais`)
+- **Onde:** migration `20261227000000_links_regras_oficiais` (UPDATE do `rules` de `DND5E`, `ORDEM_PARANORMAL` e `CTHULHU7`: seção "Regras oficiais" antes de "Créditos", só se ainda não existir); `utils/markdown.ts` (hook do DOMPurify: links `http(s)` ganham `target="_blank"` e `rel="noopener noreferrer"`) + `markdown.test.ts`; `test/ready-systems.e2e-spec.ts`.
+- **O quê:** D&D → dndbeyond.com/srd e as regras gratuitas; Ordem Paranormal → página do livro na Jambô; Chamado de Cthulhu → Quick-Start grátis e página do jogo na Chaosium. Links conferidos em 2026-12-06.
+- **Por quê:** pedido do autor ("coloque os links das regras oficiais de cada sistema"). Os links abrem em outra aba para não tirar o jogador do app.
+- **Impacto:** migration só de dados. Vale também para os links da história do personagem e dos livros dos sistemas dos usuários.
+
 ### style: nos temas de madeira, cartões e janelas ao contrário do fundo  (branch `style/madeira-contraste`)
 - **Onde:** `assets/main.css` (a paleta clara vale para `.dark.madeira .frame` e a escura para `.madeira-clara .frame`, com `color-scheme` próprio); `stores/theme.store.ts` (`isLightWood`: com "Madeira (acompanha o tema)", o tema `madeira` dá janelas claras e o `madeira-clara`, escuras; os outros temas seguem iguais) + `theme.store.test.ts`; dica da opção em `AccountSettingsView.vue`; tutorial (Conta), CLAUDE.md, FRONTEND.md.
 - **O quê:** fundo escuro → cartões, modais, avisos e janelas da mesa claros; fundo claro → escuros.

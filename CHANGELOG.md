@@ -289,6 +289,8 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - No editor do sistema, cada **perícia** agora pode ter um **atributo** (por exemplo, Furtividade → Destreza). Na ficha da mesa, ele aparece como sigla ao lado da perícia.
 - Duas regras de teste novas para os seus sistemas: **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo** (estilo Ordem Paranormal).
 - As fichas são não oficiais e resumem como jogar no app. As regras completas estão nos livros de cada jogo.
+- O livro de regras de cada sistema pronto tem a seção **Regras oficiais**, com links: o SRD e as regras básicas grátis de D&D, o livro de Ordem Paranormal na Jambô e as regras de início rápido (grátis) de Chamado de Cthulhu na Chaosium.
+- Links no livro de regras e na história do personagem que levam para fora do app agora abrem em **outra aba**.
 
 **Atalhos de teclado na mesa**
 - Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.
