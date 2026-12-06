@@ -6,7 +6,7 @@ import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
 import { imageUploadOptions } from '../../common/uploads/image-upload.options'
 import { FileInterceptor } from '@nestjs/platform-express'
 import { ApiConsumes } from '@nestjs/swagger'
-import { ActivateSceneDto, AddWallsDto, CreateSceneDto, RenameSceneDto, SaveExploredDto, UpdateFogDto } from './dto/scene-input.dto'
+import { AssignPlayersDto, AddWallsDto, CreateSceneDto, RenameSceneDto, SaveExploredDto, UpdateFogDto } from './dto/scene-input.dto'
 import { UpdateBackgroundDto } from './dto/table-input.dto'
 import { TableScenesService } from './table-scenes.service'
 
@@ -51,16 +51,23 @@ export class TableScenesController {
     return this.scenes.remove(user.id, id, sceneId)
   }
 
-  /** Mostra esta cena para todos (as peças dos personagens vão junto, se \`bringCharacters\`). */
+  /** Mostra esta cena para todos: vira a principal e todos os jogadores vão para ela (as peças não). */
   @Post(':sceneId/activate')
   @HttpCode(200)
-  activate(
+  activate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Param('sceneId', ParseIdPipe) sceneId: number) {
+    return this.scenes.activate(user.id, id, sceneId)
+  }
+
+  /** Leva os jogadores escolhidos para esta cena (cada jogador vê uma cena só). */
+  @Post(':sceneId/players')
+  @HttpCode(200)
+  assignPlayers(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIdPipe) id: number,
     @Param('sceneId', ParseIdPipe) sceneId: number,
-    @Body() dto: ActivateSceneDto,
+    @Body() dto: AssignPlayersDto,
   ) {
-    return this.scenes.activate(user.id, id, sceneId, dto)
+    return this.scenes.assignPlayers(user.id, id, sceneId, dto)
   }
 
   /** Névoa de guerra: ligar/desligar, revelar/cobrir um retângulo, cobrir tudo. */

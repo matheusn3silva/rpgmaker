@@ -54,12 +54,14 @@ export class RenameSceneDto {
   name: string
 }
 
-export class ActivateSceneDto {
-  /** Leva as peças dos personagens (não NPCs) para a cena nova. Padrão: sim. */
-  @ApiPropertyOptional({ default: true })
-  @IsOptional()
-  @IsBoolean({ message: 'Escolha se os personagens vão junto' })
-  bringCharacters?: boolean
+/** Jogadores que passam a ver uma cena (o Mestre escolhe). */
+export class AssignPlayersDto {
+  @ApiProperty({ type: [Number], example: [12, 15] })
+  @IsArray({ message: 'Escolha os jogadores' })
+  @ArrayMinSize(1, { message: 'Escolha pelo menos um jogador' })
+  @ArrayMaxSize(50, { message: 'No máximo 50 jogadores' })
+  @IsInt({ each: true, message: 'Jogador inválido' })
+  userIds!: number[]
 }
 
 const FogNumber = (limit: number, options: ValidationOptions = {}) =>

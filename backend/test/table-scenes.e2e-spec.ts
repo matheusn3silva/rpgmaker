@@ -22,15 +22,18 @@ async function setup() {
   const rpgClass = await ensureClass(prisma)
   const character = (await http().post('/characters').set('Cookie', player).send({ name: 'Iris', race: 'Humana', classId: rpgClass.id }).expect(201)).body
   const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', player).send({ characterId: character.id, x: 2, y: 2 }).expect(201)).body
-  return { master, player, tableId: table.id as number, firstSceneId: table.board.sceneId as number, characterId: character.id as number, tokenId: token.id as number }
+  const playerId = await idOf('jogadora@test.com')
+  return { master, player, playerId, tableId: table.id as number, firstSceneId: table.board.sceneId as number, characterId: character.id as number, tokenId: token.id as number }
 }
+
+const idOf = async (email: string) => (await prisma.user.findUniqueOrThrow({ where: { email }, select: { id: true } })).id
 
 const get = (cookie: string[], tableId: number) => http().get(`/tables/${tableId}`).set('Cookie', cookie).expect(200)
 
 describe('cenas da mesa', () => {
-  it('mesa nova tem a "Cena 1" ativa; a lista de cenas só vai para o Mestre', async () => {
-    const { master, player, tableId, firstSceneId } = await setup()
-    expect((await get(master, tableId)).body.scenes).toEqual([{ id: firstSceneId, name: 'Cena 1', active: true, tokenCount: 1 }])
+  it('mesa nova tem a "Cena 1" principal com todos; a lista de cenas só vai para o Mestre', async () => {
+    const { master, player, tableId, firstSceneId, playerId } = await setup()
+    expect((await get(master, tableId)).body.scenes).toEqual([{ id: firstSceneId, name: 'Cena 1', active: true, tokenCount: 1, playerIds: [playerId] }])
     expect((await get(player, tableId)).body.scenes).toEqual([])
     await http().get(`/tables/${tableId}/scenes`).set('Cookie', player).expect(403)
   })
@@ -38,7 +41,7 @@ describe('cenas da mesa', () => {
   it('o Mestre prepara outra cena sem os jogadores verem', async () => {
     const { master, player, tableId } = await setup()
     const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Cripta' }).expect(201)).body
-    expect(scene).toMatchObject({ name: 'Cripta', active: false })
+    expect(scene).toMatchObject({ name: 'Cripta', active: false, playerIds: [] })
 
     await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 0, y: 0, sceneId: scene.id }).expect(201)
     await http().post(`/tables/${tableId}/drawings`).set('Cookie', master).send({ shape: 'line', color: '#ff0000', width: 0.1, points: [0, 0, 1, 1], sceneId: scene.id }).expect(201)
@@ -51,55 +54,84 @@ describe('cenas da mesa', () => {
     expect(seen.tokens.map((t: { name: string }) => t.name)).toEqual(['Iris'])
     expect(seen.drawings).toEqual([])
 
-    // O jogador não mexe em cenas que não são a ativa
+    // O jogador não mexe em cenas em que não está
     await http().get(`/tables/${tableId}/scenes/${scene.id}/board`).set('Cookie', player).expect(403)
     await http().post(`/tables/${tableId}/drawings`).set('Cookie', player).send({ shape: 'line', color: '#ff0000', width: 0.1, points: [0, 0, 1, 1], sceneId: scene.id }).expect(403)
   })
 
-  it('ativar troca a cena de todos e leva as peças dos personagens', async () => {
-    const { master, player, tableId, firstSceneId, tokenId } = await setup()
+  it('"Mostrar a todos" leva todos os jogadores, mas cada cena fica com as suas peças', async () => {
+    const { master, player, tableId, firstSceneId, playerId, characterId, tokenId } = await setup()
     const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({}).expect(201)).body
     expect(scene.name).toBe('Cena 2')
     await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 2, y: 2, sceneId: scene.id }).expect(201)
-    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Rato', x: 9, y: 9 }).expect(201) // fica na cena 1
 
-    const scenes = (await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).send({}).expect(200)).body
-    expect(scenes.find((s: { active: boolean }) => s.active).id).toBe(scene.id)
+    const scenes = (await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).expect(200)).body
+    expect(scenes.find((s: { active: boolean }) => s.active)).toMatchObject({ id: scene.id, playerIds: [playerId] })
 
     const board = (await get(player, tableId)).body.board
     expect(board.sceneId).toBe(scene.id)
-    const iris = board.tokens.find((t: { id: number }) => t.id === tokenId)
-    expect(iris).toBeDefined()
-    expect([iris.x, iris.y]).not.toEqual([2, 2]) // a casa estava ocupada pelo Lobo
-    expect(board.tokens.map((t: { name: string }) => t.name).sort()).toEqual(['Iris', 'Lobo'])
+    expect(board.tokens.map((t: { name: string }) => t.name)).toEqual(['Lobo']) // a Iris ficou na Cena 1
 
     const old = (await http().get(`/tables/${tableId}/scenes/${firstSceneId}/board`).set('Cookie', master).expect(200)).body
-    expect(old.tokens.map((t: { name: string }) => t.name)).toEqual(['Rato'])
-  })
+    expect(old.tokens.map((t: { name: string }) => t.name)).toEqual(['Iris'])
 
-  it('ativar sem levar os personagens: a peça fica para trás e volta ao ser colocada de novo', async () => {
-    const { master, player, tableId, characterId, tokenId } = await setup()
-    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({}).expect(201)).body
-    await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).send({ bringCharacters: false }).expect(200)
-    expect((await get(player, tableId)).body.board.tokens).toEqual([])
-
-    // A jogadora não controla a peça que ficou na cena antiga…
+    // A jogadora não controla a peça que ficou na outra cena…
     await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ x: 5, y: 5 }).expect(404)
-    // …mas colocar o personagem de novo traz a mesma peça para a cena ativa
+    // …mas colocar o personagem traz a mesma peça (com a Vida dela) para a cena em que está
     const moved = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', player).send({ characterId, x: 1, y: 1 }).expect(201)).body
     expect(moved).toMatchObject({ id: tokenId, sceneId: scene.id, x: 1, y: 1 })
   })
 
-  it('renomear e apagar; a cena ativa não pode ser apagada', async () => {
-    const { master, player, tableId, firstSceneId } = await setup()
+  it('o Mestre leva só alguns jogadores para outra cena; cada um vê a sua', async () => {
+    const { master, player, tableId, firstSceneId, playerId } = await setup()
+    const other = await loginAs(app, prisma, 'outro@test.com')
+    const code = (await get(master, tableId)).body.inviteCode
+    await http().post('/tables/join').set('Cookie', other).send({ code }).expect(200)
+    const otherId = await idOf('outro@test.com')
+
+    const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Cripta' }).expect(201)).body
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Lobo', x: 0, y: 0, sceneId: scene.id }).expect(201)
+
+    const url = `/tables/${tableId}/scenes/${scene.id}/players`
+    await http().post(url).set('Cookie', player).send({ userIds: [playerId] }).expect(403)
+    await http().post(url).set('Cookie', master).send({ userIds: [] }).expect(400)
+    const masterId = await idOf('mestre@test.com')
+    await http().post(url).set('Cookie', master).send({ userIds: [masterId] }).expect(400) // o Mestre vê todas
+
+    const scenes = (await http().post(url).set('Cookie', master).send({ userIds: [playerId] }).expect(200)).body
+    expect(scenes).toEqual([
+      expect.objectContaining({ id: firstSceneId, active: true, playerIds: [otherId] }),
+      expect.objectContaining({ id: scene.id, active: false, playerIds: [playerId] }),
+    ])
+
+    const mine = (await get(player, tableId)).body.board
+    expect(mine.sceneId).toBe(scene.id)
+    expect(mine.tokens.map((t: { name: string }) => t.name)).toEqual(['Lobo'])
+    expect((await get(other, tableId)).body.board.sceneId).toBe(firstSceneId)
+    // O Mestre continua abrindo a principal
+    expect((await get(master, tableId)).body.board.sceneId).toBe(firstSceneId)
+
+    // A jogadora agora desenha na cena dela, e não na principal
+    await http().post(`/tables/${tableId}/drawings`).set('Cookie', player).send({ shape: 'line', color: '#ff0000', width: 0.1, points: [0, 0, 1, 1] }).expect(201)
+    await http().post(`/tables/${tableId}/drawings`).set('Cookie', player).send({ shape: 'line', color: '#ff0000', width: 0.1, points: [0, 0, 1, 1], sceneId: firstSceneId }).expect(403)
+
+    // Levar de volta para a principal guarda "nenhuma" (segue a principal quando ela mudar)
+    await http().post(`/tables/${tableId}/scenes/${firstSceneId}/players`).set('Cookie', master).send({ userIds: [playerId] }).expect(200)
+    expect((await prisma.tableMember.findFirst({ where: { tableId, userId: playerId } }))!.sceneId).toBeNull()
+  })
+
+  it('renomear e apagar; a principal não pode ser apagada e quem estava na apagada volta para ela', async () => {
+    const { master, player, tableId, firstSceneId, playerId } = await setup()
     const scene = (await http().post(`/tables/${tableId}/scenes`).set('Cookie', master).send({ name: 'Rascunho' }).expect(201)).body
     const renamed = (await http().patch(`/tables/${tableId}/scenes/${scene.id}`).set('Cookie', master).send({ name: ' Ponte ' }).expect(200)).body
     expect(renamed.map((s: { name: string }) => s.name)).toEqual(['Cena 1', 'Ponte'])
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/players`).set('Cookie', master).send({ userIds: [playerId] }).expect(200)
 
     await http().delete(`/tables/${tableId}/scenes/${firstSceneId}`).set('Cookie', master).expect(409)
     await http().delete(`/tables/${tableId}/scenes/${scene.id}`).set('Cookie', player).expect(403)
     await http().delete(`/tables/${tableId}/scenes/${scene.id}`).set('Cookie', master).expect(204)
-    expect((await get(master, tableId)).body.scenes).toHaveLength(1)
+    expect((await get(master, tableId)).body.scenes).toEqual([expect.objectContaining({ id: firstSceneId, playerIds: [playerId] })])
+    expect((await get(player, tableId)).body.board.sceneId).toBe(firstSceneId)
   })
 
   it('cena de outra mesa: 404', async () => {

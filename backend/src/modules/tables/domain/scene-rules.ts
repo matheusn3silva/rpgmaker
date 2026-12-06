@@ -137,10 +137,55 @@ export function readFog(value: unknown): FogShape[] {
   })
 }
 
-/** Dá para apagar esta cena? A ativa não (os jogadores estão nela). */
-export function sceneDeleteError(sceneId: number, activeSceneId: number | null): string | null {
-  return sceneId === activeSceneId ? 'Essa é a cena que os jogadores estão vendo. Ative outra antes de apagar.' : null
+/**
+ * Dá para apagar esta cena? A principal não (os jogadores novos entram nela e quem
+ * estava na cena apagada volta para ela).
+ */
+export function sceneDeleteError(sceneId: number, mainSceneId: number | null): string | null {
+  return sceneId === mainSceneId ? 'Essa é a cena principal. Mostre outra a todos antes de apagar.' : null
 }
+
+// ── Quem vê cada cena ──────────────────────────────────────
+// Cada jogador está numa cena só: a dele (escolhida pelo Mestre) ou, sem escolha, a
+// principal. O Mestre vê todas. Os avisos do tabuleiro vão só para quem vê a cena.
+
+/** Jogador com a cena em que está (`null` = a principal). */
+export interface PlayerPlace {
+  userId: number
+  sceneId: number | null
+}
+
+/**
+ * Quem recebe os avisos de uma cena, além do Mestre: `'all'` (todos os jogadores estão
+ * nela: um aviso só para a sala) ou a lista dos jogadores que estão nela (pode ser vazia).
+ */
+export type SceneAudience = 'all' | { players: number[] }
+
+/** Cena que o jogador vê. */
+export const placeOf = (player: { sceneId: number | null }, mainSceneId: number) => player.sceneId ?? mainSceneId
+
+/** Jogadores que estão nesta cena. */
+export function playersIn(players: readonly PlayerPlace[], mainSceneId: number, sceneId: number): number[] {
+  return players.filter((p) => placeOf(p, mainSceneId) === sceneId).map((p) => p.userId)
+}
+
+export function sceneAudience(players: readonly PlayerPlace[], mainSceneId: number, sceneId: number): SceneAudience {
+  const here = playersIn(players, mainSceneId, sceneId)
+  return here.length === players.length ? 'all' : { players: here }
+}
+
+/** Esta pessoa recebe os avisos da cena? */
+export function audienceIncludes(audience: SceneAudience, viewer: { userId: number; isMaster: boolean }): boolean {
+  return viewer.isMaster || audience === 'all' || audience.players.includes(viewer.userId)
+}
+
+/** Algum jogador vê a cena? (Sem nenhum, ela está só "em preparo" para o Mestre.) */
+export function audienceHasPlayers(audience: SceneAudience, playerCount: number): boolean {
+  return audience === 'all' ? playerCount > 0 : audience.players.length > 0
+}
+
+/** Valor a gravar em `TableMember.sceneId` (a principal fica `null`: segue a principal). */
+export const storedPlace = (sceneId: number, mainSceneId: number) => (sceneId === mainSceneId ? null : sceneId)
 
 /** Nome da próxima cena: "Cena 2", "Cena 3"… (o primeiro número que ainda não existe). */
 export function nextSceneName(names: string[]): string {

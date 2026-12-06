@@ -296,13 +296,13 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Várias cenas por mesa (taverna, cripta, floresta…) e uma névoa que esconde o mapa até o Mestre revelar.',
     steps: [
-      'Quando o Mestre troca de cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. O seu personagem vai junto.',
+      'Quando o Mestre leva você para outra cena, o tabuleiro muda sozinho e aparece o aviso **Nova cena**. Cada cena tem as suas peças: se o seu personagem não estiver lá, coloque-o pela aba **Peças**.',
       'Com a **névoa** ligada, você só vê as partes do mapa que o Mestre revelou e, em volta das suas peças, o quanto elas enxergam (a **Visão** que o Mestre deu). Paredes bloqueiam a visão. A sua peça sempre aparece.',
       'O que você já viu fica em **penumbra**: o mapa continua à vista, mais escuro, mas as peças que estão ali só aparecem quando uma peça sua as enxerga de novo.',
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Preparar** para montar mapa, peças e névoa sem os jogadores verem, e **Mostrar a todos** quando for a hora (as peças dos personagens vão junto, se a opção estiver marcada). Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
   },
   {
     id: 'walls',

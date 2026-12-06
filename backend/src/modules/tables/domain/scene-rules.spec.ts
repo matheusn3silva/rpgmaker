@@ -1,4 +1,20 @@
-import { brushPointCount, fogBounds, fogRectCovers, nextSceneName, normalizeFogBrush, normalizeFogRect, pushFogShape, readFog, sceneDeleteError, SCENE_LIMITS } from './scene-rules'
+import {
+  audienceHasPlayers,
+  audienceIncludes,
+  brushPointCount,
+  fogBounds,
+  fogRectCovers,
+  nextSceneName,
+  normalizeFogBrush,
+  normalizeFogRect,
+  playersIn,
+  pushFogShape,
+  readFog,
+  sceneAudience,
+  sceneDeleteError,
+  SCENE_LIMITS,
+  storedPlace,
+} from './scene-rules'
 
 const reveal = (x: number, y: number, w: number, h: number) => ({ x, y, w, h, reveal: true })
 const hide = (x: number, y: number, w: number, h: number) => ({ x, y, w, h, reveal: false })
@@ -90,7 +106,7 @@ describe('readFog', () => {
 
 describe('cenas', () => {
   it('a cena ativa não pode ser apagada', () => {
-    expect(sceneDeleteError(3, 3)).toMatch(/Ative outra/)
+    expect(sceneDeleteError(3, 3)).toMatch(/cena principal/)
     expect(sceneDeleteError(4, 3)).toBeNull()
   })
 
@@ -98,5 +114,44 @@ describe('cenas', () => {
     expect(nextSceneName(['Cena 1'])).toBe('Cena 2')
     expect(nextSceneName(['Taverna', 'Cena 3'])).toBe('Cena 4')
     expect(nextSceneName([])).toBe('Cena 1')
+  })
+})
+
+describe('quem vê cada cena', () => {
+  // Cena principal = 1. Ana (10) sem escolha (principal), Bruno (20) na 2, Caio (30) na 1 escolhida.
+  const players = [
+    { userId: 10, sceneId: null },
+    { userId: 20, sceneId: 2 },
+    { userId: 30, sceneId: 1 },
+  ]
+
+  it('sem escolha, o jogador fica na principal', () => {
+    expect(playersIn(players, 1, 1)).toEqual([10, 30])
+    expect(playersIn(players, 1, 2)).toEqual([20])
+    expect(playersIn(players, 1, 3)).toEqual([])
+  })
+
+  it('aviso para a sala toda só quando todos os jogadores estão na cena', () => {
+    expect(sceneAudience(players, 1, 1)).toEqual({ players: [10, 30] })
+    expect(sceneAudience(players.slice(0, 1), 1, 1)).toBe('all')
+    expect(sceneAudience([], 1, 5)).toBe('all')
+  })
+
+  it('o Mestre recebe tudo; o jogador, só a cena dele', () => {
+    const audience = sceneAudience(players, 1, 2)
+    expect(audienceIncludes(audience, { userId: 20, isMaster: false })).toBe(true)
+    expect(audienceIncludes(audience, { userId: 10, isMaster: false })).toBe(false)
+    expect(audienceIncludes(audience, { userId: 99, isMaster: true })).toBe(true)
+  })
+
+  it('cena sem jogadores está só em preparo (os avisos da batalha não vão para o chat)', () => {
+    expect(audienceHasPlayers(sceneAudience(players, 1, 3), 3)).toBe(false)
+    expect(audienceHasPlayers(sceneAudience(players, 1, 2), 3)).toBe(true)
+    expect(audienceHasPlayers('all', 0)).toBe(false)
+  })
+
+  it('levar para a principal grava "sem escolha" (segue a principal se ela mudar)', () => {
+    expect(storedPlace(1, 1)).toBeNull()
+    expect(storedPlace(2, 1)).toBe(2)
   })
 })

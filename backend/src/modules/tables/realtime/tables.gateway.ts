@@ -15,6 +15,7 @@ import type { JwtPayload } from '../../../common/auth/authenticated-user'
 import { readCookie } from '../../../common/auth/cookies'
 import { PrismaService } from '../../../prisma/prisma.service'
 import { parseRuler } from '../domain/ruler'
+import { placeOf, sceneAudience, type SceneAudience } from '../domain/scene-rules'
 import { TableEvents, tableRoom } from './table-events'
 
 interface SocketData {
@@ -24,6 +25,8 @@ interface SocketData {
   isMaster?: boolean
   /** Está medindo com a régua (ao sair, os outros precisam apagar a linha). */
   measuring?: boolean
+  /** Cena da régua e quem a vê (calculado ao começar a medir, não a cada movimento). */
+  rulerScene?: { sceneId: number; audience: SceneAudience | null }
 }
 
 /**
@@ -69,7 +72,7 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
 
   /**
    * Régua (como no Owlbear): `{ ruler: { sceneId, from, to } }` enquanto mede, `{ ruler: null }` ao soltar.
-   * Vai para os outros da mesa; numa cena que o Mestre está preparando, só para o Mestre.
+   * Vai para o Mestre e para quem está na cena da régua. O jogador só mede na cena dele.
    */
   @SubscribeMessage('ruler:move')
   async ruler(@ConnectedSocket() socket: Socket, @MessageBody() body: unknown) {
@@ -77,13 +80,28 @@ export class TablesGateway implements OnGatewayInit, OnGatewayConnection, OnGate
     const ruler = parseRuler(body)
     if (!data.tableId || ruler === undefined) return
     if (ruler === null) return this.stopMeasuring(socket, data.tableId)
-    let audience: 'all' | 'master' = 'all'
-    if (data.isMaster) {
-      const table = await this.prisma.gameTable.findUnique({ where: { id: data.tableId }, select: { activeSceneId: true } })
-      if (table?.activeSceneId !== ruler.sceneId) audience = 'master'
+    if (!data.measuring || data.rulerScene?.sceneId !== ruler.sceneId) {
+      data.rulerScene = { sceneId: ruler.sceneId, audience: await this.rulerAudience(data, ruler.sceneId) }
     }
+    const audience = data.rulerScene.audience
+    if (!audience) return
     data.measuring = true
     this.events.ruler(data.tableId, { id: socket.id, userId: data.userId }, ruler, audience)
+  }
+
+  /** Quem vê a régua desta cena; `null` = o jogador não está nela (não mede). */
+  private async rulerAudience(data: SocketData, sceneId: number): Promise<SceneAudience | null> {
+    const table = await this.prisma.gameTable.findUnique({
+      where: { id: data.tableId },
+      select: { activeSceneId: true, members: { where: { role: 'JOGADOR' }, select: { userId: true, sceneId: true } } },
+    })
+    if (!table?.activeSceneId) return null
+    const main = table.activeSceneId
+    if (!data.isMaster) {
+      const me = table.members.find((m) => m.userId === data.userId)
+      if (!me || placeOf(me, main) !== sceneId) return null
+    }
+    return sceneAudience(table.members, main, sceneId)
   }
 
   /** Apaga a régua desta conexão para os outros (soltou, fechou a mesa ou caiu). */

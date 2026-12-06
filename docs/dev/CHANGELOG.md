@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: cada jogador numa cena, escolhida pelo Mestre  (branch `feat/cenas-por-jogador`)
+- **Onde:**
+  - `prisma/schema.prisma` + migration `20261224000000_cena_de_cada_jogador`: `TableMember.sceneId` (`null` = a principal, `GameTable.activeSceneId`; FK `ON DELETE SET NULL`, índice);
+  - `tables/domain/scene-rules.ts` (+ spec): `placeOf`, `playersIn`, `sceneAudience` (`'all'` ou `{ players }`), `audienceIncludes`, `audienceHasPlayers`, `storedPlace`;
+  - `table-access.service.ts`: `sceneOf(me)` (Mestre → principal; jogador → a dele), `seesScene`, `players(tableId)`; `sceneFor` usa a cena do membro e devolve 403 em outra; peça de outra cena continua 404;
+  - `table-scenes.service.ts` / controller: `activate` sem corpo (vira a principal, todos os `sceneId` voltam a `null`, as peças não se mexem); `POST /tables/:id/scenes/:sceneId/players { userIds }` (só jogadores da mesa, senão 400); `summaries` com `playerIds`; apagar uma cena avisa quem estava nela; `saveExplored` só na cena do jogador;
+  - `realtime/table-events.ts` e `tables.gateway.ts`: avisos e régua pelo público da cena (`audienceIncludes`); `scene:activated { sceneId, userIds }`;
+  - `table-battle.service.ts`: mensagens da batalha no chat de qualquer cena com jogadores (o chat é um só);
+  - frontend: `domain/scenes.ts` (+ teste), `ScenesPanel.vue` (+ teste: quem está em cada cena, **Levar jogadores**, **Abrir**, sem a opção de levar as peças), `TableView.vue` (aviso "Você está em X. Nela: …", `assignPlayers`, `onSceneActivated` só recarrega para os `userIds`), `api/tables.api.ts` (`assignScenePlayers`), `types/table.types.ts` (`SceneSummary.playerIds`), tutorial.
+- **Por quê:** pedido do autor: cada cena com a sua configuração (sem trazer os personagens) e o Mestre escolhendo quais jogadores veem cada cena. O chat (inclusive as batalhas de outras cenas) continua junto.
+- **Impacto:** migration nova (aditiva). **Quebra de contrato:** `POST …/activate` não aceita mais `bringCharacters` (400) e `scene:activated` ganhou `userIds`. Testes: `scene-rules.spec.ts`, `test/table-scenes.e2e-spec.ts` e `test/tables.realtime.e2e-spec.ts` atualizados.
+
 ### feat: atalhos de teclado para as abas da mesa  (branch `feat/atalhos`)
 - **Onde:**
   - `domain/shortcuts.ts` (+ teste): `DEFAULT_SHORTCUTS` (P, B, F, H, I, C, J, A, E, M, ?), `comboFromEvent` (letras/números pelo `code`, `Alt+`/`Shift+` na frente; Shift não conta em símbolos; Ctrl/⌘, Esc, Enter, Tab, Espaço, Backspace/Delete e setas recusados), `isCombo`, `readShortcuts` (escolhas salvas, inclusive `null`, + padrões ainda livres, sem repetir), `actionFor`, `assignShortcut` (devolve a aba que perdeu a tecla);

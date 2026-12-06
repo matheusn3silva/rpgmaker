@@ -82,9 +82,14 @@ export const tablesApi = {
     return api.delete(`/tables/${id}/scenes/${sceneId}`)
   },
 
-  /** Mostra a cena para todos (`bringCharacters`: as peças dos personagens vão junto). */
-  activateScene(id: number, sceneId: number, bringCharacters: boolean) {
-    return api.post<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}/activate`, { bringCharacters })
+  /** "Mostrar a todos": a cena vira a principal e todos os jogadores vão para ela (as peças ficam onde estão). */
+  activateScene(id: number, sceneId: number) {
+    return api.post<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}/activate`)
+  },
+
+  /** Leva só estes jogadores para a cena. */
+  assignScenePlayers(id: number, sceneId: number, userIds: number[]) {
+    return api.post<SceneSummary[]>(`/tables/${id}/scenes/${sceneId}/players`, { userIds })
   },
 
   updateFog(id: number, sceneId: number, input: FogInput) {

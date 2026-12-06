@@ -2,6 +2,9 @@ import { Injectable, Logger } from '@nestjs/common'
 import type { Namespace } from 'socket.io'
 import { type BoardScene, type BoardToken, type BoardViewer, hpPublic, tokenForViewer } from '../board.mapper'
 import type { RulerLine } from '../domain/ruler'
+import { audienceIncludes, type SceneAudience } from '../domain/scene-rules'
+
+export type { SceneAudience }
 
 /** Sala do Socket.IO de uma mesa. */
 export const tableRoom = (tableId: number) => `table:${tableId}`
@@ -22,7 +25,10 @@ export const TABLE_EVENTS = {
   drawingRemoved: 'drawing:removed',
   /** O Mestre trocou/ajustou o mapa de fundo, a grade ou a névoa de uma cena: `{ sceneId, background, showGrid, fog, byUserId }`. */
   sceneChanged: 'board:scene',
-  /** O Mestre mudou a cena que todos veem: `{ sceneId }` (o cliente recarrega a mesa). */
+  /**
+   * O Mestre levou jogadores para uma cena (ou todos, com "Mostrar a todos"): `{ sceneId, userIds }`.
+   * Quem está em `userIds` recarrega a mesa; o Mestre atualiza a lista de cenas.
+   */
   sceneActivated: 'scene:activated',
   /** O Mestre limpou os desenhos de uma cena: `{ sceneId, byUserId }`. */
   drawingsCleared: 'drawing:cleared',
@@ -47,12 +53,6 @@ export const TABLE_EVENTS = {
   /** Quem está com a mesa aberta agora: `{ userIds }`. */
   presence: 'presence',
 } as const
-
-/**
- * Quem recebe um aviso do tabuleiro: todos (cena ativa) ou só o Mestre
- * (cena que ele está preparando; os jogadores não podem ver).
- */
-export type SceneAudience = 'all' | 'master'
 
 export interface BoardDrawingPayload {
   id: number
@@ -85,11 +85,11 @@ export class TableEvents {
     this.emit(tableId, TABLE_EVENTS.changed, { tableId })
   }
 
-  /** Aviso para a sala toda ou, se a cena não for a ativa, só para as conexões do Mestre. */
+  /** Aviso para a sala toda ou, se nem todos os jogadores estão na cena, só para o Mestre e quem está nela. */
   private emitScoped(tableId: number, audience: SceneAudience, event: string, payload: object) {
     if (audience === 'all') return this.emit(tableId, event, payload)
     void this.eachSocket(tableId, (socket, viewer) => {
-      if (viewer.isMaster) socket.emit(event, payload)
+      if (audienceIncludes(audience, viewer)) socket.emit(event, payload)
     })
   }
 
@@ -107,8 +107,8 @@ export class TableEvents {
     this.emitScoped(tableId, audience, TABLE_EVENTS.sceneChanged, { ...scene, byUserId })
   }
 
-  sceneActivated(tableId: number, sceneId: number) {
-    this.emit(tableId, TABLE_EVENTS.sceneActivated, { sceneId })
+  sceneActivated(tableId: number, sceneId: number, userIds: number[]) {
+    this.emit(tableId, TABLE_EVENTS.sceneActivated, { sceneId, userIds })
   }
 
   tokenAdded(tableId: number, token: BoardToken, byUserId: number, audience: SceneAudience = 'all') {
@@ -120,15 +120,15 @@ export class TableEvents {
   }
 
   /**
-   * Peça com Vida pública numa cena ativa: um aviso para a sala toda. Com Vida secreta
-   * (criatura, NPC) ou numa cena em preparo: um aviso por conexão, cada um com o que
-   * pode ver (ver tokenForViewer); cena em preparo, só o Mestre.
+   * Peça com Vida pública numa cena em que estão todos: um aviso para a sala toda. Com Vida
+   * secreta (criatura, NPC) ou numa cena só de alguns: um aviso por conexão, cada um com o
+   * que pode ver (ver tokenForViewer), e só para o Mestre e quem está na cena.
    */
   private async emitToken(tableId: number, event: string, token: BoardToken, byUserId: number, audience: SceneAudience) {
     if (!this.server) return
     if (audience === 'all' && hpPublic(token)) return this.emit(tableId, event, { token, byUserId })
     await this.eachSocket(tableId, (socket, viewer) => {
-      if (audience === 'master' && !viewer.isMaster) return
+      if (!audienceIncludes(audience, viewer)) return
       socket.emit(event, { token: tokenForViewer(token, viewer), byUserId })
     })
   }
@@ -155,7 +155,7 @@ export class TableEvents {
 
   /**
    * Régua de quem está medindo, para os outros da mesa (não volta para a própria conexão).
-   * Numa cena em preparo, só as conexões do Mestre recebem.
+   * Só para o Mestre e quem está na cena da régua.
    */
   ruler(tableId: number, from: { id: string; userId: number }, ruler: RulerLine | null, audience: SceneAudience = 'all') {
     if (!this.server) return
@@ -165,7 +165,7 @@ export class TableEvents {
       return
     }
     void this.eachSocket(tableId, (socket, viewer) => {
-      if (viewer.isMaster && socket.id !== from.id) socket.emit(TABLE_EVENTS.ruler, payload)
+      if (audienceIncludes(audience, viewer) && socket.id !== from.id) socket.emit(TABLE_EVENTS.ruler, payload)
     })
   }
 

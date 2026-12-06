@@ -271,7 +271,8 @@ model GameTable {
   systemId   Int
   system     RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
 
-  /// Cena que os jogadores veem agora (mapa, peças, desenhos, névoa). Toda mesa tem uma.
+  /// Cena principal: onde os jogadores entram e para onde "Mostrar a todos" leva todo mundo.
+  /// Cada jogador pode estar em outra (`TableMember.sceneId`). Toda mesa tem uma.
   activeSceneId Int?        @unique
   activeScene   TableScene? @relation("ActiveScene", fields: [activeSceneId], references: [id], onDelete: SetNull)
 
@@ -290,7 +291,7 @@ model GameTable {
 }
 
 /// Cena da mesa: um tabuleiro com o seu mapa de fundo, grade, peças, desenhos e névoa.
-/// Os jogadores só veem a cena ativa; o Mestre prepara as outras.
+/// Cada jogador vê uma cena só (a dele, escolhida pelo Mestre); o Mestre vê todas.
 model TableScene {
   id   Int    @id @default(autoincrement())
   name String @db.VarChar(50)
@@ -314,8 +315,10 @@ model TableScene {
   walls      Json    @default("[]")
 
   tableId  Int
-  table    GameTable  @relation("TableScenes", fields: [tableId], references: [id], onDelete: Cascade)
-  activeIn GameTable? @relation("ActiveScene")
+  table    GameTable     @relation("TableScenes", fields: [tableId], references: [id], onDelete: Cascade)
+  activeIn GameTable?    @relation("ActiveScene")
+  /// Jogadores que estão nesta cena (fora a principal, que recebe quem não tem cena).
+  players  TableMember[] @relation("MemberScene")
 
   tokens   TableToken[]
   drawings TableDrawing[]
@@ -369,17 +372,17 @@ model TableCombat {
 /// do Mestre (sem personagem: nome e Vida máxima na própria peça).
 /// Posição em casas; a grade é infinita (pode ser negativa).
 model TableToken {
-  id    Int     @id @default(autoincrement())
+  id     Int     @id @default(autoincrement())
   /// Canto de cima à esquerda; a peça ocupa `size` × `size` casas a partir dele.
-  x     Int
-  y     Int
+  x      Int
+  y      Int
   /// Lado da peça em casas (1 a 5).
-  size  Int     @default(1)
+  size   Int     @default(1)
   /// O Mestre confirmou a morte (só nesta mesa; a ficha não muda). Só com a Vida em 0.
-  dead  Boolean @default(false)
+  dead   Boolean @default(false)
   /// Cópia de um personagem (habilidade de clonagem): mesma ficha, Vida/Centelha próprias.
   /// O personagem "de verdade" (clone = false) fica uma vez por mesa.
-  clone Boolean @default(false)
+  clone  Boolean @default(false)
   /// Raio de visão na névoa, em casas a partir da borda da peça (o Mestre define).
   /// `null` = sem visão própria: o jogador vê só a própria peça e o que o Mestre revelou.
   vision Int?
@@ -523,8 +526,14 @@ model TableMember {
   userId Int
   user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  /// Cena que este jogador vê (o Mestre escolhe). `null` = a principal (`GameTable.activeSceneId`).
+  /// Apagar a cena devolve o jogador para a principal.
+  sceneId Int?
+  scene   TableScene? @relation("MemberScene", fields: [sceneId], references: [id], onDelete: SetNull)
+
   @@unique([tableId, userId])
   @@index([userId])
+  @@index([sceneId])
 }
 
 /// Mensagem do chat da mesa: texto ou rolagem (resultado calculado no servidor).
