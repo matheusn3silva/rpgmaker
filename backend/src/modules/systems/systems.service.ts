@@ -3,14 +3,15 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { copyName, normalizeQuickRolls, SYSTEM_LIMITS, SystemPolicy } from './domain/system-policy'
-import { normalizeSheetFields } from './domain/sheet-template'
+import { normalizeSheetFields, readSheetFields, type SheetField } from './domain/sheet-template'
+import { normalizeBaseParts, normalizeLifeField, readBaseParts, readLifeField, type BasePart } from './domain/base-parts'
 import type { CreateSystemDto, UpdateSystemDto } from './dto/system-input.dto'
 import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from './system.mapper'
 
 export const SYSTEM_NOT_FOUND = 'Sistema não encontrado'
 
-/** Ordem da lista: o oficial, depois os seus, depois os da comunidade (por nome). */
-const GROUP_ORDER = (s: { official: boolean; isMine: boolean }) => (s.official ? 0 : s.isMine ? 1 : 2)
+/** Ordem da lista: o oficial, os prontos, os seus e os da comunidade (por nome). */
+const GROUP_ORDER = (s: { official: boolean; builtIn: boolean; isMine: boolean }) => (s.official ? 0 : s.builtIn ? 1 : s.isMine ? 2 : 3)
 
 @Injectable()
 export class SystemsService {
@@ -45,7 +46,7 @@ export class SystemsService {
         rules: dto.rules ?? '',
         testRule: dto.testRule,
         quickRolls: this.quickRolls(dto.quickRolls ?? []),
-        sheetFields: this.sheetFields(dto.sheetFields ?? []),
+        ...this.sheetShape(dto),
         isPublic: dto.isPublic ?? false,
         ownerId: userId,
       },
@@ -55,7 +56,7 @@ export class SystemsService {
   }
 
   async update(userId: number, id: number, dto: UpdateSystemDto) {
-    await this.editable(userId, id)
+    const current = await this.editable(userId, id)
     const row = await this.prisma.rpgSystem.update({
       where: { id },
       data: {
@@ -64,7 +65,7 @@ export class SystemsService {
         rules: dto.rules,
         testRule: dto.testRule,
         quickRolls: dto.quickRolls ? this.quickRolls(dto.quickRolls) : undefined,
-        sheetFields: dto.sheetFields ? this.sheetFields(dto.sheetFields) : undefined,
+        ...this.sheetShape(dto, current),
         isPublic: dto.isPublic,
       },
       include: SYSTEM_INCLUDE,
@@ -108,6 +109,8 @@ export class SystemsService {
         testRule: source.testRule,
         quickRolls: source.quickRolls ?? [],
         sheetFields: source.sheetFields ?? [],
+        baseParts: readBaseParts(source.baseParts),
+        lifeField: source.lifeField,
         isPublic: false,
         ownerId: userId,
       },
@@ -131,6 +134,7 @@ export class SystemsService {
   private async editable(userId: number, id: number): Promise<SystemRow> {
     const row = await this.viewable(userId, id)
     if (SystemPolicy.isOfficial(row)) throw new ForbiddenException('O sistema oficial não pode ser editado. Faça uma cópia para adaptar.')
+    if (SystemPolicy.isBuiltIn(row)) throw new ForbiddenException('Os sistemas prontos não podem ser editados. Faça uma cópia para adaptar.')
     if (!SystemPolicy.canEdit(row, userId)) throw new ForbiddenException('Só quem criou o sistema pode alterá-lo')
     return row
   }
@@ -140,10 +144,38 @@ export class SystemsService {
     if (count >= SYSTEM_LIMITS.perUser) throw new BadRequestException(`Você pode ter até ${SYSTEM_LIMITS.perUser} sistemas`)
   }
 
-  private sheetFields(input: { id?: string; label: string; type: string }[]): Prisma.InputJsonValue {
-    const result = normalizeSheetFields(input)
-    if (!result.ok) throw new BadRequestException(result.error)
-    return result.value as unknown as Prisma.InputJsonValue
+  /**
+   * Forma da ficha do sistema: campos próprios, partes da ficha base e o campo da Vida.
+   * Na edição, o que não veio fica como estava; um campo de Vida que deixou de valer
+   * (removido, trocado de tipo ou com os Atributos ligados) cai sozinho, sem erro.
+   */
+  private sheetShape(
+    dto: { sheetFields?: { id?: string; label: string; type: string }[]; baseParts?: string[]; lifeField?: string | null },
+    current?: SystemRow,
+  ): { sheetFields?: Prisma.InputJsonValue; baseParts?: BasePart[]; lifeField?: string | null } {
+    let fields: SheetField[] = current ? readSheetFields(current.sheetFields) : []
+    if (dto.sheetFields || !current) {
+      const result = normalizeSheetFields(dto.sheetFields ?? [])
+      if (!result.ok) throw new BadRequestException(result.error)
+      fields = result.value
+    }
+    let parts: BasePart[] = current ? readBaseParts(current.baseParts) : readBaseParts(undefined)
+    if (dto.baseParts) {
+      const result = normalizeBaseParts(dto.baseParts)
+      if (!result.ok) throw new BadRequestException(result.error)
+      parts = result.value
+    }
+    let lifeField = readLifeField(fields, parts, current?.lifeField)
+    if (dto.lifeField !== undefined) {
+      const result = normalizeLifeField(fields, parts, dto.lifeField)
+      if (!result.ok) throw new BadRequestException(result.error)
+      lifeField = result.value
+    }
+    return {
+      ...((dto.sheetFields || !current) && { sheetFields: fields as unknown as Prisma.InputJsonValue }),
+      baseParts: parts,
+      lifeField,
+    }
   }
 
   private quickRolls(input: { name: string; formula: string }[]): Prisma.InputJsonValue {

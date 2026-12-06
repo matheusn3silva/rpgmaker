@@ -52,9 +52,11 @@ export class CharacterInputDto {
   @MaxLength(30, { message: 'A raça deve ter no máximo 30 caracteres' })
   race: string
 
-  @IsInt({ message: REQUIRED_FIELDS_MESSAGE })
-  @Min(1, { message: REQUIRED_FIELDS_MESSAGE })
-  classId: number
+  /** Arquétipo: obrigatório só quando o sistema da ficha usa o Arquétipo (senão é ignorado). */
+  @IsOptional()
+  @IsInt({ message: 'Escolha o arquétipo' })
+  @Min(1, { message: 'Escolha o arquétipo' })
+  classId?: number | null
 
   /** Grau do personagem (começa em 0) */
   @IsOptional()

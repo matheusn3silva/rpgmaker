@@ -33,7 +33,7 @@ async function createSystem(cookie: string[], body: Record<string, unknown>) {
 const official = async (cookie: string[]) => ((await http().get('/systems').set('Cookie', cookie).expect(200)).body as System[])[0]
 
 describe('GET /systems', () => {
-  it('o oficial primeiro, depois os seus, depois os públicos; privados alheios não aparecem', async () => {
+  it('o oficial primeiro, os prontos, depois os seus, depois os públicos; privados alheios não aparecem', async () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
     const bia = await loginAs(app, prisma, 'bia@test.com')
     await createSystem(bia, { name: 'Aberto da Bia', isPublic: true })
@@ -42,10 +42,17 @@ describe('GET /systems', () => {
 
     const res = await http().get('/systems').set('Cookie', ana).expect(200)
     const list = res.body as (System & { ownerName: string | null; tableCount: number | null })[]
-    expect(list.map((s) => s.name)).toEqual(['RPG Maker', 'Zumbis', 'Aberto da Bia'])
-    expect(list[0]).toMatchObject({ key: 'RPGMAKER', official: true, isMine: false, ownerName: null })
-    expect(list[1]).toMatchObject({ isMine: true, tableCount: 0 })
-    expect(list[2]).toMatchObject({ isMine: false, ownerName: 'Test User', tableCount: null })
+    expect(list.map((s) => s.name)).toEqual([
+      'RPG Maker',
+      'Chamado de Cthulhu (7ª edição)',
+      'D&D 5ª edição (SRD 5.1)',
+      'Zumbis',
+      'Aberto da Bia',
+    ])
+    expect(list[0]).toMatchObject({ key: 'RPGMAKER', official: true, builtIn: true, isMine: false, ownerName: null })
+    expect(list[1]).toMatchObject({ key: 'CTHULHU7', official: false, builtIn: true, ownerName: null })
+    expect(list[3]).toMatchObject({ isMine: true, builtIn: false, tableCount: 0 })
+    expect(list[4]).toMatchObject({ isMine: false, ownerName: 'Test User', tableCount: null })
   })
 
   it('exige login', async () => {

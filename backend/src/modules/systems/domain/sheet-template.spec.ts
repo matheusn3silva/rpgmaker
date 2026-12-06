@@ -43,6 +43,46 @@ describe('normalizeSheetFields', () => {
   })
 })
 
+describe('atributo da perícia', () => {
+  it('liga a perícia a um ATRIBUTO da lista, mesmo quando o id dele é trocado', () => {
+    const result = normalizeSheetFields([
+      { id: 'des', label: 'Destreza', type: 'ATRIBUTO' },
+      { id: 'furt', label: 'Furtividade', type: 'PERICIA', attribute: 'des' },
+      { id: 'BAD ID', label: 'Força', type: 'ATRIBUTO' },
+      { label: 'Atletismo', type: 'PERICIA', attribute: 'BAD ID' },
+    ])
+    expect(result.ok && result.value).toEqual([
+      { id: 'des', label: 'Destreza', type: 'ATRIBUTO' },
+      { id: 'furt', label: 'Furtividade', type: 'PERICIA', attribute: 'des' },
+      { id: 'c1', label: 'Força', type: 'ATRIBUTO' },
+      { id: 'c2', label: 'Atletismo', type: 'PERICIA', attribute: 'c1' },
+    ])
+  })
+
+  it('ignora a ligação que não aponta para um atributo ou que não é de perícia', () => {
+    const result = normalizeSheetFields([
+      { id: 'san', label: 'Sanidade', type: 'RECURSO' },
+      { id: 'a', label: 'A', type: 'PERICIA', attribute: 'san' },
+      { id: 'b', label: 'B', type: 'PERICIA', attribute: 'sumiu' },
+      { id: 'c', label: 'C', type: 'NUMERO', attribute: 'san' },
+    ])
+    expect(result.ok && result.value.every((field) => !('attribute' in field))).toBe(true)
+  })
+
+  it('no banco: a ligação só vale se o atributo ainda existir', () => {
+    const stored = [
+      { id: 'des', label: 'Destreza', type: 'ATRIBUTO' },
+      { id: 'furt', label: 'Furtividade', type: 'PERICIA', attribute: 'des' },
+      { id: 'atl', label: 'Atletismo', type: 'PERICIA', attribute: 'for' },
+    ]
+    expect(readSheetFields(stored)).toEqual([
+      { id: 'des', label: 'Destreza', type: 'ATRIBUTO' },
+      { id: 'furt', label: 'Furtividade', type: 'PERICIA', attribute: 'des' },
+      { id: 'atl', label: 'Atletismo', type: 'PERICIA' },
+    ])
+  })
+})
+
 describe('readSheetFields', () => {
   it('ignora o que está fora do formato', () => {
     expect(readSheetFields(null)).toEqual([])

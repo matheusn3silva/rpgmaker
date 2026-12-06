@@ -45,7 +45,9 @@
 
       <BaseCard v-else-if="activeTab === 'theme'">
         <h2 class="font-semibold text-fg">Aparência</h2>
-        <p class="mt-0.5 mb-4 text-sm text-fg-muted">O ícone ☀/☾ no menu alterna entre o claro e o último escuro (Escuro ou Roxo).</p>
+        <p class="mt-0.5 mb-4 text-sm text-fg-muted">
+          O ícone ☀/☾ no menu alterna entre claro e escuro: o Claro volta para o último escuro (Escuro ou Roxo), e a Madeira escura troca com a Madeira clara.
+        </p>
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Tema">
           <button
@@ -72,7 +74,7 @@
 
         <h3 class="mt-6 font-semibold text-fg">Madeira da mesa</h3>
         <p class="mt-0.5 mb-4 text-sm text-fg-muted">Fundo dos menus, das ferramentas e das janelas (chat, ficha, habilidades…) que ficam sobre o tabuleiro.</p>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Madeira da mesa" data-testid="hud-style">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Madeira da mesa" data-testid="hud-style">
           <button
             v-for="option in HUD_OPTIONS"
             :key="option.id"
@@ -136,21 +138,30 @@ const THEMES = [
   { id: 'dark', label: 'Escuro', icon: 'moon', page: '#1d1f22', surface: '#26292d', line: '#3b3f45', accent: '#b6a684' },
   { id: 'light', label: 'Claro', icon: 'sun', page: '#e3e5e3', surface: '#f5f5f2', line: '#d4d7d4', accent: '#c8b997' },
   { id: 'roxo', label: 'Roxo', icon: 'moon', page: '#211e2e', surface: '#2a2739', line: '#403b55', accent: '#a690d8' },
+  { id: 'madeira', label: 'Madeira escura', icon: 'moon', page: '#34261b', surface: '#46352a', line: '#76604d', accent: '#c9a663' },
+  { id: 'madeira-clara', label: 'Madeira clara', icon: 'sun', page: '#c9a57c', surface: '#dcc19f', line: '#9c7a53', accent: '#6b4423' },
 ] as const
 
 /** Madeira da mesa: barras e janelas (as miniaturas usam as variáveis de main.css). */
 const HUD_OPTIONS: { id: HudStyle; label: string; hint: string; bar: Record<string, string>; sep: string }[] = [
   {
     id: 'madeira',
+    label: 'Madeira (acompanha o tema)',
+    hint: 'Clara no tema claro, escura no escuro; nos temas de madeira, ao contrário do fundo',
+    bar: { background: 'var(--tbl-wood)', color: 'var(--tbl-fg-muted)', borderColor: 'var(--tbl-edge)' },
+    sep: 'var(--tbl-line)',
+  },
+  {
+    id: 'madeira-escura',
     label: 'Madeira escura',
-    hint: 'Se destaca de qualquer mapa',
+    hint: 'Sempre escura: se destaca de qualquer mapa',
     bar: { background: 'var(--hud-wood)', color: 'var(--wood-fg-muted)', borderColor: 'rgb(0 0 0 / 0.45)' },
     sep: 'var(--wood-line)',
   },
   {
     id: 'madeira-clara',
     label: 'Madeira clara',
-    hint: 'Carvalho claro, texto escuro',
+    hint: 'Sempre clara: carvalho, texto escuro',
     bar: { background: 'var(--wood-light-bg)', color: 'var(--wood-light-muted)', borderColor: 'rgb(70 45 20 / 0.6)' },
     sep: 'rgb(60 35 10 / 0.3)',
   },

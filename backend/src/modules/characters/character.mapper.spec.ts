@@ -79,12 +79,18 @@ describe('toCharacterSummary', () => {
     createdAt: new Date('2026-01-01'),
     history: null,
     class: { name: 'Shard', archetype: 'SHARD' as const },
+    system: { id: 1, name: 'RPG Maker', key: 'RPGMAKER', baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] },
   }
 
   it('inclui os recursos para o card da lista', () => {
     const status = { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 }
     const summary = toCharacterSummary({ ...base, status } as never)
     expect(summary).toMatchObject({ class_name: 'Shard', archetype: 'SHARD', status })
+  })
+
+  it('ficha de sistema sem Arquétipo: sem classe, com as partes do sistema', () => {
+    const summary = toCharacterSummary({ ...base, classId: null, class: null, system: { ...base.system, baseParts: ['PERICIAS'] }, status: null } as never)
+    expect(summary).toMatchObject({ classId: null, class_name: null, archetype: null, system: { baseParts: ['PERICIAS'] } })
   })
 
   it('status null quando o personagem ainda não tem status', () => {

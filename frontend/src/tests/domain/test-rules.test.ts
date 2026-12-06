@@ -11,8 +11,7 @@ import {
   TEST_RULES,
   testRuleInfo,
   testRuleOptions,
-  testThresholds,
-} from '@/domain/test-rules'
+  testThresholds, abilityModifier, attributeDiceCount, modifierBonus } from '@/domain/test-rules'
 
 describe('successThresholds (igual à tabela do PDF e ao servidor)', () => {
   it.each([
@@ -92,5 +91,31 @@ describe('regras de teste', () => {
   it('resultados novos têm nome', () => {
     expect(TEST_OUTCOMES.PARCIAL.label).toBe('Sucesso com custo')
     expect(TEST_OUTCOMES.SUCESSO.tone).toBe('success')
+  })
+})
+
+describe('regras estilo D&D e Ordem Paranormal', () => {
+  it('D&D: modificador do atributo; perícia soma o bônus e o modificador do atributo dela', () => {
+    expect(abilityModifier(14)).toBe(2)
+    expect(abilityModifier(9)).toBe(-1)
+    expect(modifierBonus(16, { kind: 'ATRIBUTO' })).toBe(3)
+    expect(modifierBonus(2, { kind: 'PERICIA', attribute: 15 })).toBe(4)
+    expect(modifierBonus(2, { kind: 'PERICIA' })).toBe(2)
+    expect(describeTest('D20_MODIFICADOR', 8)).toBe('Bônus −1 · o Mestre compara com a CD')
+    expect(describeTest('D20_MODIFICADOR', 10)).toBe('Sem bônus · o Mestre compara com a CD')
+    expect(describeTest('D20_MODIFICADOR', 2, { kind: 'PERICIA', attribute: 14 })).toBe('Bônus +4 · o Mestre compara com a CD')
+  })
+
+  it('Ordem Paranormal: um d20 por ponto do atributo; perícia usa o do atributo dela', () => {
+    expect(attributeDiceCount(3, { kind: 'ATRIBUTO' })).toBe(3)
+    expect(attributeDiceCount(5, { kind: 'PERICIA', attribute: 2 })).toBe(2)
+    expect(attributeDiceCount(5, { kind: 'PERICIA' })).toBe(1)
+    expect(describeTest('D20_DADOS_ATRIBUTO', 3)).toBe('3 dados, fica o maior · o Mestre compara com a DT')
+    expect(describeTest('D20_DADOS_ATRIBUTO', 0)).toBe('2 dados, fica o menor · o Mestre compara com a DT')
+    expect(describeTest('D20_DADOS_ATRIBUTO', 5, { kind: 'PERICIA', attribute: 1 })).toBe('1 dado · bônus +5 · o Mestre compara com a DT')
+  })
+
+  it('as duas aparecem na lista de regras', () => {
+    expect(testRuleOptions().map((o) => o.value)).toEqual(expect.arrayContaining(['D20_MODIFICADOR', 'D20_DADOS_ATRIBUTO']))
   })
 })

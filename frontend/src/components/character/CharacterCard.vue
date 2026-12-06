@@ -15,15 +15,15 @@
           </RouterLink>
         </h3>
         <p class="mt-0.5 truncate text-fg-muted">
-          {{ character.race }} · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
+          {{ character.race }}<template v-if="archetype"> · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span></template>
         </p>
         <p v-if="character.kind === 'NPC'" class="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-fg-faint">
           <BaseBadge tone="info">NPC</BaseBadge>
-          <span class="truncate">{{ character.occupation || `Foco: ${archetype.focus}` }}</span>
+          <span v-if="character.occupation || archetype" class="truncate">{{ character.occupation || `Foco: ${archetype?.focus}` }}</span>
         </p>
-        <p v-else class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
+        <p v-else-if="archetype" class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
         <!-- Ficha de outro sistema que não o oficial -->
-        <p v-if="character.system && !character.system.key" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
+        <p v-if="character.system && character.system.key !== OFFICIAL_SYSTEM_KEY" class="mt-1 flex min-w-0 items-center gap-1 text-xs text-fg-muted">
           <AppIcon name="library" :size="13" /> <span class="truncate">{{ character.system.name }}</span>
         </p>
       </div>
@@ -74,26 +74,36 @@ import BaseBadge from '@/components/ui/BaseBadge.vue'
 import CharacterAvatar from './CharacterAvatar.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
 import { markdownExcerpt } from '@/utils/markdown'
+import { hasPart, partsOf } from '@/domain/system-sheet'
+import { OFFICIAL_SYSTEM_KEY } from '@/domain/systems'
 import type { CharacterSummary } from '@/types/character.types'
 
 const props = defineProps<{ character: CharacterSummary }>()
 
 defineEmits<{ delete: [id: number] }>()
 
-const archetype = computed(() => ARCHETYPES[props.character.archetype] ?? ARCHETYPES.ASHEN)
+/** Sem arquétipo quando o sistema da ficha não usa essa parte. */
+const archetype = computed(() => (props.character.archetype ? ARCHETYPES[props.character.archetype] : null))
 const excerpt = computed(() => markdownExcerpt(props.character.history, 280))
 
-/** Vida, Centelha e Brasa sempre; Iniciativa e Movimento só a partir do tablet. */
+/**
+ * Vida, Centelha e Brasa sempre; Iniciativa e Movimento só a partir do tablet. Só o que
+ * o sistema da ficha usa: Vida, Iniciativa e Movimento vêm dos Atributos; Centelha e
+ * Brasa, do Arquétipo.
+ */
 const stats = computed(() => {
   const s = props.character.status
   if (!s) return []
-  const list: { label: string; value: number; icon?: IconName; color?: string; wide: boolean }[] = [
-    { label: 'Vida', value: s.vitality, icon: 'heart', color: 'text-vitality', wide: true },
-    { label: 'Centelha', value: s.spark, icon: 'sparkles', color: 'text-spark', wide: true },
-    { label: 'Brasa', value: s.embers, icon: 'flame', color: 'text-ember', wide: true },
-    { label: 'Iniciativa', value: s.initiative, wide: false },
-    { label: 'Movimento', value: s.movement, wide: false },
+  const parts = partsOf(props.character.system)
+  const attributes = hasPart(parts, 'ATRIBUTOS')
+  const archetypeOn = hasPart(parts, 'ARQUETIPO')
+  const list: { label: string; value: number; icon?: IconName; color?: string; wide: boolean; on: boolean }[] = [
+    { label: 'Vida', value: s.vitality, icon: 'heart', color: 'text-vitality', wide: true, on: attributes },
+    { label: 'Centelha', value: s.spark, icon: 'sparkles', color: 'text-spark', wide: true, on: archetypeOn },
+    { label: 'Brasa', value: s.embers, icon: 'flame', color: 'text-ember', wide: true, on: archetypeOn },
+    { label: 'Iniciativa', value: s.initiative, wide: false, on: attributes },
+    { label: 'Movimento', value: s.movement, wide: false, on: attributes },
   ]
-  return list
+  return list.filter((stat) => stat.on)
 })
 </script>

@@ -6,6 +6,7 @@ import type { CharacterInputDto } from './dto/character-input.dto'
 import { npcOf, type CharacterKind } from './domain/npc-sheet'
 import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
+import { hasPart, readBaseParts, readLifeField } from '../systems/domain/base-parts'
 import { TableEvents } from '../tables/realtime/table-events'
 
 const DETAIL_INCLUDE = {
@@ -14,7 +15,7 @@ const DETAIL_INCLUDE = {
   skills: true,
   proficiencies: { include: { proficiency: true } },
   class: { select: { name: true, archetype: true, sparkFormula: true } },
-  system: { select: { id: true, name: true, key: true, sheetFields: true } },
+  system: { select: { id: true, name: true, key: true, sheetFields: true, baseParts: true, lifeField: true } },
 } satisfies Prisma.CharacterInclude
 
 export const CHARACTER_NOT_FOUND = 'Personagem não encontrado'
@@ -55,23 +56,24 @@ export class CharactersService {
     if (!character) throw new NotFoundException(CHARACTER_NOT_FOUND)
 
     const sheetFields = readSheetFields(character.system.sheetFields)
+    const baseParts = readBaseParts(character.system.baseParts)
     // Campos "achatados" da classe mantidos por compatibilidade com o frontend
     return {
       ...character,
-      /** O sistema com os campos próprios da ficha (vazio = só a ficha base). */
-      system: { ...character.system, sheetFields },
+      /** O sistema com os campos próprios da ficha e as partes da ficha base que ele usa. */
+      system: { ...character.system, sheetFields, baseParts, lifeField: readLifeField(sheetFields, baseParts, character.system.lifeField) },
       /** Valores só dos campos que o sistema tem hoje. */
       systemSheet: readSheetValues(sheetFields, character.systemSheet),
       npc: npcOf(character.kind, character.npc),
-      class_name: character.class.name,
-      archetype: character.class.archetype,
-      sparkFormula: character.class.sparkFormula,
+      class_name: character.class?.name ?? null,
+      archetype: character.class?.archetype ?? null,
+      sparkFormula: character.class?.sparkFormula ?? null,
     }
   }
 
-  async create(userId: number, dto: CharacterInputDto): Promise<{ id: number }> {
-    const archetype = await this.getArchetypeOrThrow(dto.classId)
-    const systemId = await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
+  async create(userId: number, input: CharacterInputDto): Promise<{ id: number }> {
+    const systemId = await usableSystemId(this.prisma, userId, input.systemId, { forSheet: true })
+    const { dto, archetype } = await this.withArchetype(systemId, input)
     const systemSheet = await systemSheetData(this.prisma, systemId, dto.systemSheet ?? {})
 
     // Uma única operação aninhada = atômica (antes as perícias eram gravadas depois, fora de transação)
@@ -95,13 +97,15 @@ export class CharactersService {
     return { id: character.id }
   }
 
-  async update(userId: number, id: number, dto: CharacterInputDto): Promise<void> {
+  async update(userId: number, id: number, input: CharacterInputDto): Promise<void> {
     const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true } })
     if (!current) throw new NotFoundException(CHARACTER_NOT_FOUND)
-    const archetype = await this.getArchetypeOrThrow(dto.classId)
     // Trocar de sistema exige um que o usuário possa usar; manter o mesmo sempre vale (mesmo que tenha virado privado)
     const systemId =
-      dto.systemId === undefined || dto.systemId === current.systemId ? current.systemId : await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
+      input.systemId === undefined || input.systemId === current.systemId
+        ? current.systemId
+        : await usableSystemId(this.prisma, userId, input.systemId, { forSheet: true })
+    const { dto, archetype } = await this.withArchetype(systemId, input)
 
     const systemSheet = dto.systemSheet === undefined ? undefined : await systemSheetData(this.prisma, systemId, dto.systemSheet)
     const attributes = CharacterMapper.toAttributes(dto)
@@ -155,6 +159,17 @@ export class CharactersService {
       select: { id: true },
     })
     if (!character) throw new NotFoundException(CHARACTER_NOT_FOUND)
+  }
+
+  /**
+   * Arquétipo da ficha conforme o sistema: obrigatório se o sistema usa o Arquétipo;
+   * senão a ficha fica sem classe (e sem Centelha).
+   */
+  private async withArchetype(systemId: number, dto: CharacterInputDto) {
+    const system = await this.prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { baseParts: true } })
+    if (!hasPart(readBaseParts(system.baseParts), 'ARQUETIPO')) return { dto: { ...dto, classId: null }, archetype: null }
+    if (!dto.classId) throw new BadRequestException('Escolha o arquétipo')
+    return { dto, archetype: await this.getArchetypeOrThrow(dto.classId) }
   }
 
   private async getArchetypeOrThrow(classId: number) {

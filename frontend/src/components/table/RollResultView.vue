@@ -49,7 +49,7 @@
   <div v-if="test" class="mt-2 rounded-md border px-2.5 py-1.5" :class="TONE_BOX[outcome.tone]">
     <p class="font-display text-sm font-bold" :class="TONE_TEXT[outcome.tone]" data-testid="test-outcome">{{ outcome.label }}</p>
     <p class="text-xs text-fg-muted">
-      {{ test.name }} {{ test.value }} · {{ describeTest(test.rule, test.value) }}
+      {{ test.name }} {{ test.value }} · {{ describeTest(test.rule, test.value, { kind: test.kind, attribute: test.attribute }) }}
     </p>
   </div>
   <!-- Habilidade: Centelha (e Brasa, se aprimorada) gastas e dano (rolado só quando o teste dá certo) -->

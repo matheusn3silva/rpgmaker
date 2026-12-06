@@ -1,4 +1,4 @@
-import type { SavedSheetField, SheetValues } from '@/types/system.types'
+import type { BasePart, SavedSheetField, SheetValues } from '@/types/system.types'
 export interface RPGClass {
     id: number,
     name: string,
@@ -115,6 +115,10 @@ export interface CharacterSystem {
     key: string | null
     /** Campos próprios da ficha do sistema (só no detalhe do personagem). */
     sheetFields?: SavedSheetField[]
+    /** Partes da ficha base do RPG Maker que o sistema usa. */
+    baseParts?: BasePart[]
+    /** Sem os Atributos: o campo Recurso que é a Vida na mesa (só no detalhe). */
+    lifeField?: string | null
 }
 
 // Versão resumida para exibição em listagem
@@ -125,9 +129,10 @@ export interface CharacterSummary {
     occupation?: string | null
     race: string
     level: number
-    classId: number
-    class_name: string
-    archetype: 'ASHEN' | 'SHARD' | 'LUMEN'
+    /** `null` quando o sistema da ficha não usa o Arquétipo. */
+    classId: number | null
+    class_name: string | null
+    archetype: 'ASHEN' | 'SHARD' | 'LUMEN' | null
     /** Sistema de RPG da ficha (a mesa só aceita fichas do sistema dela). */
     system?: CharacterSystem
     photoUrl?: string | null

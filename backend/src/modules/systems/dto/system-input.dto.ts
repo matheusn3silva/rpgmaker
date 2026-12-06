@@ -1,6 +1,7 @@
 import { ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator'
+import { BASE_PARTS } from '../domain/base-parts'
 import { Trim } from '../../../common/transformers/trim'
 import { SYSTEM_LIMITS } from '../domain/system-policy'
 import { TEST_RULES, type TestRule } from '../domain/test-rules'
@@ -36,6 +37,13 @@ export class SheetFieldDto {
 
   @IsIn(SHEET_FIELD_TYPES, { message: 'Escolha o tipo de cada campo' })
   type: SheetFieldType
+
+  /** Perícia: id do atributo dela (na mesma lista). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Atributo da perícia inválido' })
+  @MaxLength(20, { message: 'Atributo da perícia inválido' })
+  attribute?: string | null
 }
 
 export class CreateSystemDto {
@@ -80,6 +88,21 @@ export class CreateSystemDto {
   @ValidateNested({ each: true })
   @Type(() => SheetFieldDto)
   sheetFields?: SheetFieldDto[]
+
+  /** Partes da ficha base do RPG Maker que o sistema usa (vazio = só os campos próprios). */
+  @ApiPropertyOptional({ enum: BASE_PARTS, isArray: true })
+  @IsOptional()
+  @IsArray({ message: 'Partes da ficha inválidas' })
+  @ArrayMaxSize(BASE_PARTS.length, { message: 'Partes da ficha inválidas' })
+  @IsIn(BASE_PARTS, { each: true, message: 'Parte da ficha inválida' })
+  baseParts?: string[]
+
+  /** Sem os Atributos: id do campo Recurso que vira a Vida da peça na mesa (`null` = sem Vida). */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString({ message: 'Escolha um campo para a Vida na mesa' })
+  @MaxLength(20, { message: 'Escolha um campo para a Vida na mesa' })
+  lifeField?: string | null
 
   /** Público: aparece para todos e pode ser usado em qualquer mesa. */
   @ApiPropertyOptional()

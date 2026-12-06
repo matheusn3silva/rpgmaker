@@ -256,6 +256,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
 
+**Madeira por todo lado (em teste)**
+- **Janelas da mesa todas em madeira:** o miolo da ficha da peça, dos painéis e das janelas agora é madeira, igual à moldura (antes ficava cinza ou claro, como o resto do app).
+- **Madeira que acompanha o tema:** a nova opção padrão em **Configurações → Tema → Madeira da mesa** deixa a madeira **clara no tema claro e escura no escuro**. A escura, a clara e o Clássico continuam lá, para quem quiser fixar uma.
+- **Temas de madeira para o app todo:** em **Configurações → Tema**, experimente **Madeira escura** e **Madeira clara**: menu, páginas e cartões em madeira. O ícone de sol e lua troca entre as duas.
+- **Cartões ao contrário do fundo nos temas de madeira:** na **Madeira escura**, os cartões, as janelas (modais) e as janelas da mesa ficam em madeira **clara**; na **Madeira clara**, ficam em madeira **escura**. Assim eles se destacam do fundo. Na mesa, isso vale com a opção **Madeira (acompanha o tema)**; quem escolheu uma madeira fixa continua com ela.
+- **Corrigido:** com o chat aberto, a ficha da peça (e as outras janelas) não passava para o lado esquerdo do chat ao ser arrastada. Agora vai para qualquer lugar da tela.
+
 **Cada cena com a sua configuração, e o grupo pode se separar**
 - **As peças não mudam de cena sozinhas:** cada cena guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Ao mostrar uma cena nova, os personagens não vão mais junto; se o seu não estiver lá, coloque-o pela aba **Peças** (ele sai da cena anterior com a mesma Vida).
 - **O Mestre escolhe quem vê cada cena:** no painel **Cenas**, cada cena mostra quem está nela. **Levar jogadores** escolhe quem vai para ela; os outros continuam onde estavam. Assim dá para separar o grupo (uma parte na cripta, outra na taverna).
@@ -263,6 +270,26 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Abrir** (antes "Preparar") mostra uma cena só para o Mestre. No alto da tela aparece quem está nela, com **Voltar à principal**.
 - Ao apagar uma cena, quem estava nela volta para a principal.
 - O chat continua um só para todos: as batalhas de qualquer cena aparecem nele.
+
+**Sistemas com a ficha do seu jeito**
+- Ao criar ou editar um sistema, o novo bloco **Ficha base do RPG Maker** deixa escolher quais partes da ficha do RPG Maker as fichas desse sistema usam: **Arquétipo**, **Atributos**, **Perícias** e **Habilidades**. Desmarque tudo para usar só os campos próprios do sistema.
+- Algumas partes dependem de outras: o Arquétipo precisa dos Atributos, e as Habilidades precisam do Arquétipo. O app marca e desmarca junto.
+- Sem os Atributos, escolha em **Vida na mesa** qual Recurso do sistema (por exemplo, Pontos de Vida) vira a barra de Vida da peça, com dano e cura.
+- As fichas desse sistema só mostram o que ele usa: sem Arquétipo, não pedem classe nem mostram Centelha e Brasa; as abas de Atributos, Perícias e Habilidades somem quando a parte está desligada. Na mesa, a ficha e o cartão da peça seguem a mesma regra.
+- Os sistemas que já existiam continuam com a ficha completa.
+
+**Sistemas prontos: D&D e Chamado de Cthulhu**
+- Na aba **Sistemas**, o novo grupo **Prontos para usar** traz dois sistemas famosos, com a ficha montada: **D&D 5ª edição (SRD 5.1)** e **Chamado de Cthulhu (7ª edição)**. Os dois têm regras oficiais grátis. Escolha um ao criar a mesa e faça as fichas nele.
+- Cada um rola os testes do seu jeito:
+  - **D&D:** 1d20 + modificador do atributo. Nas perícias e resistências, guarde só o bônus de proficiência: o app soma o modificador do atributo.
+  - **Chamado de Cthulhu:** 1d100 abaixo do valor, com sucesso Normal, Bom e Extremo.
+- Em todos, **Pontos de Vida** vira a barra de Vida da peça, e as rolagens rápidas aparecem no chat.
+- Os sistemas prontos não podem ser alterados, mas dá para tocar em **Fazer uma cópia** e adaptar do seu jeito.
+- No editor do sistema, cada **perícia** agora pode ter um **atributo** (por exemplo, Furtividade → Destreza). Na ficha da mesa, ele aparece como sigla ao lado da perícia.
+- Duas regras de teste novas para os seus sistemas: **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo**, fica o maior (a perícia rola os dados do atributo dela e soma o próprio valor).
+- As fichas são não oficiais e resumem como jogar no app. As regras completas estão nos livros de cada jogo.
+- O livro de regras de cada sistema pronto tem a seção **Regras oficiais**, com links: o SRD e as regras básicas grátis de D&D e as regras de início rápido (grátis) de Chamado de Cthulhu na Chaosium.
+- Links no livro de regras e na história do personagem que levam para fora do app agora abrem em **outra aba**.
 
 **Atalhos de teclado na mesa**
 - Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.

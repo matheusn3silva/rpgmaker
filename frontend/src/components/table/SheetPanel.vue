@@ -8,7 +8,7 @@
         <CharacterAvatar :src="sheet.photoUrl" :name="sheet.name" :archetype="sheet.archetype" size="sm" />
         <div class="min-w-0">
           <p class="truncate font-semibold text-fg">{{ sheet.name }}</p>
-          <p class="truncate text-sm text-fg-muted">{{ sheet.kind === 'NPC' ? 'NPC · ' : '' }}{{ sheet.className }} · Grau {{ sheet.level }}</p>
+          <p class="truncate text-sm text-fg-muted">{{ [sheet.kind === 'NPC' ? 'NPC' : '', sheet.className, `Grau ${sheet.level}`].filter(Boolean).join(' · ') }}</p>
         </div>
       </div>
 
@@ -86,7 +86,7 @@
       </div>
 
       <!-- Atributos (toque = teste) -->
-      <h3 class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Atributos</h3>
+      <h3 v-if="sheet.attributes" class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Atributos</h3>
       <ul v-if="sheet.attributes" class="grid grid-cols-4 gap-1.5 text-center">
         <li v-for="a in ATTRIBUTES" :key="a.key">
           <button
@@ -103,7 +103,8 @@
         </li>
       </ul>
 
-      <!-- Perícias (toque = teste) -->
+      <!-- Perícias (toque = teste), se o sistema da ficha usa as da ficha base -->
+      <template v-if="usesProficiencies">
       <h3 class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Perícias</h3>
 
       <div v-for="group in groups" :key="group.category" class="mb-2">
@@ -126,6 +127,7 @@
       <button type="button" class="mt-1 text-sm font-semibold text-accent hover:underline" @click="showAll = !showAll">
         {{ showAll ? 'Mostrar só as perícias com pontos' : 'Mostrar todas as perícias' }}
       </button>
+      </template>
 
       <!-- Ficha própria do sistema da mesa: atributos/perícias rolam o teste, recursos têm − e + -->
       <section v-if="systemGroups.length" class="mt-5 border-t border-line pt-3" data-testid="system-sheet">
@@ -139,10 +141,11 @@
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
                 :disabled="rolling"
-                :title="`Teste de ${field.label}: ${describeTest(testRule, numberValue(systemValues, field.id))}`"
+                :title="`Teste de ${field.label}: ${describeTest(testRule, numberValue(systemValues, field.id), fieldContext(field))}`"
                 @click="rollField(field.id)"
               >
                 <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+                <span v-if="attributeName(field)" class="shrink-0 text-[0.7rem] font-semibold tracking-wide text-fg-muted">{{ attributeName(field) }}</span>
                 <span class="text-sm font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</span>
               </button>
             </li>
@@ -191,12 +194,13 @@ import SheetPicker from './SheetPicker.vue'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
-import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestMode } from '@/domain/test-rules'
-import { groupSheetFields, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
+import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestContext, type TestMode } from '@/domain/test-rules'
+import { ALL_BASE_PARTS, fieldAttribute, fieldAttributeShort, groupSheetFields, hasPart, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
 import { testEffects } from '@/domain/token-effects'
 import type { CharacterAttributes, NpcSheet, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
+import type { SavedSheetField } from '@/types/system.types'
 
 const props = defineProps<{
   options: BoardToken[]
@@ -243,10 +247,25 @@ function rollField(fieldId: string) {
   mode.value = 'NORMAL'
 }
 
-/** Campos da ficha do sistema, agrupados (atributos e perícias rolam). */
-const systemGroups = computed(() =>
-  groupSheetFields(props.sheet?.systemSheet?.fields ?? []).map((g) => ({ ...g, rollable: isRollable(g.info.type) })),
-)
+/**
+ * Campos da ficha do sistema, agrupados (atributos e perícias rolam). O Recurso que é a
+ * Vida da peça fica de fora: ele aparece na barra de Vida.
+ */
+const systemGroups = computed(() => {
+  const lifeField = props.sheet?.systemSheet?.lifeField
+  const fields = (props.sheet?.systemSheet?.fields ?? []).filter((f) => f.id !== lifeField)
+  return groupSheetFields(fields).map((g) => ({ ...g, rollable: isRollable(g.info.type) }))
+})
+
+/** Atributo da perícia do sistema (o teste usa nas regras estilo D&D e Ordem Paranormal). */
+function fieldContext(field: SavedSheetField): TestContext {
+  const attribute = fieldAttribute(props.sheet?.systemSheet?.fields ?? [], field)
+  return { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', ...(attribute ? { attribute: numberValue(systemValues.value, attribute) } : {}) }
+}
+const attributeName = (field: SavedSheetField) => fieldAttributeShort(props.sheet?.systemSheet?.fields ?? [], field)
+
+/** Fichas antigas (sem `baseParts`) usam a ficha completa. */
+const usesProficiencies = computed(() => hasPart(props.sheet?.baseParts ?? ALL_BASE_PARTS, 'PERICIAS'))
 const systemValues = computed(() => props.sheet?.systemSheet?.values ?? {})
 
 const showAll = ref(false)
@@ -262,13 +281,15 @@ const statusList = computed(() => {
   const s = props.sheet?.status
   if (!s) return []
   const d = props.sheet?.derived
-  return [
+  // `null` = parte que o sistema da ficha não usa
+  const list: { label: string; value: number | string | null }[] = [
     { label: 'Brasa', value: s.embers },
     { label: 'Alma', value: s.soul },
     { label: 'Inic.', value: s.initiative },
     { label: 'Mov.', value: s.movement },
     ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus) }, { label: 'Corpo', value: d.build }] : []),
   ]
+  return list.filter((item) => item.value !== null)
 })
 
 /** Perícias do personagem (com pontos) ou todas, agrupadas por categoria. */

@@ -8,13 +8,16 @@ export interface QuickRoll {
 /** Item de `GET /systems` (o oficial, os seus e os públicos). */
 export interface SystemSummary {
   id: number
-  /** Só o oficial tem chave ("RPGMAKER"). */
+  /** Os que vêm com o app têm chave: o oficial ("RPGMAKER") e os prontos ("DND5E"…). */
   key: string | null
   name: string
   description: string
   testRule: TestRule
   isPublic: boolean
+  /** O RPG Maker, sistema autoral do app. */
   official: boolean
+  /** Veio com o app (o oficial e os prontos): ninguém edita, todos usam e copiam. */
+  builtIn: boolean
   isMine: boolean
   ownerName: string | null
   /** Em quantas mesas está (só nos seus). */
@@ -28,6 +31,10 @@ export interface SystemDetail extends SystemSummary {
   quickRolls: QuickRoll[]
   /** Campos próprios da ficha (vazio = só a ficha base do RPG Maker). */
   sheetFields: SavedSheetField[]
+  /** Partes da ficha base do RPG Maker que o sistema usa. */
+  baseParts: BasePart[]
+  /** Sem os Atributos: o campo Recurso que é a Vida da peça na mesa. */
+  lifeField: string | null
   canEdit: boolean
   /** Pode escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
   canUse: boolean
@@ -40,8 +47,13 @@ export interface SystemInput {
   testRule: TestRule
   quickRolls: QuickRoll[]
   sheetFields: SheetField[]
+  baseParts: BasePart[]
+  lifeField: string | null
   isPublic: boolean
 }
+
+/** Partes da ficha base do RPG Maker (regras em domain/system-sheet.ts). */
+export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
@@ -52,6 +64,8 @@ export interface SheetField {
   id?: string
   label: string
   type: SheetFieldType
+  /** Só em perícias: id do atributo dela (D&D, Ordem Paranormal). */
+  attribute?: string
 }
 
 /** Campo salvo (sempre com id). */
@@ -70,4 +84,6 @@ export type SheetValues = Record<string, SheetValue>
 export interface SystemSheet {
   fields: SavedSheetField[]
   values: SheetValues
+  /** O Recurso que é a Vida da peça (a mesa mostra na barra de Vida, não na lista). */
+  lifeField?: string | null
 }

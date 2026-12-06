@@ -18,6 +18,59 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: sistemas prontos só com regras oficiais grátis (sai Ordem Paranormal)  (branch `feat/sistemas-so-gratis`)
+- **Onde:** migration `20261228000000_tirar_ordem_paranormal` (DELETE do `RpgSystem` com `key = 'ORDEM_PARANORMAL'` se nenhuma `GameTable` nem `Character` o usa; a ligação é `RESTRICT`); `test/ready-systems.e2e-spec.ts` (a lista de prontos é só `RPGMAKER`, `DND5E`, `CTHULHU7`; o teste de edição/cópia passou para o D&D; a regra `D20_DADOS_ATRIBUTO` é testada num sistema do usuário); `test/systems.e2e-spec.ts`; comentário de `system-policy.ts`; tutorial, README, CLAUDE.md, BACKEND.md, ROADMAP.
+- **O quê:** ficam só D&D 5e (SRD 5.1) e Chamado de Cthulhu (7ª edição). A regra `D20_DADOS_ATRIBUTO` continua, para os sistemas dos usuários. As cópias já feitas pelos usuários não mudam.
+- **Por quê:** pedido do autor ("tire o ordem paranormal, mantenha só os gratis"): as regras de Ordem Paranormal são de um livro pago.
+- **Impacto:** migration só de dados. As migrations `20261226…` e `20261227…` não foram editadas (o Prisma confere o checksum das já aplicadas); numa base nova o sistema entra e sai na mesma subida. A produção ainda não tem os sistemas prontos.
+
+### feat: links das regras oficiais nos sistemas prontos  (branch `feat/sistemas-links-oficiais`)
+- **Onde:** migration `20261227000000_links_regras_oficiais` (UPDATE do `rules` de `DND5E`, `ORDEM_PARANORMAL` e `CTHULHU7`: seção "Regras oficiais" antes de "Créditos", só se ainda não existir); `utils/markdown.ts` (hook do DOMPurify: links `http(s)` ganham `target="_blank"` e `rel="noopener noreferrer"`) + `markdown.test.ts`; `test/ready-systems.e2e-spec.ts`.
+- **O quê:** D&D → dndbeyond.com/srd e as regras gratuitas; Ordem Paranormal → página do livro na Jambô; Chamado de Cthulhu → Quick-Start grátis e página do jogo na Chaosium. Links conferidos em 2026-12-06.
+- **Por quê:** pedido do autor ("coloque os links das regras oficiais de cada sistema"). Os links abrem em outra aba para não tirar o jogador do app.
+- **Impacto:** migration só de dados. Vale também para os links da história do personagem e dos livros dos sistemas dos usuários.
+
+### style: nos temas de madeira, cartões e janelas ao contrário do fundo  (branch `style/madeira-contraste`)
+- **Onde:** `assets/main.css` (a paleta clara vale para `.dark.madeira .frame` e a escura para `.madeira-clara .frame`, com `color-scheme` próprio); `stores/theme.store.ts` (`isLightWood`: com "Madeira (acompanha o tema)", o tema `madeira` dá janelas claras e o `madeira-clara`, escuras; os outros temas seguem iguais) + `theme.store.test.ts`; dica da opção em `AccountSettingsView.vue`; tutorial (Conta), CLAUDE.md, FRONTEND.md.
+- **O quê:** fundo escuro → cartões, modais, avisos e janelas da mesa claros; fundo claro → escuros.
+- **Por quê:** pedido do autor ("fundo escuro, aba clara, fundo claro, aba escuro"); na escolha, "Cartões e janelas" (o menu lateral fica como estava).
+- **Impacto:** só visual. `.frame` é usada por `BaseCard`, `BaseModal`, toasts e cards das listas; dentro de um `.frame` invertido os tokens `--c-*` são os da outra madeira, então os componentes não mudam. A variante `dark:` do Tailwind (só no `AppWordmark`, fora dos cartões) continua seguindo o `<html>`.
+
+### feat: sistemas prontos (D&D 5e SRD, Ordem Paranormal, Chamado de Cthulhu) e atributo das perícias  (branch `feat/sistemas-prontos`)
+- **Onde:**
+  - migration `20261226000000_sistemas_prontos`: insere `DND5E`, `ORDEM_PARANORMAL` e `CTHULHU7` em `RpgSystem` (sem dono, `baseParts = []`, `lifeField = 'pv'`, campos, rolagens rápidas e livro com créditos; `ON CONFLICT DO NOTHING`);
+  - `systems/domain/system-policy.ts` (+ spec): `isOfficial` = só `RPGMAKER`; novo `isBuiltIn` (`key` preenchida); `systems.service.ts` recusa editar/excluir pronto (403) e ordena oficial → prontos → seus → comunidade; `system.mapper.ts` devolve `builtIn`;
+  - `systems/domain/test-rules.ts` (+ spec): `D20_MODIFICADOR` (1d20 + ⌊(v−10)/2⌋; perícia = valor + modificador do atributo dela; 20/1 decidem) e `D20_DADOS_ATRIBUTO` (v d20, fica o maior; 0 → 2d20 fica o menor; vantagem ±1 dado; perícia = dados do atributo + valor; até 20 dados; o Mestre decide); `testFormula` recebe `TestContext { kind, attribute }`;
+  - `systems/domain/sheet-template.ts` (+ spec) e DTO: `SheetField.attribute` (só PERICIA, aponta para um ATRIBUTO da lista; segue o id trocado; ligação inválida some);
+  - `tables/table-play.service.ts`: teste de perícia do sistema leva o valor do atributo dela (`test.attribute`);
+  - frontend: `domain/test-rules.ts` (+ teste: regras, `abilityModifier`, `modifierBonus`, `attributeDiceCount`, `describeTest` com contexto), `domain/system-sheet.ts` (+ teste: `attributeOptions`, `fieldAttribute`, `fieldAttributeLabel`, `fieldAttributeShort`), `domain/systems.ts` (+ teste: grupo `ready` "Prontos para usar", selo "Pronto", `OFFICIAL_SYSTEM_KEY`, ficha sem sistema só conta como do oficial), `SystemEditView` (select **Atributo** nas perícias), `SystemListView`/`SystemDetailView`, `SheetPanel` (sigla do atributo e descrição pelo contexto), `RollResultView`, `FormSystemSheet`, `CharacterCard`, tipos.
+- **O quê:** três sistemas prontos, só leitura e copiáveis, e duas regras de teste que dependem do atributo de cada perícia.
+- **Por quê:** pedido do autor ("Coloque os sistemas de D&D, Ordem paranormal e outro famoso"). O terceiro escolhido foi Chamado de Cthulhu, que usa a regra d100 que já existia (e inspira o RPG Maker). D&D e Ordem Paranormal precisavam do atributo da perícia para rolar certo.
+- **Impacto:** migration (só insere). `official` passa a ser só o RPG Maker; quem precisa de "veio com o app" usa `builtIn`. Conteúdo: o D&D usa termos do SRD 5.1 (CC BY 4.0, com a atribuição no livro); Ordem Paranormal e Chamado de Cthulhu trazem só nomes de campos e um resumo próprio de como rolar no app (fichas não oficiais, sem texto dos livros). Testes: `test-rules.spec.ts`, `sheet-template.spec.ts`, `system-policy.spec.ts`, `test/ready-systems.e2e-spec.ts`, `test/systems.e2e-spec.ts`, `test-rules.test.ts`, `system-sheet.test.ts`, `systems.test.ts`.
+
+### feat: o sistema escolhe as partes da ficha base  (branch `feat/sistemas-partes-da-ficha`)
+- **Onde:**
+  - `prisma/schema.prisma` + migration `20261225000000_partes_da_ficha_por_sistema`: `RpgSystem.baseParts TEXT[]` (padrão: as 4 partes), `RpgSystem.lifeField VARCHAR(20)`, `Character.classId` opcional (FK `ON DELETE SET NULL`);
+  - `systems/domain/base-parts.ts` (+ spec): `normalizeBaseParts` (Arquétipo precisa de Atributos; Habilidades precisam do Arquétipo), `readBaseParts` (fora do formato = todas), `normalizeLifeField`/`readLifeField` (só um RECURSO, só sem ATRIBUTOS), `sheetMaxLife`;
+  - `systems.service.ts`/DTO/mapper: `baseParts` e `lifeField` no criar/editar/copiar/detalhe; edição parcial com campo de Vida removido vira `null` sem erro;
+  - `characters.service.ts`, `character.mapper.ts`, `domain/derived-stats.ts`, DTO: sem ARQUETIPO a ficha não guarda classe (`classId = null`, Centelha 0); com ele, `classId` continua obrigatório (400 "Escolha o arquétipo"); o sistema da ficha (detalhe e lista) leva `baseParts`/`lifeField`;
+  - `tables/board.mapper.ts`: Vida máxima da peça pelos Atributos ou pelo Recurso `lifeField` (0 = sem Vida); sem ARQUETIPO, Centelha/Brasa `null` e `character.class = null`; `systemSheet` e `system` não vão para a peça;
+  - `tables/table-play.service.ts`: testes de atributo/perícia e habilidades de partes desligadas = 400; `GET …/sheet` com `baseParts` e só as partes usadas (`status` com `null` no que não vale; `systemSheet.lifeField`);
+  - frontend: `domain/system-sheet.ts` (+ teste: `partsOf`, `toggleBasePart`, `lifeFieldOptions`, `validLifeField`, `newFieldId`), `domain/systems.ts`, `domain/character-form.ts` (classe só com ARQUETIPO), `useCharacterForm`, `SystemEditView` (card **Ficha base do RPG Maker** + **Vida na mesa**; campos novos com id do navegador), `SystemDetailView`, `CharacterEditView`/`CharacterDetailsView` (abas e status pelas partes), `FormGeneral` (sem o select de classe), `CharacterCard`, `CharacterAvatar` (aro neutro sem arquétipo), `TabSkills`, `TabAttributes`, `SheetPanel` (sem Atributos/Perícias desligados; o Recurso da Vida sai da lista), `TokenCard`, `TableCanvas`, `SkillsPanel`, `PiecesPanel`, `character-transfer.ts` (ficha sem classe não gera aviso).
+- **O quê:** o dono do sistema liga/desliga Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos escolhe o Recurso que é a Vida da peça na mesa.
+- **Por quê:** pedido do autor ("comece a criar a parte dos outros sistemas"; opção "Escolher partes"): sistemas de outros jogos não usam a ficha do RPG Maker.
+- **Impacto:** migration (sistemas antigos ficam com as 4 partes; nenhuma ficha muda). `classId`/`class_name`/`archetype` podem ser `null` nas respostas de fichas e `character.class` pode ser `null` na peça. Testes: `base-parts.spec.ts`, `board.mapper.spec.ts`, `character.mapper.spec.ts`, `test/system-base-parts.e2e-spec.ts`, `system-sheet.test.ts`, `systems.test.ts`, `character-form.test.ts`.
+
+### style: madeira no miolo das janelas, madeira que acompanha o tema e temas de madeira  (branch `style/madeira-pagina`)
+- **Onde:**
+  - `assets/main.css`: paletas de madeira (escura e clara) com todos os tokens `--c-*`, aplicadas aos temas `.dark.madeira` / `.madeira-clara` e ao `.panel-sheet` das janelas da Mesa (que fica transparente sobre a madeira; o Clássico continua como era); veio de madeira no `.board` dos temas de madeira;
+  - `stores/theme.store.ts` (+ testes): `THEMES` ganha `madeira` e `madeira-clara`; `toggledTheme` (☀/☾: madeira ↔ madeira-clara; claro ↔ último entre escuro/roxo); `HUD_STYLES` = `madeira` (acompanha o tema, `isLightWood`) | `madeira-escura` | `madeira-clara` | `classico`;
+  - `AccountSettingsView.vue`: os dois temas novos e as quatro opções de madeira da mesa;
+  - `composables/useMovablePanel.ts` (+ teste em `floating-panel.test.ts`): janela movida ganha `margin: 0`;
+  - tutorial (tema Conta), README, CLAUDE.md, FRONTEND.md.
+- **Por quê:** pedidos do autor: o miolo das janelas deve ser madeira como as bordas; ver o app todo em madeira; madeira clara no tema claro e escura no escuro; a ficha da peça não passava para a esquerda do chat (a margem `sm:ml-[22.75rem]` que desvia do chat continuava valendo com `position: fixed`).
+- **Impacto:** sem backend. Quem tinha "Madeira escura" salva (`hud-style = madeira`) passa a ter a madeira que acompanha o tema (é o pedido). Contraste: madeira escura, texto ≈ 9,4:1; clara, ≈ 9,6:1 (apagado ≥ 4,7:1).
+
 ### feat: cada jogador numa cena, escolhida pelo Mestre  (branch `feat/cenas-por-jogador`)
 - **Onde:**
   - `prisma/schema.prisma` + migration `20261224000000_cena_de_cada_jogador`: `TableMember.sceneId` (`null` = a principal, `GameTable.activeSceneId`; FK `ON DELETE SET NULL`, índice);

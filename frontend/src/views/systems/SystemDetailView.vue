@@ -22,7 +22,7 @@
           <div class="min-w-0">
             <h1 class="break-words font-display text-2xl font-bold text-fg sm:text-3xl">{{ system.name }}</h1>
             <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-              <BaseBadge :tone="system.official ? 'accent' : system.isPublic ? 'success' : 'neutral'">{{ systemBadge(system) }}</BaseBadge>
+              <BaseBadge :tone="system.official ? 'accent' : system.builtIn ? 'info' : system.isPublic ? 'success' : 'neutral'">{{ systemBadge(system) }}</BaseBadge>
               <span v-if="system.isMine && system.isPublic">Todos podem ver e usar</span>
               <span v-else-if="system.isMine">Só você vê e usa</span>
             </p>
@@ -56,19 +56,31 @@
               <dd class="text-fg-muted">{{ rule.modes[m] }}</dd>
             </div>
           </dl>
-          <p class="mt-3 text-xs text-fg-muted">
-            Por enquanto, as fichas são as do RPG Maker: na mesa, os testes usam os atributos e as perícias da ficha com esta regra.
+          <p class="mt-3 text-xs text-fg-muted">Na mesa, os testes dos atributos e das perícias da ficha seguem esta regra.</p>
+        </BaseCard>
+
+        <BaseCard v-if="!system.official" data-testid="system-base-parts">
+          <SectionTitle>Ficha base do RPG Maker</SectionTitle>
+          <p v-if="parts.length" class="mb-2 text-sm text-fg-muted">As fichas deste sistema usam estas partes da ficha do RPG Maker:</p>
+          <p v-else class="text-sm text-fg-muted">As fichas deste sistema usam só os campos próprios (nada da ficha do RPG Maker além de nome, foto, raça e história).</p>
+          <ul v-if="parts.length" class="flex flex-wrap gap-1.5">
+            <li v-for="p in parts" :key="p" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">{{ basePartLabel(p) }}</li>
+          </ul>
+          <p v-if="!parts.includes('ATRIBUTOS')" class="mt-3 text-sm text-fg-muted">
+            Vida na mesa: <strong class="text-fg">{{ lifeLabel ?? 'nenhuma (a peça fica sem Vida)' }}</strong>
           </p>
         </BaseCard>
 
         <BaseCard v-if="system.sheetFields?.length">
           <SectionTitle>Ficha do sistema</SectionTitle>
-          <p class="mb-3 text-sm text-fg-muted">Campos que toda ficha deste sistema ganha, além da ficha base.</p>
+          <p class="mb-3 text-sm text-fg-muted">Campos que toda ficha deste sistema ganha.</p>
           <dl class="space-y-2">
             <div v-for="group in groupSheetFields(system.sheetFields)" :key="group.info.type">
               <dt class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</dt>
               <dd class="mt-1 flex flex-wrap gap-1.5">
-                <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">{{ field.label }}</span>
+                <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">
+                  {{ field.label }}<span v-if="fieldAttributeLabel(system.sheetFields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(system.sheetFields, field) }}</span>
+                </span>
               </dd>
             </div>
           </dl>
@@ -125,7 +137,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { systemBadge } from '@/domain/systems'
-import { groupSheetFields } from '@/domain/system-sheet'
+import { basePartLabel, fieldAttributeLabel, groupSheetFields, partsOf } from '@/domain/system-sheet'
 import { TEST_MODE_LABELS, TEST_MODES, testRuleInfo } from '@/domain/test-rules'
 import { renderMarkdown } from '@/utils/markdown'
 import type { SystemDetail } from '@/types/system.types'
@@ -142,6 +154,8 @@ const confirmDelete = ref(false)
 const deleting = ref(false)
 
 const rule = computed(() => testRuleInfo(system.value?.testRule))
+const parts = computed(() => partsOf(system.value))
+const lifeLabel = computed(() => system.value?.sheetFields.find((f) => f.id === system.value?.lifeField)?.label ?? null)
 const rulesHtml = computed(() => renderMarkdown(system.value?.rules))
 
 async function load(id: number) {

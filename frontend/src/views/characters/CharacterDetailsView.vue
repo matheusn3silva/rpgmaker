@@ -19,9 +19,11 @@
               <div class="min-w-0">
                 <h1 class="font-display text-2xl font-bold text-fg break-words sm:text-3xl">{{ character.name }}</h1>
                 <p class="mt-1 text-sm text-fg-muted">
-                  {{ character.race }} ·
-                  <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
-                  <span class="text-fg-faint"> ({{ archetype.focus }})</span>
+                  {{ character.race }}
+                  <template v-if="archetype">
+                    · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
+                    <span class="text-fg-faint"> ({{ archetype.focus }})</span>
+                  </template>
                 </p>
               </div>
               <div class="flex shrink-0 flex-wrap items-center justify-center gap-2">
@@ -36,19 +38,24 @@
               </div>
             </div>
 
-            <div v-if="character.status" class="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
-              <ResourceStat label="Vida" :value="character.status.vitality" icon="heart" color-class="text-vitality" />
-              <ResourceStat
-                label="Centelha"
-                :value="character.status.spark"
-                icon="sparkles"
-                color-class="text-spark"
-                :hint="SPARK_FORMULA_LABEL[character.archetype]"
-              />
-              <ResourceStat label="Brasa" :value="character.status.embers" icon="flame" color-class="text-ember" />
-              <ResourceStat label="Alma" :value="character.status.soul" color-class="text-soul" />
-              <ResourceStat label="Iniciativa" :value="character.status.initiative" />
-              <ResourceStat label="Movimento" :value="character.status.movement" />
+            <!-- Só o que o sistema da ficha usa: Vida, Alma, Iniciativa e Movimento vêm dos Atributos; Centelha e Brasa, do Arquétipo -->
+            <div v-if="character.status && (uses('ATRIBUTOS') || uses('ARQUETIPO'))" class="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <ResourceStat v-if="uses('ATRIBUTOS')" label="Vida" :value="character.status.vitality" icon="heart" color-class="text-vitality" />
+              <template v-if="uses('ARQUETIPO')">
+                <ResourceStat
+                  label="Centelha"
+                  :value="character.status.spark"
+                  icon="sparkles"
+                  color-class="text-spark"
+                  :hint="character.archetype ? SPARK_FORMULA_LABEL[character.archetype] : undefined"
+                />
+                <ResourceStat label="Brasa" :value="character.status.embers" icon="flame" color-class="text-ember" />
+              </template>
+              <template v-if="uses('ATRIBUTOS')">
+                <ResourceStat label="Alma" :value="character.status.soul" color-class="text-soul" />
+                <ResourceStat label="Iniciativa" :value="character.status.initiative" />
+                <ResourceStat label="Movimento" :value="character.status.movement" />
+              </template>
             </div>
           </div>
         </div>
@@ -64,7 +71,8 @@
         <TabSkills
           v-else-if="activeTab === 'skills'"
           :character-id="character.id"
-          :class-id="character.classId"
+          :class-id="uses('ARQUETIPO') ? character.classId : null"
+          :hide-own="!uses('HABILIDADES')"
           :character-skills="character.skills ?? []"
         />
         <TabSystemSheet
@@ -103,6 +111,8 @@ import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
 import { downloadJson } from '@/utils/download'
 import { SPARK_FORMULA_LABEL } from '@/utils/spark'
 import { useCharacterStore } from '@/stores/character.store'
+import { hasPart, partsOf } from '@/domain/system-sheet'
+import type { BasePart } from '@/types/system.types'
 
 type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
 const TABS: { id: TabId; label: string }[] = [
@@ -120,11 +130,23 @@ const store = useCharacterStore()
 const activeTab = ref<TabId>('general')
 
 const character = computed(() => store.currentCharacter)
-const archetype = computed(() => ARCHETYPES[character.value?.archetype ?? 'ASHEN'])
+/** Sem arquétipo quando o sistema da ficha não usa essa parte. */
+const archetype = computed(() => (character.value?.archetype ? ARCHETYPES[character.value.archetype] : null))
+/** Partes da ficha base que o sistema da ficha usa. */
+const uses = (part: BasePart) => hasPart(partsOf(character.value?.system), part)
+/** Aba de cada parte da ficha base (a de Habilidades também mostra as de classe). */
+const TAB_PARTS: Partial<Record<TabId, () => boolean>> = {
+  attributes: () => uses('ATRIBUTOS'),
+  proficiencies: () => uses('PERICIAS'),
+  skills: () => uses('ARQUETIPO') || uses('HABILIDADES'),
+}
 /** A aba "Ficha de NPC" só aparece em NPCs; a "Ficha do sistema", só se o sistema tiver campos próprios. */
 const tabs = computed(() =>
   TABS.filter(
-    (t) => (t.id !== 'npc' || character.value?.kind === 'NPC') && (t.id !== 'system' || !!character.value?.system?.sheetFields?.length),
+    (t) =>
+      (t.id !== 'npc' || character.value?.kind === 'NPC') &&
+      (t.id !== 'system' || !!character.value?.system?.sheetFields?.length) &&
+      (TAB_PARTS[t.id]?.() ?? true),
   ),
 )
 

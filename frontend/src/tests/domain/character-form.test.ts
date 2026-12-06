@@ -88,6 +88,11 @@ describe('validateForm', () => {
   test('formulário válido não tem erros', () => {
     expect(validateForm({ ...emptyForm(), name: 'Iris', race: 'Meio-sombra', classId: 2 })).toEqual({})
   })
+
+  test('sistema sem Arquétipo: não pede classe', () => {
+    expect(validateForm({ ...emptyForm(), name: 'Rook', race: 'Humano' }, ['ATRIBUTOS', 'PERICIAS'])).toEqual({})
+    expect(validateForm({ ...emptyForm(), name: 'Rook', race: 'Humano' }, [])).toEqual({})
+  })
 })
 
 describe('toCharacterPayload', () => {

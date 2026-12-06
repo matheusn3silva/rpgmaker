@@ -3,7 +3,7 @@
  * cada ficha guarda os valores; eles se somam à ficha base do RPG Maker.
  * Espelho de backend/src/modules/systems/domain/sheet-template.ts (o servidor confere de verdade).
  */
-import type { ResourceValue, SavedSheetField, SheetField, SheetFieldType, SheetValue, SheetValues } from '@/types/system.types'
+import type { BasePart, ResourceValue, SavedSheetField, SheetField, SheetFieldType, SheetValue, SheetValues } from '@/types/system.types'
 
 /** Iguais ao servidor. */
 export const SHEET_LIMITS = { fields: 60, label: 40, text: 500, number: 9999 } as const
@@ -121,4 +121,96 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
     }
   }
   return out
+}
+
+// ── Partes da ficha base do RPG Maker (espelho de backend/.../systems/domain/base-parts.ts) ──
+
+export const BASE_PARTS: { part: BasePart; label: string; hint: string }[] = [
+  { part: 'ARQUETIPO', label: 'Arquétipo', hint: 'Ashen, Shard ou Lumen, habilidades de classe, Centelha e Brasa.' },
+  { part: 'ATRIBUTOS', label: 'Atributos', hint: 'FOR, DES, CON, INT, EDU, PRE, TAM e POD, com Vida, Alma, Movimento e Iniciativa.' },
+  { part: 'PERICIAS', label: 'Perícias', hint: 'As 31 perícias do RPG Maker.' },
+  { part: 'HABILIDADES', label: 'Habilidades', hint: 'Habilidades criadas pelo jogador (gastam Centelha).' },
+]
+export const ALL_BASE_PARTS: BasePart[] = BASE_PARTS.map((p) => p.part)
+
+/** Parte → parte de que ela precisa (o Arquétipo usa os Atributos; as Habilidades, o Arquétipo). */
+export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS', HABILIDADES: 'ARQUETIPO' }
+
+export const basePartLabel = (part: BasePart) => BASE_PARTS.find((p) => p.part === part)!.label
+
+/** Partes da ficha (sem a informação, como fichas antigas: a ficha completa). */
+export function partsOf(system?: { baseParts?: BasePart[] } | null): BasePart[] {
+  return system?.baseParts ?? ALL_BASE_PARTS
+}
+
+export const hasPart = (parts: readonly BasePart[], part: BasePart) => parts.includes(part)
+
+/**
+ * Liga ou desliga uma parte levando as dependências junto: ligar as Habilidades liga o
+ * Arquétipo e os Atributos; desligar os Atributos desliga o Arquétipo e as Habilidades.
+ */
+export function toggleBasePart(parts: readonly BasePart[], part: BasePart, on: boolean): BasePart[] {
+  const next = new Set(parts)
+  if (on) {
+    let p: BasePart | undefined = part
+    while (p) {
+      next.add(p)
+      p = BASE_PART_NEEDS[p]
+    }
+  } else {
+    const drop = (p: BasePart) => {
+      next.delete(p)
+      for (const [dependent, need] of Object.entries(BASE_PART_NEEDS) as [BasePart, BasePart][]) if (need === p && next.has(dependent)) drop(dependent)
+    }
+    drop(part)
+  }
+  return ALL_BASE_PARTS.filter((p) => next.has(p))
+}
+
+/** Recursos do sistema que podem ser a Vida da peça na mesa (só sem os Atributos). */
+export function lifeFieldOptions(fields: readonly SheetField[]): { id: string; label: string }[] {
+  return fields.filter((f): f is SavedSheetField => f.type === 'RECURSO' && !!f.id && !!f.label.trim()).map((f) => ({ id: f.id, label: f.label.trim() }))
+}
+
+/** Campo de Vida que ainda vale para estas partes e campos (senão, nenhum). */
+export function validLifeField(fields: readonly SheetField[], parts: readonly BasePart[], lifeField: string | null): string | null {
+  if (!lifeField || hasPart(parts, 'ATRIBUTOS')) return null
+  return lifeFieldOptions(fields).some((o) => o.id === lifeField) ? lifeField : null
+}
+
+/** Id para um campo novo, criado no navegador (para a Vida na mesa poder apontar para ele antes de salvar). */
+export function newFieldId(taken: readonly (string | undefined)[]): string {
+  let n = taken.length + 1
+  while (taken.includes(`c${n}`)) n++
+  return `c${n}`
+}
+
+// ── Atributo de cada perícia (regras D20_MODIFICADOR e D20_DADOS_ATRIBUTO) ──
+
+/** Atributos da lista que uma perícia pode usar (com nome). */
+export function attributeOptions(fields: readonly SheetField[]): { id: string; label: string }[] {
+  return fields.filter((f): f is SavedSheetField => f.type === 'ATRIBUTO' && !!f.id && !!f.label.trim()).map((f) => ({ id: f.id, label: f.label.trim() }))
+}
+
+/** Atributo da perícia, se ainda valer (só perícias, e só um atributo da lista). */
+export function fieldAttribute(fields: readonly SheetField[], field: SheetField): string | undefined {
+  if (field.type !== 'PERICIA' || !field.attribute) return undefined
+  return fields.some((f) => f.id === field.attribute && f.type === 'ATRIBUTO') ? field.attribute : undefined
+}
+
+/** Nome do atributo da perícia, para mostrar ao lado dela ("Furtividade · Destreza"). */
+export function fieldAttributeLabel(fields: readonly SheetField[], field: SheetField): string | null {
+  const id = fieldAttribute(fields, field)
+  return id ? (fields.find((f) => f.id === id)?.label.trim() ?? null) : null
+}
+
+/**
+ * Sigla do atributo da perícia, para a ficha da mesa (pouco espaço): a que estiver entre
+ * parênteses no nome ("Força (FOR)") ou as 3 primeiras letras ("Destreza" → "DES").
+ */
+export function fieldAttributeShort(fields: readonly SheetField[], field: SheetField): string | null {
+  const label = fieldAttributeLabel(fields, field)
+  if (!label) return null
+  const inParens = /\(([^)]{1,6})\)\s*$/.exec(label)
+  return (inParens ? inParens[1]! : label.slice(0, 3)).toLocaleUpperCase('pt-BR')
 }

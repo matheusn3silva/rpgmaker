@@ -16,6 +16,15 @@ export function renderMarkdown(source: string | null | undefined): string {
   return DOMPurify.sanitize(html)
 }
 
+// Links para fora do app (ex.: as regras oficiais de um sistema) abrem em outra aba, sem
+// dar ao site aberto acesso à página do app (`noopener`) nem mandar de onde veio.
+DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName === 'A' && /^https?:\/\//i.test(node.getAttribute('href') ?? '')) {
+    node.setAttribute('target', '_blank')
+    node.setAttribute('rel', 'noopener noreferrer')
+  }
+})
+
 /**
  * Trecho em texto puro de um Markdown (para prévias curtas, como no card da lista).
  * Tira os títulos e as marcações (*, _, >, `, links) e junta as linhas.

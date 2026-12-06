@@ -42,9 +42,44 @@
       </BaseCard>
 
       <BaseCard class="space-y-3">
+        <SectionTitle>Ficha base do RPG Maker</SectionTitle>
+        <p class="text-sm text-fg-muted">
+          Quais partes da ficha do RPG Maker as fichas deste sistema usam. Desligue tudo para usar só os campos próprios (abaixo). Nome, foto, raça, história e
+          inventário sempre aparecem.
+        </p>
+        <div class="grid gap-2 sm:grid-cols-2" role="group" aria-label="Partes da ficha base" data-testid="base-parts">
+          <label
+            v-for="p in BASE_PARTS"
+            :key="p.part"
+            class="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-raised px-3 py-2.5"
+            :data-testid="`base-part-${p.part}`"
+          >
+            <input
+              type="checkbox"
+              class="mt-1 size-4 shrink-0 accent-(--c-accent-bg)"
+              :checked="form.baseParts.includes(p.part)"
+              @change="togglePart(p.part, ($event.target as HTMLInputElement).checked)"
+            />
+            <span>
+              <span class="block font-semibold text-fg">{{ p.label }}</span>
+              <span class="block text-sm text-fg-muted">{{ p.hint }}</span>
+              <span v-if="BASE_PART_NEEDS[p.part]" class="block text-xs text-fg-muted">Precisa de {{ basePartLabel(BASE_PART_NEEDS[p.part]!) }}.</span>
+            </span>
+          </label>
+        </div>
+        <div v-if="!form.baseParts.includes('ATRIBUTOS')" class="space-y-1.5" data-testid="life-field">
+          <BaseSelect v-model="lifeField" label="Vida na mesa" :options="lifeOptions" />
+          <p class="text-xs text-fg-muted">
+            Sem os Atributos, a Vida da peça na mesa (barra, dano e cura) vem de um campo <strong class="text-fg">Recurso</strong> da ficha do sistema, como
+            <code>Pontos de Vida</code>.
+          </p>
+        </div>
+      </BaseCard>
+
+      <BaseCard class="space-y-3">
         <SectionTitle>Ficha do sistema</SectionTitle>
         <p class="text-sm text-fg-muted">
-          Campos próprios que toda ficha deste sistema ganha, além da ficha base do RPG Maker. Ex.: <code>Sanidade</code> (Recurso),
+          Campos próprios que toda ficha deste sistema ganha, além das partes da ficha base escolhidas acima. Ex.: <code>Sanidade</code> (Recurso),
           <code>Furtividade</code> (Perícia), <code>Antecedente</code> (Texto).
         </p>
         <ul v-if="form.sheetFields.length" class="space-y-2">
@@ -61,6 +96,19 @@
             <div class="min-w-0 flex-1 sm:w-40 sm:flex-none">
               <select v-model="field.type" :aria-label="`Tipo do campo ${field.label || i + 1}`" :class="[fieldClasses, 'border-line']">
                 <option v-for="t in SHEET_FIELD_TYPES" :key="t.type" :value="t.type">{{ t.label }}</option>
+              </select>
+            </div>
+            <!-- Perícia: o atributo dela (as regras estilo D&D e Ordem Paranormal usam no teste) -->
+            <div v-if="field.type === 'PERICIA' && attributes.length" class="min-w-0 flex-1 sm:w-40 sm:flex-none">
+              <select
+                :value="field.attribute ?? ''"
+                :aria-label="`Atributo da perícia ${field.label || i + 1}`"
+                :class="[fieldClasses, 'border-line']"
+                :data-testid="`field-attribute-${i}`"
+                @change="field.attribute = ($event.target as HTMLSelectElement).value || undefined"
+              >
+                <option value="">Sem atributo</option>
+                <option v-for="a in attributes" :key="a.id" :value="a.id">{{ a.label }}</option>
               </select>
             </div>
             <div class="flex shrink-0 gap-1">
@@ -91,7 +139,7 @@
           v-if="form.sheetFields.length < SHEET_LIMITS.fields"
           variant="secondary"
           size="sm"
-          @click="form.sheetFields.push({ label: '', type: 'ATRIBUTO' })"
+          @click="form.sheetFields.push({ id: newFieldId(form.sheetFields.map((f) => f.id)), label: '', type: 'ATRIBUTO' })"
         >
           <AppIcon name="plus" :size="15" /> Adicionar campo
         </BaseButton>
@@ -178,8 +226,19 @@ import {
   type SystemFormErrors,
 } from '@/domain/systems'
 import { testRuleInfo, testRuleOptions } from '@/domain/test-rules'
-import { moveField, SHEET_FIELD_TYPES, SHEET_LIMITS } from '@/domain/system-sheet'
-import type { SystemInput } from '@/types/system.types'
+import {
+  BASE_PART_NEEDS,
+  BASE_PARTS,
+  basePartLabel,
+  lifeFieldOptions,
+  moveField,
+  newFieldId,
+  SHEET_FIELD_TYPES,
+  SHEET_LIMITS,
+  toggleBasePart,
+  attributeOptions,
+} from '@/domain/system-sheet'
+import type { BasePart, SystemInput } from '@/types/system.types'
 
 const route = useRoute()
 const router = useRouter()
@@ -207,6 +266,20 @@ const name = computed({
 })
 const rule = computed(() => testRuleInfo(form.value.testRule))
 
+function togglePart(part: BasePart, on: boolean) {
+  form.value.baseParts = toggleBasePart(form.value.baseParts, part, on)
+}
+
+/** "Vida na mesa": nenhum ou um dos Recursos da ficha do sistema (o select usa texto). */
+const lifeOptions = computed(() => [{ value: '', label: 'Nenhuma (a peça fica sem Vida)' }, ...lifeFieldOptions(form.value.sheetFields).map((o) => ({ value: o.id, label: o.label }))])
+const lifeField = computed({
+  get: () => form.value.lifeField ?? '',
+  set: (value: string) => (form.value.lifeField = value || null),
+})
+
+/** Atributos da lista, para ligar cada perícia ao seu. */
+const attributes = computed(() => attributeOptions(form.value.sheetFields))
+
 function move(index: number, direction: -1 | 1) {
   form.value.sheetFields = moveField(form.value.sheetFields, index, direction)
 }
@@ -226,7 +299,9 @@ watch(
       if (!data.canEdit) {
         loadError.value = data.official
           ? 'O sistema oficial não pode ser editado. Faça uma cópia para adaptar.'
-          : 'Só quem criou o sistema pode alterá-lo.'
+          : data.builtIn
+            ? 'Os sistemas prontos não podem ser editados. Faça uma cópia para adaptar.'
+            : 'Só quem criou o sistema pode alterá-lo.'
         return
       }
       form.value = systemToForm(data)

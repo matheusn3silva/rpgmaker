@@ -15,9 +15,16 @@ import { npcOf } from '../characters/domain/npc-sheet'
 import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
 import { DEAD_TOKEN } from './domain/token-death'
+import { BASE_PART_LABELS, hasPart, readBaseParts, readLifeField, type BasePart } from '../systems/domain/base-parts'
+
+/** Recusa usar uma parte da ficha base que o sistema da ficha não tem. */
+function requirePart(parts: readonly BasePart[], part: BasePart) {
+  if (!hasPart(parts, part)) throw new BadRequestException(`O sistema desta ficha não usa ${BASE_PART_LABELS[part]}`)
+}
 
 /** Teste de perícia/atributo pedido. `effects` = efeitos da peça que mexem na vantagem/desvantagem. */
-type TestRequest = { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode; effects?: string[] }
+/** `attribute`: valor do atributo da perícia (ficha do sistema), para as regras que o usam. */
+type TestRequest = { kind: 'PERICIA' | 'ATRIBUTO'; name: string; value: number; mode: TestMode; effects?: string[]; attribute?: number | null }
 
 /** Tipo de teste com os efeitos da peça (vantagem e desvantagem se anulam) e os nomes deles. */
 function modeFor(token: { effects: Prisma.JsonValue }, requested: TestMode = 'NORMAL'): Pick<TestRequest, 'mode' | 'effects'> {
@@ -79,6 +86,9 @@ export class TablePlayService {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
         if (token.dead) throw new BadRequestException(DEAD_TOKEN)
         const mode = modeFor(token, dto.mode)
+        const { parts } = await this.systemSheet(token.characterId)
+        if (dto.proficiencyId !== undefined) requirePart(parts, 'PERICIAS')
+        if (dto.attribute !== undefined) requirePart(parts, 'ATRIBUTOS')
         if (dto.proficiencyId !== undefined) {
           const proficiency = await this.prisma.proficiency.findUnique({ where: { id: dto.proficiencyId } })
           if (!proficiency) throw new NotFoundException('Perícia não encontrada')
@@ -94,7 +104,13 @@ export class TablePlayService {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
           if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
-          test = { kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO', name: field.label, value: numericValue(values, field.id), ...mode }
+          test = {
+            kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO',
+            name: field.label,
+            value: numericValue(values, field.id),
+            ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
+            ...mode,
+          }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')
@@ -108,7 +124,7 @@ export class TablePlayService {
     if (test) {
       const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
       rule = table.system.testRule as TestRule
-      formula = testFormula(rule, test.mode, test.value)
+      formula = testFormula(rule, test.mode, test.value, test)
       label = test.name
     }
 
@@ -139,6 +155,10 @@ export class TablePlayService {
       where: { id: token.characterId },
       select: { classId: true, class: { select: { archetype: true } }, attributes: true },
     })
+    const { parts } = await this.systemSheet(token.characterId)
+    requirePart(parts, dto.skillOrigin === 'class' ? 'ARQUETIPO' : 'HABILIDADES')
+    // O teste da habilidade usa o atributo do arquétipo (ficha que ficou sem arquétipo não usa)
+    if (!character.class || character.classId === null) throw new BadRequestException('Escolha o arquétipo da ficha para usar habilidades')
     const skill =
       dto.skillOrigin === 'class'
         ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId } })
@@ -167,7 +187,7 @@ export class TablePlayService {
     const rule = table.system.testRule as TestRule
     const key = skillTestAttribute(character.class.archetype)
     const test: TestRequest = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, ...modeFor(token, dto.mode) }
-    const parsed = parseFormula(testFormula(rule, test.mode, test.value))
+    const parsed = parseFormula(testFormula(rule, test.mode, test.value, test))
     if (!parsed.ok) throw new BadRequestException(parsed.error)
     const result = rollTerms(parsed.formula, parsed.terms)
     const outcome = testResult(rule, test, result)
@@ -214,6 +234,10 @@ export class TablePlayService {
       },
     })
     const { id: _attrId, characterId: _a, ...attributes } = character.attributes ?? { id: 0, characterId: 0 }
+    const { fields, values, parts, lifeField } = await this.systemSheet(character.id)
+    // Só vai o que o sistema usa (as partes desligadas ficam guardadas, mas não aparecem)
+    const has = (part: BasePart) => hasPart(parts, part)
+    const withAttributes = has('ATRIBUTOS') && !!character.attributes
     return {
       tokenId: token.id,
       characterId: character.id,
@@ -223,33 +247,39 @@ export class TablePlayService {
       npc: npcOf(character.kind, character.npc),
       level: character.level,
       photoUrl: character.photoUrl,
-      className: character.class.name,
-      archetype: character.class.archetype,
-      attributes: character.attributes ? attributes : null,
+      /** Partes da ficha base do RPG Maker que o sistema usa. */
+      baseParts: parts,
+      className: has('ARQUETIPO') ? (character.class?.name ?? null) : null,
+      archetype: has('ARQUETIPO') ? (character.class?.archetype ?? null) : null,
+      attributes: withAttributes ? attributes : null,
       /** Dano Extra e Corpo (FOR + TAM), calculados na hora. */
-      derived: character.attributes ? damageBonus(character.attributes) : null,
-      status: character.status
+      derived: withAttributes ? damageBonus(character.attributes!) : null,
+      status: character.status && (has('ATRIBUTOS') || has('ARQUETIPO'))
         ? {
-            embers: character.status.embers,
-            soul: character.status.soul,
-            initiative: character.status.initiative,
-            movement: character.status.movement,
+            /** Brasa só com o Arquétipo; Alma, Iniciativa e Movimento só com os Atributos. */
+            embers: has('ARQUETIPO') ? character.status.embers : null,
+            soul: has('ATRIBUTOS') ? character.status.soul : null,
+            initiative: has('ATRIBUTOS') ? character.status.initiative : null,
+            movement: has('ATRIBUTOS') ? character.status.movement : null,
           }
         : null,
-      proficiencies: character.proficiencies.map((p) => ({
+      proficiencies: (has('PERICIAS') ? character.proficiencies : []).map((p) => ({
         id: p.proficiency.id,
         name: p.proficiency.name,
         category: p.proficiency.category,
         value: p.value,
       })),
       skills: [
-        ...character.class.skills.map((s) => ({ ...pickSkill(s), origin: 'class' as const })),
-        ...character.skills.map((s) => ({ ...pickSkill(s), origin: 'character' as const })),
+        ...(has('ARQUETIPO') ? (character.class?.skills ?? []) : []).map((s) => ({ ...pickSkill(s), origin: 'class' as const })),
+        ...(has('HABILIDADES') ? character.skills : []).map((s) => ({ ...pickSkill(s), origin: 'character' as const })),
       ],
       macros: character.macros.map((m) => ({ id: m.id, name: m.name, formula: m.formula })),
       inventory: character.inventory ?? '',
-      /** Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base). */
-      systemSheet: await this.systemSheet(character.id).then(({ fields, values }) => ({ fields, values })),
+      /**
+       * Ficha própria do sistema (`fields` vazio = o sistema só usa a ficha base).
+       * `lifeField` = o Recurso que é a Vida da peça (a mesa mostra na barra de Vida, não aqui).
+       */
+      systemSheet: { fields, values, lifeField },
     }
   }
 
@@ -273,11 +303,19 @@ export class TablePlayService {
   private async systemSheet(characterId: number) {
     const character = await this.prisma.character.findUniqueOrThrow({
       where: { id: characterId },
-      select: { systemSheet: true, system: { select: { sheetFields: true } } },
+      select: { systemSheet: true, system: { select: { sheetFields: true, baseParts: true, lifeField: true } } },
     })
     const fields = readSheetFields(character.system.sheetFields)
+    const parts = readBaseParts(character.system.baseParts)
     const stored = character.systemSheet && typeof character.systemSheet === 'object' && !Array.isArray(character.systemSheet) ? character.systemSheet : {}
-    return { fields, values: readSheetValues(fields, character.systemSheet), stored }
+    return {
+      fields,
+      values: readSheetValues(fields, character.systemSheet),
+      stored,
+      /** Partes da ficha base que o sistema usa e o Recurso que é a Vida na mesa. */
+      parts,
+      lifeField: readLifeField(fields, parts, character.system.lifeField),
+    }
   }
 
   async updateInventory(userId: number, tableId: number, tokenId: number, inventory: string) {
