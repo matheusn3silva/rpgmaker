@@ -19,6 +19,7 @@ import {
   startCombat,
   turnChanged,
 } from './domain/initiative'
+import { audienceHasPlayers } from './domain/scene-rules'
 import { TablePolicy } from './domain/table-policy'
 import { tickMessage } from './domain/token-effects'
 import type { AddCombatantDto, StartBattleDto, UpdateCombatantDto } from './dto/combat-input.dto'
@@ -202,9 +203,12 @@ export class TableBattleService {
     return combat
   }
 
-  /** Mensagem da batalha no chat (só da cena que todos veem: a cena em preparo é segredo do Mestre). */
+  /**
+   * Mensagem da batalha no chat (o chat é um só para a mesa, de qualquer cena com jogadores;
+   * numa cena sem nenhum jogador, em preparo, a batalha é segredo do Mestre).
+   */
   private async say(tableId: number, userId: number, scene: SceneTarget, text: string | null) {
-    if (!text || scene.audience !== 'all') return
+    if (!text || !audienceHasPlayers(scene.audience, (await this.access.players(tableId)).length)) return
     const row = await this.prisma.tableMessage.create({ data: { tableId, authorId: userId, text }, include: MESSAGE_INCLUDE })
     this.events.chatMessage(tableId, toChatMessage(row))
   }

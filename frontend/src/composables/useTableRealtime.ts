@@ -35,7 +35,8 @@ export interface TableRealtimeHandlers {
   /** O Mestre trocou/ajustou o mapa, a grade ou a névoa de uma cena. */
   onScene: (payload: BoardScene & ByUser) => void
   /** O Mestre mudou a cena que todos veem: recarregue a mesa. */
-  onSceneActivated: (payload: { sceneId: number }) => void
+  /** O Mestre levou `userIds` (jogadores) para a cena `sceneId`. */
+  onSceneActivated: (payload: { sceneId: number; userIds: number[] }) => void
   /** Mensagem ou rolagem nova no chat (inclusive as suas). */
   onChatMessage: (message: ChatMessage) => void
   /** Inventário ou rolagens prontas de um personagem mudaram. */

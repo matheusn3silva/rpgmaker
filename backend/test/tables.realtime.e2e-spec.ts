@@ -144,7 +144,7 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await removed).id).toBe(created.body.id)
   })
 
-  it('cenas: o que acontece numa cena em preparo só chega ao Mestre; ativar avisa todos', async () => {
+  it('cenas: o que acontece numa cena sem jogadores só chega ao Mestre; levar o jogador avisa só ele', async () => {
     const { master, player, tableId } = await setup()
     const masterSocket = connect(master)
     const playerSocket = connect(player)
@@ -161,9 +161,27 @@ describe('tempo real da Mesa (/tables)', () => {
     await new Promise((r) => setTimeout(r, 200))
     expect(playerGotIt).toBe(false)
 
-    const activated = next<{ sceneId: number }>(playerSocket, 'scene:activated')
-    await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).send({}).expect(200)
-    expect((await activated).sceneId).toBe(scene.id)
+    const playerUser = await prisma.user.findUniqueOrThrow({ where: { email: 'jogador@test.com' } })
+    const taken = next<{ sceneId: number; userIds: number[] }>(playerSocket, 'scene:activated')
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/players`).set('Cookie', master).send({ userIds: [playerUser.id] }).expect(200)
+    expect(await taken).toEqual({ sceneId: scene.id, userIds: [playerUser.id] })
+
+    // Agora o que acontece na Cripta chega a ele…
+    const toPlayer = next<{ token: { name: string } }>(playerSocket, 'token:added')
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Rato', x: 3, y: 3, sceneId: scene.id }).expect(201)
+    expect((await toPlayer).token.name).toBe('Rato')
+    // …e o que acontece na principal, não
+    playerGotIt = false
+    playerSocket.on('token:added', () => (playerGotIt = true))
+    const mainAdded = next(masterSocket, 'token:added')
+    await http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send({ name: 'Corvo', x: 5, y: 5 }).expect(201)
+    await mainAdded
+    await new Promise((r) => setTimeout(r, 200))
+    expect(playerGotIt).toBe(false)
+
+    const activated = next<{ sceneId: number; userIds: number[] }>(playerSocket, 'scene:activated')
+    await http().post(`/tables/${tableId}/scenes/${scene.id}/activate`).set('Cookie', master).expect(200)
+    expect(await activated).toEqual({ sceneId: scene.id, userIds: [playerUser.id] })
   })
 
   it('régua: quem mede aparece para os outros (não para si); soltar ou cair apaga a linha', async () => {

@@ -91,7 +91,7 @@
             @toggle="togglePanel"
           />
 
-          <!-- Mestre preparando outra cena: os jogadores continuam na ativa -->
+          <!-- Mestre vendo uma cena que não é a principal (cada jogador continua na sua) -->
           <div
             v-if="previewing"
             class="pointer-events-auto absolute top-16 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
@@ -100,10 +100,10 @@
           >
             <AppIcon name="map" :size="16" class="text-accent" />
             <span class="min-w-0 flex-1">
-              Preparando <strong>{{ table.board.sceneName }}</strong>. Os jogadores estão em <strong>{{ activeScene?.name }}</strong>.
+              Você está em <strong>{{ table.board.sceneName }}</strong>. Nela: <strong>{{ viewedScenePlayers }}</strong>.
             </span>
-            <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId, true)">Mostrar a todos</BaseButton>
-            <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar</BaseButton>
+            <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId)">Mostrar a todos</BaseButton>
+            <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar à principal</BaseButton>
           </div>
 
           <!-- Mestre vendo a névoa como os jogadores (para testar a visão e as paredes) -->
@@ -230,9 +230,11 @@
             :scenes="table.scenes"
             :viewing-id="table.board.sceneId"
             :busy="busy"
+            :players="scenePlayers"
             @close="panel = null"
             @view="viewScene"
             @activate="activateScene"
+            @assign="assignPlayers"
             @create="createScene"
             @rename="renameScene"
             @remove="removeScene"
@@ -510,6 +512,7 @@ import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
 import { canEndTurn, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
+import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
 import TablePanelBar, { type PanelBadge } from '@/components/table/TablePanelBar.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
 import type { TokenMove } from '@/domain/selection'
@@ -1336,10 +1339,17 @@ const { visionAreas, hiddenTokenIds } = useFogVision({
 
 // ── Cenas (Mestre) ──────────────────────────────────────────
 
-/** Cena que o Mestre está preparando (`null` = acompanha a ativa, como os jogadores). */
+/** Cena que o Mestre abriu (`null` = a principal). Cada jogador vê a sua; o servidor escolhe. */
 const previewSceneId = ref<number | null>(null)
+/** A principal (de quem o Mestre não levou para outra cena). */
 const activeScene = computed(() => table.value?.scenes.find((s) => s.active) ?? null)
 const previewing = computed(() => isMaster.value && !!activeScene.value && table.value?.board.sceneId !== activeScene.value.id)
+const scenePlayers = computed(() => tablePlayers(table.value?.members ?? []))
+/** Quem está na cena aberta pelo Mestre (aviso no topo). */
+const viewedScenePlayers = computed(() => {
+  const scene = table.value?.scenes.find((s) => s.id === table.value?.board.sceneId)
+  return namesLabel(scene ? playersIn(scene, scenePlayers.value).map((p) => p.name) : [])
+})
 
 /** Peças e desenhos novos vão para a cena na tela (só precisa avisar quando não é a ativa). */
 function sceneParam(): { sceneId?: number } {
@@ -1367,13 +1377,24 @@ async function viewScene(sceneId: number) {
   }
 }
 
-function activateScene(sceneId: number, bringCharacters: boolean) {
+function activateScene(sceneId: number) {
   return run(async () => {
-    await tablesApi.activateScene(tableId.value, sceneId, bringCharacters)
+    await tablesApi.activateScene(tableId.value, sceneId)
     previewSceneId.value = null
     await refresh()
     toast.success(`Todos estão vendo ${table.value?.board.sceneName ?? 'a cena'}.`)
   }, 'Não foi possível trocar a cena.')
+}
+
+function assignPlayers(sceneId: number, userIds: number[]) {
+  return run(async () => {
+    const { data } = await tablesApi.assignScenePlayers(tableId.value, sceneId, userIds)
+    if (!table.value) return
+    table.value.scenes = data
+    const names = scenePlayers.value.filter((p) => userIds.includes(p.userId)).map((p) => p.name)
+    const scene = data.find((s) => s.id === sceneId)
+    toast.success(`${namesLabel(names)} ${names.length === 1 ? 'foi' : 'foram'} para ${scene?.name ?? 'a cena'}.`)
+  }, 'Não foi possível levar os jogadores.')
 }
 
 function createScene(name: string | undefined) {
@@ -1382,7 +1403,7 @@ function createScene(name: string | undefined) {
     if (table.value) table.value.scenes = [...table.value.scenes, data]
     busy.value = false
     await viewScene(data.id)
-    toast.success('Cena criada. Prepare à vontade: os jogadores não veem.')
+    toast.success('Cena criada. Só você a vê até levar jogadores para ela.')
   }, 'Não foi possível criar a cena.')
 }
 
@@ -1692,11 +1713,16 @@ const { connected, online, sendRuler } = useTableRealtime(tableId, {
     if (byUserId === myId.value && scenePending > 0) return
     setScene(scene)
   },
-  onSceneActivated() {
-    previewSceneId.value = null
+  onSceneActivated({ userIds }) {
+    // O Mestre só atualiza a lista (continua na cena que abriu, se ela ainda existir)
+    if (isMaster.value) {
+      void refresh()
+      return
+    }
+    if (myId.value === undefined || !userIds.includes(myId.value)) return
     selectedToken.value = null
     void refresh().then(() => {
-      if (!isMaster.value && table.value) toast.info(`Nova cena: ${table.value.board.sceneName}`)
+      if (table.value) toast.info(`Nova cena: ${table.value.board.sceneName}`)
       requestAnimationFrame(fitAll)
     })
   },

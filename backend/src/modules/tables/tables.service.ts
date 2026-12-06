@@ -87,7 +87,8 @@ export class TablesService {
       },
     })
     const isMaster = me.role === 'MESTRE'
-    const activeSceneId = await this.access.activeSceneId(tableId)
+    // Cada jogador vê a cena dele; o Mestre abre na principal (as outras ele abre pelo painel Cenas)
+    const sceneId = await this.access.sceneOf(me)
     return {
       id: table.id,
       name: table.name,
@@ -107,8 +108,8 @@ export class TablesService {
         role: m.role,
         isMe: m.userId === userId,
       })),
-      /** Tabuleiro da cena que os jogadores veem agora. */
-      board: await this.scenes.board(activeSceneId, { userId, isMaster }),
+      /** Tabuleiro da cena de quem pediu (jogador: a dele; Mestre: a principal). */
+      board: await this.scenes.board(sceneId, { userId, isMaster }),
       /** Cenas da mesa (só o Mestre: os nomes podem estragar surpresas). */
       scenes: isMaster ? await this.scenes.summaries(tableId) : [],
     }
@@ -415,7 +416,7 @@ export class TablesService {
     const drawing = await this.prisma.tableDrawing.findFirst({
       where: { id: drawingId, tableId, removedAt: trashed ? { not: null } : null, ...(trashed && { cleared: false }) },
     })
-    if (!drawing || (!TablePolicy.canManage(me.role) && (await this.access.audienceOf(tableId, drawing.sceneId)) === 'master')) {
+    if (!drawing || !(await this.access.seesScene(me, drawing.sceneId))) {
       throw new NotFoundException(trashed ? 'Esse desenho não pode mais voltar' : 'Desenho não encontrado')
     }
     if (!TablePolicy.canEraseDrawing(me.role, drawing.authorId === userId)) {

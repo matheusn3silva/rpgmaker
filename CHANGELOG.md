@@ -256,6 +256,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - **Tutorial novo: Paredes**, explicando passo a passo como dar visão às peças, pôr paredes e testar.
 - **Janelas que você ajeita:** arraste os painéis (Habilidades, Ficha, Chat…) e o cartão da peça pelo título para mudar de lugar e pela alça de baixo para mudar a altura. No celular, puxe a alça de cima da gaveta para aumentar ou diminuir. A largura não muda. O botão de seta circular volta ao lugar e ao tamanho de sempre.
 
+**Cada cena com a sua configuração, e o grupo pode se separar**
+- **As peças não mudam de cena sozinhas:** cada cena guarda o seu mapa, as suas peças, os seus desenhos e a sua névoa. Ao mostrar uma cena nova, os personagens não vão mais junto; se o seu não estiver lá, coloque-o pela aba **Peças** (ele sai da cena anterior com a mesma Vida).
+- **O Mestre escolhe quem vê cada cena:** no painel **Cenas**, cada cena mostra quem está nela. **Levar jogadores** escolhe quem vai para ela; os outros continuam onde estavam. Assim dá para separar o grupo (uma parte na cripta, outra na taverna).
+- **Mostrar a todos** leva todo mundo para a cena, que vira a **principal** (quem entra na mesa começa nela).
+- **Abrir** (antes "Preparar") mostra uma cena só para o Mestre. No alto da tela aparece quem está nela, com **Voltar à principal**.
+- Ao apagar uma cena, quem estava nela volta para a principal.
+- O chat continua um só para todos: as batalhas de qualquer cena aparecem nele.
+
 **Atalhos de teclado na mesa**
 - Aperte uma tecla para abrir ou fechar cada aba da mesa: **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário, **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas (Mestre), **M** Mesa e **?** Ajuda. Não vale enquanto você digita.
 - Em **Configurações → Atalhos**, troque a tecla de cada aba (pode usar Shift ou Alt junto), tire um atalho ou volte ao padrão. Se a tecla já estava em outra aba, o app avisa e tira de lá.

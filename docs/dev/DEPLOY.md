@@ -252,6 +252,8 @@ bash deploy/update.sh
 
 O script baixa a `main`, reconstrói as imagens e sobe tudo. As migrations rodam sozinhas e o app fica fora do ar por alguns segundos. Faça isso fora do horário das sessões.
 
+Antes de atualizar, guarde uma cópia completa (banco + fotos) com `bash deploy/export.sh`: se a versão nova der problema, `deploy/restore.sh` volta tudo. Se o build falhar, os containers antigos continuam no ar.
+
 ## Backups
 
 - Todo dia o serviço `backup` grava `rpgmaker-AAAA-MM-DD.sql.gz` em `BACKUP_DIR` e apaga os com mais de 14 dias.

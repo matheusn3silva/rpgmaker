@@ -6,13 +6,23 @@ import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { type BoardViewer, TOKEN_INCLUDE, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer } from './board.mapper'
 import { boardCombat } from './combat.mapper'
 import { normalizePlacement } from './domain/background-rules'
-import { nearestFreeCell } from './domain/board-rules'
 import { mergeExplored, readExplored } from './domain/explored'
-import { nextSceneName, pushFogShape, readFog, SCENE_LIMITS, sceneDeleteError, type FogShape } from './domain/scene-rules'
+import {
+  audienceHasPlayers,
+  nextSceneName,
+  placeOf,
+  playersIn,
+  pushFogShape,
+  readFog,
+  SCENE_LIMITS,
+  sceneDeleteError,
+  storedPlace,
+  type FogShape,
+} from './domain/scene-rules'
 import { TablePolicy } from './domain/table-policy'
 import { addWalls, readWalls, removeWall, type Wall, WALL_LIMITS } from './domain/walls'
 import type { UpdateBackgroundDto } from './dto/table-input.dto'
-import type { ActivateSceneDto, AddWallsDto, CreateSceneDto, RenameSceneDto, SaveExploredDto, UpdateFogDto } from './dto/scene-input.dto'
+import type { AddWallsDto, AssignPlayersDto, CreateSceneDto, RenameSceneDto, SaveExploredDto, UpdateFogDto } from './dto/scene-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { SCENE_NOT_FOUND, type SceneTarget, TableAccess } from './table-access.service'
 
@@ -31,8 +41,10 @@ const SCENE_SELECT = {
 } satisfies Prisma.TableSceneSelect
 
 /**
- * Cenas da mesa: cada uma é um tabuleiro com mapa, grade, névoa, peças e desenhos.
- * Os jogadores veem só a ativa; o Mestre prepara as outras e escolhe quando trocar.
+ * Cenas da mesa: cada uma é um tabuleiro com mapa, grade, névoa, peças e desenhos, e a
+ * sua própria configuração (nada passa de uma cena para outra sozinho).
+ * Cada jogador vê uma cena só (a principal, se o Mestre não escolheu outra); o Mestre
+ * vê e prepara todas, e escolhe quem vai para onde.
  */
 @Injectable()
 export class TableScenesService {
@@ -43,7 +55,7 @@ export class TableScenesService {
     private readonly events: TableEvents,
   ) {}
 
-  /** Tabuleiro de uma cena como \`viewer\` deve recebê-lo (Vida secreta escondida). */
+  /** Tabuleiro de uma cena como `viewer` deve recebê-lo (Vida secreta escondida). */
   async board(sceneId: number, viewer: BoardViewer) {
     const scene = await this.prisma.tableScene.findUniqueOrThrow({
       where: { id: sceneId },
@@ -73,15 +85,26 @@ export class TableScenesService {
     return this.summaries(tableId)
   }
 
-  /** Lista para o Mestre (os jogadores não recebem: os nomes podem estragar surpresas). */
+  /** Lista para o Mestre (os jogadores não recebem: os nomes podem estragar surpresas), com quem está em cada uma. */
   async summaries(tableId: number) {
-    const active = await this.access.activeSceneId(tableId)
-    const scenes = await this.prisma.tableScene.findMany({
-      where: { tableId },
-      orderBy: { id: 'asc' },
-      select: { id: true, name: true, _count: { select: { tokens: true } } },
-    })
-    return scenes.map((s) => ({ id: s.id, name: s.name, active: s.id === active, tokenCount: s._count.tokens }))
+    const [main, players, scenes] = await Promise.all([
+      this.access.activeSceneId(tableId),
+      this.access.players(tableId),
+      this.prisma.tableScene.findMany({
+        where: { tableId },
+        orderBy: { id: 'asc' },
+        select: { id: true, name: true, _count: { select: { tokens: true } } },
+      }),
+    ])
+    return scenes.map((s) => ({
+      id: s.id,
+      name: s.name,
+      /** A principal (os jogadores novos entram nela). */
+      active: s.id === main,
+      tokenCount: s._count.tokens,
+      /** Jogadores que estão vendo esta cena. */
+      playerIds: playersIn(players, main, s.id),
+    }))
   }
 
   /** (Mestre) Tabuleiro de qualquer cena (para preparar sem os jogadores verem). */
@@ -99,48 +122,57 @@ export class TableScenesService {
       data: { tableId, name: dto.name ?? nextSceneName(names.map((n) => n.name)) },
       select: { id: true, name: true },
     })
-    return { ...scene, active: false, tokenCount: 0 }
+    return { ...scene, active: false, tokenCount: 0, playerIds: [] as number[] }
   }
 
   async rename(userId: number, tableId: number, sceneId: number, dto: RenameSceneDto) {
     const target = await this.masterScene(userId, tableId, sceneId)
     await this.prisma.tableScene.update({ where: { id: target.id }, data: { name: dto.name } })
-    if (target.audience === 'all') this.events.changed(tableId)
+    if (audienceHasPlayers(target.audience, (await this.access.players(tableId)).length)) this.events.changed(tableId)
     return this.summaries(tableId)
   }
 
-  /** Apaga a cena com as peças e os desenhos dela (a ativa não). */
+  /**
+   * Apaga a cena com as peças e os desenhos dela (a principal não). Quem estava nela
+   * volta para a principal (o banco solta a cena: `SetNull`).
+   */
   async remove(userId: number, tableId: number, sceneId: number) {
     const target = await this.masterScene(userId, tableId, sceneId)
-    const problem = sceneDeleteError(target.id, await this.access.activeSceneId(tableId))
+    const main = await this.access.activeSceneId(tableId)
+    const problem = sceneDeleteError(target.id, main)
     if (problem) throw new ConflictException(problem)
+    const inside = await this.prisma.tableMember.findMany({ where: { tableId, sceneId: target.id }, select: { userId: true } })
     await this.prisma.tableScene.delete({ where: { id: target.id } })
+    if (inside.length) this.events.sceneActivated(tableId, main, inside.map((m) => m.userId))
   }
 
   /**
-   * Troca a cena que todos veem. Com \`bringCharacters\` (padrão), as peças dos personagens
-   * (não NPCs) vão junto, na casa livre mais perto de onde estavam.
+   * "Mostrar a todos": a cena vira a principal e todos os jogadores vão para ela.
+   * As peças ficam onde estavam (cada cena tem a sua configuração; quem quiser coloca
+   * o personagem pela aba Peças).
    */
-  async activate(userId: number, tableId: number, sceneId: number, dto: ActivateSceneDto) {
+  async activate(userId: number, tableId: number, sceneId: number) {
     const target = await this.masterScene(userId, tableId, sceneId)
-    const bring = dto.bringCharacters !== false
-    await this.prisma.$transaction(async (tx) => {
+    const players = await this.prisma.$transaction(async (tx) => {
       await tx.gameTable.update({ where: { id: tableId }, data: { activeSceneId: target.id } })
-      if (!bring) return
-      const travellers = await tx.tableToken.findMany({
-        where: { tableId, sceneId: { not: target.id }, character: { kind: 'PERSONAGEM' } },
-        orderBy: { id: 'asc' },
-        select: { id: true, x: true, y: true, size: true },
-      })
-      if (!travellers.length) return
-      const taken = await tx.tableToken.findMany({ where: { sceneId: target.id }, select: { x: true, y: true, size: true } })
-      for (const token of travellers) {
-        const cell = nearestFreeCell(token, taken, token.size)
-        taken.push({ ...cell, size: token.size })
-        await tx.tableToken.update({ where: { id: token.id }, data: { sceneId: target.id, ...cell } })
-      }
+      await tx.tableMember.updateMany({ where: { tableId }, data: { sceneId: null } })
+      return tx.tableMember.findMany({ where: { tableId, role: 'JOGADOR' }, select: { userId: true } })
     })
-    this.events.sceneActivated(tableId, target.id)
+    this.events.sceneActivated(tableId, target.id, players.map((p) => p.userId))
+    return this.summaries(tableId)
+  }
+
+  /** Leva os jogadores escolhidos para esta cena (saem da que estavam; cada um vê uma só). */
+  async assignPlayers(userId: number, tableId: number, sceneId: number, dto: AssignPlayersDto) {
+    const target = await this.masterScene(userId, tableId, sceneId)
+    const ids = [...new Set(dto.userIds)]
+    const main = await this.access.activeSceneId(tableId)
+    const players = await this.access.players(tableId)
+    if (ids.some((id) => !players.some((p) => p.userId === id))) throw new BadRequestException('Escolha só jogadores desta mesa')
+    // Só quem muda de cena recebe o aviso (e recarrega a mesa)
+    const moving = ids.filter((id) => placeOf(players.find((p) => p.userId === id)!, main) !== target.id)
+    await this.prisma.tableMember.updateMany({ where: { tableId, userId: { in: ids } }, data: { sceneId: storedPlace(target.id, main) } })
+    if (moving.length) this.events.sceneActivated(tableId, target.id, moving)
     return this.summaries(tableId)
   }
 
@@ -223,17 +255,17 @@ export class TableScenesService {
   // ── Penumbra (todos) ──────────────────────────────────────
 
   /**
-   * Casas que a pessoa acabou de ver (calculadas no navegador). Só na cena que todos veem
-   * e na versão atual da névoa; fora disso, nada é guardado (aviso atrasado).
+   * Casas que o jogador acabou de ver (calculadas no navegador). Só na cena em que ele está
+   * e na versão atual da névoa; fora disso (o Mestre, ou um aviso atrasado depois de trocar
+   * de cena), nada é guardado.
    */
   async saveExplored(userId: number, tableId: number, sceneId: number, dto: SaveExploredDto) {
     const me = await this.access.membership(userId, tableId)
     const scene = await this.prisma.tableScene.findFirst({ where: { id: sceneId, tableId }, select: { id: true, fogVersion: true } })
     if (!scene) throw new NotFoundException(SCENE_NOT_FOUND)
-    if (scene.id !== (await this.access.activeSceneId(tableId))) {
-      if (!TablePolicy.canManage(me.role)) throw new NotFoundException(SCENE_NOT_FOUND)
-      return
-    }
+    if (TablePolicy.canManage(me.role)) return
+    // Cena em que o jogador não está: ele nem sabe que existe
+    if (scene.id !== (await this.access.sceneOf(me))) throw new NotFoundException(SCENE_NOT_FOUND)
     if (dto.version !== scene.fogVersion) return
 
     for (let attempt = 0; attempt < 3; attempt++) {

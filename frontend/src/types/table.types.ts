@@ -168,9 +168,11 @@ export interface BoardScene {
 export interface SceneSummary {
   id: number
   name: string
-  /** A que os jogadores estão vendo. */
+  /** A principal: quem o Mestre não levou para outra cena fica nela. */
   active: boolean
   tokenCount: number
+  /** Jogadores vendo esta cena (cada jogador vê uma só). */
+  playerIds: number[]
 }
 
 export interface FogInput {

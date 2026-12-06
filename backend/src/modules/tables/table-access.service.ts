@@ -2,20 +2,20 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import type { TableMember } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE } from './board.mapper'
+import { placeOf, sceneAudience, type SceneAudience } from './domain/scene-rules'
 import { TablePolicy } from './domain/table-policy'
-import type { SceneAudience } from './realtime/table-events'
 
 export const TABLE_NOT_FOUND = 'Mesa não encontrada'
 export const ONLY_MASTER = 'Só o Mestre pode fazer isso'
 const TOKEN_NOT_FOUND = 'Peça não encontrada'
 const NOT_YOUR_TOKEN = 'Você só controla as suas peças'
 export const SCENE_NOT_FOUND = 'Cena não encontrada'
-const ONLY_MASTER_SCENES = 'Só o Mestre mexe nas cenas que estão sendo preparadas'
+const ONLY_YOUR_SCENE = 'Você só mexe na cena em que está'
 
 /** Cena onde uma ação acontece e quem fica sabendo dela. */
 export interface SceneTarget {
   id: number
-  /** `all` = cena ativa (todos veem); `master` = cena em preparo (só o Mestre). */
+  /** Quem recebe os avisos, além do Mestre: todos os jogadores ou só os que estão na cena. */
   audience: SceneAudience
 }
 
@@ -43,8 +43,8 @@ export class TableAccess {
     const row = await this.prisma.tableToken.findFirst({ where: { id: tokenId, tableId }, include: TOKEN_INCLUDE })
     if (!row) throw new NotFoundException(TOKEN_NOT_FOUND)
     if (!TablePolicy.canControlToken(me.role, row.ownerId === userId)) throw new ForbiddenException(NOT_YOUR_TOKEN)
-    // Peça de uma cena em preparo: o jogador nem a vê
-    if (!TablePolicy.canManage(me.role) && (await this.audienceOf(tableId, row.sceneId)) === 'master') throw new NotFoundException(TOKEN_NOT_FOUND)
+    // Peça de outra cena: o jogador nem a vê
+    if (!(await this.seesScene(me, row.sceneId))) throw new NotFoundException(TOKEN_NOT_FOUND)
     return row
   }
 
@@ -59,11 +59,14 @@ export class TableAccess {
     if (rows.some((row) => !TablePolicy.canControlToken(me.role, row.ownerId === userId))) throw new ForbiddenException(NOT_YOUR_TOKEN)
     const sceneId = rows[0]!.sceneId
     if (rows.some((row) => row.sceneId !== sceneId)) throw new BadRequestException('As peças precisam estar na mesma cena')
-    if (!TablePolicy.canManage(me.role) && (await this.audienceOf(tableId, sceneId)) === 'master') throw new NotFoundException(TOKEN_NOT_FOUND)
+    if (!(await this.seesScene(me, sceneId))) throw new NotFoundException(TOKEN_NOT_FOUND)
     return { rows, sceneId }
   }
 
-  /** Cena que os jogadores veem. Se a mesa ficou sem nenhuma (não deveria), cria a "Cena 1". */
+  /**
+   * Cena principal (onde os jogadores entram; quem não tem cena própria fica nela).
+   * Se a mesa ficou sem nenhuma (não deveria), cria a "Cena 1".
+   */
   async activeSceneId(tableId: number): Promise<number> {
     const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { activeSceneId: true } })
     if (table.activeSceneId !== null) return table.activeSceneId
@@ -73,22 +76,42 @@ export class TableAccess {
     return id
   }
 
-  /** Quem fica sabendo do que acontece nesta cena: todos (ativa) ou só o Mestre (em preparo). */
+  /** Cena que este membro vê: o jogador, a dele (ou a principal); o Mestre, a principal (as outras ele abre pelo id). */
+  async sceneOf(me: TableMember): Promise<number> {
+    const main = await this.activeSceneId(me.tableId)
+    return TablePolicy.canManage(me.role) ? main : placeOf(me, main)
+  }
+
+  /** O membro vê esta cena? (O Mestre vê todas.) */
+  async seesScene(me: TableMember, sceneId: number): Promise<boolean> {
+    return TablePolicy.canManage(me.role) || sceneId === (await this.sceneOf(me))
+  }
+
+  /** Jogadores da mesa com a cena em que cada um está. */
+  async players(tableId: number) {
+    return this.prisma.tableMember.findMany({ where: { tableId, role: 'JOGADOR' }, select: { userId: true, sceneId: true }, orderBy: { joinedAt: 'asc' } })
+  }
+
+  /** Quem fica sabendo do que acontece nesta cena: o Mestre e os jogadores que estão nela. */
   async audienceOf(tableId: number, sceneId: number): Promise<SceneAudience> {
-    return sceneId === (await this.activeSceneId(tableId)) ? 'all' : 'master'
+    const [main, players] = await Promise.all([this.activeSceneId(tableId), this.players(tableId)])
+    return sceneAudience(players, main, sceneId)
   }
 
   /**
-   * Cena onde a ação acontece: a ativa (padrão) ou, só o Mestre, outra da mesma mesa
-   * que ele está preparando.
+   * Cena onde a ação acontece: a do membro (padrão) ou, só o Mestre, qualquer outra da
+   * mesa (ele prepara e acompanha todas). O jogador só age na cena em que está.
    */
   async sceneFor(me: TableMember, sceneId?: number): Promise<SceneTarget> {
-    const active = await this.activeSceneId(me.tableId)
-    if (sceneId === undefined || sceneId === active) return { id: active, audience: 'all' }
-    if (!TablePolicy.canManage(me.role)) throw new ForbiddenException(ONLY_MASTER_SCENES)
-    const scene = await this.prisma.tableScene.findFirst({ where: { id: sceneId, tableId: me.tableId }, select: { id: true } })
-    if (!scene) throw new NotFoundException(SCENE_NOT_FOUND)
-    return { id: scene.id, audience: 'master' }
+    const own = await this.sceneOf(me)
+    let id = own
+    if (sceneId !== undefined && sceneId !== own) {
+      if (!TablePolicy.canManage(me.role)) throw new ForbiddenException(ONLY_YOUR_SCENE)
+      const scene = await this.prisma.tableScene.findFirst({ where: { id: sceneId, tableId: me.tableId }, select: { id: true } })
+      if (!scene) throw new NotFoundException(SCENE_NOT_FOUND)
+      id = scene.id
+    }
+    return { id, audience: await this.audienceOf(me.tableId, id) }
   }
 
   /** Peça controlável que é de um personagem (ficha, inventário, perícias). */
