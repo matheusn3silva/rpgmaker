@@ -46,14 +46,13 @@ describe('GET /systems', () => {
       'RPG Maker',
       'Chamado de Cthulhu (7ª edição)',
       'D&D 5ª edição (SRD 5.1)',
-      'Ordem Paranormal',
       'Zumbis',
       'Aberto da Bia',
     ])
     expect(list[0]).toMatchObject({ key: 'RPGMAKER', official: true, builtIn: true, isMine: false, ownerName: null })
     expect(list[1]).toMatchObject({ key: 'CTHULHU7', official: false, builtIn: true, ownerName: null })
-    expect(list[4]).toMatchObject({ isMine: true, builtIn: false, tableCount: 0 })
-    expect(list[5]).toMatchObject({ isMine: false, ownerName: 'Test User', tableCount: null })
+    expect(list[3]).toMatchObject({ isMine: true, builtIn: false, tableCount: 0 })
+    expect(list[4]).toMatchObject({ isMine: false, ownerName: 'Test User', tableCount: null })
   })
 
   it('exige login', async () => {

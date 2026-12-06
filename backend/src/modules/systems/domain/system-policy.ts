@@ -24,7 +24,7 @@ export interface SystemAccessInfo {
 
 /**
  * Quem pode fazer o quê com um sistema de RPG.
- * - O oficial (RPG Maker) e os prontos (D&D, Ordem Paranormal, Chamado de Cthulhu) vêm
+ * - O oficial (RPG Maker) e os prontos (D&D 5e SRD e Chamado de Cthulhu, os de regras oficiais grátis) vêm
  *   com o app (`key` preenchida): são de todos e ninguém edita; dá para fazer uma cópia.
  * - Um sistema privado só aparece para o dono; um público, para todos.
  * - Quem joga numa mesa vê o sistema dela, mesmo que seja privado de outra pessoa.

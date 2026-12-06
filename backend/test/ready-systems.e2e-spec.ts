@@ -19,9 +19,9 @@ async function systemId(key: string) {
   return (await prisma.rpgSystem.findUniqueOrThrow({ where: { key }, select: { id: true } })).id
 }
 
-/** Mesa do sistema, ficha com os valores dados e a peça dela na mesa. */
-async function tableWithToken(cookie: string[], key: string, systemSheet: Record<string, unknown>) {
-  const id = await systemId(key)
+/** Mesa do sistema (pela `key` dos prontos ou pelo id), ficha com os valores dados e a peça dela na mesa. */
+async function tableWithToken(cookie: string[], system: string | number, systemSheet: Record<string, unknown>) {
+  const id = typeof system === 'number' ? system : await systemId(system)
   const table = (await http().post('/tables').set('Cookie', cookie).send({ name: 'Mesa', systemId: id }).expect(201)).body
   const character = (await http()
     .post('/characters')
@@ -40,7 +40,6 @@ describe('sistemas prontos', () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
     for (const [key, rule] of [
       ['DND5E', 'D20_MODIFICADOR'],
-      ['ORDEM_PARANORMAL', 'D20_DADOS_ATRIBUTO'],
       ['CTHULHU7', 'D100_ABAIXO'],
     ] as const) {
       const detail = (await http().get(`/systems/${await systemId(key)}`).set('Cookie', ana).expect(200)).body
@@ -51,7 +50,6 @@ describe('sistemas prontos', () => {
     // Cada um traz os links das regras oficiais, antes dos créditos
     const links: Record<string, string> = {
       DND5E: 'https://www.dndbeyond.com/srd',
-      ORDEM_PARANORMAL: 'https://jamboeditora.com.br/produto/ordem-paranormal-rpg/',
       CTHULHU7: 'https://www.chaosium.com/cthulhu-quickstart/',
     }
     for (const [key, url] of Object.entries(links)) {
@@ -65,16 +63,22 @@ describe('sistemas prontos', () => {
     expect(dnd.sheetFields).toContainEqual({ id: 'furtividade', label: 'Furtividade', type: 'PERICIA', attribute: 'des' })
   })
 
+  it('só os que têm regras oficiais grátis: Ordem Paranormal saiu', async () => {
+    const ana = await loginAs(app, prisma, 'ana@test.com')
+    const keys = ((await http().get('/systems').set('Cookie', ana).expect(200)).body as { key: string | null }[]).map((s) => s.key).filter(Boolean)
+    expect(keys.sort()).toEqual(['CTHULHU7', 'DND5E', 'RPGMAKER'])
+  })
+
   it('ninguém edita nem exclui; a cópia leva campos, ligações e partes', async () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
-    const id = await systemId('ORDEM_PARANORMAL')
+    const id = await systemId('DND5E')
     const edit = await http().patch(`/systems/${id}`).set('Cookie', ana).send({ name: 'Minha' }).expect(403)
     expect(edit.body.message).toBe('Os sistemas prontos não podem ser editados. Faça uma cópia para adaptar.')
     await http().delete(`/systems/${id}`).set('Cookie', ana).expect(403)
 
     const copy = (await http().post(`/systems/${id}/copy`).set('Cookie', ana).expect(201)).body
-    expect(copy).toMatchObject({ key: null, builtIn: false, isMine: true, canEdit: true, testRule: 'D20_DADOS_ATRIBUTO', baseParts: [], lifeField: 'pv' })
-    expect(copy.sheetFields).toContainEqual({ id: 'luta', label: 'Luta', type: 'PERICIA', attribute: 'for' })
+    expect(copy).toMatchObject({ key: null, builtIn: false, isMine: true, canEdit: true, testRule: 'D20_MODIFICADOR', baseParts: [], lifeField: 'pv' })
+    expect(copy.sheetFields).toContainEqual({ id: 'furtividade', label: 'Furtividade', type: 'PERICIA', attribute: 'des' })
   })
 
   it('D&D: atributo soma o modificador; perícia soma o bônus e o modificador do atributo dela', async () => {
@@ -91,9 +95,25 @@ describe('sistemas prontos', () => {
     expect(stealth.roll.test).toMatchObject({ kind: 'PERICIA', value: 2, attribute: 15, rule: 'D20_MODIFICADOR' })
   })
 
-  it('Ordem Paranormal: um d20 por ponto do atributo; a perícia soma o treino', async () => {
+  it('regra "um d20 por ponto do atributo" (sistema do usuário): a perícia rola os dados do atributo e soma o treino', async () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
-    const { tableId, token } = await tableWithToken(ana, 'ORDEM_PARANORMAL', { agi: 3, for: 0, pontaria: 5, pv: { current: 20, max: 20 } })
+    const own = (await http()
+      .post('/systems')
+      .set('Cookie', ana)
+      .send({
+        name: 'Paranormal da casa',
+        testRule: 'D20_DADOS_ATRIBUTO',
+        baseParts: [],
+        sheetFields: [
+          { id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' },
+          { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+          { id: 'pontaria', label: 'Pontaria', type: 'PERICIA', attribute: 'agi' },
+          { id: 'pv', label: 'Pontos de Vida', type: 'RECURSO' },
+        ],
+        lifeField: 'pv',
+      })
+      .expect(201)).body as { id: number }
+    const { tableId, token } = await tableWithToken(ana, own.id, { agi: 3, for: 0, pontaria: 5, pv: { current: 20, max: 20 } })
     expect((await roll(ana, tableId, { tokenId: token.id, sheetField: 'agi' })).body.roll.formula).toBe('3d20kh1')
     expect((await roll(ana, tableId, { tokenId: token.id, sheetField: 'for' })).body.roll.formula).toBe('2d20kl1')
     const aim = (await roll(ana, tableId, { tokenId: token.id, sheetField: 'pontaria', mode: 'DESVANTAGEM' })).body
