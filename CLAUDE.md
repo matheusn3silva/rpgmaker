@@ -6,7 +6,7 @@ Guia de contexto para trabalhar neste repositório. Itens marcados **(a confirma
 
 - **Branches + PRs:** nunca commitar direto na `main` nem na `develop`. Branch por tarefa (`feat/`, `fix/`, `refactor/`, `docs/`, `infra/`, `test/`) e PR para a **`develop`**. A `main` é o que está publicado: ela só recebe a `develop` quando o autor decidir lançar (a Vercel publica a partir da `main`).
 - **Em partes:** a refatoração segue as fases de [docs/dev/ROADMAP.md](docs/dev/ROADMAP.md). Cada PR deixa o app funcionando.
-- **Só em desenvolvimento por enquanto:** nada é publicado (deploy) até o autor decidir que o app está numa fase boa. Ele valida cada passo no ambiente de teste local (Docker).
+- **Produção no ar desde 2026-12-06** (o autor pediu para subir): ele continua validando cada passo no ambiente de teste local (Docker). Só atualize a produção quando ele pedir: na pasta `C:UsersManasipgmaker-prod`, `bash deploy/export.sh` (cópia de segurança) e depois `bash deploy/update.sh` (ou `BRANCH=… bash deploy/update.sh` enquanto os PRs não chegam à `main`).
 - **Sempre falar com o autor em português (PT-BR):** respostas, explicações, perguntas e relatórios finais, sem exceção (o código continua com identificadores em inglês).
 - **A cada ajuste, explicar ao autor onde foi alterado e por quê.**
 - **Duas documentações, sempre atualizadas no mesmo PR:**
@@ -31,7 +31,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 - Hospedagem: os jogadores acessam **só por link**, sem VPN. Decidido (2026-12-05): **tudo numa máquina só**: primeiro o PC do autor (Cloudflare Tunnel), depois uma nuvem (ver Produção).
 - No futuro: **fichas customizáveis pela tela** e **mundos separados**.
 
-- Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). **Hoje** (até o autor lançar a nova): frontend na Vercel (`frontend/vercel.json`), banco e fotos no Supabase (bucket `rpg-assets`), backend em outro host. **Próxima** (preparada, ainda não publicada): `docker-compose.prod.yml` numa máquina só, primeiro o PC do autor (Docker Desktop, pasta separada da de desenvolvimento), depois uma nuvem. Entrada por `COMPOSE_PROFILES`: `tunnel` (Cloudflare Tunnel, sem portas) ou `caddy` (HTTPS na 80/443). Site em `DOMAIN`, API/WebSocket em `api.DOMAIN`; Postgres sem porta exposta; fotos em `data/uploads`; backup diário em `BACKUP_DIR`. Segredos em `.env.prod`, só na máquina. Mudança de máquina: `deploy/export.sh` → `deploy/restore.sh`. Tudo em [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md).
+- Produção: domínio `rpgmaker.net.br` (cookie com `domain: .rpgmaker.net.br`). **Hoje** (no ar desde 2026-12-06): `docker-compose.prod.yml` numa máquina só, o PC do autor (Docker Desktop, pasta `C:UsersManasipgmaker-prod`, separada da de desenvolvimento), com o Cloudflare Tunnel; depois, uma nuvem. A Vercel e o Supabase antigos não atendem mais o domínio. Entrada por `COMPOSE_PROFILES`: `tunnel` (Cloudflare Tunnel, sem portas) ou `caddy` (HTTPS na 80/443). Site em `DOMAIN`, API/WebSocket em `api.DOMAIN`; Postgres sem porta exposta; fotos em `data/uploads`; backup diário em `BACKUP_DIR`. Segredos em `.env.prod`, só na máquina. Mudança de máquina: `deploy/export.sh` → `deploy/restore.sh`. Tudo em [docs/dev/DEPLOY.md](docs/dev/DEPLOY.md).
 - Repositório: `github.com/matheusn3silva/rpgmaker`. Versão atual: v1.9.1.
 - Idioma: **interface, mensagens de erro e commits em PT-BR**; identificadores de código em inglês (com alguns comentários em PT).
 
