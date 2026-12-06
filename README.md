@@ -37,7 +37,8 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), madeira escura, clara ou clássica nas barras e janelas, menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
 
-**Sistemas, bestiário e conta**
+**Mundos, sistemas, bestiário e conta**
+- **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história); cada mesa pode ser de um mundo, e quem joga nela lê o livro
 - **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha e a escolha de quais partes da ficha do RPG Maker usar)
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
@@ -181,7 +182,7 @@ rpgmaker/
 │   ├── src/                   # NestJS (TypeScript) — ver docs/dev/BACKEND.md
 │   │   ├── config/            # Variáveis de ambiente (tipadas e validadas)
 │   │   ├── common/            # Autenticação global, erros e validação
-│   │   └── modules/           # auth, users, characters, tables (mesas + tempo real), systems, creatures, classes, proficiencies, mail, storage
+│   │   └── modules/           # auth, users, characters, tables (mesas + tempo real), systems, worlds, creatures, classes, proficiencies, mail, storage
 │   └── test/                  # Testes de integração (API completa + banco)
 │
 ├── frontend/
@@ -248,7 +249,7 @@ rpgmaker/
 | `/tables/:id/combat` (`/end-turn`, `/next-round`, `/entries`) | Batalha: começar e terminar, passar a vez e a rodada, organizar a fila |
 | `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa, paredes, penumbra e mapa de fundo |
 | `/tables/:id/messages`, `/rolls` | Chat e rolagens |
-| `/systems`, `/creatures` | Sistemas de RPG e bestiário do usuário |
+| `/systems`, `/worlds`, `/creatures` | Sistemas de RPG, mundos e bestiário do usuário |
 | WebSocket `/tables` | Avisos em tempo real da mesa aberta (Socket.IO) |
 
 Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão. A lista completa fica em http://localhost:3000/docs.

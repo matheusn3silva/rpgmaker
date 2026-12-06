@@ -1,3 +1,4 @@
+import type { TableWorld } from './world.types'
 import type { Archetype } from '@/domain/labels'
 import type { TestRule } from '@/domain/test-rules'
 import type { QuickRoll } from './system.types'
@@ -39,6 +40,8 @@ export interface TableSummary {
   id: number
   name: string
   system: { id: number; name: string }
+  /** Mundo da mesa (opcional). */
+  world: TableWorld | null
   role: TableRole
   memberCount: number
 }
@@ -206,6 +209,8 @@ export interface TableDetail {
   name: string
   /** Sistema de RPG: regra de teste e rolagens rápidas valem para todos na mesa. */
   system: TableSystem
+  /** Mundo da mesa (todos na mesa leem o livro dele). */
+  world: TableWorld | null
   inviteCode: string | null
   myRole: TableRole
   members: TableMember[]
@@ -228,6 +233,8 @@ export interface TableSystem {
 export interface TableInput {
   name: string
   systemId?: number
+  /** Um mundo do Mestre; `null` tira a mesa do mundo. */
+  worldId?: number | null
 }
 
 /** Colocar peça: um personagem seu, ou (Mestre) uma criatura. */
