@@ -132,10 +132,7 @@ export class CharacterInputDto {
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   power?: number
 
-  // ── Status digitados ─────────────────────────────────
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  embers?: number
-
+  // ── Status digitados (a Brasa passou a ser calculada: POD ÷ 2) ─────────
   @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
 

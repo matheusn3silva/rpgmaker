@@ -3,6 +3,7 @@ import {
   ATTRIBUTE_ARRAY_TOTAL,
   damageBonus,
   damageBonusLabel,
+  maxEmbers,
   maxVitality,
   movement,
   sizeHint,
@@ -26,12 +27,18 @@ describe('valores calculados', () => {
     expect(soul({ power: 13 })).toBe(156)
   })
 
-  it('Dano Extra e Corpo pela tabela de FOR + TAM', () => {
-    expect(damageBonus({ strength: 6, size: 6 })).toEqual({ damageBonus: '-2', build: -2 })
-    expect(damageBonus({ strength: 10, size: 10 })).toEqual({ damageBonus: null, build: 0 })
-    expect(damageBonus({ strength: 16, size: 14 })).toEqual({ damageBonus: '+1d4', build: 1 })
-    expect(damageBonus({ strength: 52, size: 52 })).toEqual({ damageBonus: '+5d6', build: 6 })
-    expect(damageBonus({ strength: 60, size: 61 })).toEqual({ damageBonus: '+7d6', build: 8 })
+  it('Brasa = POD ÷ 2, para baixo', () => {
+    expect(maxEmbers({ power: 12 })).toBe(6)
+    expect(maxEmbers({ power: 13 })).toBe(6)
+    expect(maxEmbers({ power: 1 })).toBe(0)
+  })
+
+  it('Dano Extra pela tabela de FOR + TAM', () => {
+    expect(damageBonus({ strength: 6, size: 6 })).toEqual({ damageBonus: '-2' })
+    expect(damageBonus({ strength: 10, size: 10 })).toEqual({ damageBonus: null })
+    expect(damageBonus({ strength: 16, size: 14 })).toEqual({ damageBonus: '+1d4' })
+    expect(damageBonus({ strength: 52, size: 52 })).toEqual({ damageBonus: '+5d6' })
+    expect(damageBonus({ strength: 60, size: 61 })).toEqual({ damageBonus: '+7d6' })
     expect(damageBonusLabel(null)).toBe('Nenhum')
   })
 

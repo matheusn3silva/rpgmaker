@@ -66,6 +66,34 @@ describe('RollResultView', () => {
     expect(wrapper.get('[data-testid="test-outcome"]').text()).toBe('Sucesso com custo')
   })
 
+  // Habilidade sem teste (desde 2026-12-10): a rolagem da mensagem é o dano
+  const d8plus2 = { formula: '1d8+2', total: 7, terms: [{ kind: 'dice' as const, sign: 1 as const, count: 1, sides: 8, rolls: [5], kept: [true], subtotal: 5 }, { kind: 'flat' as const, sign: 1 as const, value: 2, subtotal: 2 }] }
+
+  test('habilidade (sem teste) mostra a Centelha gasta e o dano, sem nível de sucesso', () => {
+    const roll: RollResult = { ...d8plus2, skill: { name: 'Golpe', sparkCost: 3, damageFormula: '1d8+2' } }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.text()).toContain('−3 Centelha')
+    expect(wrapper.get('[data-testid="skill-damage"]').text()).toContain('7')
+    expect(wrapper.find('[data-testid="test-outcome"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('falhou')
+  })
+
+  test('habilidade (sem teste) sem dado na descrição: só o gasto, sem dano', () => {
+    const roll: RollResult = { formula: '', terms: [], total: 0, skill: { name: 'Expulsão', sparkCost: 2, damageFormula: null } }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.text()).toContain('−2 Centelha')
+    expect(wrapper.find('[data-testid="skill-damage"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('0')
+  })
+
+  test('habilidade aprimorada (sem teste) mostra a Brasa gasta e o dano', () => {
+    const roll: RollResult = { ...d8plus2, skill: { name: 'Golpe', sparkCost: 3, damageFormula: '1d8+2', upgraded: true, emberCost: 2 } }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.get('[data-testid="skill-upgraded"]').text()).toBe('Aprimorada · −2 Brasa')
+    expect(wrapper.get('[data-testid="skill-damage"]').text()).toContain('7')
+  })
+
+  // Mensagens antigas do chat (com o teste do atributo do arquétipo) continuam aparecendo
   const skillTest = (natural: number, outcome: 'NORMAL' | 'FRACASSO'): RollResult => ({
     formula: '1d20',
     terms: [d20([natural], [true])],
@@ -74,7 +102,7 @@ describe('RollResultView', () => {
     skill: { name: 'Golpe', sparkCost: 3, damageFormula: '1d8+2' },
   })
 
-  test('habilidade que deu certo mostra a Centelha gasta e o dano', () => {
+  test('mensagem antiga: habilidade que deu certo mostra a Centelha gasta e o dano', () => {
     const roll: RollResult = {
       ...skillTest(14, 'NORMAL'),
       damage: { formula: '1d8+2', total: 7, terms: [{ kind: 'dice', sign: 1, count: 1, sides: 8, rolls: [5], kept: [true], subtotal: 5 }, { kind: 'flat', sign: 1, value: 2, subtotal: 2 }] },
@@ -84,13 +112,13 @@ describe('RollResultView', () => {
     expect(wrapper.get('[data-testid="skill-damage"]').text()).toContain('7')
   })
 
-  test('habilidade que falhou avisa que o dano não foi rolado', () => {
+  test('mensagem antiga: habilidade que falhou avisa que o dano não foi rolado', () => {
     const wrapper = mount(RollResultView, { props: { roll: { ...skillTest(4, 'FRACASSO'), damage: null } } })
     expect(wrapper.find('[data-testid="skill-damage"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Sem dano: a habilidade falhou (1d8+2 não foi rolado)')
   })
 
-  test('habilidade aprimorada mostra a Brasa gasta', () => {
+  test('mensagem antiga: habilidade aprimorada mostra a Brasa gasta', () => {
     const roll = { ...skillTest(4, 'FRACASSO'), skill: { name: 'Golpe', sparkCost: 3, damageFormula: '2d8', upgraded: true, emberCost: 2 }, damage: null }
     const wrapper = mount(RollResultView, { props: { roll } })
     expect(wrapper.get('[data-testid="skill-upgraded"]').text()).toBe('Aprimorada · −2 Brasa')

@@ -177,7 +177,7 @@ describe('rolagens', () => {
 })
 
 describe('usar habilidade', () => {
-  it('gasta a Centelha, testa o atributo do arquétipo e rola o dano da descrição', async () => {
+  it('gasta a Centelha e rola o dano da descrição, sem teste (habilidades não falham)', async () => {
     const { player, tableId, tokenId, characterId } = await setup()
     const skill = (
       await http()
@@ -188,18 +188,29 @@ describe('usar habilidade', () => {
     ).body as { id: number }
 
     const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character' }).expect(201)
-    // Ashen → Força (10); FOR 10 + POD 10 → Centelha 10, sobra 7
+    // Ashen: CON 10 + POD 10 → Centelha 10, sobra 7
     expect(res.body).toMatchObject({ text: 'Usou Golpe Brutal', characterName: 'Iris' })
-    expect(res.body.roll.test).toMatchObject({ kind: 'ATRIBUTO', name: 'Força', value: 10 })
+    // A rolagem da mensagem é o próprio dano; não há teste
+    expect(res.body.roll).toMatchObject({ formula: '1d8+2' })
+    expect(res.body.roll.test).toBeUndefined()
+    expect(res.body.roll.total).toBeGreaterThanOrEqual(3)
+    expect(res.body.roll.total).toBeLessThanOrEqual(10)
     expect(res.body.roll.skill).toEqual({ name: 'Golpe Brutal', sparkCost: 3, damageFormula: '1d8+2' })
-    const failed = ['FRACASSO', 'DESASTRE'].includes(res.body.roll.test.outcome)
-    if (failed) expect(res.body.roll.damage).toBeNull()
-    else expect(res.body.roll.damage).toMatchObject({ formula: '1d8+2' })
     expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBe(7)
+  })
+
+  it('sem dado na descrição: só gasta a Centelha (rolagem vazia)', async () => {
+    const { player, tableId, tokenId, characterId } = await setup()
+    const url = `/characters/${characterId}/skills`
+    const skill = (await http().post(url).set('Cookie', player).send({ name: 'Expulsão', description: 'Afasta o inimigo', sparkCost: 2 }).expect(201)).body
+    const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character' }).expect(201)
+    expect(res.body.roll).toEqual({ formula: '', terms: [], total: 0, skill: { name: 'Expulsão', sparkCost: 2, damageFormula: null } })
+    expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })).spark).toBe(8)
   })
 
   it('aprimorada: gasta Centelha e Brasa e rola o dano do aprimoramento', async () => {
     const { player, tableId, tokenId, characterId } = await setup()
+    // A Brasa calculada seria 5 (POD 10 ÷ 2); fica 3 para testar a falta dela
     await prisma.characterStatus.update({ where: { characterId }, data: { embers: 3 } })
     const skill = (
       await http()
@@ -212,6 +223,7 @@ describe('usar habilidade', () => {
     const res = await http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId, skillId: skill.id, skillOrigin: 'character', upgrade: true }).expect(201)
     expect(res.body.text).toBe('Usou Chama (aprimorada)')
     expect(res.body.roll.skill).toEqual({ name: 'Chama', sparkCost: 2, damageFormula: '2d6+1', upgraded: true, emberCost: 2 })
+    expect(res.body.roll).toMatchObject({ formula: '2d6+1' })
     const token = await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })
     expect(token).toMatchObject({ spark: 8, embers: 1 })
 
@@ -263,8 +275,8 @@ describe('ficha na mesa', () => {
     const res = await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', player).expect(200)
     expect(res.body).toMatchObject({ name: 'Iris', inventory: '', macros: [], proficiencies: [{ name: 'Investigação', value: 7 }] })
     expect(res.body.attributes).toMatchObject({ strength: 10, size: 10 })
-    // FOR 10 + TAM 10 = 20 → sem Dano Extra, Corpo 0
-    expect(res.body.derived).toEqual({ damageBonus: null, build: 0 })
+    // FOR 10 + TAM 10 = 20 → sem Dano Extra
+    expect(res.body.derived).toEqual({ damageBonus: null })
     await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', master).expect(200)
     await http().get(`/tables/${tableId}/tokens/${wolfId}/sheet`).set('Cookie', master).expect(404)
 

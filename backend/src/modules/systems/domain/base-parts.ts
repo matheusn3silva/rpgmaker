@@ -9,7 +9,7 @@
  *  - HABILIDADES: as habilidades criadas pelo jogador.
  *
  * Dependências: o Arquétipo calcula a Centelha com os Atributos, e as Habilidades
- * gastam Centelha e testam o atributo do Arquétipo.
+ * gastam a Centelha que vem do Arquétipo.
  *
  * Sem os Atributos, a Vida da peça na mesa vem de um campo Recurso do sistema
  * (`lifeField`); sem ele, a peça não tem Vida.

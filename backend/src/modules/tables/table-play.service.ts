@@ -3,11 +3,11 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
-import { parseFormula, parseRepeatFormula, rollRepeated, rollTerms } from './domain/dice'
+import { parseFormula, parseRepeatFormula, rollRepeated, rollTerms, type RollResult } from './domain/dice'
 import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
-import { damageApplies, skillTestAttribute, skillUseError, skillUseFormula } from './domain/skill-use'
+import { skillUseError, skillUseFormula } from './domain/skill-use'
 import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
@@ -35,6 +35,9 @@ function modeFor(token: { effects: Prisma.JsonValue }, requested: TestMode = 'NO
 
 /** Mensagens por página do chat. */
 export const MESSAGES_PAGE = 50
+
+/** Habilidade sem dano escrito: a mensagem registra o uso, sem dados. */
+const NO_ROLL: RollResult = { formula: '', terms: [], total: 0 }
 
 /**
  * O "jogo" na mesa: chat, rolagens (sempre calculadas aqui) e a ficha dos
@@ -143,9 +146,9 @@ export class TablePlayService {
   }
 
   /**
-   * Usar habilidade (`domain/skill-use.ts`): gasta a Centelha da peça,
-   * testa o atributo do arquétipo pela regra do sistema e, se der certo, rola o dano escrito
-   * na descrição. Tudo numa mensagem só no chat.
+   * Usar habilidade (`domain/skill-use.ts`): gasta a Centelha da peça (e a Brasa, se aprimorada)
+   * e rola o dano escrito na descrição. Não há teste: habilidades não têm chance de erro.
+   * Tudo numa mensagem só no chat; o dano (se houver) é a própria rolagem da mensagem.
    */
   private async useSkill(userId: number, tableId: number, dto: RollDto) {
     if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
@@ -153,12 +156,12 @@ export class TablePlayService {
     if (token.dead) throw new BadRequestException(DEAD_TOKEN)
     const character = await this.prisma.character.findUniqueOrThrow({
       where: { id: token.characterId },
-      select: { classId: true, class: { select: { archetype: true } }, attributes: true },
+      select: { classId: true },
     })
     const { parts } = await this.systemSheet(token.characterId)
     requirePart(parts, dto.skillOrigin === 'class' ? 'ARQUETIPO' : 'HABILIDADES')
-    // O teste da habilidade usa o atributo do arquétipo (ficha que ficou sem arquétipo não usa)
-    if (!character.class || character.classId === null) throw new BadRequestException('Escolha o arquétipo da ficha para usar habilidades')
+    // A Centelha que as habilidades gastam vem do arquétipo: ficha sem arquétipo não usa
+    if (character.classId === null) throw new BadRequestException('Escolha o arquétipo da ficha para usar habilidades')
     const skill =
       dto.skillOrigin === 'class'
         ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId } })
@@ -172,7 +175,7 @@ export class TablePlayService {
     const problem = skillUseError(skill, spark, upgrade, embers)
     if (problem) throw new BadRequestException(problem)
 
-    // A Centelha (e a Brasa, se aprimorada) é gasta mesmo se a habilidade falhar
+    // Gasta a Centelha (e a Brasa, se aprimorada)
     const emberCost = upgrade ? skill.emberCost : 0
     if (skill.sparkCost > 0 || emberCost > 0) {
       const updated = await this.prisma.tableToken.update({
@@ -183,24 +186,13 @@ export class TablePlayService {
       this.events.tokenUpdated(tableId, toBoardToken(updated), userId, await this.access.audienceOf(tableId, updated.sceneId))
     }
 
-    const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
-    const rule = table.system.testRule as TestRule
-    const key = skillTestAttribute(character.class.archetype)
-    const test: TestRequest = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, ...modeFor(token, dto.mode) }
-    const parsed = parseFormula(testFormula(rule, test.mode, test.value, test))
-    if (!parsed.ok) throw new BadRequestException(parsed.error)
-    const result = rollTerms(parsed.formula, parsed.terms)
-    const outcome = testResult(rule, test, result)
-
+    // Sem teste: o dano escrito (se houver) é rolado direto. Sem dano, a mensagem só registra o uso.
     const damageFormula = skillUseFormula(skill, upgrade)
-    let damage: ReturnType<typeof rollTerms> | null = null
-    if (damageFormula && damageApplies(outcome.outcome)) {
-      const parsedDamage = parseFormula(damageFormula)
-      if (parsedDamage.ok) damage = rollTerms(parsedDamage.formula, parsedDamage.terms)
-    }
+    const parsedDamage = damageFormula ? parseFormula(damageFormula) : null
+    const damage = parsedDamage?.ok ? rollTerms(parsedDamage.formula, parsedDamage.terms) : NO_ROLL
 
     const skillInfo = { name: skill.name, sparkCost: skill.sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
-    const roll = { ...result, test: outcome, skill: skillInfo, damage }
+    const roll = { ...damage, skill: skillInfo }
     return this.publish(tableId, {
       tableId,
       authorId: userId,
@@ -252,7 +244,7 @@ export class TablePlayService {
       className: has('ARQUETIPO') ? (character.class?.name ?? null) : null,
       archetype: has('ARQUETIPO') ? (character.class?.archetype ?? null) : null,
       attributes: withAttributes ? attributes : null,
-      /** Dano Extra e Corpo (FOR + TAM), calculados na hora. */
+      /** Dano Extra (FOR + TAM), calculado na hora. */
       derived: withAttributes ? damageBonus(character.attributes!) : null,
       status: character.status && (has('ATRIBUTOS') || has('ARQUETIPO'))
         ? {

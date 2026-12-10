@@ -9,9 +9,8 @@
         <span v-if="token.embers !== null">Brasa: <strong class="text-fg tabular-nums">{{ token.embers }} / {{ token.maxEmbers }}</strong></span>
       </p>
       <p class="mb-3 text-sm text-fg-muted">
-        <strong class="text-fg">Usar</strong> gasta a Centelha e rola um teste de <strong class="text-fg">{{ testAttribute }}</strong>.
-        Se der certo e a descrição tiver dano (ex.: 1d8), o dano também é rolado.
-        <strong class="text-ember">Aprimorar</strong> gasta também a Brasa e usa o dano do aprimoramento.
+        <strong class="text-fg">Usar</strong> gasta a Centelha. Habilidades não falham: se a descrição tiver dano (ex.: 1d8),
+        ele é rolado direto. <strong class="text-ember">Aprimorar</strong> gasta também a Brasa e usa o dano do aprimoramento.
       </p>
 
       <!-- Habilidades (da classe e do personagem) -->
@@ -30,7 +29,7 @@
               <BaseButton
                 size="sm"
                 :disabled="busy || skillUseProblem(s, token) !== null"
-                :title="skillUseProblem(s, token) ?? `Usar: gasta a Centelha e rola ${testAttribute}`"
+                :title="skillUseProblem(s, token) ?? 'Usar: gasta a Centelha e rola o dano, se houver'"
                 @click="$emit('use-skill', s, false)"
               >
                 Usar
@@ -91,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -101,13 +100,12 @@ import FloatingPanel from './FloatingPanel.vue'
 import SheetPicker from './SheetPicker.vue'
 import { looksLikeRoll } from '@/domain/dice'
 import { canUpgrade, skillUseProblem } from '@/domain/skill-use'
-import { ATTRIBUTES, skillType } from '@/domain/labels'
-import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '@/utils/spark'
+import { skillType } from '@/domain/labels'
 import { useToast } from '@/composables/useToast'
 import type { SheetSkill, TableSheet } from '@/types/play.types'
 import type { BoardToken } from '@/types/table.types'
 
-const props = defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
+defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
 const emit = defineEmits<{
   close: []
   'use-skill': [skill: SheetSkill, upgrade: boolean]
@@ -119,11 +117,6 @@ const tokenId = defineModel<number | null>('tokenId', { required: true })
 
 const toast = useToast()
 
-/** Atributo testado ao usar uma habilidade: o do arquétipo (o mesmo da Centelha). */
-const testAttribute = computed(() => {
-  const key = props.sheet?.archetype ? ARCHETYPE_PRIMARY_ATTRIBUTE[props.sheet.archetype] : null
-  return ATTRIBUTES.find((a) => a.key === key)?.label ?? 'atributo do arquétipo'
-})
 const open = reactive(new Set<string>())
 const macroName = ref<string | number>('')
 const macroFormula = ref<string | number>('')

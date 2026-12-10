@@ -51,7 +51,7 @@ export interface PortableCharacter {
   coins: number
   history: string
   attributes: Record<(typeof ATTRIBUTES)[number]['key'], number>
-  /** Só Brasa e Iniciativa são usadas na importação; o resto o servidor recalcula. */
+  /** Só a Iniciativa é usada na importação; o resto (inclusive a Brasa) o servidor recalcula. */
   status: { vitality: number; spark: number; embers: number; soul: number; initiative: number; movement: number }
   proficiencies: { name: string; value: number }[]
   skills: PortableSkill[]
@@ -95,7 +95,7 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
       status: {
         vitality: character.status?.vitality ?? 0,
         spark: character.status?.spark ?? 0,
-        embers: character.status?.embers ?? base.embers,
+        embers: character.status?.embers ?? 0,
         soul: character.status?.soul ?? 0,
         initiative: character.status?.initiative ?? base.initiative,
         movement: character.status?.movement ?? 0,
@@ -195,7 +195,7 @@ export function parseCharacterFile(raw: string): ParseResult {
         status: {
           vitality: count(status.vitality, 0),
           spark: count(status.spark, 0),
-          embers: count(status.embers, base.embers),
+          embers: count(status.embers, 0),
           soul: count(status.soul, 0),
           initiative: count(status.initiative, base.initiative),
           movement: count(status.movement, 0),
@@ -276,7 +276,6 @@ export function fromCharacterFile(
     weight: c.weight,
     coins: c.coins,
     ...c.attributes,
-    embers: c.status.embers,
     initiative: c.status.initiative,
     history: c.history,
   }
