@@ -18,6 +18,17 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: regras oficiais dos PDFs de 2026-12-10 (Brasa calculada, Ashen com CON, habilidades sem teste)  (branch `feat/regras-oficiais`)
+- **Onde:**
+  - backend `characters/domain`: `spark-calculator.ts` (ASHEN → `constitution`), `derived-stats.ts` (`maxEmbers` = ⌊POD/2⌋; `calculatedStatus` devolve `embers`, 0 sem arquétipo; `DamageBonus` sem `build`), `attributes.ts` (`ManualStatusValues` só com `initiative`); `character.mapper.ts` e `dto/character-input.dto.ts` (`embers` saiu do payload: o `whitelist` descarta se vier);
+  - `tables/domain/skill-use.ts` (sem `skillTestAttribute` e `damageApplies`) e `table-play.service.ts` (`useSkill`: sem teste; a rolagem da mensagem é o dano, ou `{ formula: '', terms: [], total: 0 }` sem dado; `derived` = `{ damageBonus }`);
+  - `prisma/seed.js`: textos das classes e habilidades dos PDFs; Têmpera, Passo Ágil e Chama Interior (+3) 0/0; Instinto de Ferro, Reflexo das Sombras e Expulsão 2/2; `sparkFormula` do Ashen `CON+POD/2`; o `upsert` agora atualiza (`update: data`) em vez de só criar. `seed-demo.js` acompanha;
+  - migration `20261231000000_regras_oficiais_brasa`: recalcula `CharacterStatus.embers` (⌊POD/2⌋, 0 sem classe) e a `spark` dos Ashen;
+  - frontend: `utils/spark.ts`, `domain/derived-stats.ts` (`maxEmbers`, `damageTableRows` sem Corpo), `character-form.ts` e `character-transfer.ts` (`embers` fora do formulário; o arquivo exportado continua com `status.embers`, formato v3), `FormAttributes.vue` (Brasa calculada, sem Corpo), `TabAttributes.vue` e `SheetPanel.vue` (sem Corpo), `SkillsPanel.vue` (texto sem teste), `RollResultView.vue` (formato novo + mensagens antigas), `types/play.types.ts`, `labels.ts` (foco do Ashen: Resistência), `OfficialRulebook.vue` (POD, Brasa, gastos de Centelha, uso sem teste), `tutorial.ts`.
+- **O quê:** aplica os PDFs novos do sistema: Brasa calculada, Ashen com CON, habilidades que não falham, custos das reações, Chama Interior +3, textos das classes; tira o Corpo (não usado por nenhuma regra). O limite de Centelha por uso fica só como texto no livro.
+- **Por quê:** o autor enviou os PDFs oficiais (Ashen, Shard, Lumen, Perícias, Feridas, Cenas e Ação, Dever do Mestre) e aprovou este pacote como PR 1. O resto (tipos de habilidade, bônus nos máximos, NPCs, classes de usuário) espera as respostas dele.
+- **Impacto:** migration nova (só `UPDATE`). O seed passa a sobrescrever textos e custos das classes e habilidades oficiais a cada deploy. Contrato: `POST/PUT /characters` ignora `embers`; a mensagem de habilidade no chat não tem mais `roll.test` nem `roll.damage` (as antigas continuam aparecendo); `GET …/sheet` → `derived` sem `build`. Peças na mesa: a Brasa atual é limitada ao máximo novo na leitura. Testes: `spark-calculator.spec.ts`, `derived-stats.spec.ts`, `character.mapper.spec.ts`, `skill-use.spec.ts`, `test/characters.e2e-spec.ts`, `test/table-play.e2e-spec.ts`; frontend `derived-stats`, `spark`, `character-form`, `character-transfer`, `roll-result` e o novo `official-rulebook.test.ts`.
+
 ### feat: fichas e criaturas de um mundo (Mundos, parte 2)  (branch `feat/mundos-fichas`)
 - **Onde:**
   - migration `20261230000000_mundos_fichas`: `Character.worldId` e `Creature.worldId` (opcionais, `ON DELETE SET NULL`, com índice);

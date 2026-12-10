@@ -50,10 +50,9 @@ export class CharacterMapper {
     ) as unknown as AttributeValues
   }
 
-  /** Brasa e Iniciativa são digitadas; Vida, Centelha, Alma e Movimento saem dos atributos. */
+  /** A Iniciativa é digitada; Vida, Centelha, Brasa, Alma e Movimento saem dos atributos. */
   static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null) {
     return {
-      embers: dto.embers ?? DEFAULT_STATUS.embers,
       initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
       ...calculatedStatus(archetype, CharacterMapper.toAttributes(dto)),
     }

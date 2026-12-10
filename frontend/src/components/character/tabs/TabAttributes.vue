@@ -10,15 +10,11 @@
         :class="isPrimary(attr.key) && 'ring-1 ring-accent/50'"
       />
     </div>
-    <!-- Combate corpo a corpo: sai de FOR + TAM -->
+    <!-- Combate corpo a corpo: o Dano Extra sai de FOR + TAM -->
     <dl class="grid grid-cols-2 gap-2.5">
       <div class="rounded-lg bg-raised px-3 py-2">
         <dt class="text-xs text-fg-muted">Dano Extra</dt>
         <dd class="font-display text-lg font-bold text-fg">{{ damageBonusLabel(combat.damageBonus) }}</dd>
-      </div>
-      <div class="rounded-lg bg-raised px-3 py-2">
-        <dt class="text-xs text-fg-muted">Corpo</dt>
-        <dd class="font-display text-lg font-bold text-fg">{{ combat.build }}</dd>
       </div>
     </dl>
   </div>

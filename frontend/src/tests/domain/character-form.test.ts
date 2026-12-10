@@ -50,7 +50,7 @@ describe('formFromCharacter', () => {
     expect(form.history).toBe('')
     expect(form.intelligence).toBe(17)
     expect(form.size).toBe(12)
-    expect(form.embers).toBe(1)
+    expect(form).not.toHaveProperty('embers') // a Brasa é calculada (POD ÷ 2)
   })
 
   test('não leva campos internos do banco nem a Centelha', () => {
@@ -58,15 +58,15 @@ describe('formFromCharacter', () => {
 
     expect(form).not.toHaveProperty('id')
     expect(form).not.toHaveProperty('characterId')
-    // Vida, Centelha, Alma e Movimento são calculados pelo servidor
-    for (const key of ['spark', 'vitality', 'soul', 'movement']) expect(form).not.toHaveProperty(key)
+    // Vida, Centelha, Brasa, Alma e Movimento são calculados pelo servidor
+    for (const key of ['spark', 'embers', 'vitality', 'soul', 'movement']) expect(form).not.toHaveProperty(key)
   })
 
   test('sem atributos/status, mantém os padrões', () => {
     const form = formFromCharacter({ ...character, attributes: null, status: null })
     expect(form.strength).toBe(10)
     expect(form.size).toBe(10)
-    expect(form.embers).toBe(1)
+    expect(form.initiative).toBe(0)
   })
 })
 

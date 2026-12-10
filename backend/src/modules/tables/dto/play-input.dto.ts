@@ -43,8 +43,8 @@ export class ListMessagesQuery {
  *    (1d20 contra a tabela do sistema; o servidor busca o valor na ficha);
  *  - `tokenId` + `sheetField` (+ `mode`): teste de um atributo/perícia da ficha própria do sistema;
  *  - `tokenId` + `macroId`: rolagem pronta do personagem;
- *  - `tokenId` + `skillId` + `skillOrigin` (+ `mode`): usar habilidade (gasta a Centelha,
- *    testa o atributo do arquétipo e rola o dano da descrição; `domain/skill-use.ts`).
+ *  - `tokenId` + `skillId` + `skillOrigin`: usar habilidade (gasta a Centelha
+ *    e rola o dano da descrição, sem teste; `domain/skill-use.ts`).
  */
 export class RollDto {
   @ApiPropertyOptional({ example: '2d6+3' })

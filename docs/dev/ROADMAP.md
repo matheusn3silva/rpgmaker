@@ -130,9 +130,15 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4f — regras do sistema RPG Maker** (branch `feat/fase-4f-regras-sistema`; PDFs "Atributos" e "Sistemas Importantes")
 - [x] Atributo **Tamanho (TAM)**, com a dica de altura e peso e a distribuição sugerida (8, 10, 10, 10, 12, 12, 14, 16 = 92)
-- [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra e Corpo pela tabela de FOR + TAM
+- [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra pela tabela de FOR + TAM (o Corpo saiu em 2026-12-10: nenhuma regra o usa)
 - [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
 - [x] Sistema de morte: o Mestre decide quando a Vida chega a 0 (regra do autor, 2026-12-05; feito na 4i)
+
+**4j — PDFs de regras de 2026-12-10** (Ashen, Shard, Lumen, Perícias, Feridas, Cenas e Ação, Dever do Mestre; um PR por item)
+- [x] Regras oficiais (branch `feat/regras-oficiais`): Ashen usa CON na Centelha; Brasa = ⌊POD/2⌋, calculada; habilidades sem teste (não falham); reações custam 2 Centelhas + 2 Brasas; Chama Interior +3; textos novos das classes; textos do POD e dos gastos de Centelha no livro; o Corpo saiu
+- [ ] Tipos de habilidade do PDF (Movimento, Livre…) e bônus nos máximos de Vida/Centelha/Brasa, que jogador e Mestre podem mudar (dependem das respostas do autor)
+- [ ] NPCs como o bestiário: só do Mestre, colocados pela aba Peças
+- [ ] Classes criadas pelos usuários (como os Sistemas), para servir a qualquer RPG de mesa
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real

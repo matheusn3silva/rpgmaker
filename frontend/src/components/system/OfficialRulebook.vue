@@ -13,6 +13,10 @@
           <span class="ml-1.5 text-sm">{{ a.label }}</span>
         </li>
       </ul>
+      <p class="mt-3 text-fg-muted" data-testid="power-description">
+        <strong class="text-fg">Poder (POD)</strong> – Indica a força de vontade: quanto maior o POD, maior aptidão com a
+        Centelha. Um humano médio possui POD 10, e alguém com POD 0 é incapaz de utilizar Centelha.
+      </p>
     </section>
 
     <section>
@@ -70,21 +74,19 @@
 
     <section class="grid gap-7 lg:grid-cols-2">
       <div>
-        <SectionTitle>Dano Extra e Corpo</SectionTitle>
-        <p class="mb-3 text-fg-muted">Pela soma de FOR + TAM.</p>
+        <SectionTitle>Dano Extra</SectionTitle>
+        <p class="mb-3 text-fg-muted">Somado ao dano corpo a corpo, pela soma de FOR + TAM.</p>
         <table class="w-full overflow-hidden rounded-md border border-line text-sm">
           <thead class="bg-raised text-fg-muted">
             <tr>
               <th scope="col" class="px-2 py-1.5 text-left font-semibold">FOR + TAM</th>
               <th scope="col" class="px-2 py-1.5 text-left font-semibold">Dano Extra</th>
-              <th scope="col" class="px-2 py-1.5 text-left font-semibold">Corpo</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
             <tr v-for="row in DAMAGE_ROWS" :key="row.range">
               <td class="px-2 py-1 tabular-nums">{{ row.range }}</td>
               <td class="px-2 py-1">{{ row.damageBonus }}</td>
-              <td class="px-2 py-1">{{ row.build }}</td>
             </tr>
           </tbody>
         </table>
@@ -114,14 +116,20 @@
     <section>
       <SectionTitle>Recursos</SectionTitle>
       <ul class="space-y-1.5 text-fg-muted">
-        <li><strong class="text-fg">Centelha:</strong> gasta para usar habilidades, mesmo quando a habilidade falha.</li>
+        <li data-testid="spark-rules">
+          <strong class="text-fg">Gastos de Pontos de Centelha:</strong> quando usa uma habilidade que custa Pontos de Centelha.
+          Habilidades não têm chance de erro, apenas podem ser anuladas por outras habilidades ou resistência do oponente.
+          Reduções no custo de Centelha não são cumulativas. Uma habilidade nunca pode ter seu custo reduzido para menos de 1
+          de Centelha. Para personagens iniciantes, o gasto máximo de Centelha por uso de habilidade é 1. À medida que o
+          personagem progride, se torna possível gastar mais Centelha.
+        </li>
         <li>
-          <strong class="text-fg">Usar habilidade na mesa</strong>: gasta a Centelha e faz um teste do atributo do
-          arquétipo (Força no Ashen, Destreza no Shard, Inteligência no Lumen). Se der certo, o dano escrito na descrição (ex.: 1d8) é rolado.
+          <strong class="text-fg">Usar habilidade na mesa</strong>: gasta a Centelha e, se a descrição tiver dano (ex.: 1d8),
+          rola o dano direto, sem teste. Anular a habilidade (outra habilidade ou a resistência do alvo) fica com o Mestre.
         </li>
         <li>
           <strong class="text-fg">Brasa:</strong> gasta para aprimorar uma habilidade. Na mesa, <strong class="text-fg">Aprimorar</strong>
-          gasta a Brasa do aprimoramento junto com a Centelha (mesmo se falhar), e o dano vem do texto do aprimoramento, se ele tiver um dado.
+          gasta a Brasa do aprimoramento junto com a Centelha, e o dano vem do texto do aprimoramento, se ele tiver um dado.
         </li>
         <li><strong class="text-fg">Luminar:</strong> a moeda do mundo.</li>
       </ul>
@@ -139,6 +147,7 @@ import { SPARK_FORMULA_LABEL } from '@/utils/spark'
 const STATUS = [
   { label: 'Vida', rule: '(CON + TAM) ÷ 2' },
   { label: 'Centelha', rule: '(atributo do arquétipo + POD) ÷ 2' },
+  { label: 'Brasa', rule: 'POD ÷ 2' },
   { label: 'Alma', rule: `POD × ${SOUL_PER_POWER}` },
   { label: 'Movimento', rule: '7 se FOR e DES < TAM · 9 se FOR e DES > TAM · senão 8' },
 ]

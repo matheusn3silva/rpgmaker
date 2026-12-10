@@ -30,41 +30,50 @@ export function soul(a: Pick<AttributeValues, 'power'>): number {
   return a.power * SOUL_PER_POWER
 }
 
+/** Brasa (máxima) = POD ÷ 2, arredondando para baixo (definido pelo autor em 2026-12-10). */
+export function maxEmbers(a: Pick<AttributeValues, 'power'>): number {
+  return Math.floor(a.power / 2)
+}
+
 export interface DamageBonus {
   /** Somado ao dano corpo a corpo: `-2`, `-1`, `+1d4`, `+2d6`… `null` = nenhum. */
   damageBonus: string | null
-  /** Corpo: usado em manobras de luta e perseguições. */
-  build: number
 }
 
-/** Tabela de FOR + TAM (até 104). */
-const DAMAGE_TABLE: readonly { max: number; damageBonus: string | null; build: number }[] = [
-  { max: 12, damageBonus: '-2', build: -2 },
-  { max: 16, damageBonus: '-1', build: -1 },
-  { max: 24, damageBonus: null, build: 0 },
-  { max: 32, damageBonus: '+1d4', build: 1 },
-  { max: 40, damageBonus: '+1d6', build: 2 },
-  { max: 56, damageBonus: '+2d6', build: 3 },
-  { max: 72, damageBonus: '+3d6', build: 4 },
-  { max: 88, damageBonus: '+4d6', build: 5 },
-  { max: 104, damageBonus: '+5d6', build: 6 },
+/**
+ * Tabela de FOR + TAM (até 104). O "Corpo" que saía da mesma tabela foi tirado em 2026-12-10:
+ * nenhuma regra do sistema o usa.
+ */
+const DAMAGE_TABLE: readonly { max: number; damageBonus: string | null }[] = [
+  { max: 12, damageBonus: '-2' },
+  { max: 16, damageBonus: '-1' },
+  { max: 24, damageBonus: null },
+  { max: 32, damageBonus: '+1d4' },
+  { max: 40, damageBonus: '+1d6' },
+  { max: 56, damageBonus: '+2d6' },
+  { max: 72, damageBonus: '+3d6' },
+  { max: 88, damageBonus: '+4d6' },
+  { max: 104, damageBonus: '+5d6' },
 ]
 
-/** Acima de 104: +1d6 e +1 de Corpo a cada 16 pontos (ou parte deles). */
+/** Acima de 104: +1d6 a cada 16 pontos (ou parte deles). */
 export function damageBonus(a: Pick<AttributeValues, 'strength' | 'size'>): DamageBonus {
   const total = a.strength + a.size
   const row = DAMAGE_TABLE.find((r) => total <= r.max)
-  if (row) return { damageBonus: row.damageBonus, build: row.build }
+  if (row) return { damageBonus: row.damageBonus }
   const extra = Math.ceil((total - 104) / 16)
-  return { damageBonus: `+${5 + extra}d6`, build: 6 + extra }
+  return { damageBonus: `+${5 + extra}d6` }
 }
 
-/** Status calculados que ficam salvos na ficha. */
-/** Sem arquétipo (sistema que não usa o Arquétipo), não há Centelha. */
+/**
+ * Status calculados que ficam salvos na ficha.
+ * Sem arquétipo (sistema que não usa o Arquétipo), não há Centelha nem Brasa.
+ */
 export function calculatedStatus(archetype: ArchetypeType | null, a: AttributeValues) {
   return {
     vitality: maxVitality(a),
     spark: archetype ? SparkCalculator.calculate(archetype, a) : 0,
+    embers: archetype ? maxEmbers(a) : 0,
     soul: soul(a),
     movement: movement(a),
   }

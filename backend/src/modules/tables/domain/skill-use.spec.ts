@@ -1,12 +1,6 @@
-import { damageApplies, skillDamageFormula, skillTestAttribute, skillUseError, skillUseFormula } from './skill-use'
+import { skillDamageFormula, skillUseError, skillUseFormula } from './skill-use'
 
 describe('usar habilidade', () => {
-  it('testa o atributo do arquétipo (o mesmo da Centelha)', () => {
-    expect(skillTestAttribute('ASHEN')).toBe('strength')
-    expect(skillTestAttribute('SHARD')).toBe('dexterity')
-    expect(skillTestAttribute('LUMEN')).toBe('intelligence')
-  })
-
   it('passivas não são usadas; sem Centelha suficiente, não usa', () => {
     expect(skillUseError({ type: 'PASSIVA', sparkCost: 0 }, 5)).toMatch(/passivas/)
     expect(skillUseError({ type: 'ATIVA_ACAO', sparkCost: 3 }, 2)).toBe('Centelha insuficiente')
@@ -43,13 +37,5 @@ describe('usar habilidade', () => {
     expect(skillDamageFormula('Move-se 2 metros de distância')).toBeNull()
     expect(skillDamageFormula('Usa o d20 do sistema')).toBe('d20')
     expect(skillDamageFormula('Ad8 não é dado')).toBeNull()
-  })
-
-  it('o dano só sai quando o teste dá certo', () => {
-    expect(damageApplies('NORMAL')).toBe(true)
-    expect(damageApplies('CRITICO')).toBe(true)
-    expect(damageApplies('FRACASSO')).toBe(false)
-    expect(damageApplies('DESASTRE')).toBe(false)
-    expect(damageApplies(null)).toBe(true)
   })
 })

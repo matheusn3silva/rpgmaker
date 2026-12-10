@@ -148,7 +148,7 @@ describe('parseCharacterFile (importar)', () => {
     expect(c.attributes.strength).toBe(14)
     expect(c.attributes.power).toBe(10)
     expect(c.attributes.size).toBe(10) // arquivo v1, sem TAM
-    expect(c.status.embers).toBe(1)
+    expect(c.status.embers).toBe(0) // a Brasa é calculada pelo servidor (POD ÷ 2)
     expect(c.proficiencies).toEqual([{ name: 'Furtividade', value: 3 }])
     expect(c.skills).toEqual([{ name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' }])
   })

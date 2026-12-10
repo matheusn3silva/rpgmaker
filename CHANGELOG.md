@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Regras novas do RPG Maker**
+- **Habilidades não falham mais.** Ao tocar em **Usar**, a Centelha é gasta e, se a descrição tiver um dado de dano, ele é rolado na hora, sem teste. Só outra habilidade ou a resistência do alvo podem anular uma habilidade, e quem decide é o Mestre.
+- A **Brasa** agora é calculada sozinha: **Poder ÷ 2**, arredondado para baixo. Ela aparece com a Vida e a Centelha no formulário da ficha e não é mais digitada. As fichas que já existem foram atualizadas.
+- O **Ashen** agora usa a **Constituição** no lugar da Força: Centelha = (CON + POD) ÷ 2. A Centelha das fichas de Ashen foi recalculada.
+- Novos textos das classes e das habilidades, como nos documentos do sistema. As reações (**Instinto de Ferro**, **Reflexo das Sombras** e **Expulsão**) custam 2 de Centelha e 2 de Brasa. A **Chama Interior** dá +3 de dano no ataque básico.
+- O livro do RPG Maker explica o **Poder** e os **gastos de Centelha**, inclusive o limite por uso para personagens iniciantes.
+- O **Corpo** saiu da ficha e do livro, porque nenhuma regra o usava. O **Dano Extra** continua.
+
 **Temas de madeira**
 - Os temas **Madeira escura** e **Madeira clara** deixaram de ser um teste: agora fazem parte do app.
 
