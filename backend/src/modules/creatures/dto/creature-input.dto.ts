@@ -112,6 +112,14 @@ export class CreateCreatureDto {
   @Max(CREATURE_LIMITS.maxHp, { message: 'Vitalidade alta demais' })
   maxHp?: number
 
+  /** DES: o teste de iniciativa na mesa (padrão 10). */
+  @ApiPropertyOptional({ minimum: 0, maximum: CREATURE_LIMITS.dexterity })
+  @IsOptional()
+  @IsInt({ message: 'DES inválida' })
+  @Min(0, { message: 'DES inválida' })
+  @Max(CREATURE_LIMITS.dexterity, { message: 'DES alta demais' })
+  dexterity?: number
+
   /** Notas do Mestre em Markdown. Só o dono vê. */
   @ApiPropertyOptional()
   @IsOptional()

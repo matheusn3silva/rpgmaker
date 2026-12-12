@@ -4,7 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { CREATURE_INCLUDE, sheetOf, toCreature } from './creature.mapper'
-import { CREATURE_LIMITS, DEFAULT_CREATURE_MAX_HP } from './domain/creature-rules'
+import { CREATURE_LIMITS, DEFAULT_CREATURE_DEXTERITY, DEFAULT_CREATURE_MAX_HP } from './domain/creature-rules'
 import { emptySheet, normalizeSheet, type CreatureSheet } from './domain/creature-sheet'
 import type { CreateCreatureDto, UpdateCreatureDto } from './dto/creature-input.dto'
 import { ownedWorldId } from '../worlds/world-access'
@@ -43,14 +43,22 @@ export class CreaturesService {
     const sheet = { ...emptySheet(dto.kind), ...sheetFields(dto) }
     const worldId = (await ownedWorldId(this.prisma, userId, dto.worldId)) ?? null
     const row = await this.prisma.creature.create({
-      data: { ownerId: userId, worldId, name: dto.name, maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP, notes: dto.notes ?? '', ...sheetData(sheet) },
+      data: {
+        ownerId: userId,
+        worldId,
+        name: dto.name,
+        maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP,
+        dexterity: dto.dexterity ?? DEFAULT_CREATURE_DEXTERITY,
+        notes: dto.notes ?? '',
+        ...sheetData(sheet),
+      },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)
   }
 
   /**
-   * As peças já colocadas ficam como estão (nome e Vitalidade foram copiados).
+   * As peças já colocadas ficam como estão (nome, Vitalidade e DES foram copiados).
    * Trocar o tipo descarta o que o novo tipo não tem (`normalizeSheet`).
    */
   async update(userId: number, id: number, dto: UpdateCreatureDto) {
@@ -60,7 +68,7 @@ export class CreaturesService {
     const worldId = await ownedWorldId(this.prisma, userId, dto.worldId, current.worldId)
     const row = await this.prisma.creature.update({
       where: { id },
-      data: { worldId, name: dto.name, maxHp: dto.maxHp, notes: dto.notes, ...sheetData(sheet) },
+      data: { worldId, name: dto.name, maxHp: dto.maxHp, dexterity: dto.dexterity, notes: dto.notes, ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)

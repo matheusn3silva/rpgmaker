@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Iniciativa por teste**
+- A iniciativa agora é um **teste de DES**. No painel **Batalha**, o Mestre marca quem entra e toca em **Rolar iniciativa**.
+- Para os jogadores, o pedido aparece sozinho: a barra da batalha mostra **Rolar iniciativa** e o app avisa. O resultado vai para o chat.
+- O Mestre rola a iniciativa das criaturas, na barra ou no botão **Rolar** de cada uma na fila. As criaturas do bestiário ganharam o campo **DES** (padrão 10).
+- Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**. No empate, o maior dado vai antes. Quem não está com a mesa aberta não trava a batalha: o app rola por ele. Se alguém demorar, o Mestre toca em **Definir a ordem agora**.
+- O campo **Iniciativa** saiu da ficha, porque não é mais digitado.
+- Nos sistemas criados por vocês, **Iniciativa na mesa** escolhe o atributo do teste (padrão: a DES). Em D&D e Call of Cthulhu, é a Destreza.
+
 **Status que evoluem com o personagem**
 - Na criação da ficha, **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** continuam saindo dos atributos.
 - Depois de salvar, esses valores passam a ser seus: em **Editar → Atributos e status**, mude à mão quando o personagem evoluir. Mudar os atributos depois não recalcula nada. O botão **Usar o cálculo dos atributos** volta para o cálculo, se você quiser.

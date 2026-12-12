@@ -136,8 +136,10 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4j — PDFs de regras de 2026-12-10** (Ashen, Shard, Lumen, Perícias, Feridas, Cenas e Ação, Dever do Mestre; um PR por item)
 - [x] Regras oficiais (branch `feat/regras-oficiais`): Ashen usa CON na Centelha; Brasa = ⌊POD/2⌋, calculada; habilidades sem teste (não falham); reações custam 2 Centelhas + 2 Brasas; Chama Interior +3; textos novos das classes; textos do POD e dos gastos de Centelha no livro; o Corpo saiu
-- [ ] Tipos de habilidade do PDF (Movimento, Livre…) e bônus nos máximos de Vida/Centelha/Brasa, que jogador e Mestre podem mudar (dependem das respostas do autor)
-- [ ] NPCs como o bestiário: só do Mestre, colocados pela aba Peças
+- [x] Tipos de habilidade (branch `feat/tipos-de-habilidade`): Ativa (ação, movimento, reação, ação bônus) e Passiva
+- [x] Status calculados só na criação (branch `feat/status-editaveis`): depois, o jogador edita à mão e o dono ou o Mestre mudam pela mesa (**Editar máximos**)
+- [x] Iniciativa por teste (branch `feat/iniciativa-por-teste`): teste de DES (o sistema escolhe o atributo); o Mestre pede, cada um rola, a ordem sai sozinha; criaturas com DES; o campo Iniciativa saiu da ficha
+- [ ] NPCs com menu próprio e a ficha do PDF: só do Mestre, colocados pela aba Peças
 - [ ] Classes criadas pelos usuários (como os Sistemas), para servir a qualquer RPG de mesa
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
@@ -156,7 +158,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4i — combate no tabuleiro** (pedido do autor em 2026-12-05; um PR por item, nesta ordem)
 
-Decisões do autor: a regra de usar habilidade fica como está (confirmada); a morte vale **só para a peça na mesa**; a ordem da batalha vem da **Iniciativa da ficha** (empate: maior DES; o Mestre digita a das criaturas e pode reordenar); efeitos por rodada agem no **início do turno do alvo**; com obstáculos, o que o jogador já viu fica em **penumbra**.
+Decisões do autor: a regra de usar habilidade fica como está (confirmada); a morte vale **só para a peça na mesa**; a ordem da batalha vem da **Iniciativa da ficha** (empate: maior DES; o Mestre digita a das criaturas e pode reordenar; mudou em 2026-12-12: a iniciativa é um teste de DES, ver 4j); efeitos por rodada agem no **início do turno do alvo**; com obstáculos, o que o jogador já viu fica em **penumbra**.
 - [x] Escudo, dano/cura e efeitos (buffs/debuffs) com Vida/Centelha máx. ± e vantagem/desvantagem nos testes (branch `feat/mesa-efeitos`)
 - [x] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças de 1×1 a 5×5, também pela alça do canto, e cópias de qualquer peça (clonagem) (branch `feat/mesa-morte-e-tamanho`)
 - [x] Régua de distância estilo Owlbear, vista por todos em tempo real, e **Ctrl+Z** nos desenhos (branch `feat/mesa-regua`)

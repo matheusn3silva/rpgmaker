@@ -50,6 +50,8 @@ export interface Creature extends CreatureSheet {
   name: string
   /** Vitalidade. */
   maxHp: number
+  /** DES: o teste de iniciativa na mesa (padrão 10). */
+  dexterity: number
   /** Notas do Mestre (Markdown). */
   notes: string
   imageUrl: string | null
@@ -62,6 +64,8 @@ export interface Creature extends CreatureSheet {
 export interface CreatureInput extends CreatureSheet {
   name: string
   maxHp: number
+  /** DES (teste de iniciativa). */
+  dexterity: number
   notes: string
   /** Um mundo do Mestre; `null` = sem mundo (na edição, tira do mundo). */
   worldId?: number | null

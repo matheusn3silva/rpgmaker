@@ -39,7 +39,7 @@ const IRIS: Character = {
   height: 1.63,
   weight: 54,
   attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, size: 12, power: 12 },
-  status: { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 },
+  status: { vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 },
   proficiencies: [
     { id: 1, value: 15, proficiencyId: 10, proficiency: PROFICIENCIES[0]! },
     { id: 2, value: 0, proficiencyId: 11, proficiency: PROFICIENCIES[1]! },
@@ -208,6 +208,15 @@ describe('status na importação', () => {
     expect(file.version).toBe(5)
     const data = fromCharacterFile(file, CLASSES, PROFICIENCIES)
     expect(data.form.status).toEqual({ vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 })
+  })
+
+  test('a Iniciativa saiu da ficha: não é exportada e, em arquivos antigos, é ignorada', () => {
+    const file = toCharacterFile(IRIS)
+    expect(file.character.status).not.toHaveProperty('initiative')
+    const old = { ...file, character: { ...file.character, status: { ...file.character.status, initiative: 7 } } }
+    const read = parseCharacterFile(JSON.stringify(old))
+    expect(read.ok && read.file.character.status).toEqual({ vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 })
+    expect(fromCharacterFile(old, CLASSES, PROFICIENCIES).form).not.toHaveProperty('initiative')
   })
 
   test('arquivo antigo (v4 ou menos): o servidor calcula pelos atributos', () => {

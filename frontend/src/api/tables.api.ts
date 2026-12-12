@@ -183,9 +183,19 @@ export const tablesApi = {
 
   // ── Batalha (fila de iniciativa e rodadas); `params.sceneId` = cena em preparo (Mestre) ──
 
-  /** (Mestre) Começa a batalha (sem `tokenIds`: todas as peças vivas da cena). */
+  /** (Mestre) Começa a rolagem de iniciativa (sem `tokenIds`: todas as peças vivas da cena). */
   startCombat(id: number, tokenIds: number[] | undefined, params: { sceneId?: number } = {}) {
     return api.post<BoardCombat>(`/tables/${id}/combat`, { tokenIds }, { params })
+  },
+
+  /** Rola a iniciativa destas peças (as que quem pede controla). */
+  rollInitiative(id: number, tokenIds: number[], params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/initiative`, { tokenIds }, { params })
+  },
+
+  /** (Mestre) Não espera mais ninguém: o servidor rola pelas peças que faltam e a batalha começa. */
+  finishInitiative(id: number, params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/initiative/finish`, {}, { params })
   },
 
   /** (Mestre) Termina a batalha. */
@@ -203,13 +213,13 @@ export const tablesApi = {
     return api.post<BoardCombat>(`/tables/${id}/combat/next-round`, { round }, { params })
   },
 
-  /** (Mestre) Põe uma peça na batalha. */
+  /** (Mestre) Põe uma peça na batalha (ela rola a iniciativa para entrar na fila). */
   addCombatant(id: number, tokenId: number, params: { sceneId?: number } = {}) {
     return api.post<BoardCombat>(`/tables/${id}/combat/entries`, { tokenId }, { params })
   },
 
-  /** (Mestre) Muda a Iniciativa ou a posição de uma peça na fila. */
-  updateCombatant(id: number, tokenId: number, input: { initiative?: number; position?: number }, params: { sceneId?: number } = {}) {
+  /** (Mestre) Muda a posição de uma peça na fila. */
+  updateCombatant(id: number, tokenId: number, input: { position: number }, params: { sceneId?: number } = {}) {
     return api.patch<BoardCombat>(`/tables/${id}/combat/entries/${tokenId}`, input, { params })
   },
 

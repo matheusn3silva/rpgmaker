@@ -104,6 +104,13 @@ export class CreateSystemDto {
   @MaxLength(20, { message: 'Escolha um campo para a Vida na mesa' })
   lifeField?: string | null
 
+  /** Atributo do sistema usado no teste de iniciativa (`null` = a DES da ficha base, ou 1d20 sem os Atributos). */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString({ message: 'Escolha um atributo para a iniciativa' })
+  @MaxLength(20, { message: 'Escolha um atributo para a iniciativa' })
+  initiativeField?: string | null
+
   /** Público: aparece para todos e pode ser usado em qualquer mesa. */
   @ApiPropertyOptional()
   @IsOptional()

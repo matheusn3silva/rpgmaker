@@ -4,7 +4,8 @@
     <template v-if="!combat">
       <template v-if="isMaster">
         <p class="mb-3 text-sm text-fg-muted">
-          A fila segue a <strong class="text-fg">Iniciativa</strong> da ficha (empate: maior DES). As criaturas começam com 0: digite a delas depois.
+          A iniciativa é um <strong class="text-fg">teste</strong> (no RPG Maker, de DES): cada jogador rola a da sua peça e você rola a das criaturas.
+          Quando todos com a mesa aberta rolarem, a ordem sai sozinha.
         </p>
         <p v-if="!tokens.length" class="text-sm text-fg-muted">Coloque peças no tabuleiro para começar uma batalha.</p>
         <fieldset v-else class="mb-3">
@@ -20,20 +21,31 @@
           </ul>
         </fieldset>
         <BaseButton class="w-full" :disabled="!chosen.length || busy" @click="$emit('start', chosen)">
-          <AppIcon name="swords" :size="16" /> Começar batalha
+          <AppIcon name="dice" :size="16" /> Rolar iniciativa
         </BaseButton>
       </template>
       <p v-else class="text-sm text-fg-muted">Nenhuma batalha agora. Quando o Mestre começar uma, a ordem dos turnos aparece aqui.</p>
     </template>
 
-    <!-- Batalha em andamento -->
+    <!-- Batalha: rolando a iniciativa ou em andamento -->
     <template v-else>
       <div class="mb-3 flex items-center justify-between gap-2">
-        <p class="font-display text-lg font-bold text-fg" data-testid="battle-round">Rodada {{ combat.round }}</p>
-        <BaseButton v-if="isMaster" variant="secondary" size="sm" :disabled="busy" title="Quem ainda não agiu fica para a próxima rodada" @click="$emit('next-round')">
+        <p v-if="combat.rolling" class="font-display text-lg font-bold text-fg" data-testid="battle-round">Rolando a iniciativa</p>
+        <p v-else class="font-display text-lg font-bold text-fg" data-testid="battle-round">Rodada {{ combat.round }}</p>
+        <BaseButton
+          v-if="isMaster && !combat.rolling"
+          variant="secondary"
+          size="sm"
+          :disabled="busy"
+          title="Quem ainda não agiu fica para a próxima rodada"
+          @click="$emit('next-round')"
+        >
           Passar rodada
         </BaseButton>
       </div>
+      <p v-if="combat.rolling" class="mb-3 text-sm text-fg-muted">
+        Cada um rola a da sua peça. Quando todos com a mesa aberta rolarem, a ordem sai sozinha (quem não está na mesa, o servidor rola).
+      </p>
 
       <ol class="space-y-1" aria-label="Ordem dos turnos">
         <li
@@ -56,22 +68,24 @@
           </button>
           <span v-if="c.current" class="shrink-0 rounded-full bg-accent-bg px-2 py-0.5 text-xs font-bold text-on-accent">Na vez</span>
 
-          <!-- Iniciativa: o Mestre digita (criaturas) ou ajusta -->
-          <input
-            v-if="isMaster"
-            type="number"
-            inputmode="numeric"
-            :value="c.initiative"
-            :min="-COMBAT_LIMITS.initiative"
-            :max="COMBAT_LIMITS.initiative"
-            class="w-14 shrink-0 rounded-md border border-line bg-surface px-1.5 py-0.5 text-center text-base text-fg tabular-nums focus:border-accent focus:outline-none sm:text-sm"
-            :aria-label="`Iniciativa de ${c.token.name}`"
-            title="Iniciativa"
-            @change="onInitiative($event, c)"
-          />
-          <span v-else class="w-8 shrink-0 text-center text-sm text-fg-muted tabular-nums" :title="`Iniciativa ${c.initiative}`">{{ c.initiative }}</span>
+          <!-- Iniciativa: o resultado do teste, ou o botão de rolar (quem controla a peça) -->
+          <span v-if="c.rolled" class="shrink-0 text-sm text-fg-muted tabular-nums" :title="`Iniciativa de ${c.token.name}`" data-testid="initiative-result">
+            {{ rollLabel(c, testRule) }}
+          </span>
+          <BaseButton
+            v-else-if="canRoll(c.token)"
+            size="sm"
+            variant="secondary"
+            :disabled="busy"
+            :aria-label="`Rolar a iniciativa de ${c.token.name}`"
+            data-testid="roll-initiative"
+            @click="$emit('roll', [c.token.id])"
+          >
+            Rolar
+          </BaseButton>
+          <span v-else class="shrink-0 text-xs text-fg-muted italic">Esperando…</span>
 
-          <template v-if="isMaster">
+          <template v-if="isMaster && !combat.rolling">
             <button type="button" :class="iconButton" :disabled="c.position === 0 || busy" :aria-label="`Subir ${c.token.name} na fila`" @click="$emit('move', c.token.id, c.position - 1)">
               <AppIcon name="chevron-up" :size="16" />
             </button>
@@ -105,12 +119,23 @@
       </div>
 
       <div class="mt-4 flex flex-wrap gap-2">
+        <BaseButton
+          v-if="isMaster && combat.rolling"
+          class="flex-1"
+          variant="secondary"
+          :disabled="busy"
+          title="O servidor rola pelas peças que faltam e a batalha começa"
+          data-testid="finish-initiative"
+          @click="$emit('finish')"
+        >
+          Definir a ordem agora
+        </BaseButton>
         <BaseButton v-if="canEnd" class="flex-1" :disabled="busy" @click="$emit('end-turn')">
           <AppIcon name="check" :size="16" /> Finalizar ação
         </BaseButton>
         <BaseButton v-if="isMaster" variant="danger-ghost" :disabled="busy" @click="$emit('end-battle')">Finalizar batalha</BaseButton>
       </div>
-      <p class="mt-3 text-xs text-fg-muted">
+      <p v-if="!combat.rolling" class="mt-3 text-xs text-fg-muted">
         Quando o último da fila finaliza a ação, a próxima rodada começa sozinha. Efeitos por turno (sangramento, veneno…) agem no começo do turno de quem os tem.
       </p>
     </template>
@@ -122,7 +147,8 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import FloatingPanel from './FloatingPanel.vue'
-import { COMBAT_LIMITS, combatants, defaultCombatants, initiativeValue, outsideBattle, type Combatant } from '@/domain/battle'
+import { combatants, defaultCombatants, outsideBattle, rollLabel } from '@/domain/battle'
+import type { TestRule } from '@/domain/test-rules'
 import type { BoardCombat, BoardToken } from '@/types/table.types'
 
 const props = defineProps<{
@@ -131,18 +157,25 @@ const props = defineProps<{
   isMaster: boolean
   /** Quem está olhando pode finalizar a ação da vez. */
   canEnd: boolean
+  /** Eu (o jogador só rola a iniciativa das suas peças; o Mestre, de qualquer uma). */
+  myId?: number
+  /** Regra de teste do sistema da mesa (para mostrar o resultado da iniciativa). */
+  testRule: TestRule
   busy?: boolean
 }>()
 const emit = defineEmits<{
   close: []
   start: [tokenIds: number[]]
+  /** Rolar a iniciativa destas peças. */
+  roll: [tokenIds: number[]]
+  /** (Mestre) Não esperar mais ninguém: o servidor rola pelo resto. */
+  finish: []
   'end-turn': []
   'next-round': []
   'end-battle': []
   add: [tokenId: number]
   remove: [tokenId: number]
   move: [tokenId: number, position: number]
-  initiative: [tokenId: number, value: number]
   focus: [tokenId: number]
 }>()
 
@@ -167,13 +200,6 @@ function add() {
   adding.value = null
 }
 
-function onInitiative(event: Event, c: Combatant) {
-  const input = event.target as HTMLInputElement
-  const value = initiativeValue(input.value)
-  if (value === null || value === c.initiative) {
-    input.value = String(c.initiative)
-    return
-  }
-  emit('initiative', c.token.id, value)
-}
+/** Rola a iniciativa: o Mestre, de qualquer peça; o jogador, das suas. */
+const canRoll = (token: BoardToken) => props.isMaster || token.ownerId === props.myId
 </script>

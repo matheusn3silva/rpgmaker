@@ -86,10 +86,13 @@ describe('formulário', () => {
       sheetFields: [{ id: 'san', label: 'Sanidade', type: 'RECURSO' }],
       baseParts: ['PERICIAS'],
       lifeField: 'san',
+      initiativeField: 'agi',
       canEdit: true,
       canUse: true,
     }
     const form = systemToForm(detail)
+    expect(form.initiativeField).toBe('agi')
+    expect(systemToForm({ ...detail, initiativeField: undefined }).initiativeField).toBeNull()
     expect(form).toMatchObject({ name: 'Zumbis', rules: 'R', quickRolls: [{ name: 'A', formula: '1d6' }] })
     form.quickRolls[0]!.name = 'B'
     expect(detail.quickRolls[0]!.name).toBe('A')
@@ -132,6 +135,14 @@ describe('formulário', () => {
     expect(systemPayload({ ...form, baseParts: [] }).lifeField).toBe('pv')
     expect(systemPayload({ ...form, baseParts: ['ATRIBUTOS'] }).lifeField).toBeNull()
     expect(systemPayload({ ...form, baseParts: [], sheetFields: [] }).lifeField).toBeNull()
+  })
+
+  it('payload: o atributo da iniciativa só vai se ainda for um Atributo da ficha', () => {
+    const fields = [{ id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' as const }]
+    const form = { ...emptySystemForm(), name: 'd20', sheetFields: fields, initiativeField: 'agi' }
+    expect(emptySystemForm().initiativeField).toBeNull()
+    expect(systemPayload(form).initiativeField).toBe('agi')
+    expect(systemPayload({ ...form, sheetFields: [] }).initiativeField).toBeNull()
   })
 })
 

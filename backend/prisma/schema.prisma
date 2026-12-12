@@ -160,13 +160,14 @@ model CharacterAttributes {
 model CharacterStatus {
   id Int @id @default(autoincrement())
 
-  // Vida, Centelha, Brasa (POD / 2), Alma e Movimento são calculados pelo servidor (characters/domain/derived-stats.ts)
-  vitality   Int @default(10)
-  spark      Int @default(1)
-  embers     Int @default(1)
-  soul       Int @default(120)
-  initiative Int @default(0)
-  movement   Int @default(8)
+  // Vida, Centelha, Brasa (POD / 2), Alma e Movimento: calculados pelo servidor na criação; depois,
+  // o jogador (ou o Mestre, na mesa) edita à mão (characters/domain/derived-stats.ts).
+  // A iniciativa não fica na ficha: é um teste de DES na mesa (tables/domain/initiative-roll.ts).
+  vitality Int @default(10)
+  spark    Int @default(1)
+  embers   Int @default(1)
+  soul     Int @default(120)
+  movement Int @default(8)
 
   characterId Int       @unique
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
@@ -234,25 +235,28 @@ model CharacterProficiency {
 // e não tem dono; os outros são criados pelos usuários (privados ou públicos).
 
 model RpgSystem {
-  id          Int      @id @default(autoincrement())
+  id              Int      @id @default(autoincrement())
   /// Sistema oficial do app (ex.: "RPGMAKER"); null = criado por um usuário.
-  key         String?  @unique @db.VarChar(30)
-  name        String   @db.VarChar(60)
-  description String   @default("") @db.VarChar(300)
+  key             String?  @unique @db.VarChar(30)
+  name            String   @db.VarChar(60)
+  description     String   @default("") @db.VarChar(300)
   /// Livro de regras em Markdown (o oficial é mostrado a partir do código).
-  rules       String   @default("")
+  rules           String   @default("")
   /// Como os testes de atributo/perícia são rolados (systems/domain/test-rules.ts).
-  testRule    String   @default("D20_TABELA") @db.VarChar(30)
+  testRule        String   @default("D20_TABELA") @db.VarChar(30)
   /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
-  quickRolls  Json     @default("[]")
+  quickRolls      Json     @default("[]")
   /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
-  sheetFields Json     @default("[]")
+  sheetFields     Json     @default("[]")
   /// Partes da ficha base do RPG Maker que o sistema usa (systems/domain/base-parts.ts).
-  baseParts   String[] @default(["ARQUETIPO", "ATRIBUTOS", "PERICIAS", "HABILIDADES"])
+  baseParts       String[] @default(["ARQUETIPO", "ATRIBUTOS", "PERICIAS", "HABILIDADES"])
   /// Sem os Atributos: id do campo Recurso que vira a Vida da peça na mesa (null = sem Vida).
-  lifeField   String?  @db.VarChar(20)
+  lifeField       String?  @db.VarChar(20)
+  /// Atributo do sistema (campo ATRIBUTO) usado no teste de iniciativa. null = a DES da ficha
+  /// base (com os Atributos) ou 1d20 (sem eles). tables/domain/initiative-roll.ts.
+  initiativeField String?  @db.VarChar(20)
   /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
-  isPublic    Boolean  @default(false)
+  isPublic        Boolean  @default(false)
 
   ownerId Int?
   owner   User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -400,7 +404,9 @@ model TableCombat {
   round   Int  @default(1)
   /// Posição na fila de quem está na vez.
   turn    Int  @default(0)
-  /// Fila na ordem em que agem: `[{ tokenId, initiative, dexterity }]`.
+  /// Rodada 0 = rolando a iniciativa (a batalha começa quando todos rolarem).
+  /// Fila na ordem em que agem: `[{ tokenId, initiative, dexterity, roll }]`
+  /// (`initiative` = número que ordena; `null` = ainda não rolou).
   entries Json @default("[]")
 
   createdAt DateTime @default(now())
@@ -450,6 +456,8 @@ model TableToken {
   /// Só para criaturas.
   name            String?   @db.VarChar(50)
   maxHp           Int?
+  /// DES da criatura (teste de iniciativa). Personagens usam a da ficha.
+  dexterity       Int       @default(10)
   /// Criatura do bestiário de onde a peça saiu (imagem e anotações). Apagar a
   /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
   creatureId      Int?
@@ -502,6 +510,8 @@ model Creature {
   storyRole   String @default("")
   defense     Int?
   movement    Int?
+  /// DES (teste de iniciativa).
+  dexterity   Int    @default(10)
   /// Usos de Pulso por combate (Monstro 0, Mini-chefe 1, Chefão 2–3).
   pulses      Int    @default(0)
   /// Só no Chefão (opcional): usos de Pulso de Brasa por combate (0–2).

@@ -15,7 +15,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 | **Lumen** | Magia | (INT + POD) / 2 |
 
 - **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença, Tamanho e Poder.
-- **Recursos:** **Centelha** é gasta para usar habilidades (que não falham), **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Brasa, Alma e Movimento são calculados pelos atributos na criação e depois mudam à mão, quando o personagem evolui).
+- **Recursos:** **Centelha** é gasta para usar habilidades (que não falham), **Brasa** para aprimorá-las, e há ainda Vida, Alma e Movimento (Vida, Centelha, Brasa, Alma e Movimento são calculados pelos atributos na criação e depois mudam à mão, quando o personagem evolui). A iniciativa é um teste de DES feito na mesa.
 - **Testes:** 1d20 contra a tabela do sistema (Normal, Bom e Extremo), com vantagem e desvantagem.
 - **Progressão:** o **Grau** é o nível do personagem e começa em 0. A moeda do mundo é o **Luminar**.
 - **Perícias:** 31, agrupadas em Combate, Sobrenatural, Investigação, Social, Prática e Especial.
@@ -31,7 +31,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Tabuleiro infinito com **cenas** (cada uma com a sua configuração; o Mestre escolhe quais jogadores veem cada cena), mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
 - Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
 - **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
-- **Batalha:** fila de **iniciativa** pela ficha, rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
+- **Batalha:** **iniciativa** por teste (cada um rola a da sua peça e a ordem sai sozinha), rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
 - Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa e rolam o dano, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
 - Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), madeira escura, clara ou clássica nas barras e janelas, menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
@@ -246,7 +246,7 @@ rpgmaker/
 |---|---|
 | `/tables`, `/tables/join`, `/tables/:id` | Criar, entrar por convite, ver e editar mesas |
 | `/tables/:id/tokens[/:tokenId]` | Colocar, mover, redimensionar e tirar peças (`/move` move várias de uma vez; `/copy`, `/hit`, `/death`, `/effects` no combate) |
-| `/tables/:id/combat` (`/end-turn`, `/next-round`, `/entries`) | Batalha: começar e terminar, passar a vez e a rodada, organizar a fila |
+| `/tables/:id/combat` (`/initiative`, `/initiative/finish`, `/end-turn`, `/next-round`, `/entries`) | Batalha: rolar a iniciativa, começar e terminar, passar a vez e a rodada, organizar a fila |
 | `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa, paredes, penumbra e mapa de fundo |
 | `/tables/:id/messages`, `/rolls` | Chat e rolagens |
 | `/systems`, `/worlds`, `/creatures` | Sistemas de RPG, mundos e bestiário do usuário |

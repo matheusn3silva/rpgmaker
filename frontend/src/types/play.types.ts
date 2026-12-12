@@ -98,9 +98,11 @@ export interface TableSheet {
   className: string | null
   archetype: Archetype | null
   attributes: CharacterAttributes | null
-  /** Brasa vem do Arquétipo; Alma, Iniciativa e Movimento, dos Atributos. */
-  /** Máximos da ficha (`null` = parte que o sistema não usa). Dono e Mestre mudam pela mesa (`sheet-status`). */
-  status: { vitality: number | null; spark: number | null; embers: number | null; soul: number | null; initiative: number | null; movement: number | null } | null
+  /**
+   * Máximos da ficha (`null` = parte que o sistema não usa): Centelha e Brasa vêm do Arquétipo;
+   * Vida, Alma e Movimento, dos Atributos. Dono e Mestre mudam pela mesa (`sheet-status`).
+   */
+  status: { vitality: number | null; spark: number | null; embers: number | null; soul: number | null; movement: number | null } | null
   /** Dano Extra (FOR + TAM). */
   derived: { damageBonus: string | null } | null
   proficiencies: { id: number; name: string; category: ProficiencyCategory; value: number }[]

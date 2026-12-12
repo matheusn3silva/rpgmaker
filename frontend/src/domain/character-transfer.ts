@@ -22,6 +22,8 @@ export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
  * v4: tipo de cada habilidade (Ativa: ação, movimento, reação, ação bônus; Passiva). Arquivos antigos: Ativa (ação).
  * v5: Vida, Centelha, Brasa, Alma e Movimento são importados como estão no arquivo (desde 2026-12-12 eles
  *     são editados à mão depois da criação). Nos arquivos v1–v4 eram só informação: o servidor recalcula.
+ *     A Iniciativa saiu da ficha (2026-12-12; é um teste de DES na mesa): deixou de ser exportada e,
+ *     nos arquivos que a trazem, é ignorada (o formato continua o mesmo, por isso a versão não muda).
  */
 export const CHARACTER_FILE_VERSION = 5
 
@@ -58,8 +60,11 @@ export interface PortableCharacter {
   coins: number
   history: string
   attributes: Record<(typeof ATTRIBUTES)[number]['key'], number>
-  /** Iniciativa e (a partir da v5) Vida, Centelha, Brasa, Alma e Movimento são importados. */
-  status: { vitality: number; spark: number; embers: number; soul: number; initiative: number; movement: number }
+  /**
+   * A partir da v5, Vida, Centelha, Brasa, Alma e Movimento são importados como estão.
+   * A Iniciativa saiu da ficha (é um teste de DES na mesa): arquivos que a trazem são lidos sem ela.
+   */
+  status: { vitality: number; spark: number; embers: number; soul: number; movement: number }
   proficiencies: { name: string; value: number }[]
   skills: PortableSkill[]
 }
@@ -104,7 +109,6 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
         spark: character.status?.spark ?? 0,
         embers: character.status?.embers ?? 0,
         soul: character.status?.soul ?? 0,
-        initiative: character.status?.initiative ?? base.initiative,
         movement: character.status?.movement ?? 0,
       },
       // Só as perícias com pontos (as demais voltam como 0 na importação)
@@ -205,7 +209,6 @@ export function parseCharacterFile(raw: string): ParseResult {
           spark: count(status.spark, 0),
           embers: count(status.embers, 0),
           soul: count(status.soul, 0),
-          initiative: count(status.initiative, base.initiative),
           movement: count(status.movement, 0),
         },
         proficiencies: (Array.isArray(c.proficiencies) ? c.proficiencies : [])
@@ -285,7 +288,6 @@ export function fromCharacterFile(
     weight: c.weight,
     coins: c.coins,
     ...c.attributes,
-    initiative: c.status.initiative,
     // Arquivos antigos: o servidor calcula pelos atributos (como na época)
     status: file.version >= STATUS_KEPT_FROM ? statusFrom(c.status) : null,
     history: c.history,

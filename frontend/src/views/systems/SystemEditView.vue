@@ -74,6 +74,13 @@
             <code>Pontos de Vida</code>.
           </p>
         </div>
+        <div class="space-y-1.5" data-testid="initiative-field">
+          <BaseSelect v-model="initiativeField" label="Iniciativa na mesa" :options="initiativeOptions" />
+          <p class="text-xs text-fg-muted">
+            Na batalha, cada um faz um teste deste atributo e a ordem sai do resultado. Para escolher outro, crie um campo
+            <strong class="text-fg">Atributo</strong> na ficha do sistema.
+          </p>
+        </div>
       </BaseCard>
 
       <BaseCard class="space-y-3">
@@ -230,6 +237,7 @@ import {
   BASE_PART_NEEDS,
   BASE_PARTS,
   basePartLabel,
+  initiativeFieldOptions,
   lifeFieldOptions,
   moveField,
   newFieldId,
@@ -275,6 +283,16 @@ const lifeOptions = computed(() => [{ value: '', label: 'Nenhuma (a peça fica s
 const lifeField = computed({
   get: () => form.value.lifeField ?? '',
   set: (value: string) => (form.value.lifeField = value || null),
+})
+
+/** "Iniciativa na mesa": a DES da ficha base (ou 1d20, sem os Atributos) ou um Atributo do sistema. */
+const initiativeOptions = computed(() => [
+  { value: '', label: form.value.baseParts.includes('ATRIBUTOS') ? 'DES (da ficha base)' : 'Nenhum (cada um rola 1d20)' },
+  ...initiativeFieldOptions(form.value.sheetFields).map((o) => ({ value: o.id, label: o.label })),
+])
+const initiativeField = computed({
+  get: () => form.value.initiativeField ?? '',
+  set: (value: string) => (form.value.initiativeField = value || null),
 })
 
 /** Atributos da lista, para ligar cada perícia ao seu. */

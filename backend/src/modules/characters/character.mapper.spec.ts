@@ -41,13 +41,10 @@ describe('CharacterMapper', () => {
     expect(Object.keys(attributes)).toHaveLength(8)
   })
 
-  it('monta o status: Iniciativa digitada, o resto calculado', () => {
-    const status = CharacterMapper.toStatus(
-      { ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11, initiative: 2 },
-      'SHARD',
-    )
+  it('monta o status calculado (a iniciativa não fica na ficha)', () => {
+    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11 }, 'SHARD')
     // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Brasa 12/2 = 6 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
-    expect(status).toEqual({ initiative: 2, vitality: 12, spark: 14, embers: 6, soul: 144, movement: 8 })
+    expect(status).toEqual({ vitality: 12, spark: 14, embers: 6, soul: 144, movement: 8 })
   })
 
   it('sem valores enviados, calcula (criação); com valores, eles valem (edição ou importação)', () => {
@@ -95,7 +92,7 @@ describe('toCharacterSummary', () => {
   }
 
   it('inclui os recursos para o card da lista', () => {
-    const status = { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 }
+    const status = { vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 }
     const summary = toCharacterSummary({ ...base, status } as never)
     expect(summary).toMatchObject({ class_name: 'Shard', archetype: 'SHARD', status })
   })

@@ -127,7 +127,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
       'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade), **Número** (como Defesa) e **Texto** (como Antecedente).',
       'Escolha o **atributo** de cada perícia (por exemplo, Furtividade → Destreza). As regras **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo** (estilo Ordem Paranormal) usam esse atributo no teste.',
-      'Em **Ficha base do RPG Maker**, escolha quais partes da ficha do RPG Maker o seu sistema usa: **Arquétipo**, **Atributos**, **Perícias** e **Habilidades**. Sem os Atributos, escolha em **Vida na mesa** o Recurso que vira a Vida da peça.',
+      'Em **Ficha base do RPG Maker**, escolha quais partes da ficha do RPG Maker o seu sistema usa: **Arquétipo**, **Atributos**, **Perícias** e **Habilidades**. Sem os Atributos, escolha em **Vida na mesa** o Recurso que vira a Vida da peça. Em **Iniciativa na mesa**, escolha o atributo do teste de iniciativa (padrão: a DES).',
       'Marque **Compartilhar com a comunidade** para que outras pessoas possam ver e usar o seu sistema.',
       'Gostou de um sistema? Toque em **Fazer uma cópia** para adaptar do seu jeito.',
     ],
@@ -147,7 +147,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Bestiário** no menu e toque em **Nova criatura**.',
       'Escolha o **tipo de ficha**: **Monstro comum** (sem habilidades), **Mini-chefe** (1 habilidade, 1 Pulso por combate) ou **Chefão** (2 a 3 Pulsos; pode ter Pulso de Brasa, Centelha e Brasa).',
-      'Preencha **Vitalidade**, **Defesa** e **Movimento**, os **ataques** (nome, dano e efeito) e as **habilidades**. Em **Efeitos especiais**, marque os da referência e troque o X pelo número.',
+      'Preencha **Vitalidade**, **DES** (o teste de iniciativa na batalha), **Defesa** e **Movimento**, os **ataques** (nome, dano e efeito) e as **habilidades**. Em **Efeitos especiais**, marque os da referência e troque o X pelo número.',
       'As **Notas do Mestre** (comportamento, fraquezas, fase 2) e a ficha inteira só você vê.',
       'Na mesa, abra **Peças**: em **Do bestiário**, toque em **Colocar**. Cada nova peça ganha um número ("Lobo 2").',
       'Toque na peça para ver a **Ficha**: toque num ataque para rolar o dano e em **Usar** numa habilidade para gastar um Pulso.',
@@ -245,10 +245,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Turnos e rodadas',
     icon: 'swords',
     group: 'mesa',
-    summary: 'A fila de iniciativa mostra de quem é a vez. Uma rodada acaba quando todos agiram.',
+    summary: 'Cada um rola a iniciativa e a fila mostra de quem é a vez. Uma rodada acaba quando todos agiram.',
     steps: [
-      'Quando o Mestre começa a batalha, aparece a barra **Rodada · Vez de…** embaixo, e a peça da vez ganha um anel tracejado.',
-      'A ordem segue a **Iniciativa** da ficha (empate: maior DES).',
+      'Quando o Mestre pede a iniciativa, aparece a barra da batalha embaixo com **Rolar iniciativa**: toque para rolar o teste do seu personagem (no RPG Maker, de **DES**). O resultado vai para o chat.',
+      'Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**; no empate, o maior dado vai antes. A barra passa a mostrar **Rodada · Vez de…**, e a peça da vez ganha um anel tracejado.',
       'Na sua vez, faça a sua ação e toque em **Finalizar ação**. A vez passa para o próximo.',
       'Depois do último da fila, a próxima rodada começa sozinha.',
       'Efeitos por turno (**Sangrando**, **Envenenado**, **Regenerando**…) agem no começo do turno de quem os tem, e o chat conta o que aconteceu. A duração conta os turnos dessa peça.',
@@ -257,9 +257,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque na barra da batalha para ver a fila inteira no painel **Batalha**.',
       'Peças mortas continuam na fila, riscadas, mas a vez pula por elas.',
       'Quando a vez chega no seu personagem, o app avisa: **Sua vez**.',
+      'Quem não está com a mesa aberta não trava a batalha: o servidor rola a iniciativa por ele.',
     ],
     master:
-      'Abra **Batalha**, marque quem entra e toque em **Começar batalha**. Criaturas começam com Iniciativa 0: digite a delas na fila (a peça muda de lugar sozinha). Use as setas para reordenar, **Pôr** para colocar mais uma peça e o **x** para tirar. **Passar rodada** pula quem ainda não agiu; **Finalizar batalha** encerra a fila (as peças e os efeitos ficam). Você também pode finalizar a ação de qualquer peça.',
+      'Abra **Batalha**, marque quem entra e toque em **Rolar iniciativa**. Os jogadores recebem o pedido; as criaturas são suas: role a delas na barra (**Rolar iniciativa**) ou no **Rolar** de cada uma na fila (a DES delas fica no bestiário). Se alguém demorar, **Definir a ordem agora** rola pelo resto. Depois, use as setas para reordenar, **Pôr** para colocar mais uma peça (ela rola a iniciativa para entrar) e o **x** para tirar. **Passar rodada** pula quem ainda não agiu; **Finalizar batalha** encerra a fila (as peças e os efeitos ficam). Você também pode finalizar a ação de qualquer peça.',
   },
   {
     id: 'drawing',

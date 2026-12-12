@@ -14,10 +14,13 @@ import {
   fieldAttributeLabel,
   fieldAttributeShort,
   hasPart,
+  initiativeAttributeLabel,
+  initiativeFieldOptions,
   lifeFieldOptions,
   newFieldId,
   partsOf,
   toggleBasePart,
+  validInitiativeField,
   validLifeField,
 } from '@/domain/system-sheet'
 import { systemPayload, emptySystemForm, validateSystemForm } from '@/domain/systems'
@@ -133,6 +136,17 @@ describe('partes da ficha base', () => {
     expect(validLifeField(FIELDS, [], 'for')).toBeNull()
     expect(validLifeField(FIELDS, ['ATRIBUTOS'], 'san')).toBeNull()
     expect(validLifeField(FIELDS, [], null)).toBeNull()
+  })
+
+  it('Iniciativa na mesa: um Atributo do sistema; sem escolha, a DES (com os Atributos) ou 1d20', () => {
+    expect(initiativeFieldOptions(FIELDS)).toEqual([{ id: 'for', label: 'Força' }])
+    expect(validInitiativeField(FIELDS, 'for')).toBe('for')
+    expect(validInitiativeField(FIELDS, 'san')).toBeNull()
+    expect(validInitiativeField(FIELDS, null)).toBeNull()
+    expect(initiativeAttributeLabel(FIELDS, [], 'for')).toBe('Força')
+    expect(initiativeAttributeLabel(FIELDS, ['ATRIBUTOS'], null)).toBe('DES')
+    expect(initiativeAttributeLabel(FIELDS, ['ATRIBUTOS'], 'sumiu')).toBe('DES')
+    expect(initiativeAttributeLabel(FIELDS, ['PERICIAS'], null)).toBeNull()
   })
 
   it('id de campo novo não repete os existentes', () => {
