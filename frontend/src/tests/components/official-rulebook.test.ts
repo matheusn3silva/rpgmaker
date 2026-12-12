@@ -15,10 +15,10 @@ describe('OfficialRulebook', () => {
     expect(wrapper.text()).toContain('Centelha = (CON + POD) ÷ 2')
   })
 
-  test('habilidades não falham e o limite de Centelha fica no texto', () => {
+  test('habilidades não falham e o gasto mínimo de Centelha fica no texto', () => {
     const rules = wrapper.get('[data-testid="spark-rules"]').text()
     expect(rules).toContain('Habilidades não têm chance de erro')
-    expect(rules).toContain('o gasto máximo de Centelha por uso de habilidade é 1')
+    expect(rules).toContain('o gasto mínimo de Centelha por uso de habilidade é 1')
     expect(wrapper.text()).toContain('sem teste')
   })
 

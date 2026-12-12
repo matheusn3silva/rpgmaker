@@ -120,7 +120,7 @@
           <strong class="text-fg">Gastos de Pontos de Centelha:</strong> quando usa uma habilidade que custa Pontos de Centelha.
           Habilidades não têm chance de erro, apenas podem ser anuladas por outras habilidades ou resistência do oponente.
           Reduções no custo de Centelha não são cumulativas. Uma habilidade nunca pode ter seu custo reduzido para menos de 1
-          de Centelha. Para personagens iniciantes, o gasto máximo de Centelha por uso de habilidade é 1. À medida que o
+          de Centelha. Para personagens iniciantes, o gasto mínimo de Centelha por uso de habilidade é 1. À medida que o
           personagem progride, se torna possível gastar mais Centelha.
         </li>
         <li>

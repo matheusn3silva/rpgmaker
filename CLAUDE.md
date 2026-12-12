@@ -53,7 +53,7 @@ Aplicação web fullstack para **criar e gerenciar fichas de personagem** de um 
 | Grau (de Força) | `Character.level` | Nível; começa em **0**. A UI mistura "Grau" e "Nível", o termo correto é **Grau** |
 | Atributos | `CharacterAttributes` | FOR `strength`, DES `dexterity`, CON `constitution`, INT `intelligence`, EDU `education`, PRE `presence`, **TAM `size`** (altura e peso), POD `power`. Padrão 10. Distribuição sugerida: 8, 10, 10, 10, 12, 12, 14, 16 (= 92) |
 | Pontos de Vida / Vitalidade | `status.vitality` | **Calculada**: ⌊(CON + TAM) / 2⌋ |
-| **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades. Habilidades **não falham** (sem teste; anular fica com o Mestre). **Calculada**: ⌊(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2⌋. Limite de gasto por uso: só texto no livro |
+| **Centelha** (PS) | `status.spark`, `sparkCost` | Recurso gasto para usar habilidades. Habilidades **não falham** (sem teste; anular fica com o Mestre). **Calculada**: ⌊(ATRIBUTO_DO_ARQUÉTIPO + POD) / 2⌋. Gasto mínimo de 1 por uso: só texto no livro |
 | **Brasa** (PE) | `status.embers` (máximo), `TableToken.embers` (atual na mesa), `emberCost` | Recurso gasto para **aprimorar** uma habilidade (`upgradeDescription`). **Calculada**: ⌊POD / 2⌋ (0 sem arquétipo). Na mesa, "Aprimorar" gasta Centelha + Brasa e rola o dano do aprimoramento (`tables/domain/skill-use.ts`) |
 | Escudo / Efeitos | `TableToken.shield`, `TableToken.effects` (JSON) | Só na mesa. Escudo absorve o dano antes da Vida. Efeito = buff/debuff com Vida/Centelha máx. ± e vantagem/desvantagem nos testes (`tables/domain/token-effects.ts`) |
 | Alma | `status.soul` | **Calculada**: POD × 12 (definido pelo autor) |
