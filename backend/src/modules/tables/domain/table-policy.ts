@@ -13,7 +13,7 @@ export const TablePolicy = {
   canSeeInvite: (role: TableRole) => role === 'MESTRE',
   /** Mover, mudar a Vida/Centelha e tirar a peça: o Mestre faz com todas; o Jogador, com as suas. */
   canControlToken: (role: TableRole, ownsToken: boolean) => role === 'MESTRE' || ownsToken,
-  /** Criaturas (NPCs/monstros) são do Mestre. */
+  /** Criaturas e NPCs são do Mestre. */
   canAddCreature: (role: TableRole) => role === 'MESTRE',
   /** Apagar um desenho: o autor ou o Mestre. */
   canEraseDrawing: (role: TableRole, isAuthor: boolean) => role === 'MESTRE' || isAuthor,

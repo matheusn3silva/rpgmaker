@@ -134,11 +134,13 @@
             :selected="selectedToken"
             :busy-key="busyKey"
             :creatures="tableCreatures"
+            :npcs="tableNpcs"
             @close="panel = null"
             @focus="focusToken"
             @place-character="(characterId) => placeToken({ characterId }, `c${characterId}`)"
             @place-creature="placeCreature"
             @place-from-bestiary="(c) => placeToken({ creatureId: c.id, name: c.name }, `b${c.id}`)"
+            @place-npc="(n) => placeToken({ npcId: n.id, name: n.name }, `n${n.id}`)"
           />
           <SheetPanel
             v-else-if="panel === 'sheet'"
@@ -156,7 +158,6 @@
             @roll-field="rollSheetField"
             @sheet-resource="updateSheetResource"
             @sheet-status="updateSheetStatus"
-            @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
           />
           <SkillsPanel
             v-else-if="panel === 'skills'"
@@ -344,6 +345,7 @@
               :can-control="canControl(selected)"
               :show-hp="hpVisible(selected, canControl(selected))"
               :creature="selectedCreature"
+              :npc="selectedNpc"
               :busy="rolling || combatBusy"
               @close="selectedToken = null"
               @center="centerOnToken(selected)"
@@ -532,6 +534,7 @@ import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { charactersApi } from '@/api/characters.api'
 import { creaturesApi } from '@/api/creatures.api'
+import { npcsApi } from '@/api/npcs.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
 import { charactersOfSystem } from '@/domain/systems'
@@ -573,6 +576,7 @@ import { actionFor, comboFromEvent } from '@/domain/shortcuts'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
+import type { Npc } from '@/types/npc.types'
 import { ABILITY_INFO, formulaIn } from '@/domain/bestiary'
 import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
@@ -820,12 +824,12 @@ function markPending(id: number, delta: 1 | -1) {
 
 /** Coloca a peça no meio da tela (ou na casa livre mais perto). */
 async function placeToken(
-  input: { characterId: number } | { name: string; maxHp: number } | { creatureId: number; name: string },
+  input: { characterId: number } | { name: string; maxHp: number } | { creatureId: number; name: string } | { npcId: number; name: string },
   key: string,
 ) {
   const { width, height } = viewport()
   const cell = cellAt(screenToWorld(camera.value, width / 2, height / 2))
-  // Criaturas com o mesmo nome ganham número ("Lobo 2"), para o Mestre diferenciar
+  // Criaturas e NPCs com o mesmo nome ganham número ("Lobo 2"), para o Mestre diferenciar
   if ('name' in input) input = { ...input, name: nextCreatureName(input.name, table.value?.board.tokens ?? []) }
   busyKey.value = key
   try {
@@ -1132,14 +1136,34 @@ async function loadCreatures() {
   }
 }
 
-/** Anotações da criatura selecionada (vêm do bestiário, que só o Mestre carrega). */
 /** Ficha da criatura do bestiário da peça escolhida (só o Mestre carrega o bestiário). */
 const selectedCreature = computed(() => {
   const id = selected.value?.creature?.id
   return id ? (creatures.value?.find((c) => c.id === id) ?? null) : null
 })
 
-/** Ataque da ficha: se o dano é um dado, rola; senão, avisa no chat. */
+// ── NPCs (Mestre) ───────────────────────────────────────────
+
+/** NPCs do Mestre (`null` = carregando ou não é Mestre). */
+const npcs = ref<Npc[] | null>(null)
+/** No painel Peças, só os NPCs do mundo da mesa (ou sem mundo). */
+const tableNpcs = computed(() => npcs.value?.filter((n) => fitsTableWorld(table.value?.world?.id, n)) ?? null)
+
+async function loadNpcs() {
+  try {
+    npcs.value = (await npcsApi.list()).data
+  } catch {
+    npcs.value = []
+    toast.error('Não foi possível abrir os NPCs.')
+  }
+}
+
+/** Ficha do NPC da peça escolhida (só o Mestre carrega os NPCs dele). */
+const selectedNpc = computed(() => {
+  const id = selected.value?.npc?.id
+  return id ? (npcs.value?.find((n) => n.id === id) ?? null) : null
+})
+
 /** Ataque de criatura ou de NPC: rola o dano se for uma fórmula; senão, avisa no chat. */
 async function creatureAttack(token: BoardToken, attack: CreatureAttack) {
   const formula = formulaIn(attack.damage)
@@ -1827,7 +1851,10 @@ async function load() {
     journal.value = []
     journalLoaded = false
     if (panel.value === 'campaign' && campaignTab.value === 'journal') void loadJournal()
-    if (table.value.myRole === 'MESTRE') void loadCreatures()
+    if (table.value.myRole === 'MESTRE') {
+      void loadCreatures()
+      void loadNpcs()
+    }
     restoreCamera()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Não foi possível abrir a mesa.'

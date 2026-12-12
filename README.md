@@ -23,7 +23,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 ## ✨ Funcionalidades
 
 **Fichas**
-- Personagens e **NPCs** com foto, atributos, status (calculados na criação e editáveis depois), perícias, habilidades da classe e próprias, inventário e história em Markdown
+- Personagens com foto, atributos, status (calculados na criação e editáveis depois), perícias, habilidades da classe e próprias, inventário e história em Markdown
 - Exportar e importar personagens em arquivo
 
 **Mesas (tabuleiro virtual em tempo real)**
@@ -37,9 +37,10 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), madeira escura, clara ou clássica nas barras e janelas, menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
 
-**Mundos, sistemas, bestiário e conta**
+**Mundos, sistemas, NPCs, bestiário e conta**
 - **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história). Mesas, fichas e criaturas podem ser de um mundo (a mesa de um mundo só aceita as fichas e criaturas dele), e quem joga numa mesa do mundo lê o livro
 - **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha e a escolha de quais partes da ficha do RPG Maker usar)
+- **NPCs** do Mestre, com menu próprio e a ficha de NPC (Secundário ou Importante: segredos, relação, ganchos…), colocados na mesa pela aba Peças
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
 - Temas claro, escuro, roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
@@ -241,7 +242,7 @@ rpgmaker/
 | `PUT` | `/user/name` | Altera o nome do usuário |
 | `PUT` | `/user/password` | Altera a senha |
 
-### Mesas, sistemas e bestiário (resumo)
+### Mesas, sistemas, NPCs e bestiário (resumo)
 | Rota | Para quê |
 |---|---|
 | `/tables`, `/tables/join`, `/tables/:id` | Criar, entrar por convite, ver e editar mesas |
@@ -249,7 +250,7 @@ rpgmaker/
 | `/tables/:id/combat` (`/initiative`, `/initiative/finish`, `/end-turn`, `/next-round`, `/entries`) | Batalha: rolar a iniciativa, começar e terminar, passar a vez e a rodada, organizar a fila |
 | `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa, paredes, penumbra e mapa de fundo |
 | `/tables/:id/messages`, `/rolls` | Chat e rolagens |
-| `/systems`, `/worlds`, `/creatures` | Sistemas de RPG, mundos e bestiário do usuário |
+| `/systems`, `/worlds`, `/npcs`, `/creatures` | Sistemas de RPG, mundos, NPCs e bestiário do usuário |
 | WebSocket `/tables` | Avisos em tempo real da mesa aberta (Socket.IO) |
 
 Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão. A lista completa fica em http://localhost:3000/docs.

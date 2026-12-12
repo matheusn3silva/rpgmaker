@@ -132,6 +132,32 @@
       </g>
     </g>
 
+    <!-- ── NPCs: "Colocar" e o NPC aparece no tabuleiro (mesmo ritmo do bestiário) ── -->
+    <g v-else-if="topic === 'npcs'" class="scene" style="--d: 7s">
+      <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
+      <text x="26" y="36" font-weight="700" class="fill-fg">NPCs</text>
+      <g v-for="(c, i) in [{ n: 'Capitão Rhys', k: 'Importante', hp: 18 }, { n: 'Dona Mara', k: 'Secundário', hp: 9 }, { n: 'Velho Tomé', k: 'Secundário', hp: 7 }]" :key="c.n">
+        <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
+        <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-accent" />
+        <text x="54" :y="60 + i * 38" font-size="10" font-weight="700" class="fill-fg">{{ c.n }}</text>
+        <text x="54" :y="72 + i * 38" font-size="9" class="fill-fg-muted">{{ c.k }} · {{ c.hp }}</text>
+        <rect x="112" :y="53 + i * 38" width="36" height="18" rx="5" :class="i === 0 ? 'bs-button' : 'fill-accent-bg'" />
+        <text x="130" :y="65.5 + i * 38" text-anchor="middle" font-size="9" font-weight="700" class="fill-on-accent">+</text>
+      </g>
+      <rect x="176" y="16" width="130" height="148" rx="8" :fill="`url(#${gridId})`" class="stroke-line-strong" />
+      <g class="bs-token1">
+        <circle cx="226" cy="76" r="15" stroke-width="4" class="fill-raised stroke-accent" />
+        <text x="226" y="80" text-anchor="middle" font-size="11" font-weight="700" class="fill-accent">R</text>
+      </g>
+      <g class="bs-token2">
+        <circle cx="262" cy="112" r="15" stroke-width="4" class="fill-raised stroke-accent" />
+        <text x="262" y="116" text-anchor="middle" font-size="11" font-weight="700" class="fill-accent">R2</text>
+      </g>
+      <g transform="translate(134 66)">
+        <g class="cursor bs-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Tabuleiro: arrastar para andar, pinça/rodinha para zoom ── -->
     <g v-else-if="topic === 'board'" class="scene" style="--d: 8s">
       <g class="bd-world">

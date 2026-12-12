@@ -49,7 +49,7 @@ describe('useCharacterForm — sistema de RPG', () => {
 
   test('vindo da mesa com o sistema privado do Mestre: busca o sistema e o deixa no formulário', async () => {
     vi.mocked(systemsApi.get).mockResolvedValue({ data: { id: 9, key: null, name: 'Caseiro do Mestre' } } as never)
-    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    const state = useCharacterForm(null, 9)
     await state.load()
     expect(state.form.value.systemId).toBe(9)
     expect(state.currentSystem.value).toEqual({ id: 9, key: null, name: 'Caseiro do Mestre' })
@@ -57,7 +57,7 @@ describe('useCharacterForm — sistema de RPG', () => {
 
   test('sistema que não pode ver: volta para o oficial', async () => {
     vi.mocked(systemsApi.get).mockRejectedValue(new Error('404'))
-    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    const state = useCharacterForm(null, 9)
     await state.load()
     expect(state.form.value.systemId).toBe(1)
   })
@@ -88,7 +88,7 @@ describe('useCharacterForm — ficha do sistema', () => {
 
   test('salva os valores limpos junto com a ficha', async () => {
     vi.mocked(systemsApi.get).mockResolvedValue({ data: { ...HORROR, sheetFields: FIELDS } } as never)
-    const state = useCharacterForm(null, 'PERSONAGEM', 5)
+    const state = useCharacterForm(null, 5)
     await state.load()
     Object.assign(state.form.value, { name: 'Iris', race: 'Humana', classId: 3 })
     state.sheetValues.value = { for: 60, san: { current: 70, max: 50 }, sumiu: 1 }

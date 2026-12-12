@@ -115,11 +115,9 @@ describe('toCharacterPayload', () => {
     ])
   })
 
-  test('a ficha de NPC só vai quando o tipo é NPC', () => {
-    const form = { ...emptyForm(), npc: { ...emptyForm().npc, location: ' Porto ' } }
-    expect(toCharacterPayload(form, {})).toMatchObject({ kind: 'PERSONAGEM', npc: null })
-    expect(toCharacterPayload({ ...form, kind: 'NPC' }, {}).npc).toMatchObject({ location: 'Porto', importance: 'SECUNDARIO' })
-    expect(emptyForm('NPC').kind).toBe('NPC')
+  test('a ficha de personagem não tem tipo nem ficha de NPC (NPCs ficam no menu NPCs)', () => {
+    expect(emptyForm()).not.toHaveProperty('kind')
+    expect(toCharacterPayload(emptyForm(), {})).not.toHaveProperty('npc')
   })
 
   test('valores de perícia inválidos viram inteiros não negativos', () => {

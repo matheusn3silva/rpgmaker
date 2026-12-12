@@ -1,13 +1,6 @@
 <template>
-  <!-- Ficha de NPC (fichas do sistema: NPC Secundário e NPC Importante) -->
+  <!-- Ficha de NPC (fichas de NPC do RPG Maker: Secundário e Importante). O tipo fica em cima, na tela do NPC. -->
   <div class="space-y-5">
-    <p class="text-sm text-fg-muted">
-      Nome, Ocupação e Personalidade ficam em <strong class="text-fg">Dados gerais</strong>. Esta ficha (segredos, notas…) só aparece para você e,
-      na mesa, para o Mestre. Os jogadores veem só a peça, sem a Vida.
-    </p>
-
-    <ChoiceCards v-model="npc.importance" legend="Tipo de NPC" name="npc-importance" :options="IMPORTANCE_OPTIONS" />
-
     <div class="grid gap-4 sm:grid-cols-2">
       <BaseInput v-model="npc.location" label="Localização" :maxlength="NPC_LIMITS.shortText" placeholder="Onde costuma estar" />
       <BaseSelect v-model="npc.relation" label="Relação com os jogadores" :options="RELATION_OPTIONS" />
@@ -73,14 +66,14 @@
       <BaseTextarea v-model="npc.arc" label="Arco / evolução prevista" :rows="2" :maxlength="NPC_LIMITS.longText" placeholder="Como ele pode mudar ao longo da campanha" />
     </template>
 
-    <BaseTextarea v-model="npc.notes" label="Notas do Mestre" :rows="3" :maxlength="NPC_LIMITS.longText" />
+    <BaseTextarea v-model="npc.notes" label="Notas do Mestre" :rows="3" :maxlength="NPC_LIMITS.notes" />
 
-    <!-- Combate opcional: Vitalidade e Movimento vêm dos atributos -->
+    <!-- Combate opcional -->
     <details class="rounded-lg border border-line" :open="hasCombat">
       <summary class="cursor-pointer px-3 py-2 text-sm font-semibold text-fg">Combate (opcional)</summary>
       <div class="space-y-3 px-3 pb-3">
-        <p class="text-xs text-fg-muted">Vitalidade e Movimento saem dos atributos, como em qualquer ficha. Na mesa, toque num ataque para rolar o dano.</p>
-        <BaseInput v-model="defense" class="max-w-40" label="Defesa" type="number" :min="0" :max="NPC_LIMITS.maxStat" placeholder="—" />
+        <p class="text-xs text-fg-muted">Na mesa, toque num ataque para rolar o dano.</p>
+        <BaseInput v-model="defense" class="max-w-40" label="Defesa" type="number" :min="0" :max="NPC_LIMITS.maxStat" placeholder="—" :error="defenseError" />
         <AttackListEditor v-model="npc.attacks" />
       </div>
     </details>
@@ -95,15 +88,14 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
-import ChoiceCards from '@/components/ui/ChoiceCards.vue'
+import RemoveButton from '@/components/character/form/RemoveButton.vue'
 import { optionalStat } from '@/domain/bestiary'
-import { IMPORTANCE_INFO, NPC_IMPORTANCES, NPC_LIMITS, NPC_RELATIONS, RELATION_INFO } from '@/domain/npc'
-import type { NpcSheet } from '@/types/character.types'
-import RemoveButton from './RemoveButton.vue'
+import { NPC_LIMITS, NPC_RELATIONS, RELATION_INFO } from '@/domain/npc'
+import type { NpcSheet } from '@/types/npc.types'
 
 const npc = defineModel<NpcSheet>({ required: true })
+defineProps<{ defenseError?: string }>()
 
-const IMPORTANCE_OPTIONS = NPC_IMPORTANCES.map((i) => ({ value: i, label: IMPORTANCE_INFO[i].label, hint: IMPORTANCE_INFO[i].hint }))
 const RELATION_OPTIONS = NPC_RELATIONS.map((r) => ({ value: r, label: RELATION_INFO[r].label }))
 
 /** Secundário: o único segredo. */

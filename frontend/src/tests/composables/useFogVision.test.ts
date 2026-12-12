@@ -22,6 +22,7 @@ const token = (id: number, x: number, y: number, ownerId: number, vision: number
   maxEmbers: null,
   character: null,
   creature: null,
+  npc: null,
   pulses: null,
   emberPulses: null,
   shield: 0,

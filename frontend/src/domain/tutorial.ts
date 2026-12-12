@@ -11,6 +11,7 @@ export const TUTORIAL_TOPIC_IDS = [
   'worlds',
   'systems',
   'bestiary',
+  'npcs',
   'account',
   'board',
   'pieces',
@@ -54,7 +55,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Criar e cuidar dos seus personagens',
     icon: 'users',
     group: 'app',
-    summary: 'Aqui ficam as fichas de todos os seus personagens e NPCs.',
+    summary: 'Aqui ficam as fichas dos seus personagens de jogador.',
     steps: [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
@@ -67,12 +68,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       '**Exportar** baixa a ficha num arquivo. **Importar** abre um arquivo desses já preenchido para você conferir e salvar.',
       'Uma aba com bolinha vermelha tem um campo para corrigir.',
-      'Use os filtros **Todos**, **Personagens** e **NPCs** no topo da lista.',
       'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
       'Se o sistema tiver campos próprios, a ficha ganha a aba **Ficha do sistema** para preenchê-los.',
     ],
-    master:
-      'Para criar um NPC, escolha o **Tipo: NPC** em **Dados gerais** (ou filtre por **NPCs** e toque em **Novo NPC**). Aparece a aba **Ficha de NPC**: escolha **NPC Secundário** ou **NPC Importante** e preencha localização, motivação, segredos, relação com os jogadores, notas e, se quiser, o combate.',
+    master: 'NPCs não ficam aqui: eles têm o menu próprio, **NPCs**, com a ficha de NPC.',
   },
   {
     id: 'tables',
@@ -108,7 +107,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Na ficha do personagem e na criatura do bestiário, escolha o **Mundo**. A mesa de um mundo só aceita fichas e criaturas desse mundo (ou sem mundo).',
     ],
     tips: [
-      'Nas listas de **Mesas**, **Personagens** e **Bestiário**, use o filtro por mundo para achar o que é de cada campanha.',
+      'Nas listas de **Mesas**, **Personagens**, **NPCs** e **Bestiário**, use o filtro por mundo para achar o que é de cada campanha.',
       'O jogador pode pôr a ficha num mundo dele ou no mundo de uma mesa onde joga.',
       'Excluir um mundo não apaga nada: as mesas, as fichas e as criaturas só ficam sem mundo.',
     ],
@@ -157,7 +156,29 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Os Pulsos acabam no combate. Em **Recuperar**, todos voltam para o próximo combate.',
       'Criando uma criatura direto na mesa? Marque **Salvar no bestiário** para guardá-la também.',
       'Editar a criatura não muda o nome e a Vitalidade das peças que já estão na mesa. Excluir deixa as peças lá, só sem a imagem e a ficha.',
-      'NPCs (com ocupação, motivação, segredos…) ficam em **Personagens**.',
+      'NPCs (com ocupação, motivação, segredos…) ficam no menu **NPCs**.',
+    ],
+  },
+  {
+    id: 'npcs',
+    label: 'NPCs',
+    title: 'NPCs: os personagens do Mestre',
+    icon: 'mask',
+    group: 'app',
+    summary: 'Aliados, rivais, informantes e vilões, com a ficha de NPC. Só você vê a ficha.',
+    steps: [
+      'Abra **NPCs** no menu e toque em **Novo NPC**.',
+      'Escolha o tipo: **NPC Secundário** (aparece de vez em quando) ou **NPC Importante** (move a história).',
+      'Preencha o nome, a imagem, a **Ocupação**, a **Personalidade**, a **Vida**, o **Movimento** e a **DES** (o teste de iniciativa na batalha).',
+      'Na **Ficha de NPC**: localização, aparência, motivação, segredo, relação com os jogadores e notas. O Importante tem também vários segredos, papel na história, histórico, conexões, ganchos e arco.',
+      'Se ele luta, abra **Combate (opcional)**: Defesa e ataques (nome, dano e efeito).',
+      'Na mesa, abra **Peças**: em **NPCs**, toque em **Colocar**. Toque na peça para ver a **Ficha de NPC** e num ataque para rolar o dano.',
+    ],
+    tips: [
+      'Os jogadores veem só a peça: sem a ficha e sem a Vida.',
+      'Um NPC não vira personagem de jogador, nem o contrário.',
+      'Editar o NPC não muda o nome e a Vida das peças que já estão na mesa. Excluir deixa as peças lá, só sem a imagem e a ficha.',
+      'Um NPC de um mundo só aparece nas mesas desse mundo (ou sem mundo).',
     ],
   },
   {
@@ -214,7 +235,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa; para ter mais, use **Duplicar**.',
       'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
     ],
-    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** qualquer uma ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, filtre entre **Personagens** e **NPCs** e, no bestiário, entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha** de um NPC, toque num ataque para rolar o dano.',
+    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** qualquer uma ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, o Mestre coloca também os seus **NPCs** e, no bestiário, filtra entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha de NPC** da peça, toque num ataque para rolar o dano.',
   },
   {
     id: 'combat',

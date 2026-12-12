@@ -13,8 +13,6 @@ export const TOKEN_INCLUDE = {
     select: {
       id: true,
       name: true,
-      /** PERSONAGEM ou NPC (a ficha de NPC só sai em /sheet, para o dono e o Mestre). */
-      kind: true,
       level: true,
       photoUrl: true,
       class: { select: { name: true, archetype: true } },
@@ -26,6 +24,8 @@ export const TOKEN_INCLUDE = {
   },
   /** Do bestiário, só o que todos podem ver (a ficha e as notas ficam com o Mestre). */
   creature: { select: { id: true, imageUrl: true, pulses: true, emberPulses: true } },
+  /** NPC do Mestre: só a imagem (a ficha fica com ele, em /npcs). */
+  npc: { select: { id: true, imageUrl: true } },
 } satisfies Prisma.TableTokenInclude
 
 export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLUDE }>
@@ -109,8 +109,10 @@ export function toBoardToken(row: TokenRow) {
           class: hasPart(readBaseParts(row.character.system.baseParts), 'ARQUETIPO') ? row.character.class : null,
         }
       : null,
-    /** Criatura do bestiário de onde a peça saiu (`null` = personagem ou criatura avulsa). */
+    /** Criatura do bestiário de onde a peça saiu (`null` = personagem, NPC ou criatura avulsa). */
     creature: row.creature ? { id: row.creature.id, imageUrl: row.creature.imageUrl } : null,
+    /** NPC do Mestre de onde a peça saiu (`null` = não é NPC, ou o NPC foi excluído). */
+    npc: row.npc ? { id: row.npc.id, imageUrl: row.npc.imageUrl } : null,
     /** Usos de Pulso neste combate (só criaturas do bestiário com Pulso). */
     pulses: row.creature?.pulses ? { used: clampUses(row.pulsesUsed, row.creature.pulses), max: row.creature.pulses } : null,
     emberPulses: row.creature?.emberPulses ? { used: clampUses(row.emberPulsesUsed, row.creature.emberPulses), max: row.creature.emberPulses } : null,
@@ -138,9 +140,9 @@ export function hpVisibleTo(token: Pick<BoardToken, 'ownerId' | 'character'>, vi
   return viewer.isMaster || token.ownerId === viewer.userId || hpPublic(token)
 }
 
-/** Peça de personagem de jogador: a Vida é de todos. */
+/** Peça de personagem de jogador: a Vida é de todos (criaturas e NPCs do Mestre não têm ficha de personagem). */
 export function hpPublic(token: Pick<BoardToken, 'character'>): boolean {
-  return token.character !== null && token.character.kind !== 'NPC'
+  return token.character !== null
 }
 
 /**

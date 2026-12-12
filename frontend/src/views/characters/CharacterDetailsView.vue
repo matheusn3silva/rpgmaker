@@ -27,7 +27,6 @@
                 </p>
               </div>
               <div class="flex shrink-0 flex-wrap items-center justify-center gap-2">
-                <BaseBadge v-if="character.kind === 'NPC'" tone="info" class="text-sm">NPC</BaseBadge>
                 <BaseBadge tone="accent" class="text-sm">{{ gradeLabel(character.level) }}</BaseBadge>
                 <BaseButton variant="secondary" size="sm" :to="`/characters/${character.id}/edit`">
                   <AppIcon name="edit" :size="14" /> Editar
@@ -64,7 +63,6 @@
 
       <BaseCard>
         <TabGeneralData v-if="activeTab === 'general'" :character="character" />
-        <NpcSheetView v-else-if="activeTab === 'npc' && character.npc" :npc="character.npc" />
         <TabAttributes v-else-if="activeTab === 'attributes'" :character="character" />
         <TabProficiencies v-else-if="activeTab === 'proficiencies'" :proficiencies="character.proficiencies" />
         <TabSkills
@@ -104,7 +102,6 @@ import TabHistory from '@/components/character/tabs/TabHistory.vue'
 import TabProficiencies from '@/components/character/tabs/TabProficiencies.vue'
 import TabSkills from '@/components/character/tabs/TabSkills.vue'
 import TabSystemSheet from '@/components/character/tabs/TabSystemSheet.vue'
-import NpcSheetView from '@/components/character/NpcSheetView.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
 import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
 import { downloadJson } from '@/utils/download'
@@ -113,10 +110,9 @@ import { useCharacterStore } from '@/stores/character.store'
 import { hasPart, partsOf } from '@/domain/system-sheet'
 import type { BasePart } from '@/types/system.types'
 
-type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
+type TabId = 'general' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
 const TABS: { id: TabId; label: string }[] = [
   { id: 'general', label: 'Dados gerais' },
-  { id: 'npc', label: 'Ficha de NPC' },
   { id: 'attributes', label: 'Atributos' },
   { id: 'proficiencies', label: 'Perícias' },
   { id: 'skills', label: 'Habilidades' },
@@ -139,11 +135,10 @@ const TAB_PARTS: Partial<Record<TabId, () => boolean>> = {
   proficiencies: () => uses('PERICIAS'),
   skills: () => uses('ARQUETIPO') || uses('HABILIDADES'),
 }
-/** A aba "Ficha de NPC" só aparece em NPCs; a "Ficha do sistema", só se o sistema tiver campos próprios. */
+/** A aba "Ficha do sistema" só aparece se o sistema tiver campos próprios. */
 const tabs = computed(() =>
   TABS.filter(
     (t) =>
-      (t.id !== 'npc' || character.value?.kind === 'NPC') &&
       (t.id !== 'system' || !!character.value?.system?.sheetFields?.length) &&
       (TAB_PARTS[t.id]?.() ?? true),
   ),

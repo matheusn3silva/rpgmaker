@@ -20,6 +20,7 @@ const token: BoardToken = {
   maxEmbers: 1,
   character: null,
   creature: null,
+  npc: null,
   pulses: null,
   emberPulses: null,
   size: 1,

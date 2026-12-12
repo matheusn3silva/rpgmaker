@@ -2,7 +2,6 @@ import type { TableWorld } from './world.types'
 import type { Archetype } from '@/domain/labels'
 import type { TestOutcome, TestRule } from '@/domain/test-rules'
 import type { QuickRoll } from './system.types'
-import type { CharacterKind } from './character.types'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
@@ -27,8 +26,6 @@ export interface TokenEffect {
 export interface TableCharacter {
   id: number
   name: string
-  /** NPC: só o Mestre (e o dono) vê a Vida, como nas criaturas. */
-  kind: CharacterKind
   level: number
   photoUrl: string | null
   /** `null`: sem arquétipo (o sistema da ficha não usa essa parte). */
@@ -86,6 +83,8 @@ export interface BoardToken {
   character: TableCharacter | null
   /** Criatura do bestiário de onde a peça saiu (imagem). A ficha só o Mestre tem, pelo bestiário. */
   creature: { id: number; imageUrl: string | null } | null
+  /** NPC do Mestre de onde a peça saiu (imagem). A ficha só o Mestre tem, pelos NPCs dele. */
+  npc: { id: number; imageUrl: string | null } | null
   /** Usos de Pulso (e de Pulso de Brasa) neste combate; `null` = a criatura não tem. */
   pulses: { used: number; max: number } | null
   emberPulses: { used: number; max: number } | null
@@ -249,6 +248,7 @@ export type PlaceTokenInput = {
   | { characterId: number }
   | { name: string; maxHp?: number }
   | { creatureId: number; name?: string; maxHp?: number }
+  | { npcId: number; name?: string }
 )
 
 export interface TokenUpdateInput {

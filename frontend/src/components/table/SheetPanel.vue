@@ -8,7 +8,7 @@
         <CharacterAvatar :src="sheet.photoUrl" :name="sheet.name" :archetype="sheet.archetype" size="sm" />
         <div class="min-w-0">
           <p class="truncate font-semibold text-fg">{{ sheet.name }}</p>
-          <p class="truncate text-sm text-fg-muted">{{ [sheet.kind === 'NPC' ? 'NPC' : '', sheet.className, `Grau ${sheet.level}`].filter(Boolean).join(' · ') }}</p>
+          <p class="truncate text-sm text-fg-muted">{{ [sheet.className, `Grau ${sheet.level}`].filter(Boolean).join(' · ') }}</p>
         </div>
       </div>
 
@@ -50,14 +50,6 @@
         </div>
       </dl>
       <SheetStatusEditor v-if="sheet.status" :status="sheet.status" :busy="rolling" @save="$emit('sheet-status', $event)" />
-
-      <!-- NPC: a ficha de NPC (segredos, notas) — este painel só abre para o dono e o Mestre -->
-      <details v-if="sheet.npc" class="mt-3 rounded-lg border border-line" open>
-        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha de NPC</summary>
-        <div class="px-3 pb-3">
-          <NpcSheetView :npc="sheet.npc" compact rollable :busy="rolling" @attack="(a) => $emit('attack', a)" />
-        </div>
-      </details>
 
       <!-- Testes pela regra do sistema da mesa; o Mestre pode dar vantagem ou desvantagem -->
       <div class="mt-4 rounded-lg bg-raised p-2">
@@ -187,7 +179,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
-import NpcSheetView from '@/components/character/NpcSheetView.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import ResourceBar from './ResourceBar.vue'
@@ -200,7 +191,7 @@ import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
 import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestContext, type TestMode } from '@/domain/test-rules'
 import { ALL_BASE_PARTS, fieldAttribute, fieldAttributeShort, groupSheetFields, hasPart, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
 import { testEffects } from '@/domain/token-effects'
-import type { CharacterAttributes, NpcSheet, Proficiency } from '@/types/character.types'
+import type { CharacterAttributes, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
 import type { SavedSheetField } from '@/types/system.types'
@@ -225,8 +216,6 @@ const emit = defineEmits<{
   'sheet-resource': [fieldId: string, current: number]
   /** Máximos novos da ficha (Vida, Centelha, Brasa, Alma, Movimento). */
   'sheet-status': [change: Partial<EditableStatus>]
-  /** Ataque do NPC (rola o dano). */
-  attack: [attack: NpcSheet['attacks'][number]]
 }>()
 const tokenId = defineModel<number | null>('tokenId', { required: true })
 

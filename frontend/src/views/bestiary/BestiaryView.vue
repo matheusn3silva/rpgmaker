@@ -3,7 +3,7 @@
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div class="min-w-0">
         <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Bestiário</h1>
-        <p class="mt-0.5 text-sm text-fg-faint">Monstros, mini-chefes e chefões salvos para colocar em qualquer mesa sua. Só você vê. (NPCs ficam em Personagens.)</p>
+        <p class="mt-0.5 text-sm text-fg-faint">Monstros, mini-chefes e chefões salvos para colocar em qualquer mesa sua. Só você vê. (NPCs ficam no menu NPCs.)</p>
       </div>
       <BaseButton class="shrink-0" @click="router.push({ name: 'creature-new' })">
         <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Nova criatura</span><span class="sm:hidden">Nova</span>

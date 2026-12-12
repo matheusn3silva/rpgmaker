@@ -12,7 +12,6 @@ import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-i
 import { sheetStatusChange, sheetStatusKeys } from './domain/sheet-status'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
-import { npcOf } from '../characters/domain/npc-sheet'
 import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
 import { DEAD_TOKEN } from './domain/token-death'
@@ -235,9 +234,6 @@ export class TablePlayService {
       tokenId: token.id,
       characterId: character.id,
       name: character.name,
-      kind: character.kind,
-      /** Ficha de NPC (segredos, notas…): esta rota só responde ao dono e ao Mestre. */
-      npc: npcOf(character.kind, character.npc),
       level: character.level,
       photoUrl: character.photoUrl,
       /** Partes da ficha base do RPG Maker que o sistema usa. */
