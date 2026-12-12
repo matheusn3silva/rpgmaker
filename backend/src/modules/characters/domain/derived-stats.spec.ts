@@ -1,5 +1,5 @@
 import type { AttributeValues } from './attributes'
-import { calculatedStatus, damageBonus, maxEmbers, maxVitality, movement, soul } from './derived-stats'
+import { calculatedStatus, damageBonus, MAX_STATUS_VALUE, maxEmbers, maxVitality, movement, resolveStatus, soul } from './derived-stats'
 
 const base: AttributeValues = {
   strength: 10,
@@ -98,5 +98,21 @@ describe('calculatedStatus', () => {
 
   it('sem arquétipo: sem Centelha e sem Brasa', () => {
     expect(calculatedStatus(null, { ...base, power: 14 })).toMatchObject({ spark: 0, embers: 0 })
+  })
+})
+
+describe('resolveStatus (o cálculo vale só na criação)', () => {
+  const base = { vitality: 12, spark: 13, embers: 6, soul: 144, movement: 8 }
+
+  it('o valor enviado vence; o que não veio fica com a base', () => {
+    expect(resolveStatus({ vitality: 20, soul: undefined }, base, true)).toEqual({ ...base, vitality: 20 })
+  })
+
+  it('fica entre 0 e o máximo e ignora o que não é número', () => {
+    expect(resolveStatus({ spark: -5, movement: 1e9, soul: Number.NaN }, base, true)).toMatchObject({ spark: 0, movement: MAX_STATUS_VALUE, soul: 144 })
+  })
+
+  it('sem arquétipo, Centelha e Brasa ficam 0 mesmo se enviadas', () => {
+    expect(resolveStatus({ spark: 9, embers: 4 }, base, false)).toMatchObject({ spark: 0, embers: 0, vitality: 12 })
   })
 })

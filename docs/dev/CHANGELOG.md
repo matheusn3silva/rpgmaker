@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: status calculados só na criação; depois, editados à mão (e pelo Mestre na mesa)  (branch `feat/status-editaveis`)
+- **Onde:**
+  - backend `characters/domain/derived-stats.ts` (+ spec): `EDITABLE_STATUS_KEYS`, `MAX_STATUS_VALUE` (9999), `resolveStatus(enviado, base, temArquétipo)`; `character.mapper.ts` (`toStatus(dto, archetype, base?)`); `characters.service.ts` (criação: base = cálculo; edição: base = status salvo, e quem ganhou arquétipo agora recebe Centelha/Brasa do cálculo); `dto/character-input.dto.ts` (`vitality`, `spark`, `embers`, `soul`, `movement` opcionais, 0–9999);
+  - mesa: `tables/domain/sheet-status.ts` (+ spec: `sheetStatusKeys` pelas partes da ficha, `sheetStatusChange`), `PUT /tables/:id/tokens/:tokenId/sheet-status` (`UpdateSheetStatusDto`; dono ou Mestre; avisa `sheet:changed` e `token:updated` das peças do personagem), `GET …/sheet` → `status` ganha `vitality` e `spark`;
+  - frontend: `domain/editable-status.ts` (+ teste: `calculatedStatus`, `clampStatus`, `statusFrom`, `statusChanges`), `character-form.ts` (`form.status`: `null` = ficha nova; o payload achata e limita), `FormAttributes.vue` (campos com "Pelo cálculo: X" e **Usar o cálculo dos atributos**), `SheetStatusEditor.vue` + `SheetPanel.vue` (**Editar máximos**), `api/tables.api.ts` (`updateSheetStatus`), `TableView.vue`, `character-transfer.ts` (formato **v5**: status importados como estão; v1–v4 = cálculo), tutorial.
+- **O quê:** o cálculo de Vida, Centelha, Brasa, Alma e Movimento vale só na criação. Depois, o jogador edita na ficha e o dono ou o Mestre mudam pela mesa.
+- **Por quê:** resposta A4 do autor (2026-12-12): "quando os jogadores evoluírem, seus status podem aumentar ou diminuir… o cálculo vale apenas na criação da ficha; após isso, coloque a opção de editar sem o cálculo" e "o Mestre muda na mesa". Os efeitos da mesa (buff/debuff de máximos) continuam como estão.
+- **Impacto:** sem migration (as colunas já existiam). Contrato: `POST/PUT /characters` aceitam os 5 status (antes eram descartados); sem eles, criação calcula e edição mantém. Endpoint novo `PUT …/sheet-status`. Arquivo exportado v5. Testes: `derived-stats.spec.ts`, `character.mapper.spec.ts`, `sheet-status.spec.ts`, `test/characters.e2e-spec.ts`, `test/table-play.e2e-spec.ts`, `editable-status.test.ts`, `character-form.test.ts`, `character-transfer.test.ts`, `status-editing.test.ts`.
+
 ### feat: tipos de habilidade do personagem (ação, movimento, reação, ação bônus, passiva)  (branch `feat/tipos-de-habilidade`)
 - **Onde:**
   - migration `20261231100000_tipo_de_habilidade_movimento`: `SkillType` ganha `ATIVA_MOVIMENTO`;

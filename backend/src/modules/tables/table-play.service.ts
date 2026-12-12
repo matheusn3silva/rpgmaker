@@ -8,7 +8,8 @@ import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
 import { skillUseError, skillUseFormula } from './domain/skill-use'
-import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
+import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-input.dto'
+import { sheetStatusChange, sheetStatusKeys } from './domain/sheet-status'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
 import { npcOf } from '../characters/domain/npc-sheet'
@@ -248,7 +249,9 @@ export class TablePlayService {
       derived: withAttributes ? damageBonus(character.attributes!) : null,
       status: character.status && (has('ATRIBUTOS') || has('ARQUETIPO'))
         ? {
-            /** Brasa só com o Arquétipo; Alma, Iniciativa e Movimento só com os Atributos. */
+            /** Máximos (editáveis por dono e Mestre). Centelha e Brasa só com o Arquétipo; o resto só com os Atributos. */
+            vitality: has('ATRIBUTOS') ? character.status.vitality : null,
+            spark: has('ARQUETIPO') ? character.status.spark : null,
             embers: has('ARQUETIPO') ? character.status.embers : null,
             soul: has('ATRIBUTOS') ? character.status.soul : null,
             initiative: has('ATRIBUTOS') ? character.status.initiative : null,
@@ -273,6 +276,33 @@ export class TablePlayService {
        */
       systemSheet: { fields, values, lifeField },
     }
+  }
+
+  /**
+   * Muda os máximos da ficha (Vida, Centelha, Brasa, Alma, Movimento): o dono ou o Mestre, na mesa.
+   * As peças desse personagem nesta mesa recebem os máximos novos na hora.
+   */
+  async updateSheetStatus(userId: number, tableId: number, tokenId: number, dto: UpdateSheetStatusDto) {
+    const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
+    const character = await this.prisma.character.findUniqueOrThrow({
+      where: { id: token.characterId },
+      select: { classId: true, system: { select: { baseParts: true } } },
+    })
+    const parts = readBaseParts(character.system.baseParts)
+    const allowed = sheetStatusKeys(hasPart(parts, 'ATRIBUTOS'), hasPart(parts, 'ARQUETIPO') && character.classId !== null)
+    const change = sheetStatusChange(dto, allowed)
+    if (!change) throw new BadRequestException('Nada para mudar nesta ficha')
+
+    const status = await this.prisma.characterStatus.upsert({
+      where: { characterId: token.characterId },
+      update: change,
+      create: { characterId: token.characterId, ...change },
+      select: { vitality: true, spark: true, embers: true, soul: true, movement: true },
+    })
+    this.events.sheetChanged(tableId, token.characterId, userId)
+    const rows = await this.prisma.tableToken.findMany({ where: { tableId, characterId: token.characterId }, include: TOKEN_INCLUDE })
+    for (const row of rows) this.events.tokenUpdated(tableId, toBoardToken(row), userId, await this.access.audienceOf(tableId, row.sceneId))
+    return status
   }
 
   /** Muda o valor atual de um recurso da ficha própria do sistema (entre 0 e o máximo). */

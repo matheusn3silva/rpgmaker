@@ -15,7 +15,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 | **Lumen** | Magia | (INT + POD) / 2 |
 
 - **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença, Tamanho e Poder.
-- **Recursos:** **Centelha** é gasta para usar habilidades (que não falham), **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Brasa, Alma e Movimento são calculados a partir dos atributos).
+- **Recursos:** **Centelha** é gasta para usar habilidades (que não falham), **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Brasa, Alma e Movimento são calculados pelos atributos na criação e depois mudam à mão, quando o personagem evolui).
 - **Testes:** 1d20 contra a tabela do sistema (Normal, Bom e Extremo), com vantagem e desvantagem.
 - **Progressão:** o **Grau** é o nível do personagem e começa em 0. A moeda do mundo é o **Luminar**.
 - **Perícias:** 31, agrupadas em Combate, Sobrenatural, Investigação, Social, Prática e Especial.
@@ -23,7 +23,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 ## ✨ Funcionalidades
 
 **Fichas**
-- Personagens e **NPCs** com foto, atributos, status calculados, perícias, habilidades da classe e próprias, inventário e história em Markdown
+- Personagens e **NPCs** com foto, atributos, status (calculados na criação e editáveis depois), perícias, habilidades da classe e próprias, inventário e história em Markdown
 - Exportar e importar personagens em arquivo
 
 **Mesas (tabuleiro virtual em tempo real)**

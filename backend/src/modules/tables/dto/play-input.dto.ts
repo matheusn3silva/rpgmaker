@@ -1,10 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, ValidateIf } from 'class-validator'
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { DICE_LIMITS } from '../domain/dice'
 import { TEST_MODES, type TestMode } from '../../systems/domain/test-rules'
 import { ATTRIBUTE_KEYS, type AttributeKey } from '../../characters/domain/attributes'
+import { MAX_STATUS_VALUE } from '../../characters/domain/derived-stats'
 
 export const SKILL_ORIGINS = ['class', 'character'] as const
 export type SkillOrigin = (typeof SKILL_ORIGINS)[number]
@@ -149,6 +150,26 @@ export class CreateMacroDto {
   @IsNotEmpty({ message: 'Digite a rolagem, como 1d20+3' })
   @MaxLength(DICE_LIMITS.maxLength, { message: 'Rolagem longa demais' })
   formula: string
+}
+
+const STATUS_MESSAGE = `Digite um número inteiro entre 0 e ${MAX_STATUS_VALUE}`
+
+/** Máximos da ficha (dono ou Mestre, na mesa). Só os enviados mudam. */
+export class UpdateSheetStatusDto {
+  @IsOptional() @IsInt({ message: STATUS_MESSAGE }) @Min(0, { message: STATUS_MESSAGE }) @Max(MAX_STATUS_VALUE, { message: STATUS_MESSAGE })
+  vitality?: number
+
+  @IsOptional() @IsInt({ message: STATUS_MESSAGE }) @Min(0, { message: STATUS_MESSAGE }) @Max(MAX_STATUS_VALUE, { message: STATUS_MESSAGE })
+  spark?: number
+
+  @IsOptional() @IsInt({ message: STATUS_MESSAGE }) @Min(0, { message: STATUS_MESSAGE }) @Max(MAX_STATUS_VALUE, { message: STATUS_MESSAGE })
+  embers?: number
+
+  @IsOptional() @IsInt({ message: STATUS_MESSAGE }) @Min(0, { message: STATUS_MESSAGE }) @Max(MAX_STATUS_VALUE, { message: STATUS_MESSAGE })
+  soul?: number
+
+  @IsOptional() @IsInt({ message: STATUS_MESSAGE }) @Min(0, { message: STATUS_MESSAGE }) @Max(MAX_STATUS_VALUE, { message: STATUS_MESSAGE })
+  movement?: number
 }
 
 /** Recurso da ficha própria do sistema (ex.: Sanidade): o valor atual, entre 0 e o máximo. */

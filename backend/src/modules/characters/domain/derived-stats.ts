@@ -4,8 +4,9 @@ import { SparkCalculator } from './spark-calculator'
 
 /**
  * Valores que saem dos atributos (PDF "Atributos" do sistema RPG Maker).
- * O servidor recalcula em toda criação/edição; o frontend tem uma cópia
- * (`frontend/src/domain/derived-stats.ts`) só para a prévia, que precisa ficar igual.
+ * Desde 2026-12-12 o cálculo vale só na CRIAÇÃO da ficha; depois o jogador (e o Mestre, na mesa)
+ * edita Vida, Centelha, Brasa, Alma e Movimento à mão (`resolveStatus`). O frontend tem uma cópia
+ * (`frontend/src/domain/derived-stats.ts`) para a prévia e o "Usar o cálculo", que precisa ficar igual.
  */
 
 /** Vida (PV) = (CON + TAM) / 2, arredondando para baixo. */
@@ -65,16 +66,48 @@ export function damageBonus(a: Pick<AttributeValues, 'strength' | 'size'>): Dama
   return { damageBonus: `+${5 + extra}d6` }
 }
 
+/** Status que o app calcula na criação e que depois são editados à mão. */
+export const EDITABLE_STATUS_KEYS = ['vitality', 'spark', 'embers', 'soul', 'movement'] as const
+export type EditableStatusKey = (typeof EDITABLE_STATUS_KEYS)[number]
+export type EditableStatus = Record<EditableStatusKey, number>
+/** Maior valor aceito num status editado. */
+export const MAX_STATUS_VALUE = 9999
+
 /**
- * Status calculados que ficam salvos na ficha.
+ * Status calculados pelos atributos (usados na criação da ficha).
  * Sem arquétipo (sistema que não usa o Arquétipo), não há Centelha nem Brasa.
  */
-export function calculatedStatus(archetype: ArchetypeType | null, a: AttributeValues) {
+export function calculatedStatus(archetype: ArchetypeType | null, a: AttributeValues): EditableStatus {
   return {
     vitality: maxVitality(a),
     spark: archetype ? SparkCalculator.calculate(archetype, a) : 0,
     embers: archetype ? maxEmbers(a) : 0,
     soul: soul(a),
     movement: movement(a),
+  }
+}
+
+/**
+ * Status que serão salvos (decisão do autor, 2026-12-12: "o cálculo vale apenas na criação da ficha;
+ * após isso, editar sem o cálculo"). Cada valor enviado vence; o que não veio fica com `base`
+ * (na criação, o cálculo; na edição, o valor atual). Os valores ficam entre 0 e `MAX_STATUS_VALUE`.
+ * Sem arquétipo não há Centelha nem Brasa (ficam 0).
+ */
+export function resolveStatus(
+  sent: Partial<Record<EditableStatusKey, number | null | undefined>>,
+  base: EditableStatus,
+  hasArchetype: boolean,
+): EditableStatus {
+  const pick = (key: EditableStatusKey) => {
+    const value = sent[key]
+    const chosen = typeof value === 'number' && Number.isFinite(value) ? value : base[key]
+    return Math.min(Math.max(Math.trunc(chosen), 0), MAX_STATUS_VALUE)
+  }
+  return {
+    vitality: pick('vitality'),
+    spark: hasArchetype ? pick('spark') : 0,
+    embers: hasArchetype ? pick('embers') : 0,
+    soul: pick('soul'),
+    movement: pick('movement'),
   }
 }

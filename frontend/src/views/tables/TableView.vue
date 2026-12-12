@@ -155,6 +155,7 @@
             @roll-attribute="rollAttribute"
             @roll-field="rollSheetField"
             @sheet-resource="updateSheetResource"
+            @sheet-status="updateSheetStatus"
             @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
           />
           <SkillsPanel
@@ -495,6 +496,7 @@
 </template>
 
 <script setup lang="ts">
+import type { EditableStatus } from '@/domain/editable-status'
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
@@ -1615,6 +1617,20 @@ function rollSheetField(sheetField: string, mode: TestMode) {
 }
 
 /** Recurso da ficha do sistema (− / +): muda na hora e desfaz se o servidor recusar. */
+/** Máximos da ficha (dono ou Mestre). As peças recebem os máximos novos pelo tempo real. */
+async function updateSheetStatus(change: Partial<EditableStatus>) {
+  const token = sheetToken.value
+  if (!token) return
+  try {
+    const { data } = await tablePlayApi.updateSheetStatus(tableId.value, token.id, change)
+    const now = sheet.value
+    if (now?.tokenId === token.id && now.status) sheet.value = { ...now, status: { ...now.status, ...data } }
+    toast.success('Máximos da ficha atualizados.')
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Não foi possível mudar os máximos.')
+  }
+}
+
 async function updateSheetResource(fieldId: string, current: number) {
   const token = sheetToken.value
   const before = sheet.value

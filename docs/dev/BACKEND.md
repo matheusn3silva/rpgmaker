@@ -71,7 +71,7 @@ backend/src/
 |---|---|---|
 | Centelha = `floor((ATRIBUTO_DO_ARQUÉTIPO + POD) / 2)` (ASHEN→FOR, SHARD→DES, LUMEN→INT) | `characters/domain/spark-calculator.ts` | `spark-calculator.spec.ts` |
 | 8 atributos (com TAM), padrão 10; só a Iniciativa (0) é digitada | `characters/domain/attributes.ts` | `character.mapper.spec.ts` |
-| Calculados: Vida = ⌊(CON + TAM)/2⌋; Brasa = ⌊POD/2⌋ (0 sem arquétipo); Alma = POD × 12; Movimento 7/8/9 (FOR e DES comparados ao TAM); Dano Extra pela tabela de FOR + TAM | `characters/domain/derived-stats.ts` | `derived-stats.spec.ts` + `test/characters.e2e-spec.ts` |
+| Calculados **na criação** (depois, editados à mão: o que vier no PUT vence, o resto continua; `resolveStatus`; dono e Mestre também pela mesa, `PUT …/sheet-status`): Vida = ⌊(CON + TAM)/2⌋; Brasa = ⌊POD/2⌋ (0 sem arquétipo); Alma = POD × 12; Movimento 7/8/9 (FOR e DES comparados ao TAM); Dano Extra pela tabela de FOR + TAM | `characters/domain/derived-stats.ts` | `derived-stats.spec.ts` + `test/characters.e2e-spec.ts` |
 | Convite da Mesa: 8 caracteres sem 0/O/1/I/L; aceita minúsculas, hífen e espaços | `tables/domain/invite-code.ts` | `invite-code.spec.ts` |
 | Papéis da Mesa: só o Mestre gerencia (editar, excluir, convite, remover); o Mestre não pode sair | `tables/domain/table-policy.ts` | `table-policy.spec.ts` + `test/tables.e2e-spec.ts` |
 | Tabuleiro infinito (±10.000 casas), uma peça por casa (peça grande: N×N casas); peça nova na casa livre mais perto; o Mestre controla todas e o Jogador só as suas; criaturas só do Mestre; Vida/Centelha entre 0 e o máximo (`null` = cheia) | `tables/domain/board-rules.ts`, `table-policy.ts`, `board.mapper.ts` | `board-rules.spec.ts`, `board.mapper.spec.ts` + `test/tables.e2e-spec.ts` |

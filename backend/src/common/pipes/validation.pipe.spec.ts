@@ -32,10 +32,10 @@ describe('createValidationPipe', () => {
     expect(message).toBe('O valor da perícia não pode ser negativo')
   })
 
-  it('remove espaços e descarta campos fora do DTO (ex.: spark)', async () => {
-    const dto = await validate({ name: '  Aragorn ', race: 'Humano', classId: 1, spark: 999 })
+  it('remove espaços e descarta campos fora do DTO (ex.: userId)', async () => {
+    const dto = await validate({ name: '  Aragorn ', race: 'Humano', classId: 1, userId: 999 })
     expect(dto.name).toBe('Aragorn')
-    expect((dto as unknown as Record<string, unknown>).spark).toBeUndefined()
+    expect((dto as unknown as Record<string, unknown>).userId).toBeUndefined()
   })
 
   it('não aceita nome só com espaços', async () => {

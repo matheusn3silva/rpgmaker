@@ -14,6 +14,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { MAX_STATUS_VALUE } from '../domain/derived-stats'
 import { Trim } from '../../../common/transformers/trim'
 import { CHARACTER_KINDS, type CharacterKind } from '../domain/npc-sheet'
 import { NpcSheetDto } from './npc-input.dto'
@@ -132,9 +133,26 @@ export class CharacterInputDto {
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   power?: number
 
-  // ── Status digitados (a Brasa passou a ser calculada: POD ÷ 2) ─────────
+  // ── Status ───────────────────────────────────────────────────────────
   @IsOptional() @IsInt({ message: 'Status inválido' })
   initiative?: number
+
+  // Vida, Centelha, Brasa, Alma e Movimento: o app calcula na criação; depois, o jogador edita.
+  // Sem eles: na criação, o cálculo; na edição, o valor salvo continua.
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  vitality?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  spark?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  embers?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  soul?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  movement?: number
 
   /** Sistema de RPG da ficha. Sem ele: na criação, o oficial; na edição, continua o mesmo. */
   @IsOptional()
