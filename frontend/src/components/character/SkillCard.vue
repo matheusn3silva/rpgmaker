@@ -12,6 +12,7 @@
         <AppIcon name="sparkles" :size="12" class="text-spark" />
         Centelha <strong class="text-spark">{{ skill.sparkCost }}</strong>
       </span>
+      <span v-else-if="skill.type === 'PASSIVA'">Vale o tempo todo</span>
       <span v-else>Sem custo de Centelha</span>
     </div>
 
@@ -36,7 +37,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { skillType } from '@/domain/labels'
 
-/** Serve para habilidades de classe e para as criadas pelo jogador (sempre "Ação"). */
+/** Serve para habilidades de classe e para as criadas pelo jogador (com o tipo escolhido). */
 const props = defineProps<{
   skill: {
     name: string

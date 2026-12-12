@@ -59,6 +59,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
       'Nos atributos, a sugestão é distribuir **8, 10, 10, 10, 12, 12, 14, 16** (total 92). O Tamanho (TAM) mostra a altura e o peso típicos.',
+      'Na aba **Habilidades**, toque em **Criar nova habilidade** e escolha o **Tipo**: **Ativa** (ação, movimento, reação ou ação bônus) ou **Passiva**, que vale o tempo todo e não gasta Centelha.',
       'Toque em **Salvar**. **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** são calculados sozinhos pelos atributos.',
       'Toque no cartão do personagem para ver a ficha completa ou editá-la.',
     ],

@@ -13,6 +13,7 @@ datasource db {
 enum SkillType {
   PASSIVA
   ATIVA_ACAO
+  ATIVA_MOVIMENTO
   ATIVA_BONUS
   ATIVA_REACAO
 }

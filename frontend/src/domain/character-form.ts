@@ -3,7 +3,7 @@
  * A tela só liga estes dados aos componentes; o que é enviado ao backend sai daqui.
  */
 import type { Character, CharacterKind, CharacterSkill, NpcSheet, SkillDraft } from '@/types/character.types'
-import { ATTRIBUTES } from './labels'
+import { ATTRIBUTES, DEFAULT_SKILL_TYPE } from './labels'
 import { emptyNpc, npcPayload, npcToForm } from './npc'
 import { ALL_BASE_PARTS, hasPart } from './system-sheet'
 import type { BasePart } from '@/types/system.types'
@@ -156,6 +156,7 @@ export function skillDraftFrom(skill: CharacterSkill): SkillDraft {
   return {
     tempId: crypto.randomUUID(),
     id: skill.id,
+    type: skill.type ?? DEFAULT_SKILL_TYPE,
     name: skill.name,
     description: skill.description,
     sparkCost: skill.sparkCost ?? 0,
@@ -166,6 +167,7 @@ export function skillDraftFrom(skill: CharacterSkill): SkillDraft {
 
 export function toSkillPayload(skill: SkillDraft) {
   return {
+    type: skill.type,
     name: skill.name,
     description: skill.description,
     sparkCost: skill.sparkCost,

@@ -71,6 +71,7 @@ describe('toCharacterFile (exportar)', () => {
     expect(file.character.className).toBe('Shard')
     expect(file.character.proficiencies).toEqual([{ name: 'Furtividade', value: 15 }])
     expect(file.character.skills[0]).toEqual({
+      type: 'ATIVA_ACAO',
       name: 'Passo Sombrio',
       description: 'Some.',
       sparkCost: 2,
@@ -135,7 +136,7 @@ describe('parseCharacterFile (importar)', () => {
         attributes: { strength: 14.7, power: 'muito' },
         status: null,
         proficiencies: [{ name: 'Furtividade', value: 3 }, { value: 9 }, 'lixo'],
-        skills: [{ name: 'Golpe' }, { description: 'sem nome' }],
+        skills: [{ name: 'Golpe' }, { description: 'sem nome' }, { name: 'Salto', type: 'ATIVA_MOVIMENTO' }, { name: 'Voo', type: 'LIVRE' }],
       },
     }
     const result = parseCharacterFile(JSON.stringify(raw))
@@ -150,7 +151,12 @@ describe('parseCharacterFile (importar)', () => {
     expect(c.attributes.size).toBe(10) // arquivo v1, sem TAM
     expect(c.status.embers).toBe(0) // a Brasa é calculada pelo servidor (POD ÷ 2)
     expect(c.proficiencies).toEqual([{ name: 'Furtividade', value: 3 }])
-    expect(c.skills).toEqual([{ name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' }])
+    // Sem tipo (arquivo v1–v3) ou com tipo desconhecido: Ativa (ação)
+    expect(c.skills).toEqual([
+      { type: 'ATIVA_ACAO', name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+      { type: 'ATIVA_MOVIMENTO', name: 'Salto', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+      { type: 'ATIVA_ACAO', name: 'Voo', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+    ])
   })
 })
 
@@ -169,6 +175,7 @@ describe('fromCharacterFile (preencher o formulário)', () => {
     expect(data.proficiencyValues).toEqual({ 10: 15, 11: 8 })
     expect(data.skills).toHaveLength(1)
     expect(data.skills[0]!.id).toBeUndefined() // habilidade nova, não edita a do personagem original
+    expect(data.skills[0]!.type).toBe('ATIVA_ACAO')
     expect(data.warnings).toEqual([])
   })
 

@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
 import { CharactersService } from './characters.service'
+import { DEFAULT_SKILL_TYPE } from './domain/skill-types'
 import type { CreateSkillDto, UpdateSkillDto } from './dto/skill-input.dto'
 
-/** Habilidades próprias do personagem (CharacterSkill), sempre do tipo Ação. */
+/** Habilidades próprias do personagem (CharacterSkill): o jogador escolhe o tipo. */
 @Injectable()
 export class CharacterSkillsService {
   constructor(
@@ -17,7 +18,7 @@ export class CharacterSkillsService {
     return this.prisma.characterSkill.create({
       data: {
         characterId,
-        type: 'ATIVA_ACAO',
+        type: dto.type ?? DEFAULT_SKILL_TYPE,
         name: dto.name,
         description: dto.description,
         sparkCost: dto.sparkCost ?? 0,
@@ -34,6 +35,7 @@ export class CharacterSkillsService {
     return this.prisma.characterSkill.update({
       where: { id: skillId },
       data: {
+        type: dto.type,
         name: dto.name,
         description: dto.description,
         sparkCost: dto.sparkCost,

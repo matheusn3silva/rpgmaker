@@ -1,4 +1,5 @@
 import type { TableWorld } from '@/types/world.types'
+import type { SkillType } from '@/domain/labels'
 import type { BasePart, SavedSheetField, SheetValues } from '@/types/system.types'
 export interface RPGClass {
     id: number,
@@ -15,7 +16,7 @@ export interface RPGClassWithSkills extends RPGClass {
 export interface ClassSkill {
     id: number
     name: string
-    type: 'PASSIVA' | 'ATIVA_ACAO' | 'ATIVA_BONUS' | 'ATIVA_REACAO',
+    type: SkillType,
     description: string
     sparkCost: number
     upgradeDescription: string | null
@@ -25,7 +26,7 @@ export interface ClassSkill {
 export interface CharacterSkill {
     id: number
     name: string
-    type: 'ATIVA_ACAO'
+    type: SkillType
     description: string
     sparkCost: number
     upgradeDescription: string | null
@@ -35,6 +36,7 @@ export interface CharacterSkill {
 export interface SkillDraft {
     tempId: string
     id?: number
+    type: SkillType
     name: string
     description: string
     sparkCost: number

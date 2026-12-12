@@ -1,7 +1,7 @@
 <template>
   <BaseModal
     :title="editingSkill ? 'Editar habilidade' : 'Nova habilidade'"
-    description="Habilidade ativa (Ação) exclusiva deste personagem."
+    description="Habilidade exclusiva deste personagem."
     @close="$emit('close')"
   >
     <form id="skill-form" class="space-y-4" @submit.prevent="handleSave">
@@ -20,9 +20,13 @@
         :error="showErrors && !local.description.trim() ? 'Descreva o efeito.' : undefined"
         required
       />
-      <BaseInput v-model="local.sparkCost" label="Custo de Centelha" type="number" :min="0" />
+      <BaseSelect v-model="local.type" label="Tipo" :options="SKILL_TYPE_OPTIONS" data-testid="skill-type" />
+      <p v-if="passive" class="text-xs text-fg-faint" data-testid="passive-hint">
+        Passivas valem o tempo todo: não são usadas na mesa e não gastam Centelha nem Brasa.
+      </p>
+      <BaseInput v-if="!passive" v-model="local.sparkCost" label="Custo de Centelha" type="number" :min="0" />
 
-      <fieldset class="space-y-3 rounded-md border border-line p-4">
+      <fieldset v-if="!passive" class="space-y-3 rounded-md border border-line p-4">
         <legend class="flex items-center gap-1 px-1 text-xs font-semibold uppercase tracking-wider text-fg-faint">
           <AppIcon name="flame" :size="12" class="text-ember" /> Aprimoramento com Brasa (opcional)
         </legend>
@@ -44,13 +48,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
+import BaseSelect from '@/components/ui/BaseSelect.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { LIMITS } from '@/domain/character-form'
+import { DEFAULT_SKILL_TYPE, SKILL_TYPE_OPTIONS } from '@/domain/labels'
 import type { SkillDraft } from '@/types/character.types'
 
 const props = defineProps<{ editingSkill?: SkillDraft | null }>()
@@ -58,6 +64,7 @@ const emit = defineEmits<{ save: [skill: Omit<SkillDraft, 'tempId'>]; close: [] 
 
 const showErrors = ref(false)
 const local = ref({
+  type: props.editingSkill?.type ?? DEFAULT_SKILL_TYPE,
   name: props.editingSkill?.name ?? '',
   description: props.editingSkill?.description ?? '',
   sparkCost: props.editingSkill?.sparkCost ?? 0,
@@ -65,9 +72,13 @@ const local = ref({
   upgradeDescription: props.editingSkill?.upgradeDescription ?? '',
 })
 
+const passive = computed(() => local.value.type === 'PASSIVA')
+
 function handleSave() {
   showErrors.value = true
   if (!local.value.name.trim() || !local.value.description.trim()) return
-  emit('save', { id: props.editingSkill?.id, ...local.value })
+  // A passiva não é usada na mesa: custos e aprimoramento não valem para ela
+  const costs = passive.value ? { sparkCost: 0, emberCost: 0, upgradeDescription: '' } : {}
+  emit('save', { id: props.editingSkill?.id, ...local.value, ...costs })
 }
 </script>

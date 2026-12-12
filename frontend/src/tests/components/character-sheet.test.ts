@@ -26,6 +26,7 @@ describe('SkillModal', () => {
         editingSkill: {
           tempId: 't',
           id: 5,
+          type: 'ATIVA_REACAO',
           name: 'Golpe',
           description: 'Dano',
           sparkCost: 2,
@@ -38,7 +39,26 @@ describe('SkillModal', () => {
 
     expect(wrapper.text()).toContain('Editar habilidade')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ id: 5, name: 'Golpe', sparkCost: 2 })
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ id: 5, type: 'ATIVA_REACAO', name: 'Golpe', sparkCost: 2 })
+  })
+
+  test('oferece os 5 tipos e começa em Ativa (ação)', () => {
+    const wrapper = mount(SkillModal, { global: { stubs } })
+    const options = wrapper.findAll('[data-testid="skill-type"] option').map((o) => o.text())
+    expect(options).toEqual(['Ativa (ação)', 'Ativa (movimento)', 'Ativa (reação)', 'Ativa (ação bônus)', 'Passiva'])
+    expect((wrapper.get('[data-testid="skill-type"] select').element as HTMLSelectElement).value).toBe('ATIVA_ACAO')
+  })
+
+  test('passiva esconde os custos e salva sem Centelha, Brasa nem aprimoramento', async () => {
+    const wrapper = mount(SkillModal, {
+      props: { editingSkill: { tempId: 't', type: 'ATIVA_ACAO', name: 'Pele', description: 'Dura', sparkCost: 3, emberCost: 2, upgradeDescription: 'Mais' } },
+      global: { stubs },
+    })
+    await wrapper.get('[data-testid="skill-type"] select').setValue('PASSIVA')
+    expect(wrapper.find('[data-testid="passive-hint"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Custo de Centelha')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ type: 'PASSIVA', sparkCost: 0, emberCost: 0, upgradeDescription: '' })
   })
 })
 
