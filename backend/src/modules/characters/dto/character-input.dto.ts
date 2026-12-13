@@ -51,10 +51,10 @@ export class CharacterInputDto {
   @MaxLength(30, { message: 'A raça deve ter no máximo 30 caracteres' })
   race: string
 
-  /** Arquétipo: obrigatório só quando o sistema da ficha usa o Arquétipo (senão é ignorado). */
+  /** Classe: obrigatória no RPG Maker (o Arquétipo); opcional nos outros sistemas. Precisa ser do sistema da ficha. */
   @IsOptional()
-  @IsInt({ message: 'Escolha o arquétipo' })
-  @Min(1, { message: 'Escolha o arquétipo' })
+  @IsInt({ message: 'Escolha a classe' })
+  @Min(1, { message: 'Escolha a classe' })
   classId?: number | null
 
   /** Grau do personagem (começa em 0) */

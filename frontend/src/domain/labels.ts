@@ -6,7 +6,7 @@
 import type { CharacterAttributes, ProficiencyCategory, RPGClass } from '@/types/character.types'
 import type { BadgeTone } from '@/components/ui/BaseBadge.vue'
 
-export type Archetype = RPGClass['archetype']
+export type Archetype = NonNullable<RPGClass['archetype']>
 export type SkillType = 'PASSIVA' | 'ATIVA_ACAO' | 'ATIVA_MOVIMENTO' | 'ATIVA_BONUS' | 'ATIVA_REACAO'
 
 export const ARCHETYPES: Record<Archetype, { label: string; focus: string; colorClass: string }> = {

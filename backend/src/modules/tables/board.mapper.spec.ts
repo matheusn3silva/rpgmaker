@@ -57,8 +57,10 @@ describe('toBoardToken', () => {
     // Os valores da ficha do sistema não vão para a peça (todos na mesa recebem)
     expect(token.character).not.toHaveProperty('systemSheet')
     expect(token.character).not.toHaveProperty('system')
-    // Ficha antiga com classe num sistema que deixou de usar o Arquétipo: a peça não mostra a classe
-    expect(toBoardToken({ ...base, characterId: 4, character: { ...other, class: iris.class } }).character?.class).toBeNull()
+    // Classe do próprio sistema (sem arquétipo): a peça mostra, e continua sem Centelha
+    const knight = toBoardToken({ ...base, characterId: 4, character: { ...other, class: { name: 'Cavaleiro', archetype: null } } })
+    expect(knight.character?.class).toEqual({ name: 'Cavaleiro', archetype: null })
+    expect(knight.maxSpark).toBeNull()
     // Sem o campo de Vida, a peça fica sem Vida
     expect(toBoardToken({ ...base, characterId: 4, character: { ...other, system: { ...other.system, lifeField: null } } }).maxHp).toBe(0)
   })

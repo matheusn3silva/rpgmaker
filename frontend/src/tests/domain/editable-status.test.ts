@@ -6,7 +6,7 @@ const attrs = { strength: 10, dexterity: 10, constitution: 15, intelligence: 10,
 // Mesmos casos do backend (derived-stats.spec.ts)
 describe('status editáveis', () => {
   test('o cálculo da criação: Vida, Centelha, Brasa, Alma e Movimento', () => {
-    expect(calculatedStatus('ASHEN', attrs)).toEqual({ vitality: 13, spark: 14, embers: 6, soul: 156, movement: 7 })
+    expect(calculatedStatus('constitution', attrs)).toEqual({ vitality: 13, spark: 14, embers: 6, soul: 156, movement: 7 })
   })
 
   test('sem arquétipo, Centelha e Brasa ficam 0', () => {

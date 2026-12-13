@@ -15,7 +15,7 @@
           </RouterLink>
         </h3>
         <p class="mt-0.5 truncate text-fg-muted">
-          {{ character.race }}<template v-if="archetype"> · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span></template>
+          {{ character.race }}<template v-if="character.class_name"> · <span class="font-semibold" :class="archetype?.colorClass ?? 'text-accent'">{{ character.class_name }}</span></template>
         </p>
         <p v-if="archetype" class="mt-0.5 text-sm text-fg-faint">Foco: {{ archetype.focus }}</p>
         <!-- Ficha de outro sistema que não o oficial -->
@@ -80,7 +80,7 @@ const props = defineProps<{ character: CharacterSummary }>()
 
 defineEmits<{ delete: [id: number] }>()
 
-/** Sem arquétipo quando o sistema da ficha não usa essa parte. */
+/** Só as 3 classes oficiais têm arquétipo (cor e foco). */
 const archetype = computed(() => (props.character.archetype ? ARCHETYPES[props.character.archetype] : null))
 const excerpt = computed(() => markdownExcerpt(props.character.history, 280))
 

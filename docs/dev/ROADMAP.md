@@ -140,7 +140,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Status calculados só na criação (branch `feat/status-editaveis`): depois, o jogador edita à mão e o dono ou o Mestre mudam pela mesa (**Editar máximos**)
 - [x] Iniciativa por teste (branch `feat/iniciativa-por-teste`): teste de DES (o sistema escolhe o atributo); o Mestre pede, cada um rola, a ordem sai sozinha; criaturas com DES; o campo Iniciativa saiu da ficha
 - [x] NPCs com menu próprio e a ficha do PDF (branch `feat/npcs-do-mestre`): só do Mestre, colocados pela aba Peças; saíram das fichas de personagem (os antigos viraram NPCs do novo menu)
-- [ ] Classes criadas pelos usuários (como os Sistemas), para servir a qualquer RPG de mesa
+- [x] Classes criadas pelos usuários (branch `feat/classes`): menu **Classes**, privadas ou públicas, com cópia; no RPG Maker escolhem o atributo da Centelha (CON, DES ou INT); nos outros sistemas, nome, descrição e habilidades (sem Centelha nem Brasa); o Arquétipo ficou só no RPG Maker
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real

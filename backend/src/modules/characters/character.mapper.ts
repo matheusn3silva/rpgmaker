@@ -1,6 +1,7 @@
-import type { ArchetypeType, Prisma } from '@prisma/client'
+import type { Prisma } from '@prisma/client'
 import { ATTRIBUTE_KEYS, AttributeValues, DEFAULT_ATTRIBUTE_VALUE } from './domain/attributes'
 import { calculatedStatus, resolveStatus, type EditableStatus } from './domain/derived-stats'
+import type { SparkAttribute } from './domain/spark-calculator'
 import { readBaseParts } from '../systems/domain/base-parts'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
 
@@ -41,8 +42,8 @@ export class CharacterMapper {
    * cálculo pelos atributos; na edição, o valor salvo). Ver `resolveStatus`. A iniciativa não
    * fica na ficha: é um teste de DES na mesa.
    */
-  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null, base?: EditableStatus) {
-    return resolveStatus(dto, base ?? calculatedStatus(archetype, CharacterMapper.toAttributes(dto)), archetype !== null)
+  static toStatus(dto: CharacterInputDto, sparkAttribute: SparkAttribute | null, base?: EditableStatus) {
+    return resolveStatus(dto, base ?? calculatedStatus(sparkAttribute, CharacterMapper.toAttributes(dto)), sparkAttribute !== null)
   }
 
   /** Remove perícias repetidas (a última vence) para não violar a unique (personagem, perícia). */

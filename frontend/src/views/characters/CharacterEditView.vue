@@ -31,13 +31,14 @@
             v-if="activeTab === 'general'"
             v-model:form="state.form.value"
             :errors="state.errors.value"
-            :classes="state.classes.value"
+            :classes="state.systemClasses.value"
+            :current-class="state.form.value.systemId === state.currentSystem.value?.id ? state.currentClass.value : null"
             :systems="state.systems.value"
             :current-system="state.currentSystem.value"
             :worlds="state.worlds.value"
             :current-world="state.currentWorld.value"
             :selected-class="state.selectedClass.value"
-            :hide-class="!hasPart(state.baseParts.value, 'ARQUETIPO')"
+            :require-class="uses('ARQUETIPO')"
             :photo-src="photo.previewUrl.value || state.existingPhotoUrl.value"
             :photo-error="photo.error.value"
             @select-photo="photo.handleFileSelect"
@@ -46,8 +47,9 @@
           <FormAttributes
             v-else-if="activeTab === 'attributes'"
             v-model:form="state.form.value"
-            :selected-class="state.selectedClass.value"
+            :spark-attribute="state.sparkAttribute.value"
             :spark-preview="state.sparkPreview.value"
+            :uses-spark="uses('ARQUETIPO')"
           />
           <FormProficiencies
             v-else-if="activeTab === 'proficiencies'"
@@ -57,6 +59,7 @@
           <FormSkills
             v-else-if="activeTab === 'skills'"
             :skills="state.skills.value"
+            :show-costs="uses('ARQUETIPO')"
             @create="openSkillModal(null)"
             @edit="openSkillModal"
             @remove="state.removeSkill"
@@ -100,7 +103,13 @@
       :rpg-class="state.selectedClass.value"
       @close="showClassModal = false"
     />
-    <SkillModal v-if="showSkillModal" :editing-skill="editingSkill" @save="handleSaveSkill" @close="showSkillModal = false" />
+    <SkillModal
+      v-if="showSkillModal"
+      :editing-skill="editingSkill"
+      :show-costs="uses('ARQUETIPO')"
+      @save="handleSaveSkill"
+      @close="showSkillModal = false"
+    />
   </AppLayout>
 </template>
 

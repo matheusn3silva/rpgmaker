@@ -106,6 +106,28 @@
       </g>
     </g>
 
+    <!-- ── Classes: a oficial, uma classe nova com o atributo da Centelha, e deixar pública ── -->
+    <g v-else-if="topic === 'classes'" class="scene" style="--d: 7s">
+      <g v-for="(card, i) in CLASS_CARDS" :key="card.name" :class="card.anim">
+        <rect :x="20 + i * 150" y="18" width="130" height="80" rx="8" stroke-width="1.5" class="fill-surface" :class="i === 0 ? 'stroke-accent' : 'stroke-line-strong'" />
+        <circle :cx="42 + i * 150" cy="44" r="11" stroke-width="3" class="fill-raised" :class="card.ring" />
+        <text :x="60 + i * 150" y="42" font-weight="700" class="fill-fg">{{ card.name }}</text>
+        <text :x="60 + i * 150" y="56" font-size="9.5" class="fill-fg-muted">{{ card.badge }}</text>
+        <g :class="i === 1 ? 'sy-chip' : ''">
+          <rect :x="32 + i * 150" y="68" width="84" height="18" rx="9" class="fill-accent-soft" />
+          <text :x="74 + i * 150" y="80.5" text-anchor="middle" font-size="9.5" font-weight="700" class="fill-accent">{{ card.spark }}</text>
+        </g>
+      </g>
+      <rect x="20" y="114" width="280" height="48" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="34" y="135" font-weight="700" class="fill-fg">Pública</text>
+      <text x="34" y="150" font-size="9.5" class="fill-fg-muted">Todos poderão usar e copiar</text>
+      <rect x="250" y="129" width="36" height="18" rx="9" class="sy-track" />
+      <circle cx="259" cy="138" r="6.5" class="sy-knob fill-surface" />
+      <g transform="translate(262 142)">
+        <g class="cursor sy-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Bestiário: "Colocar" e a criatura aparece no tabuleiro ── -->
     <g v-else-if="topic === 'bestiary'" class="scene" style="--d: 7s">
       <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
@@ -618,6 +640,11 @@ const CURSOR = 'M0 0v14l3.6-3.4 2.6 6 2.3-1-2.6-5.8H11z'
 const SYSTEM_CARDS = [
   { name: 'RPG Maker', badge: 'Oficial', rule: 'd20 · tabela', spine: 'fill-accent-bg', anim: '' },
   { name: 'Horror', badge: 'Meu sistema', rule: 'd100', spine: 'fill-soul', anim: 'sy-new' },
+]
+
+const CLASS_CARDS = [
+  { name: 'Ashen', badge: 'Oficial', spark: 'CON + POD', ring: 'stroke-danger', anim: '' },
+  { name: 'Caçador', badge: 'Minha classe', spark: 'DES + POD', ring: 'stroke-shard', anim: 'sy-new' },
 ]
 
 const CHARACTER_BARS = [

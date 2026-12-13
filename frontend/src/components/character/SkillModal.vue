@@ -1,7 +1,7 @@
 <template>
   <BaseModal
     :title="editingSkill ? 'Editar habilidade' : 'Nova habilidade'"
-    description="Habilidade exclusiva deste personagem."
+    :description="description ?? 'Habilidade exclusiva deste personagem.'"
     @close="$emit('close')"
   >
     <form id="skill-form" class="space-y-4" @submit.prevent="handleSave">
@@ -22,11 +22,11 @@
       />
       <BaseSelect v-model="local.type" label="Tipo" :options="SKILL_TYPE_OPTIONS" data-testid="skill-type" />
       <p v-if="passive" class="text-xs text-fg-faint" data-testid="passive-hint">
-        Passivas valem o tempo todo: não são usadas na mesa e não gastam Centelha nem Brasa.
+        Passivas valem o tempo todo: não são usadas na mesa<template v-if="showCosts"> e não gastam Centelha nem Brasa</template>.
       </p>
-      <BaseInput v-if="!passive" v-model="local.sparkCost" label="Custo de Centelha" type="number" :min="0" />
+      <BaseInput v-if="showCosts && !passive" v-model="local.sparkCost" label="Custo de Centelha" type="number" :min="0" />
 
-      <fieldset v-if="!passive" class="space-y-3 rounded-md border border-line p-4">
+      <fieldset v-if="showCosts && !passive" class="space-y-3 rounded-md border border-line p-4">
         <legend class="flex items-center gap-1 px-1 text-xs font-semibold uppercase tracking-wider text-fg-faint">
           <AppIcon name="flame" :size="12" class="text-ember" /> Aprimoramento com Brasa (opcional)
         </legend>
@@ -59,7 +59,11 @@ import { LIMITS } from '@/domain/character-form'
 import { DEFAULT_SKILL_TYPE, SKILL_TYPE_OPTIONS } from '@/domain/labels'
 import type { SkillDraft } from '@/types/character.types'
 
-const props = defineProps<{ editingSkill?: SkillDraft | null }>()
+/**
+ * `showCosts`: o sistema tem Centelha e Brasa (só o RPG Maker). Sem ele, a habilidade não tem
+ * custo nem aprimoramento.
+ */
+const props = withDefaults(defineProps<{ editingSkill?: SkillDraft | null; description?: string; showCosts?: boolean }>(), { showCosts: true })
 const emit = defineEmits<{ save: [skill: Omit<SkillDraft, 'tempId'>]; close: [] }>()
 
 const showErrors = ref(false)
@@ -78,7 +82,7 @@ function handleSave() {
   showErrors.value = true
   if (!local.value.name.trim() || !local.value.description.trim()) return
   // A passiva não é usada na mesa: custos e aprimoramento não valem para ela
-  const costs = passive.value ? { sparkCost: 0, emberCost: 0, upgradeDescription: '' } : {}
+  const costs = passive.value || !props.showCosts ? { sparkCost: 0, emberCost: 0, upgradeDescription: '' } : {}
   emit('save', { id: props.editingSkill?.id, ...local.value, ...costs })
 }
 </script>

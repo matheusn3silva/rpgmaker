@@ -1,6 +1,5 @@
-import type { ArchetypeType } from '@prisma/client'
 import type { AttributeValues } from './attributes'
-import { SparkCalculator } from './spark-calculator'
+import { SparkCalculator, type SparkAttribute } from './spark-calculator'
 
 /**
  * Valores que saem dos atributos (PDF "Atributos" do sistema RPG Maker).
@@ -75,13 +74,14 @@ export const MAX_STATUS_VALUE = 9999
 
 /**
  * Status calculados pelos atributos (usados na criação da ficha).
- * Sem arquétipo (sistema que não usa o Arquétipo), não há Centelha nem Brasa.
+ * `sparkAttribute` = atributo da Centelha da classe (RPG Maker). Sem ele (sem classe, ou sistema
+ * sem Centelha), não há Centelha nem Brasa.
  */
-export function calculatedStatus(archetype: ArchetypeType | null, a: AttributeValues): EditableStatus {
+export function calculatedStatus(sparkAttribute: SparkAttribute | null, a: AttributeValues): EditableStatus {
   return {
     vitality: maxVitality(a),
-    spark: archetype ? SparkCalculator.calculate(archetype, a) : 0,
-    embers: archetype ? maxEmbers(a) : 0,
+    spark: sparkAttribute ? SparkCalculator.calculate(sparkAttribute, a) : 0,
+    embers: sparkAttribute ? maxEmbers(a) : 0,
     soul: soul(a),
     movement: movement(a),
   }

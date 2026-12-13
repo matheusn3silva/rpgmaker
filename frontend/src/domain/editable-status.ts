@@ -4,7 +4,7 @@
  * Mudar os atributos não recalcula mais. Espelha `resolveStatus` do backend
  * (`characters/domain/derived-stats.ts`).
  */
-import type { CharacterAttributes, RPGClass } from '@/types/character.types'
+import type { CharacterAttributes, SparkAttribute } from '@/types/character.types'
 import { calculateSpark } from '@/utils/spark'
 import { maxEmbers, maxVitality, movement, soul } from './derived-stats'
 
@@ -26,12 +26,15 @@ export const STATUS_LABELS: Record<EditableStatusKey, string> = {
 /** Centelha e Brasa só existem com arquétipo. */
 export const needsArchetype = (key: EditableStatusKey) => key === 'spark' || key === 'embers'
 
-/** O cálculo pelos atributos (o mesmo que o servidor faz na criação). Sem arquétipo: Centelha e Brasa 0. */
-export function calculatedStatus(archetype: RPGClass['archetype'] | null, a: CharacterAttributes): EditableStatus {
+/**
+ * O cálculo pelos atributos (o mesmo que o servidor faz na criação). `sparkAttribute` = atributo
+ * da Centelha da classe (RPG Maker); sem ele (sem classe ou outro sistema): Centelha e Brasa 0.
+ */
+export function calculatedStatus(sparkAttribute: SparkAttribute | null, a: CharacterAttributes): EditableStatus {
   return {
     vitality: maxVitality(a),
-    spark: archetype ? calculateSpark(archetype, a) : 0,
-    embers: archetype ? maxEmbers(a) : 0,
+    spark: sparkAttribute ? calculateSpark(sparkAttribute, a) : 0,
+    embers: sparkAttribute ? maxEmbers(a) : 0,
     soul: soul(a),
     movement: movement(a),
   }

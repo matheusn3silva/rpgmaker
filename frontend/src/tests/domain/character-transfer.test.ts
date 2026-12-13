@@ -9,10 +9,23 @@ import {
 } from '@/domain/character-transfer'
 import type { Character, Proficiency, RPGClass } from '@/types/character.types'
 
-const CLASSES: RPGClass[] = [
-  { id: 1, name: 'Ashen', archetype: 'ASHEN', description: '', sparkFormula: '' },
-  { id: 2, name: 'Shard', archetype: 'SHARD', description: '', sparkFormula: '' },
-]
+const official = (id: number, name: string, archetype: 'ASHEN' | 'SHARD', sparkAttribute: 'constitution' | 'dexterity'): RPGClass => ({
+  id,
+  name,
+  archetype,
+  description: '',
+  sparkAttribute,
+  sparkFormula: '',
+  usesSpark: true,
+  isPublic: false,
+  official: true,
+  isMine: false,
+  ownerName: null,
+  system: { id: 1, name: 'RPG Maker', key: 'RPGMAKER' },
+  skillCount: 0,
+  characterCount: null,
+})
+const CLASSES: RPGClass[] = [official(1, 'Ashen', 'ASHEN', 'constitution'), official(2, 'Shard', 'SHARD', 'dexterity')]
 const PROFICIENCIES: Proficiency[] = [
   { id: 10, name: 'Furtividade', category: 'COMBATE' },
   { id: 11, name: 'Percepção (Visual)', category: 'INVESTIGACAO' },

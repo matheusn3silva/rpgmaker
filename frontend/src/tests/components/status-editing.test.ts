@@ -4,13 +4,10 @@ import { mount } from '@vue/test-utils'
 import FormAttributes from '@/components/character/form/FormAttributes.vue'
 import SheetStatusEditor from '@/components/table/SheetStatusEditor.vue'
 import { emptyForm, type CharacterForm } from '@/domain/character-form'
-import type { RPGClass } from '@/types/character.types'
-
-const ashen: RPGClass = { id: 1, name: 'Ashen', description: '', archetype: 'ASHEN', sparkFormula: 'CON+POD/2' }
 
 describe('Status no formulário da ficha', () => {
   test('ficha nova: mostra o cálculo, sem campos para editar', () => {
-    const wrapper = mount(FormAttributes, { props: { form: emptyForm(), selectedClass: ashen, sparkPreview: 10 } })
+    const wrapper = mount(FormAttributes, { props: { form: emptyForm(), sparkAttribute: 'constitution', sparkPreview: 10 } })
     expect(wrapper.find('[data-testid="editable-status"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="embers-preview"]').text()).toContain('5')
     expect(wrapper.text()).toContain('Depois de salvar, você pode mudá-los à mão')
@@ -18,7 +15,7 @@ describe('Status no formulário da ficha', () => {
 
   test('ficha criada: os status são campos; "Usar o cálculo" põe os valores dos atributos', async () => {
     const form: CharacterForm = { ...emptyForm(), constitution: 16, power: 12, status: { vitality: 40, spark: 30, embers: 9, soul: 500, movement: 10 } }
-    const wrapper = mount(FormAttributes, { props: { form, selectedClass: ashen, sparkPreview: 14 } })
+    const wrapper = mount(FormAttributes, { props: { form, sparkAttribute: 'constitution', sparkPreview: 14 } })
     const vitality = wrapper.get('[data-testid="status-vitality"] input').element as HTMLInputElement
     expect(vitality.value).toBe('40')
     expect(wrapper.get('[data-testid="status-spark"]').text()).toContain('Pelo cálculo: 14')
@@ -29,9 +26,15 @@ describe('Status no formulário da ficha', () => {
 
   test('sem classe, Centelha e Brasa não aparecem para editar', () => {
     const form = { ...emptyForm(), status: { vitality: 12, spark: 0, embers: 0, soul: 120, movement: 8 } }
-    const wrapper = mount(FormAttributes, { props: { form, selectedClass: null, sparkPreview: null } })
+    const wrapper = mount(FormAttributes, { props: { form, sparkAttribute: null, sparkPreview: null } })
     expect(wrapper.find('[data-testid="status-spark"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="status-vitality"]').exists()).toBe(true)
+  })
+
+  test('sistema sem Centelha (não é o RPG Maker): nem a prévia de Centelha e Brasa aparece', () => {
+    const wrapper = mount(FormAttributes, { props: { form: emptyForm(), sparkAttribute: 'dexterity', sparkPreview: 10, usesSpark: false } })
+    expect(wrapper.find('[data-testid="spark-preview"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="embers-preview"]').exists()).toBe(false)
   })
 })
 

@@ -3,13 +3,14 @@
  * 2026-12-06). Com elas desligadas, a ficha fica só com a identidade (nome, foto,
  * raça, história…) e os campos próprios do sistema (`sheet-template.ts`).
  *
- *  - ARQUETIPO: Ashen/Shard/Lumen, habilidades de classe, Centelha e Brasa;
+ *  - ARQUETIPO: Centelha e Brasa, e a classe obrigatória com o atributo da Centelha. Só o
+ *    RPG Maker tem (decisão do autor em 2026-12-12): os outros sistemas não têm Ashen, Shard,
+ *    Lumen, Centelha nem Brasa; têm classes próprias (menu Classes), sempre opcionais na ficha;
  *  - ATRIBUTOS: os 8 atributos e o que sai deles (Vida, Alma, Movimento; a DES é a iniciativa);
  *  - PERICIAS: as 31 perícias;
- *  - HABILIDADES: as habilidades criadas pelo jogador.
+ *  - HABILIDADES: as habilidades criadas pelo jogador (no RPG Maker, gastam Centelha e Brasa).
  *
- * Dependências: o Arquétipo calcula a Centelha com os Atributos, e as Habilidades
- * gastam a Centelha que vem do Arquétipo.
+ * Dependência: o Arquétipo calcula a Centelha com os Atributos.
  *
  * Sem os Atributos, a Vida da peça na mesa vem de um campo Recurso do sistema
  * (`lifeField`); sem ele, a peça não tem Vida.
@@ -28,16 +29,25 @@ export const BASE_PART_LABELS: Record<BasePart, string> = {
   HABILIDADES: 'Habilidades',
 }
 
+/** Partes que um sistema criado por um usuário pode usar (o Arquétipo é só do RPG Maker). */
+export const USER_BASE_PARTS = ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] as const satisfies readonly BasePart[]
+
+export const ARCHETYPE_ONLY_OFFICIAL = 'O Arquétipo (Ashen, Shard e Lumen, Centelha e Brasa) é só do RPG Maker. Crie as classes do seu sistema no menu Classes.'
+
 /** Parte → parte de que ela precisa. */
-export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS', HABILIDADES: 'ARQUETIPO' }
+export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS' }
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 const isBasePart = (value: unknown): value is BasePart => typeof value === 'string' && (BASE_PARTS as readonly string[]).includes(value)
 
-/** Partes escolhidas pelo dono do sistema: conhecidas, sem repetir, na ordem da ficha e com as dependências. */
+/**
+ * Partes escolhidas pelo dono de um sistema: conhecidas, sem repetir, na ordem da ficha e com
+ * as dependências. O Arquétipo não pode (é só do RPG Maker, que ninguém edita).
+ */
 export function normalizeBaseParts(input: readonly string[]): Result<BasePart[]> {
   if (!input.every(isBasePart)) return { ok: false, error: 'Parte da ficha inválida' }
+  if (input.includes('ARQUETIPO')) return { ok: false, error: ARCHETYPE_ONLY_OFFICIAL }
   const chosen = new Set<string>(input)
   for (const part of BASE_PARTS) {
     const need = BASE_PART_NEEDS[part]
@@ -55,6 +65,12 @@ export function readBaseParts(stored: unknown): BasePart[] {
 }
 
 export const hasPart = (parts: readonly BasePart[], part: BasePart) => parts.includes(part)
+
+/** Partes de um sistema de usuário (novo ou cópia): as guardadas, sem o Arquétipo. Sem nada guardado, as 3. */
+export function userBaseParts(stored?: unknown): BasePart[] {
+  if (stored === undefined) return [...USER_BASE_PARTS]
+  return readBaseParts(stored).filter((p) => p !== 'ARQUETIPO')
+}
 
 /**
  * Campo que vira a Vida da peça na mesa. Só vale sem os Atributos (com eles, a Vida

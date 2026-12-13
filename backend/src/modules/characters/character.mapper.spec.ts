@@ -29,21 +29,21 @@ describe('CharacterMapper', () => {
   })
 
   it('monta o status calculado (a iniciativa não fica na ficha)', () => {
-    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11 }, 'SHARD')
+    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11 }, 'dexterity')
     // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Brasa 12/2 = 6 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
     expect(status).toEqual({ vitality: 12, spark: 14, embers: 6, soul: 144, movement: 8 })
   })
 
   it('sem valores enviados, calcula (criação); com valores, eles valem (edição ou importação)', () => {
-    expect(CharacterMapper.toStatus({ ...minimal, power: 15 } as CharacterInputDto, 'LUMEN').embers).toBe(7)
+    expect(CharacterMapper.toStatus({ ...minimal, power: 15 } as CharacterInputDto, 'intelligence').embers).toBe(7)
     const sent = { ...minimal, power: 15, embers: 40, vitality: 25 } as CharacterInputDto
-    expect(CharacterMapper.toStatus(sent, 'LUMEN')).toMatchObject({ embers: 40, vitality: 25 })
+    expect(CharacterMapper.toStatus(sent, 'intelligence')).toMatchObject({ embers: 40, vitality: 25 })
   })
 
   it('na edição, o que não veio fica com o valor salvo (mudar atributos não recalcula)', () => {
     const saved = { vitality: 30, spark: 20, embers: 9, soul: 200, movement: 9 }
     const dto = { ...minimal, power: 2, constitution: 2, spark: 21 } as CharacterInputDto
-    expect(CharacterMapper.toStatus(dto, 'ASHEN', saved)).toMatchObject({ vitality: 30, spark: 21, embers: 9, soul: 200, movement: 9 })
+    expect(CharacterMapper.toStatus(dto, 'constitution', saved)).toMatchObject({ vitality: 30, spark: 21, embers: 9, soul: 200, movement: 9 })
   })
 
   it('remove perícias duplicadas mantendo o último valor', () => {

@@ -29,7 +29,8 @@ export interface TableCharacter {
   level: number
   photoUrl: string | null
   /** `null`: sem arquétipo (o sistema da ficha não usa essa parte). */
-  class: { name: string; archetype: Archetype } | null
+  /** Classe da ficha (qualquer sistema); `archetype` só nas 3 oficiais do RPG Maker. */
+  class: { name: string; archetype: Archetype | null } | null
 }
 
 /** Item de `GET /tables`. */

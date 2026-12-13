@@ -8,9 +8,12 @@
         <span>Centelha: <strong class="text-fg tabular-nums">{{ token.spark }} / {{ token.maxSpark }}</strong></span>
         <span v-if="token.embers !== null">Brasa: <strong class="text-fg tabular-nums">{{ token.embers }} / {{ token.maxEmbers }}</strong></span>
       </p>
-      <p class="mb-3 text-sm text-fg-muted">
+      <p v-if="token.spark !== null" class="mb-3 text-sm text-fg-muted">
         <strong class="text-fg">Usar</strong> gasta a Centelha. Habilidades não falham: se a descrição tiver dano (ex.: 1d8),
         ele é rolado direto. <strong class="text-ember">Aprimorar</strong> gasta também a Brasa e usa o dano do aprimoramento.
+      </p>
+      <p v-else class="mb-3 text-sm text-fg-muted" data-testid="skills-no-spark">
+        Habilidades não falham: <strong class="text-fg">Usar</strong> registra o uso no chat e, se a descrição tiver dano (ex.: 1d8), ele é rolado direto.
       </p>
 
       <!-- Habilidades (da classe e do personagem) -->
@@ -21,7 +24,7 @@
               <p class="font-semibold text-fg">{{ s.name }}</p>
               <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                 <BaseBadge :tone="skillType(s.type).tone">{{ skillType(s.type).label }}</BaseBadge>
-                <span v-if="s.sparkCost" class="font-semibold text-spark">{{ s.sparkCost }} Centelha</span>
+                <span v-if="s.sparkCost && token.spark !== null" class="font-semibold text-spark">{{ s.sparkCost }} Centelha</span>
                 <span v-if="s.origin === 'class'" class="text-fg-muted">da classe</span>
               </p>
             </div>
@@ -29,13 +32,13 @@
               <BaseButton
                 size="sm"
                 :disabled="busy || skillUseProblem(s, token) !== null"
-                :title="skillUseProblem(s, token) ?? 'Usar: gasta a Centelha e rola o dano, se houver'"
+                :title="skillUseProblem(s, token) ?? (token.spark !== null ? 'Usar: gasta a Centelha e rola o dano, se houver' : 'Usar: rola o dano, se houver')"
                 @click="$emit('use-skill', s, false)"
               >
                 Usar
               </BaseButton>
               <BaseButton
-                v-if="canUpgrade(s)"
+                v-if="canUpgrade(s) && token.spark !== null"
                 size="sm"
                 variant="secondary"
                 :disabled="busy || skillUseProblem(s, token, true) !== null"
@@ -51,7 +54,7 @@
           </button>
           <div v-if="open.has(key(s))" class="mt-1 space-y-1 text-sm whitespace-pre-line text-fg">
             <p>{{ s.description }}</p>
-            <p v-if="s.upgradeDescription" class="text-fg-muted">
+            <p v-if="s.upgradeDescription && token.spark !== null" class="text-fg-muted">
               <strong class="text-ember">Aprimorar ({{ s.emberCost }} Brasa):</strong> {{ s.upgradeDescription }}
             </p>
           </div>

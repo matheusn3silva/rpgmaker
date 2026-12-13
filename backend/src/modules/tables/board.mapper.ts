@@ -102,13 +102,8 @@ export function toBoardToken(row: TokenRow) {
     /** Brasa (personagens): gasta para aprimorar habilidades. Criaturas: `null`. */
     embers: maxEmbers === null ? null : currentResource(row.embers, maxEmbers),
     maxEmbers,
-    // Sem o Arquétipo no sistema, a peça não mostra a classe (mesmo de uma ficha antiga)
-    character: row.character
-      ? {
-          ...(character as Omit<NonNullable<TokenRow['character']>, 'status' | 'systemSheet' | 'system'>),
-          class: hasPart(readBaseParts(row.character.system.baseParts), 'ARQUETIPO') ? row.character.class : null,
-        }
-      : null,
+    // A classe da ficha (qualquer sistema); `archetype` só nas 3 oficiais do RPG Maker
+    character: row.character ? (character as Omit<NonNullable<TokenRow['character']>, 'status' | 'systemSheet' | 'system'>) : null,
     /** Criatura do bestiário de onde a peça saiu (`null` = personagem, NPC ou criatura avulsa). */
     creature: row.creature ? { id: row.creature.id, imageUrl: row.creature.imageUrl } : null,
     /** NPC do Mestre de onde a peça saiu (`null` = não é NPC, ou o NPC foi excluído). */

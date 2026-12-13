@@ -8,6 +8,7 @@ import {
   readInitiativeField,
   readLifeField,
   sheetMaxLife,
+  userBaseParts,
 } from './base-parts'
 import type { SheetField } from './sheet-template'
 
@@ -20,13 +21,21 @@ describe('partes da ficha base por sistema', () => {
   it('aceita qualquer combinação que respeite as dependências, na ordem da ficha', () => {
     expect(normalizeBaseParts(['PERICIAS', 'ATRIBUTOS'])).toEqual({ ok: true, value: ['ATRIBUTOS', 'PERICIAS'] })
     expect(normalizeBaseParts([])).toEqual({ ok: true, value: [] })
-    expect(normalizeBaseParts(['HABILIDADES', 'ARQUETIPO', 'ATRIBUTOS', 'ATRIBUTOS'])).toEqual({ ok: true, value: ['ARQUETIPO', 'ATRIBUTOS', 'HABILIDADES'] })
+    expect(normalizeBaseParts(['HABILIDADES', 'ATRIBUTOS', 'ATRIBUTOS'])).toEqual({ ok: true, value: ['ATRIBUTOS', 'HABILIDADES'] })
+    // As Habilidades não dependem mais do Arquétipo
+    expect(normalizeBaseParts(['HABILIDADES'])).toEqual({ ok: true, value: ['HABILIDADES'] })
   })
 
-  it('Arquétipo precisa dos Atributos; Habilidades precisam do Arquétipo', () => {
-    expect(normalizeBaseParts(['ARQUETIPO'])).toEqual({ ok: false, error: 'Arquétipo precisa de Atributos' })
-    expect(normalizeBaseParts(['ATRIBUTOS', 'HABILIDADES'])).toEqual({ ok: false, error: 'Habilidades precisa de Arquétipo' })
+  it('o Arquétipo é só do RPG Maker; parte desconhecida é recusada', () => {
+    expect(normalizeBaseParts(['ARQUETIPO', 'ATRIBUTOS'])).toMatchObject({ ok: false, error: expect.stringContaining('só do RPG Maker') })
     expect(normalizeBaseParts(['MAGIA'])).toEqual({ ok: false, error: 'Parte da ficha inválida' })
+  })
+
+  it('sistema de usuário: padrão sem o Arquétipo; a cópia do RPG Maker perde o Arquétipo', () => {
+    expect(userBaseParts()).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
+    expect(userBaseParts([...BASE_PARTS])).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
+    expect(userBaseParts(['PERICIAS'])).toEqual(['PERICIAS'])
+    expect(userBaseParts(null)).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
   })
 
   it('valor fora do formato no banco = ficha completa do RPG Maker', () => {

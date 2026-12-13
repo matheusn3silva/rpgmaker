@@ -20,6 +20,8 @@ import {
   newFieldId,
   partsOf,
   toggleBasePart,
+  USER_BASE_PARTS,
+  userBaseParts,
   validInitiativeField,
   validLifeField,
 } from '@/domain/system-sheet'
@@ -124,10 +126,19 @@ describe('partes da ficha base', () => {
   })
 
   it('ligar leva as dependências; desligar derruba quem depende', () => {
-    expect(toggleBasePart([], 'HABILIDADES', true)).toEqual(['ARQUETIPO', 'ATRIBUTOS', 'HABILIDADES'])
-    expect(toggleBasePart(ALL_BASE_PARTS, 'ATRIBUTOS', false)).toEqual(['PERICIAS'])
-    expect(toggleBasePart(ALL_BASE_PARTS, 'ARQUETIPO', false)).toEqual(['ATRIBUTOS', 'PERICIAS'])
+    // As Habilidades não dependem mais do Arquétipo: a ficha de outro sistema tem as suas e as da classe
+    expect(toggleBasePart([], 'HABILIDADES', true)).toEqual(['HABILIDADES'])
+    expect(toggleBasePart([], 'ARQUETIPO', true)).toEqual(['ARQUETIPO', 'ATRIBUTOS'])
+    expect(toggleBasePart(ALL_BASE_PARTS, 'ATRIBUTOS', false)).toEqual(['PERICIAS', 'HABILIDADES'])
+    expect(toggleBasePart(ALL_BASE_PARTS, 'ARQUETIPO', false)).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
     expect(toggleBasePart(['PERICIAS'], 'ATRIBUTOS', true)).toEqual(['ATRIBUTOS', 'PERICIAS'])
+  })
+
+  it('o Arquétipo é só do RPG Maker: os sistemas dos usuários não o têm', () => {
+    expect(USER_BASE_PARTS.map((p) => p.part)).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
+    expect(userBaseParts()).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
+    expect(userBaseParts(ALL_BASE_PARTS)).toEqual(['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'])
+    expect(userBaseParts(['ARQUETIPO', 'ATRIBUTOS'])).toEqual(['ATRIBUTOS'])
   })
 
   it('Vida na mesa: só Recursos com nome, e só sem os Atributos', () => {

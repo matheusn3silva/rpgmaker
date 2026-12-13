@@ -126,7 +126,8 @@ describe('formulário', () => {
       quickRolls: [{ name: ' Queda ', formula: '1d6 + 1' }, { name: '', formula: '' }],
     })
     expect(payload).toMatchObject({ name: 'Meu', description: 'd', quickRolls: [{ name: 'Queda', formula: '1d6+1' }] })
-    expect(payload).toMatchObject({ baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
+    // O sistema novo usa a ficha base sem o Arquétipo (Ashen, Shard e Lumen são só do RPG Maker)
+    expect(payload).toMatchObject({ baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
   })
 
   it('payload: a Vida na mesa só vai sem os Atributos e se ainda for um Recurso', () => {

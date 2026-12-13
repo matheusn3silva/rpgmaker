@@ -1,4 +1,4 @@
-import { SparkCalculator } from './spark-calculator'
+import { isSparkAttribute, readSparkAttribute, SparkCalculator, sparkFormulaLabel } from './spark-calculator'
 import type { AttributeValues } from './attributes'
 
 const base: AttributeValues = {
@@ -13,28 +13,42 @@ const base: AttributeValues = {
 }
 
 describe('SparkCalculator', () => {
-  it('Ashen usa Constituição + Poder', () => {
-    expect(SparkCalculator.calculate('ASHEN', { ...base, constitution: 16, power: 12 })).toBe(14)
+  it('CON + Poder (Ashen)', () => {
+    expect(SparkCalculator.calculate('constitution', { ...base, constitution: 16, power: 12 })).toBe(14)
   })
 
-  it('Ashen não usa mais a Força', () => {
-    expect(SparkCalculator.calculate('ASHEN', { ...base, strength: 30, constitution: 10, power: 10 })).toBe(10)
+  it('não usa a Força', () => {
+    expect(SparkCalculator.calculate('constitution', { ...base, strength: 30, constitution: 10, power: 10 })).toBe(10)
   })
 
-  it('Shard usa Destreza + Poder', () => {
-    expect(SparkCalculator.calculate('SHARD', { ...base, dexterity: 18, power: 8 })).toBe(13)
+  it('DES + Poder (Shard)', () => {
+    expect(SparkCalculator.calculate('dexterity', { ...base, dexterity: 18, power: 8 })).toBe(13)
   })
 
-  it('Lumen usa Inteligência + Poder', () => {
-    expect(SparkCalculator.calculate('LUMEN', { ...base, intelligence: 20, power: 14 })).toBe(17)
+  it('INT + Poder (Lumen)', () => {
+    expect(SparkCalculator.calculate('intelligence', { ...base, intelligence: 20, power: 14 })).toBe(17)
   })
 
   it('arredonda para baixo quando a soma é ímpar', () => {
-    expect(SparkCalculator.calculate('ASHEN', { ...base, constitution: 15, power: 10 })).toBe(12)
+    expect(SparkCalculator.calculate('constitution', { ...base, constitution: 15, power: 10 })).toBe(12)
   })
 
-  it('ignora os atributos que não são do arquétipo', () => {
+  it('ignora os atributos que não são o da classe', () => {
     const lumen = { ...base, strength: 99, dexterity: 99, intelligence: 10, power: 10 }
-    expect(SparkCalculator.calculate('LUMEN', lumen)).toBe(10)
+    expect(SparkCalculator.calculate('intelligence', lumen)).toBe(10)
+  })
+})
+
+describe('atributo da Centelha', () => {
+  it('só CON, DES ou INT', () => {
+    expect(isSparkAttribute('dexterity')).toBe(true)
+    expect(isSparkAttribute('strength')).toBe(false)
+    expect(isSparkAttribute(null)).toBe(false)
+    expect(readSparkAttribute('power')).toBeNull()
+    expect(readSparkAttribute('intelligence')).toBe('intelligence')
+  })
+
+  it('texto da fórmula', () => {
+    expect(sparkFormulaLabel('dexterity')).toBe('(DES + POD) ÷ 2')
   })
 })

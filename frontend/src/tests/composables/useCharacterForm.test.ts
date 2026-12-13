@@ -25,7 +25,20 @@ import { systemsApi } from '@/api/systems.api'
 
 const OFFICIAL = { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, isMine: false }
 
-const LUMEN = { id: 3, name: 'Lumen', archetype: 'LUMEN', description: '', sparkFormula: '' }
+// Classe oficial do RPG Maker: cada classe é de um sistema e tem o atributo da Centelha
+const LUMEN = {
+  id: 3,
+  name: 'Lumen',
+  archetype: 'LUMEN',
+  description: '',
+  sparkAttribute: 'intelligence',
+  sparkFormula: '(INT + POD) ÷ 2',
+  usesSpark: true,
+  official: true,
+  isMine: false,
+  isPublic: true,
+  system: { id: 1, name: 'RPG Maker', key: 'RPGMAKER' },
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -103,7 +116,8 @@ describe('useCharacterForm — ficha do sistema', () => {
     vi.mocked(charactersApi.getById).mockResolvedValue({
       data: {
         id: 7, name: 'Iris', race: 'Humana', classId: 3, kind: 'PERSONAGEM', skills: [], proficiencies: [],
-        system: { ...HORROR, sheetFields: FIELDS }, systemSheet: { for: 40 },
+        // Sistema de usuário: sem o Arquétipo (só do RPG Maker), a classe é opcional
+        system: { ...HORROR, sheetFields: FIELDS, baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] }, systemSheet: { for: 40 },
       },
     } as never)
     const state = useCharacterForm(7)

@@ -126,15 +126,26 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
 // ── Partes da ficha base do RPG Maker (espelho de backend/.../systems/domain/base-parts.ts) ──
 
 export const BASE_PARTS: { part: BasePart; label: string; hint: string }[] = [
-  { part: 'ARQUETIPO', label: 'Arquétipo', hint: 'Ashen, Shard ou Lumen, habilidades de classe, Centelha e Brasa.' },
+  { part: 'ARQUETIPO', label: 'Arquétipo', hint: 'Só no RPG Maker: a classe com o atributo da Centelha, Centelha e Brasa.' },
   { part: 'ATRIBUTOS', label: 'Atributos', hint: 'FOR, DES, CON, INT, EDU, PRE, TAM e POD, com Vida, Alma e Movimento (a DES é a iniciativa).' },
   { part: 'PERICIAS', label: 'Perícias', hint: 'As 31 perícias do RPG Maker.' },
-  { part: 'HABILIDADES', label: 'Habilidades', hint: 'Habilidades criadas pelo jogador (gastam Centelha).' },
+  { part: 'HABILIDADES', label: 'Habilidades', hint: 'Habilidades criadas pelo jogador, além das da classe.' },
 ]
 export const ALL_BASE_PARTS: BasePart[] = BASE_PARTS.map((p) => p.part)
 
-/** Parte → parte de que ela precisa (o Arquétipo usa os Atributos; as Habilidades, o Arquétipo). */
-export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS', HABILIDADES: 'ARQUETIPO' }
+/**
+ * Partes que um sistema criado por um usuário pode usar. O Arquétipo (Ashen, Shard, Lumen,
+ * Centelha e Brasa) é só do RPG Maker (decisão do autor em 2026-12-12); os outros sistemas têm
+ * classes próprias, no menu Classes.
+ */
+export const USER_BASE_PARTS = BASE_PARTS.filter((p) => p.part !== 'ARQUETIPO')
+export const DEFAULT_USER_BASE_PARTS: BasePart[] = USER_BASE_PARTS.map((p) => p.part)
+
+/** Partes de um sistema de usuário (nova ou cópia): as dadas, sem o Arquétipo. */
+export const userBaseParts = (parts: readonly BasePart[] = DEFAULT_USER_BASE_PARTS): BasePart[] => parts.filter((p) => p !== 'ARQUETIPO')
+
+/** Parte → parte de que ela precisa (o Arquétipo usa os Atributos). */
+export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS' }
 
 export const basePartLabel = (part: BasePart) => BASE_PARTS.find((p) => p.part === part)!.label
 
@@ -146,8 +157,8 @@ export function partsOf(system?: { baseParts?: BasePart[] } | null): BasePart[] 
 export const hasPart = (parts: readonly BasePart[], part: BasePart) => parts.includes(part)
 
 /**
- * Liga ou desliga uma parte levando as dependências junto: ligar as Habilidades liga o
- * Arquétipo e os Atributos; desligar os Atributos desliga o Arquétipo e as Habilidades.
+ * Liga ou desliga uma parte levando as dependências junto (ligar o Arquétipo liga os Atributos;
+ * desligar os Atributos desliga o Arquétipo).
  */
 export function toggleBasePart(parts: readonly BasePart[], part: BasePart, on: boolean): BasePart[] {
   const next = new Set(parts)
