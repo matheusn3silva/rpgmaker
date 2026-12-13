@@ -39,7 +39,15 @@ export interface RollResult {
    * (sem dano na descrição: `terms` vazio). Mensagens antigas trazem o teste do atributo do
    * arquétipo em `test` e o dano em `damage`.
    */
-  skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
+  skill?: {
+    name: string
+    sparkCost: number
+    damageFormula: string | null
+    upgraded?: boolean
+    emberCost?: number
+    /** Fora do RPG Maker: o Recurso da ficha que a habilidade gastou. */
+    resource?: { label: string; cost: number }
+  }
   /** Só nas mensagens antigas de habilidade: o dano (`null`: sem dano, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
   /** Rolagem repetida (`3#1d20+3`): cada resultado, em ordem. Em cima fica o primeiro. */
@@ -74,6 +82,9 @@ export interface SheetSkill {
   sparkCost: number
   upgradeDescription: string | null
   emberCost: number
+  /** Fora do RPG Maker: o Recurso da ficha que a habilidade gasta (id do campo) e quanto. */
+  resourceField: string | null
+  resourceCost: number
   origin: 'class' | 'character'
 }
 

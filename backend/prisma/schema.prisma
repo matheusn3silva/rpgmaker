@@ -105,6 +105,10 @@ model Skill {
   upgradeDescription String?
   emberCost          Int     @default(0)
 
+  /// Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta na mesa (id do campo) e quanto.
+  resourceField String? @db.VarChar(40)
+  resourceCost  Int     @default(0)
+
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id], onDelete: Cascade)
 
@@ -200,6 +204,10 @@ model CharacterSkill {
 
   upgradeDescription String?
   emberCost          Int     @default(0)
+
+  /// Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta na mesa (id do campo) e quanto.
+  resourceField String? @db.VarChar(40)
+  resourceCost  Int     @default(0)
 
   characterId Int
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)

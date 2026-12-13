@@ -60,6 +60,7 @@
             v-else-if="activeTab === 'skills'"
             :skills="state.skills.value"
             :show-costs="uses('ARQUETIPO')"
+            :resources="state.skillResourceOptions.value"
             @create="openSkillModal(null)"
             @edit="openSkillModal"
             @remove="state.removeSkill"
@@ -107,6 +108,7 @@
       v-if="showSkillModal"
       :editing-skill="editingSkill"
       :show-costs="uses('ARQUETIPO')"
+      :resources="state.skillResourceOptions.value"
       @save="handleSaveSkill"
       @close="showSkillModal = false"
     />

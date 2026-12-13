@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { readSparkAttribute, sparkFormulaLabel } from '../characters/domain/spark-calculator'
 import { hasPart, readBaseParts } from '../systems/domain/base-parts'
+import { systemSkillResources } from '../systems/domain/skill-resource'
 import { ClassPolicy } from './domain/class-rules'
 
 export const CLASS_INCLUDE = {
@@ -9,8 +10,10 @@ export const CLASS_INCLUDE = {
   _count: { select: { skills: true, characters: true } },
 } satisfies Prisma.RPGClassInclude
 
+/** O detalhe traz também a ficha do sistema: os Recursos que as habilidades podem gastar. */
 export const CLASS_DETAIL_INCLUDE = {
   ...CLASS_INCLUDE,
+  system: { select: { id: true, name: true, key: true, baseParts: true, sheetFields: true, lifeField: true } },
   skills: { orderBy: { id: 'asc' } },
 } satisfies Prisma.RPGClassInclude
 
@@ -58,7 +61,11 @@ export function toClassDetail(row: ClassDetailRow, userId: number) {
       sparkCost: s.sparkCost,
       upgradeDescription: s.upgradeDescription,
       emberCost: s.emberCost,
+      resourceField: s.resourceField,
+      resourceCost: s.resourceCost,
     })),
+    /** Recursos da ficha do sistema que as habilidades podem gastar (vazio no RPG Maker, que usa Centelha). */
+    resources: (systemSkillResources(row.system) ?? []).map((f) => ({ id: f.id, label: f.label })),
     canEdit: ClassPolicy.canEdit(row, userId),
   }
 }

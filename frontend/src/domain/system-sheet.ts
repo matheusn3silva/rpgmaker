@@ -21,7 +21,7 @@ export interface SheetFieldTypeInfo {
 export const SHEET_FIELD_TYPES: SheetFieldTypeInfo[] = [
   { type: 'ATRIBUTO', label: 'Atributo', group: 'Atributos', hint: 'Número; na mesa, tocar rola o teste do sistema.' },
   { type: 'PERICIA', label: 'Perícia', group: 'Perícias', hint: 'Número; na mesa, tocar rola o teste do sistema.' },
-  { type: 'RECURSO', label: 'Recurso', group: 'Recursos', hint: 'Atual e máximo (ex.: Sanidade); na mesa, − e +.' },
+  { type: 'RECURSO', label: 'Recurso', group: 'Recursos', hint: 'Atual e máximo (ex.: Sanidade, Mana); na mesa, − e +, e as habilidades podem gastá-lo.' },
   { type: 'NUMERO', label: 'Número', group: 'Números', hint: 'Só para consulta (ex.: Defesa).' },
   { type: 'TEXTO', label: 'Texto', group: 'Anotações', hint: 'Texto curto (ex.: Antecedente).' },
 ]

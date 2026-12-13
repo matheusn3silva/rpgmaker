@@ -17,12 +17,14 @@ import {
 import { Trim } from '../../../common/transformers/trim'
 import { SKILL_TYPES, type SkillTypeKey } from '../../characters/domain/skill-types'
 import { SPARK_ATTRIBUTES, type SparkAttribute } from '../../characters/domain/spark-calculator'
+import { SKILL_RESOURCE_COST_MAX } from '../../systems/domain/skill-resource'
 import { CLASS_LIMITS } from '../domain/class-rules'
 
 const SKILL_REQUIRED = 'Cada habilidade precisa de nome e descrição'
 const COST_MESSAGE = `Custos de 0 a ${CLASS_LIMITS.cost}`
+const RESOURCE_COST_MESSAGE = `O custo do Recurso deve ficar entre 0 e ${SKILL_RESOURCE_COST_MAX}`
 
-/** Habilidade da classe. Custos e aprimoramento só valem no RPG Maker (Centelha e Brasa). */
+/** Habilidade da classe. Centelha, Brasa e aprimoramento só no RPG Maker; nos outros sistemas, um Recurso da ficha. */
 export class ClassSkillDto {
   @Trim()
   @IsString({ message: SKILL_REQUIRED })
@@ -65,6 +67,21 @@ export class ClassSkillDto {
   @Min(0, { message: COST_MESSAGE })
   @Max(CLASS_LIMITS.cost, { message: COST_MESSAGE })
   emberCost?: number
+
+  /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo; vazio = nenhum). */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString({ message: 'Recurso inválido' })
+  @MaxLength(40, { message: 'Recurso inválido' })
+  resourceField?: string | null
+
+  /** Quanto do Recurso a habilidade gasta na mesa (0 a 99). */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: RESOURCE_COST_MESSAGE })
+  @Min(0, { message: RESOURCE_COST_MESSAGE })
+  @Max(SKILL_RESOURCE_COST_MAX, { message: RESOURCE_COST_MESSAGE })
+  resourceCost?: number
 }
 
 export class CreateClassDto {

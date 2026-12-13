@@ -53,11 +53,12 @@
       {{ test.name }} {{ test.value }} · {{ describeTest(test.rule, test.value, { kind: test.kind, attribute: test.attribute }) }}
     </p>
   </div>
-  <!-- Habilidade: Centelha (e Brasa, se aprimorada) gastas e o dano.
+  <!-- Habilidade: Centelha (e Brasa, se aprimorada) ou o Recurso do sistema gastos e o dano.
        Mensagens antigas tinham teste, e o dano só saía se ele desse certo. -->
   <div v-if="roll.skill" class="space-y-1.5" :class="{ 'mt-2': !skillWithoutTest }">
-    <p v-if="roll.skill.sparkCost || roll.skill.upgraded" class="flex flex-wrap gap-x-2 text-xs font-semibold">
+    <p v-if="roll.skill.sparkCost || roll.skill.upgraded || roll.skill.resource" class="flex flex-wrap gap-x-2 text-xs font-semibold">
       <span v-if="roll.skill.sparkCost" class="text-spark">−{{ roll.skill.sparkCost }} Centelha</span>
+      <span v-if="roll.skill.resource" class="text-accent" data-testid="skill-resource">−{{ roll.skill.resource.cost }} {{ roll.skill.resource.label }}</span>
       <span v-if="roll.skill.upgraded" class="text-ember" data-testid="skill-upgraded">Aprimorada<template v-if="roll.skill.emberCost"> · −{{ roll.skill.emberCost }} Brasa</template></span>
     </p>
     <div v-if="skillDamage" class="rounded-md border border-line-strong bg-raised px-2.5 py-1.5" data-testid="skill-damage">

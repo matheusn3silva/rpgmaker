@@ -32,4 +32,16 @@ describe('usar habilidade (com e sem Brasa)', () => {
     expect(skillUseProblem({ ...skill, sparkCost: 50 }, { spark: null, embers: null })).toBeNull()
     expect(skillUseProblem(skill, { spark: null, embers: null }, true)).toBe('Este sistema não tem aprimoramento com Brasa')
   })
+
+  it('sem Centelha: confere o Recurso da ficha que a habilidade gasta', () => {
+    const sheet = {
+      baseParts: [],
+      systemSheet: { fields: [{ id: 'mana', label: 'Mana', type: 'RECURSO' as const }], values: { mana: { current: 2, max: 10 } } },
+    }
+    const fireball = { ...skill, resourceField: 'mana', resourceCost: 3 }
+    expect(skillUseProblem(fireball, { spark: null, embers: null }, false, sheet)).toBe('Mana insuficiente: a habilidade gasta 3 e a ficha tem 2')
+    expect(skillUseProblem({ ...fireball, resourceCost: 2 }, { spark: null, embers: null }, false, sheet)).toBeNull()
+    // Sem a ficha aberta, quem confere é o servidor
+    expect(skillUseProblem(fireball, { spark: null, embers: null })).toBeNull()
+  })
 })

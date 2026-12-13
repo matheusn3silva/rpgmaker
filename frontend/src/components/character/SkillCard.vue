@@ -16,6 +16,9 @@
       <span v-else>Sem custo de Centelha</span>
     </div>
     <p v-else-if="skill.type === 'PASSIVA'" class="mt-3 text-xs text-fg-faint">Vale o tempo todo</p>
+    <p v-else-if="resourceCost" class="mt-3 text-xs text-fg-faint" data-testid="skill-resource-cost">
+      Gasta <strong class="text-accent">{{ resourceCostLabel(resourceCost) }}</strong> ao usar
+    </p>
 
     <div v-if="showCosts && skill.upgradeDescription" class="mt-3 rounded-md border border-line bg-surface p-3">
       <p class="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-fg-faint">
@@ -37,10 +40,12 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { skillType } from '@/domain/labels'
+import { resourceCostLabel, skillResourceCost, type SkillResourceOption } from '@/domain/skill-resource'
 
 /**
  * Serve para habilidades de classe e para as criadas pelo jogador (com o tipo escolhido).
- * `showCosts` = o sistema tem Centelha e Brasa (só o RPG Maker); nos outros, não há custo nem aprimoramento.
+ * `showCosts` = o sistema tem Centelha e Brasa (só o RPG Maker); nos outros, não há aprimoramento e o custo
+ * é o Recurso da ficha que a habilidade escolheu (`resources`).
  */
 const props = withDefaults(
   defineProps<{
@@ -51,11 +56,16 @@ const props = withDefaults(
       sparkCost: number
       emberCost: number
       upgradeDescription?: string | null
+      resourceField?: string | null
+      resourceCost?: number
     }
     showCosts?: boolean
+    /** Recursos da ficha do sistema (fora do RPG Maker), para mostrar o que a habilidade gasta. */
+    resources?: SkillResourceOption[]
   }>(),
-  { showCosts: true },
+  { showCosts: true, resources: () => [] },
 )
 
 const type = computed(() => skillType(props.skill.type ?? 'ATIVA_ACAO'))
+const resourceCost = computed(() => (props.showCosts ? null : skillResourceCost(props.skill, props.resources)))
 </script>

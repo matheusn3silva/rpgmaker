@@ -8,9 +8,12 @@
  *    pública (todos usam e copiam). Quem joga numa mesa usa também as classes do Mestre dela.
  *  - No RPG Maker a classe escolhe o atributo da Centelha (CON, DES ou INT) e as habilidades
  *    têm custo de Centelha, aprimoramento e custo de Brasa. Nos outros sistemas não há Centelha
- *    nem Brasa: a classe tem nome, descrição e habilidades.
+ *    nem Brasa: a classe tem nome, descrição e habilidades, e cada habilidade pode gastar um
+ *    Recurso da ficha do sistema (Mana, Energia…).
  */
 import { isSkillType, DEFAULT_SKILL_TYPE, type SkillTypeKey } from '../../characters/domain/skill-types'
+import type { SheetField } from '../../systems/domain/sheet-template'
+import { normalizeSkillResource } from '../../systems/domain/skill-resource'
 
 export const CLASS_LIMITS = {
   name: 50,
@@ -57,6 +60,8 @@ export interface ClassSkillInput {
   sparkCost?: number
   upgradeDescription?: string | null
   emberCost?: number
+  resourceField?: string | null
+  resourceCost?: number
 }
 
 export interface ClassSkillData {
@@ -66,6 +71,8 @@ export interface ClassSkillData {
   sparkCost: number
   upgradeDescription: string | null
   emberCost: number
+  resourceField: string | null
+  resourceCost: number
 }
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -74,9 +81,14 @@ const clampCost = (value: number | undefined) => Math.min(Math.max(Math.trunc(va
 
 /**
  * Confere e limpa as habilidades da classe. `withSpark` = o sistema tem Centelha e Brasa (só o
- * RPG Maker): sem ele, os custos ficam 0 e não há aprimoramento. A passiva não tem custo.
+ * RPG Maker): sem ele, os custos ficam 0 e não há aprimoramento, mas a habilidade pode gastar um
+ * dos `resources` (Recursos da ficha do sistema). A passiva não tem custo.
  */
-export function normalizeClassSkills(input: readonly ClassSkillInput[], withSpark: boolean): Result<ClassSkillData[]> {
+export function normalizeClassSkills(
+  input: readonly ClassSkillInput[],
+  withSpark: boolean,
+  resources: readonly SheetField[] = [],
+): Result<ClassSkillData[]> {
   if (input.length > CLASS_LIMITS.skills) return { ok: false, error: `Use no máximo ${CLASS_LIMITS.skills} habilidades por classe` }
   const names = new Set<string>()
   const skills: ClassSkillData[] = []
@@ -97,6 +109,8 @@ export function normalizeClassSkills(input: readonly ClassSkillInput[], withSpar
     if (upgrade && upgrade.length > CLASS_LIMITS.skillDescription) {
       return { ok: false, error: `O aprimoramento deve ter no máximo ${CLASS_LIMITS.skillDescription} caracteres` }
     }
+    const resource = normalizeSkillResource({ ...item, type }, withSpark ? null : resources)
+    if (!resource.ok) return { ok: false, error: `${name}: ${resource.error}` }
     skills.push({
       name,
       type,
@@ -104,6 +118,7 @@ export function normalizeClassSkills(input: readonly ClassSkillInput[], withSpar
       sparkCost: withSpark && !passive ? clampCost(item.sparkCost) : 0,
       upgradeDescription: upgrade,
       emberCost: upgrade ? clampCost(item.emberCost) : 0,
+      ...resource.value,
     })
   }
   return { ok: true, value: skills }

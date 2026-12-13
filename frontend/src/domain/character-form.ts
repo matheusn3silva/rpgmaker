@@ -6,6 +6,7 @@ import type { Character, CharacterSkill, SkillDraft } from '@/types/character.ty
 import { ATTRIBUTES, DEFAULT_SKILL_TYPE } from './labels'
 import { ALL_BASE_PARTS, hasPart } from './system-sheet'
 import { statusFrom, type EditableStatus } from './editable-status'
+import { skillResourcePayload, type SkillResourceOption } from './skill-resource'
 import type { BasePart } from '@/types/system.types'
 
 /** Limites do backend (CharacterInputDto), repetidos aqui para avisar antes de salvar. */
@@ -156,10 +157,16 @@ export function skillDraftFrom(skill: CharacterSkill): SkillDraft {
     sparkCost: skill.sparkCost ?? 0,
     emberCost: skill.emberCost ?? 0,
     upgradeDescription: skill.upgradeDescription ?? '',
+    resourceField: skill.resourceField ?? null,
+    resourceCost: skill.resourceCost ?? 0,
   }
 }
 
-export function toSkillPayload(skill: SkillDraft) {
+/**
+ * Corpo do POST/PUT da habilidade. `resources` = os Recursos da ficha do sistema que ela pode
+ * gastar (fora do RPG Maker); sem a lista (campos do sistema ainda não carregados), o Recurso não vai.
+ */
+export function toSkillPayload(skill: SkillDraft, resources?: readonly SkillResourceOption[]) {
   return {
     type: skill.type,
     name: skill.name,
@@ -167,6 +174,7 @@ export function toSkillPayload(skill: SkillDraft) {
     sparkCost: skill.sparkCost,
     emberCost: skill.emberCost,
     upgradeDescription: skill.upgradeDescription,
+    ...(resources && skillResourcePayload(skill, resources)),
   }
 }
 

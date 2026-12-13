@@ -5,6 +5,7 @@ import { usableSystemId } from '../systems/system-access'
 import type { SparkAttribute } from '../characters/domain/spark-calculator'
 import { CLASS_LIMITS, CLASS_NOT_FOUND, ClassPolicy, copyClassName, normalizeClassSkills, type ClassSkillInput } from './domain/class-rules'
 import { masterIdsOf, usableClassWhere } from './class-access'
+import { systemSkillResources } from '../systems/domain/skill-resource'
 import { CLASS_DETAIL_INCLUDE, CLASS_INCLUDE, systemUsesSpark, toClassDetail, toClassSummary, type ClassDetailRow } from './class.mapper'
 import type { CreateClassDto, UpdateClassDto } from './dto/class-input.dto'
 
@@ -43,7 +44,7 @@ export class ClassesService {
   async create(userId: number, dto: CreateClassDto) {
     await this.checkQuota(userId)
     const systemId = await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
-    const system = await this.prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { baseParts: true } })
+    const system = await this.prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { baseParts: true, sheetFields: true, lifeField: true } })
     const usesSpark = systemUsesSpark(system)
     const row = await this.prisma.rPGClass.create({
       data: {
@@ -53,7 +54,7 @@ export class ClassesService {
         isPublic: dto.isPublic ?? false,
         systemId,
         ownerId: userId,
-        skills: { create: skillsData(dto.skills ?? [], usesSpark) },
+        skills: { create: skillsData(dto.skills ?? [], system) },
       },
       include: CLASS_DETAIL_INCLUDE,
     })
@@ -63,7 +64,7 @@ export class ClassesService {
   async update(userId: number, id: number, dto: UpdateClassDto) {
     const current = await this.editable(userId, id)
     const usesSpark = systemUsesSpark(current.system)
-    const skills = dto.skills ? skillsData(dto.skills, usesSpark) : undefined
+    const skills = dto.skills ? skillsData(dto.skills, current.system) : undefined
     const row = await this.prisma.$transaction(async (tx) => {
       // A lista enviada substitui as habilidades (os nomes são únicos na classe)
       if (skills) await tx.skill.deleteMany({ where: { classId: id } })
@@ -117,6 +118,8 @@ export class ClassesService {
             sparkCost: s.sparkCost,
             upgradeDescription: s.upgradeDescription,
             emberCost: s.emberCost,
+            resourceField: s.resourceField,
+            resourceCost: s.resourceCost,
           })),
         },
       },
@@ -169,8 +172,10 @@ function requiredSparkAttribute(value: SparkAttribute | undefined): SparkAttribu
   return value
 }
 
-function skillsData(input: ClassSkillInput[], usesSpark: boolean) {
-  const result = normalizeClassSkills(input, usesSpark)
+/** Habilidades conferidas contra o sistema da classe: Centelha e Brasa no RPG Maker, Recursos da ficha nos outros. */
+function skillsData(input: ClassSkillInput[], system: { baseParts: unknown; sheetFields: unknown; lifeField: unknown }) {
+  const resources = systemSkillResources(system)
+  const result = normalizeClassSkills(input, resources === null, resources ?? [])
   if (!result.ok) throw new BadRequestException(result.error)
   return result.value
 }

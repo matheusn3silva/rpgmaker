@@ -8,6 +8,7 @@ import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
 import { skillUseError, skillUseFormula } from './domain/skill-use'
+import { resourceShortage, skillResourceFields, skillResourceUse } from '../systems/domain/skill-resource'
 import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-input.dto'
 import { sheetStatusChange, sheetStatusKeys } from './domain/sheet-status'
 import { TableEvents } from './realtime/table-events'
@@ -159,7 +160,7 @@ export class TablePlayService {
       where: { id: token.characterId },
       select: { classId: true },
     })
-    const { parts } = await this.systemSheet(token.characterId)
+    const { parts, fields, values, stored, lifeField } = await this.systemSheet(token.characterId)
     if (dto.skillOrigin !== 'class') requirePart(parts, 'HABILIDADES')
     const usesSpark = hasPart(parts, 'ARQUETIPO')
     // No RPG Maker, a Centelha que as habilidades gastam vem da classe: ficha sem classe não usa
@@ -181,6 +182,11 @@ export class TablePlayService {
     const sparkCost = usesSpark ? skill.sparkCost : 0
     const problem = skillUseError({ ...skill, sparkCost }, spark, upgrade, embers)
     if (problem) throw new BadRequestException(problem)
+    // Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (Mana, Energia…)
+    const resourceUse = usesSpark ? null : skillResourceUse(skill, skillResourceFields(fields, lifeField))
+    const resourceValue = resourceUse ? readResource(values[resourceUse.field.id] ?? null) : null
+    const shortage = resourceUse ? resourceShortage(resourceUse.field.label, resourceUse.cost, resourceValue) : null
+    if (shortage) throw new BadRequestException(shortage)
 
     // Gasta a Centelha (e a Brasa, se aprimorada)
     const emberCost = upgrade ? skill.emberCost : 0
@@ -192,13 +198,27 @@ export class TablePlayService {
       })
       this.events.tokenUpdated(tableId, toBoardToken(updated), userId, await this.access.audienceOf(tableId, updated.sceneId))
     }
+    if (resourceUse && resourceValue) {
+      const spent = { max: resourceValue.max, current: resourceValue.current - resourceUse.cost }
+      await this.prisma.character.update({
+        where: { id: token.characterId },
+        data: { systemSheet: { ...stored, [resourceUse.field.id]: spent } as Prisma.InputJsonValue },
+      })
+      this.events.sheetChanged(tableId, token.characterId, userId)
+    }
 
     // Sem teste: o dano escrito (se houver) é rolado direto. Sem dano, a mensagem só registra o uso.
     const damageFormula = skillUseFormula(skill, upgrade)
     const parsedDamage = damageFormula ? parseFormula(damageFormula) : null
     const damage = parsedDamage?.ok ? rollTerms(parsedDamage.formula, parsedDamage.terms) : NO_ROLL
 
-    const skillInfo = { name: skill.name, sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
+    const skillInfo = {
+      name: skill.name,
+      sparkCost,
+      damageFormula,
+      ...(upgrade ? { upgraded: true, emberCost } : {}),
+      ...(resourceUse ? { resource: { label: resourceUse.field.label, cost: resourceUse.cost } } : {}),
+    }
     const roll = { ...damage, skill: skillInfo }
     return this.publish(tableId, {
       tableId,
@@ -391,7 +411,17 @@ function testResult(
   }
 }
 
-function pickSkill(s: { id: number; name: string; type: string; description: string; sparkCost: number; upgradeDescription: string | null; emberCost: number }) {
+function pickSkill(s: {
+  id: number
+  name: string
+  type: string
+  description: string
+  sparkCost: number
+  upgradeDescription: string | null
+  emberCost: number
+  resourceField: string | null
+  resourceCost: number
+}) {
   return {
     id: s.id,
     name: s.name,
@@ -400,5 +430,8 @@ function pickSkill(s: { id: number; name: string; type: string; description: str
     sparkCost: s.sparkCost,
     upgradeDescription: s.upgradeDescription,
     emberCost: s.emberCost,
+    /** Fora do RPG Maker: o Recurso da ficha que a habilidade gasta (id do campo) e quanto. */
+    resourceField: s.resourceField,
+    resourceCost: s.resourceCost,
   }
 }
