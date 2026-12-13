@@ -2,12 +2,13 @@
   <!--
     Cenas animadas do tutorial, desenhadas à mão em SVG + CSS (sem imagens externas).
     Usam as cores do tema (claro/escuro). O estado "parado" de cada elemento é o
-    final da cena: com "reduzir movimento" ligado, a cena aparece pronta e sem cursor.
+    final da cena: com "reduzir movimento" ligado, a cena aparece pronta e sem cursor,
+    a não ser que a pessoa peça a animação (`motion`, botão "Ver animação").
   -->
   <svg
     viewBox="0 0 320 180"
     class="tut block h-auto w-full rounded-lg border border-line bg-raised"
-    :class="{ paused }"
+    :class="{ paused, motion }"
     role="img"
     :aria-label="label"
     font-size="11"
@@ -627,7 +628,8 @@
 import { useId } from 'vue'
 import type { TutorialTopicId } from '@/domain/tutorial'
 
-defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean }>()
+/** `motion`: anima mesmo com "reduzir movimento" ligado (a pessoa tocou em "Ver animação"). */
+defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean; motion?: boolean }>()
 
 /** Ids únicos por instância (o padrão da grade é referenciado por `url(#id)`). */
 const gridId = `tut-grid-${useId().replace(/[^\w-]/g, '')}`
@@ -1141,19 +1143,19 @@ const PLAYERS = [
   94%, 100% { transform: translate(0, 0); opacity: 0; }
 }
 
-/* Reduzir movimento: cena parada no estado final, sem cursores */
+/* Reduzir movimento: cena parada no estado final, sem cursores (menos com "Ver animação") */
 @media (prefers-reduced-motion: reduce) {
-  .tut *,
-  .tut .scene {
+  .tut:not(.motion) *,
+  .tut:not(.motion) .scene {
     animation: none !important;
   }
-  .tut .cursor,
-  .tut .bt-round2 {
+  .tut:not(.motion) .cursor,
+  .tut:not(.motion) .bt-round2 {
     display: none;
   }
   /* Sem animação, as mesas do mundo aparecem paradas */
-  .tut .wd-table0,
-  .tut .wd-table1 {
+  .tut:not(.motion) .wd-table0,
+  .tut:not(.motion) .wd-table1 {
     opacity: 1;
   }
 }

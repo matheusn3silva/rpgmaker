@@ -7,8 +7,29 @@
     <p v-else :id="titleId" class="text-sm text-fg-muted">{{ topic.summary }}</p>
 
     <figure class="relative">
-      <TutorialAnimation :topic="topic.id" :label="`Animação de exemplo: ${topic.title}`" :paused="paused" />
+      <TutorialAnimation :topic="topic.id" :label="`Animação de exemplo: ${topic.title}`" :paused="paused" :motion="motionAllowed" />
+      <!-- Cena parada pelo aparelho: não há o que pausar, então o botão é "Ver animação" -->
+      <figcaption
+        v-if="still"
+        class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg border border-line bg-surface px-3 py-2"
+        data-testid="tutorial-still"
+      >
+        <span class="flex items-center gap-1.5 text-fg-muted" :class="compact ? 'text-xs' : 'text-sm'">
+          <AppIcon name="info" :size="14" class="shrink-0 text-info" />
+          Animação reduzida pelo seu aparelho
+        </span>
+        <button
+          type="button"
+          class="flex items-center gap-1.5 rounded-md border border-line-strong bg-raised px-2.5 py-1 text-sm font-semibold text-fg hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+          title="O seu aparelho pede menos movimento (acessibilidade). Toque para ver a animação mesmo assim."
+          @click="allowMotion"
+        >
+          <AppIcon name="play" :size="12" />
+          Ver animação
+        </button>
+      </figcaption>
       <button
+        v-else
         type="button"
         class="absolute right-2 bottom-2 flex size-8 items-center justify-center rounded-full border border-line bg-surface/90 text-fg-muted shadow hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
         :aria-label="paused ? 'Continuar animação' : 'Pausar animação'"
@@ -51,6 +72,7 @@
 import { defineComponent, h, ref, useId } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import TutorialAnimation from './TutorialAnimation.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { emphasis, type TutorialTopic } from '@/domain/tutorial'
 
 /** `compact`: versão do painel da Mesa (sem título grande, texto menor). */
@@ -58,6 +80,8 @@ defineProps<{ topic: TutorialTopic; compact?: boolean }>()
 
 const titleId = useId()
 const paused = ref(false)
+/** Aparelho com "reduzir movimento": cena parada até a pessoa tocar em "Ver animação". */
+const { still, motionAllowed, allowMotion } = useReducedMotion()
 
 /** Texto com `**negrito**` e `` `código` `` renderizado sem v-html. */
 const RichText = defineComponent({

@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: botão "Ver animação" no tutorial com "reduzir movimento"  (branch `feat/tutorial-ver-animacao`)
+- **Onde:** `frontend/src/composables/useReducedMotion.ts` (novo: `matchMedia('(prefers-reduced-motion: reduce)')` reativo, que para de ouvir ao desmontar; a escolha "Ver animação" fica num `ref` do módulo, `setMotionAllowed`), `components/tutorial/TutorialTopicView.vue` (aviso + botão no `<figcaption>`; o Pausar só aparece com a cena animando), `components/tutorial/TutorialAnimation.vue` (prop `motion` → classe `motion` no SVG; o `@media (prefers-reduced-motion: reduce)` vale só para `.tut:not(.motion)`); `docs/dev/FRONTEND.md`, `CLAUDE.md`.
+- **O quê:** com "reduzir movimento" ligado no aparelho, o tutorial continua parado por padrão, mas mostra "Animação reduzida pelo seu aparelho" e o botão **Ver animação**, que anima as cenas mesmo assim (em todos os temas, até recarregar a página). O botão Pausar some enquanto a cena está parada.
+- **Por quê:** pendência D4. O autor viu o tutorial parado em produção: era o Windows dele com "Efeitos de animação" desligado. Sem aviso, parecia defeito, e o botão "Pausar" aparecia com tudo parado. Decisão do autor (2026-12-13): manter parado por padrão e oferecer o botão.
+- **Impacto:** só frontend, sem mudança de contrato. O giro dos dados na mesa (`TableView`, `reduceMotion`) continua respeitando o aparelho, sem botão. Testes: `tests/components/tutorial.test.ts` (aviso e botão, animar ao tocar, escolha mantida entre temas, sem aviso sem o pedido, troca da configuração ao vivo e limpeza do ouvinte).
+
 ### feat: listas na ficha do sistema (linhas com colunas e a rolagem de cada linha)  (branch `feat/listas-na-ficha`)
 - **Onde:**
   - `systems/domain/sheet-template.ts` (+ `sheet-list.spec.ts`): tipo `LISTA` com `columns` (`SheetColumn { id, label, type: TEXTO | NUMERO | ROLAGEM }`, 1 a 6, nome ≤ 30, ids estáveis `k1`, `k2`…); `SheetValue` aceita `ListRow[]` (até 30 linhas; texto ≤ 100, números ±9.999; linhas vazias e colunas desconhecidas saem; o guardado é lido sem erro) e `listRollCell` (célula Rolagem da linha e o nome para o chat: a primeira coluna Texto preenchida ou "Armas 2", com " · Dano");

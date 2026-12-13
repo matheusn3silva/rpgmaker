@@ -8,6 +8,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Tutorial: botão Ver animação**
+- Se o seu aparelho pede menos movimento (no Windows, "Efeitos de animação" desligado; no Android, "Remover animações"; no iPhone, "Reduzir movimento"), o tutorial continua mostrando as cenas paradas, mas agora avisa: **Animação reduzida pelo seu aparelho**.
+- Ao lado do aviso fica o botão **Ver animação**: um toque e as cenas animam, em todos os temas do tutorial, até você recarregar a página.
+- O botão **Pausar** não aparece mais quando a cena já está parada.
+
 **Listas na ficha do sistema**
 - Quem cria um sistema ganhou o campo **Lista**: linhas repetidas com as colunas que você quiser. Exemplos: Armas (Nome, Dano, Alcance) e Magias (Nome, Custo, Efeito).
 - Cada coluna é **Texto**, **Número** ou **Rolagem**. Na coluna Rolagem, cada linha tem os seus dados, como `1d8 + 2` ou `1d8 + {FOR}`.
