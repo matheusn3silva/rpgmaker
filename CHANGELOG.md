@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Listas na ficha do sistema**
+- Quem cria um sistema ganhou o campo **Lista**: linhas repetidas com as colunas que você quiser. Exemplos: Armas (Nome, Dano, Alcance) e Magias (Nome, Custo, Efeito).
+- Cada coluna é **Texto**, **Número** ou **Rolagem**. Na coluna Rolagem, cada linha tem os seus dados, como `1d8 + 2` ou `1d8 + {FOR}`.
+- Na ficha, toque em **Adicionar linha** para pôr um item e no lixo para tirar (até 30 linhas).
+- Na mesa, cada linha mostra um botão para cada rolagem: um toque rola no chat com o nome do item ("Espada · Dano").
+- Vale também para a ficha de NPC.
+
 **Campos com fórmula na ficha do sistema**
 - Dois tipos de campo novos para quem cria um sistema (na ficha e na ficha de NPC):
   - **Calculado**: uma conta com outros campos, que a ficha faz sozinha. Exemplos: Modificador = `({FOR} - 10) / 2` e Defesa = `10 + {AGI}`. O resultado arredonda para baixo, como o modificador do D&D;

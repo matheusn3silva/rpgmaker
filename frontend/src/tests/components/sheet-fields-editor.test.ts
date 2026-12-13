@@ -117,3 +117,27 @@ describe('SheetFieldsEditor — fórmulas', () => {
     expect(calc()).toBe('Defesa17')
   })
 })
+
+describe('SheetFieldsEditor — Listas', () => {
+  test('a Lista ganha as colunas; a prévia deixa adicionar e preencher linhas', async () => {
+    const { wrapper, model } = mountEditor([{ id: 'c1', label: 'Armas', type: 'LISTA', columns: [{ id: 'k1', label: 'Nome', type: 'TEXTO' }] }])
+    await wrapper.get('[data-testid="sheet-field-add-column-0"]').trigger('click')
+    expect(model.value[0]!.columns).toEqual([
+      { id: 'k1', label: 'Nome', type: 'TEXTO' },
+      { id: 'k2', label: '', type: 'TEXTO' },
+    ])
+    const columns = wrapper.get('[data-testid="sheet-field-columns-0"]')
+    await columns.findAll('input')[1]!.setValue('Dano')
+    await columns.findAll('select')[1]!.setValue('ROLAGEM')
+    expect(model.value[0]!.columns![1]).toEqual({ id: 'k2', label: 'Dano', type: 'ROLAGEM' })
+
+    const preview = () => wrapper.get('[data-testid="sheet-field-preview"]')
+    await preview().get('[data-testid="sheet-list-add-c1"]').trigger('click')
+    const row = preview().get('[data-testid="sheet-list-c1-0"]')
+    expect(row.findAll('input')).toHaveLength(2)
+    await row.get('input[aria-label="Dano da linha 1 de Armas"]').setValue('1d8')
+    expect((row.get('input[aria-label="Dano da linha 1 de Armas"]').element as HTMLInputElement).value).toBe('1d8')
+    await preview().get('[aria-label="Remover a linha 1 de Armas"]').trigger('click')
+    expect(preview().find('[data-testid="sheet-list-c1-0"]').exists()).toBe(false)
+  })
+})

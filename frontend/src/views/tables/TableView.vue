@@ -156,6 +156,7 @@
             @roll-proficiency="rollProficiency"
             @roll-attribute="rollAttribute"
             @roll-field="rollSheetField"
+            @roll-list="rollSheetList"
             @sheet-resource="updateSheetResource"
             @sheet-status="updateSheetStatus"
           />
@@ -359,6 +360,7 @@
               @duplicate="copyToken(selected)"
               @attack="(a) => creatureAttack(selected!, a)"
               @roll-field="(fieldId) => roll({ tokenId: selected!.id, sheetField: fieldId, mode: 'NORMAL' })"
+              @roll-list="(fieldId, row, column) => roll({ tokenId: selected!.id, sheetField: fieldId, listRow: row, listColumn: column })"
               @ability="(a) => creatureAbility(selected!, a)"
             />
             <BattleBar
@@ -1661,6 +1663,11 @@ function rollAttribute(attribute: keyof CharacterAttributes, mode: TestMode) {
 /** Atributo ou perícia da ficha própria do sistema: o servidor lê o valor e testa pela regra do sistema. */
 function rollSheetField(sheetField: string, mode: TestMode) {
   if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, sheetField, mode })
+}
+
+/** Coluna Rolagem de uma linha da Lista da ficha do sistema. */
+function rollSheetList(sheetField: string, listRow: number, listColumn: string) {
+  if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, sheetField, listRow, listColumn })
 }
 
 /** Recurso (− / +), Marcas e Marcador da ficha do sistema: muda na hora e desfaz se o servidor recusar. */

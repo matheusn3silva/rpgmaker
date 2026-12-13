@@ -13,7 +13,9 @@
  *  - SECAO: não guarda valor; é o título que separa a ficha em partes (os campos abaixo
  *    dele ficam na seção). Sem seções, a ficha agrupa os campos pelo tipo;
  *  - CALCULADO e ROLAGEM: não guardam valor; têm uma fórmula com outros campos
- *    (`sheet-formula.ts`): o Calculado mostra a conta, a Rolagem rola os dados na mesa.
+ *    (`sheet-formula.ts`): o Calculado mostra a conta, a Rolagem rola os dados na mesa;
+ *  - LISTA: linhas repetidas com as colunas que o dono define (ex.: Armas: Nome, Dano,
+ *    Alcance); uma coluna Rolagem guarda os dados de cada linha, que a mesa rola no chat.
  * Espelhada em frontend/src/domain/system-sheet.ts.
  */
 
@@ -29,6 +31,7 @@ export const SHEET_FIELD_TYPES = [
   'SECAO',
   'CALCULADO',
   'ROLAGEM',
+  'LISTA',
 ] as const
 export type SheetFieldType = (typeof SHEET_FIELD_TYPES)[number]
 
@@ -37,6 +40,20 @@ export const FORMULA_TYPES: readonly SheetFieldType[] = ['CALCULADO', 'ROLAGEM']
 
 /** Campos que a ficha não guarda: a Seção e os de fórmula (o valor sai na hora). */
 export const hasStoredValue = (type: SheetFieldType) => type !== 'SECAO' && !FORMULA_TYPES.includes(type)
+
+/** Colunas de uma Lista: texto, número ou uma rolagem (dados, com {campos}) por linha. */
+export const COLUMN_TYPES = ['TEXTO', 'NUMERO', 'ROLAGEM'] as const
+export type SheetColumnType = (typeof COLUMN_TYPES)[number]
+
+export interface SheetColumn {
+  /** Identificador estável (`k1`, `k2`…): renomear a coluna não perde os valores. */
+  id: string
+  label: string
+  type: SheetColumnType
+}
+
+/** Uma linha da Lista: coluna → texto (Texto e Rolagem) ou número. */
+export type ListRow = Record<string, string | number>
 
 export interface SheetField {
   /** Identificador estável: renomear o campo não perde os valores das fichas. */
@@ -54,6 +71,8 @@ export interface SheetField {
   marks?: number
   /** Só em CALCULADO e ROLAGEM: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
   formula?: string
+  /** Só em LISTA: as colunas, na ordem do dono. */
+  columns?: SheetColumn[]
 }
 
 export interface ResourceValue {
@@ -61,8 +80,8 @@ export interface ResourceValue {
   max: number
 }
 
-/** MARCADOR guarda `true`/`false`; ESCOLHA, o texto da opção; MARCAS, quantas estão marcadas. */
-export type SheetValue = number | string | boolean | ResourceValue
+/** MARCADOR guarda `true`/`false`; ESCOLHA, o texto da opção; MARCAS, quantas estão marcadas; LISTA, as linhas. */
+export type SheetValue = number | string | boolean | ResourceValue | ListRow[]
 export type SheetValues = Record<string, SheetValue>
 
 export const SHEET_LIMITS = {
@@ -78,6 +97,11 @@ export const SHEET_LIMITS = {
   marks: 10,
   /** Fórmula de um Calculado ou de uma Rolagem. */
   formula: 100,
+  /** Lista: colunas, nome de cada uma, linhas e texto de cada célula. */
+  columns: 6,
+  column: 30,
+  rows: 30,
+  cell: 100,
 } as const
 
 export const DEFAULT_MARKS = 3
@@ -100,7 +124,16 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string }
  * um id que já está em uso na lista.
  */
 export function normalizeSheetFields(
-  input: { id?: string | null; label: string; type: string; attribute?: string | null; options?: unknown; marks?: unknown; formula?: unknown }[],
+  input: {
+    id?: string | null
+    label: string
+    type: string
+    attribute?: string | null
+    options?: unknown
+    marks?: unknown
+    formula?: unknown
+    columns?: unknown
+  }[],
 ): Result<SheetField[]> {
   if (input.length > SHEET_LIMITS.fields) return { ok: false, error: `A ficha pode ter até ${SHEET_LIMITS.fields} campos` }
   const taken = new Set(input.map((f) => f.id).filter((id): id is string => typeof id === 'string' && ID_PATTERN.test(id)))
@@ -136,6 +169,11 @@ export function normalizeSheetFields(
       if (!formula.ok) return { ok: false, error: `${label}: ${formula.error}` }
       field.formula = formula.value
     }
+    if (field.type === 'LISTA') {
+      const columns = normalizeColumns(raw.columns)
+      if (!columns.ok) return { ok: false, error: `${label}: ${columns.error}` }
+      field.columns = columns.value
+    }
     fields.push(field)
   }
   // Atributo da perícia: só um ATRIBUTO da lista (pelo id enviado, que pode ter sido trocado)
@@ -154,6 +192,103 @@ function normalizeFormula(input: unknown): Result<string> {
   if (!formula) return { ok: false, error: 'escreva a fórmula' }
   if (formula.length > SHEET_LIMITS.formula) return { ok: false, error: `fórmula com até ${SHEET_LIMITS.formula} caracteres` }
   return { ok: true, value: formula }
+}
+
+/** Colunas de uma Lista: de 1 a 6, com nome e tipo; ids inválidos ou repetidos viram novos (`k1`, `k2`…). */
+function normalizeColumns(input: unknown): Result<SheetColumn[]> {
+  if (!Array.isArray(input) || !input.length) return { ok: false, error: 'crie pelo menos uma coluna' }
+  if (input.length > SHEET_LIMITS.columns) return { ok: false, error: `até ${SHEET_LIMITS.columns} colunas` }
+  const raws = input as { id?: unknown; label?: unknown; type?: unknown }[]
+  const taken = new Set(raws.map((c) => c?.id).filter((id): id is string => typeof id === 'string' && ID_PATTERN.test(id)))
+  const used = new Set<string>()
+  let next = 1
+  const columns: SheetColumn[] = []
+  for (const raw of raws) {
+    if (!raw || typeof raw !== 'object') return { ok: false, error: 'dê um nome para cada coluna' }
+    const label = typeof raw.label === 'string' ? raw.label.trim() : ''
+    if (!label) return { ok: false, error: 'dê um nome para cada coluna' }
+    if (label.length > SHEET_LIMITS.column) return { ok: false, error: `nomes de coluna com até ${SHEET_LIMITS.column} caracteres` }
+    if (!(COLUMN_TYPES as readonly unknown[]).includes(raw.type)) return { ok: false, error: 'escolha o tipo de cada coluna' }
+    let id = typeof raw.id === 'string' ? raw.id : ''
+    if (!ID_PATTERN.test(id) || used.has(id)) {
+      while (taken.has(`k${next}`) || used.has(`k${next}`)) next++
+      id = `k${next}`
+    }
+    used.add(id)
+    columns.push({ id, label, type: raw.type as SheetColumnType })
+  }
+  return { ok: true, value: columns }
+}
+
+/** Colunas guardadas no banco, ignorando o que estiver fora do formato. */
+function readColumns(json: unknown): SheetColumn[] {
+  if (!Array.isArray(json)) return []
+  return json
+    .filter(
+      (c): c is SheetColumn =>
+        !!c &&
+        typeof c === 'object' &&
+        typeof (c as SheetColumn).id === 'string' &&
+        typeof (c as SheetColumn).label === 'string' &&
+        (COLUMN_TYPES as readonly string[]).includes((c as SheetColumn).type),
+    )
+    .map(({ id, label, type }) => ({ id, label, type }))
+}
+
+/**
+ * Linhas de uma Lista conferidas contra as colunas: textos sem espaços nas pontas (até 100),
+ * números na faixa; colunas desconhecidas e linhas vazias saem. `strict` = o que o jogador
+ * enviou (tipo errado é erro); sem ele, o que está guardado (o que não serve some).
+ */
+function readRows(field: SheetField, input: unknown, strict: boolean): Result<ListRow[]> {
+  if (!Array.isArray(input)) return strict ? { ok: false, error: 'lista inválida' } : { ok: true, value: [] }
+  if (strict && input.length > SHEET_LIMITS.rows) return { ok: false, error: `até ${SHEET_LIMITS.rows} linhas` }
+  const rows: ListRow[] = []
+  for (const raw of input.slice(0, SHEET_LIMITS.rows)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      if (strict) return { ok: false, error: 'lista inválida' }
+      continue
+    }
+    const row: ListRow = {}
+    for (const column of field.columns ?? []) {
+      const cell = (raw as Record<string, unknown>)[column.id]
+      if (cell === undefined || cell === null || cell === '') continue
+      if (column.type === 'NUMERO') {
+        if (!isNumber(cell)) {
+          if (strict) return { ok: false, error: `digite um número em ${column.label}` }
+          continue
+        }
+        row[column.id] = clamp(cell, -SHEET_LIMITS.number, SHEET_LIMITS.number)
+      } else {
+        if (typeof cell !== 'string') {
+          if (strict) return { ok: false, error: `digite um texto em ${column.label}` }
+          continue
+        }
+        const text = cell.trim()
+        if (strict && text.length > SHEET_LIMITS.cell) return { ok: false, error: `textos com até ${SHEET_LIMITS.cell} caracteres` }
+        if (text) row[column.id] = text.slice(0, SHEET_LIMITS.cell)
+      }
+    }
+    if (Object.keys(row).length) rows.push(row)
+  }
+  return { ok: true, value: rows }
+}
+
+/**
+ * Célula Rolagem de uma linha da Lista, para a mesa rolar: os dados escritos e o nome no chat
+ * (o texto da primeira coluna Texto da linha, ou "Armas 2", com o nome da coluna: "Espada · Dano").
+ * `null` = a linha ou a coluna não existem, a coluna não é Rolagem ou está vazia.
+ */
+export function listRollCell(field: SheetField, values: SheetValues, row: number | undefined, column: string | undefined): { formula: string; label: string } | null {
+  if (field.type !== 'LISTA' || row === undefined || column === undefined) return null
+  const rows = values[field.id]
+  const line = Array.isArray(rows) ? rows[row] : undefined
+  const col = field.columns?.find((c) => c.id === column && c.type === 'ROLAGEM')
+  const formula = col && line ? line[col.id] : undefined
+  if (!col || !line || typeof formula !== 'string' || !formula) return null
+  const nameColumn = field.columns?.find((c) => c.type === 'TEXTO' && typeof line[c.id] === 'string')
+  const name = nameColumn ? (line[nameColumn.id] as string) : `${field.label} ${row + 1}`
+  return { formula, label: `${name} · ${col.label}` }
 }
 
 /** Opções de uma Escolha: sem espaços nas pontas, sem vazias nem repetidas; pelo menos uma. */
@@ -178,7 +313,7 @@ export function readSheetFields(json: unknown): SheetField[] {
       (SHEET_FIELD_TYPES as readonly string[]).includes((f as SheetField).type),
   )
   const attributes = new Set(fields.filter((f) => f.type === 'ATRIBUTO').map((f) => f.id))
-  return fields.map(({ id, label, type, attribute, options, marks, formula }) => ({
+  return fields.map(({ id, label, type, attribute, options, marks, formula, columns }) => ({
     id,
     label,
     type,
@@ -186,6 +321,7 @@ export function readSheetFields(json: unknown): SheetField[] {
     ...(type === 'ESCOLHA' ? { options: Array.isArray(options) ? options.filter((o): o is string => typeof o === 'string') : [] } : {}),
     ...(type === 'MARCAS' ? { marks: Number.isInteger(marks) ? clamp(marks!, 1, SHEET_LIMITS.marks) : DEFAULT_MARKS } : {}),
     ...(FORMULA_TYPES.includes(type) ? { formula: typeof formula === 'string' ? formula : '' } : {}),
+    ...(type === 'LISTA' ? { columns: readColumns(columns) } : {}),
   }))
 }
 
@@ -227,6 +363,10 @@ export function normalizeSheetValues(fields: SheetField[], input: Record<string,
       const choice = typeof raw === 'string' ? raw.trim() : null
       if (choice === null || (choice && !field.options?.includes(choice))) return { ok: false, error: `${field.label}: escolha uma das opções` }
       if (choice) values[field.id] = choice
+    } else if (field.type === 'LISTA') {
+      const rows = readRows(field, raw, true)
+      if (!rows.ok) return { ok: false, error: `${field.label}: ${rows.error}` }
+      if (rows.value.length) values[field.id] = rows.value
     } else if (field.type === 'MARCAS') {
       if (!isNumber(raw)) return { ok: false, error: `${field.label}: digite um número` }
       const marked = clamp(raw, 0, field.marks ?? DEFAULT_MARKS)
@@ -257,6 +397,9 @@ export function readSheetValues(fields: SheetField[], json: unknown): SheetValue
     } else if (field.type === 'ESCOLHA') {
       // Opção que o dono tirou da lista some da ficha
       if (typeof raw === 'string' && field.options?.includes(raw)) values[field.id] = raw
+    } else if (field.type === 'LISTA') {
+      const rows = readRows(field, raw, false)
+      if (rows.ok && rows.value.length) values[field.id] = rows.value
     } else if (field.type === 'MARCAS') {
       if (isNumber(raw)) values[field.id] = clamp(raw, 0, field.marks ?? DEFAULT_MARKS)
     } else if (isNumber(raw)) {

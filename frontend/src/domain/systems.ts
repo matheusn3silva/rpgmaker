@@ -168,6 +168,7 @@ function fieldsPayload(fields: SheetField[]): SheetField[] {
       ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
       ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
       ...(isFormulaType(f.type) && { formula: (f.formula ?? '').trim().replace(/\s+/g, ' ') }),
+      ...(f.type === 'LISTA' && { columns: (f.columns ?? []).map((c) => ({ ...(c.id && { id: c.id }), label: c.label.trim(), type: c.type })) }),
     }
   })
 }

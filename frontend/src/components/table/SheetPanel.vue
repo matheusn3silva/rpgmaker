@@ -210,6 +210,18 @@
                 <p class="text-sm break-words whitespace-pre-line text-fg-muted">{{ textValue(systemValues, field.id) || '—' }}</p>
               </div>
 
+              <!-- Lista: as linhas, com um botão por coluna Rolagem -->
+              <SheetListRows
+                v-else-if="field.type === 'LISTA'"
+                class="col-span-full"
+                :field="field"
+                :values="systemValues"
+                :context="systemContext"
+                rollable
+                :busy="rolling"
+                @roll="(row, column) => $emit('roll-list', field.id, row, column)"
+              />
+
               <!-- Número, Calculado e Escolha: só consulta -->
               <div v-else class="flex items-center gap-2 rounded-md border border-line bg-raised px-2 py-1.5">
                 <span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{{ field.label }}</span>
@@ -231,6 +243,7 @@ import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import SheetMarks from '@/components/system/SheetMarks.vue'
+import SheetListRows from '@/components/system/SheetListRows.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import ResourceBar from './ResourceBar.vue'
 import SheetPicker from './SheetPicker.vue'
@@ -278,6 +291,8 @@ const emit = defineEmits<{
   'roll-attribute': [attribute: keyof CharacterAttributes, mode: TestMode]
   /** Atributo ou perícia da ficha própria do sistema. */
   'roll-field': [fieldId: string, mode: TestMode]
+  /** Coluna Rolagem de uma linha da Lista da ficha do sistema. */
+  'roll-list': [fieldId: string, row: number, column: string]
   /** Novo valor atual de um recurso da ficha do sistema. */
   'sheet-resource': [fieldId: string, current: number]
   /** Máximos novos da ficha (Vida, Centelha, Brasa, Alma, Movimento). */

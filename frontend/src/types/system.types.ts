@@ -65,7 +65,20 @@ export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
 /** SECAO não guarda valor: é o título que separa a ficha em partes. */
-export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS' | 'SECAO' | 'CALCULADO' | 'ROLAGEM'
+export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS' | 'SECAO' | 'CALCULADO' | 'ROLAGEM' | 'LISTA'
+
+/** Colunas de uma Lista: texto, número ou uma rolagem (dados, com {campos}) por linha. */
+export type SheetColumnType = 'TEXTO' | 'NUMERO' | 'ROLAGEM'
+
+export interface SheetColumn {
+  /** Sem id = coluna nova (o servidor cria um). */
+  id?: string
+  label: string
+  type: SheetColumnType
+}
+
+/** Uma linha da Lista: coluna → texto (Texto e Rolagem) ou número. */
+export type ListRow = Record<string, string | number>
 
 export interface SheetField {
   /** Sem id = campo novo (o servidor cria um). */
@@ -80,6 +93,8 @@ export interface SheetField {
   marks?: number
   /** Só em CALCULADO e ROLAGEM: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
   formula?: string
+  /** Só em LISTA: as colunas, na ordem do dono. */
+  columns?: SheetColumn[]
 }
 
 /** Campo salvo (sempre com id). */
@@ -91,7 +106,8 @@ export interface ResourceValue {
 }
 
 /** Marcador: `true`/`false`; Escolha: o texto da opção; Marcas: quantas estão marcadas. */
-export type SheetValue = number | string | boolean | ResourceValue
+/** LISTA guarda as linhas. */
+export type SheetValue = number | string | boolean | ResourceValue | ListRow[]
 /** Valores da ficha: `{ [id do campo]: valor }`. */
 export type SheetValues = Record<string, SheetValue>
 

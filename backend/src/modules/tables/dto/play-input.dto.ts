@@ -101,6 +101,19 @@ export class RollDto {
   @MaxLength(20, { message: 'Campo da ficha inválido' })
   sheetField?: string
 
+  /** Lista da ficha: a linha (0 = a primeira) e a coluna Rolagem que rola. */
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((dto: RollDto) => dto.sheetField !== undefined && dto.listColumn !== undefined)
+  @IsInt({ message: 'Linha da lista inválida' })
+  @Min(0, { message: 'Linha da lista inválida' })
+  listRow?: number
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString({ message: 'Coluna da lista inválida' })
+  @MaxLength(20, { message: 'Coluna da lista inválida' })
+  listColumn?: string
+
   /** Teste normal, com vantagem (2d20, fica o maior) ou desvantagem (fica o menor). */
   @ApiPropertyOptional({ enum: TEST_MODES, default: 'NORMAL' })
   @IsOptional()

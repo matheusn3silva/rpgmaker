@@ -15,6 +15,7 @@ import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
 import {
   isRollable,
+  listRollCell,
   numericValue,
   readResource,
   readSheetFields,
@@ -25,7 +26,7 @@ import {
   type SheetValues,
 } from '../systems/domain/sheet-template'
 import { npcRollableField, readNpcSystemSheet } from '../npcs/domain/npc-system-sheet'
-import { sheetRollFormula, type BaseAttributes } from '../systems/domain/sheet-formula'
+import { listRollFormula, sheetRollFormula, type BaseAttributes } from '../systems/domain/sheet-formula'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
 import { DEAD_TOKEN } from './domain/token-death'
 import { BASE_PART_LABELS, hasPart, readBaseParts, readLifeField, type BasePart } from '../systems/domain/base-parts'
@@ -58,11 +59,28 @@ function sheetFieldTest(field: SheetField | null, values: SheetValues, mode: Pic
   }
 }
 
-/** Fórmula de dados de um campo ROLAGEM, com os valores dos campos no lugar. */
-function rollFieldFormula(field: SheetField, fields: SheetField[], values: SheetValues, base?: BaseAttributes): string {
+/** Campos da ficha que rolam dados (sem teste): a Rolagem e as linhas da Lista. */
+const rollsDice = (field: SheetField) => field.type === 'ROLAGEM' || field.type === 'LISTA'
+
+/**
+ * Dados de um campo da ficha, com os valores dos campos no lugar: a fórmula da ROLAGEM ou a
+ * coluna Rolagem da linha pedida da LISTA (`listRow`, `listColumn`), com o nome para o chat.
+ */
+function sheetDiceRoll(
+  field: SheetField,
+  fields: SheetField[],
+  values: SheetValues,
+  dto: Pick<RollDto, 'listRow' | 'listColumn'>,
+  base?: BaseAttributes,
+): { formula: string; label: string } {
+  if (field.type === 'LISTA') {
+    const cell = listRollCell(field, values, dto.listRow, dto.listColumn)
+    if (!cell) throw new NotFoundException('Rolagem da lista não encontrada')
+    return { formula: listRollFormula(cell.formula, fields, values, base), label: cell.label }
+  }
   const formula = sheetRollFormula(field, fields, values, base)
   if (!formula) throw new BadRequestException('Esta rolagem da ficha está sem fórmula')
-  return formula
+  return { formula, label: field.label }
 }
 
 /** Mensagens por página do chat. */
@@ -126,10 +144,9 @@ export class TablePlayService {
         })
         const sheet = readNpcSystemSheet(npc?.system.npcFields, npc?.systemSheet)
         const field = sheet.fields.find((f) => f.id === dto.sheetField)
-        if (field?.type === 'ROLAGEM') {
-          // Rolagem da ficha de NPC (1d20 + {Ataque}): rola os dados no chat, sem teste
-          formula = rollFieldFormula(field, sheet.fields, sheet.values)
-          label = field.label
+        if (field && rollsDice(field)) {
+          // Rolagem da ficha de NPC (1d20 + {Ataque}) ou de uma linha da Lista: rola os dados no chat, sem teste
+          ;({ formula, label } = sheetDiceRoll(field, sheet.fields, sheet.values, dto))
         } else {
           test = sheetFieldTest(npcRollableField(sheet, dto.sheetField), sheet.values, modeFor(token, dto.mode))
         }
@@ -154,11 +171,10 @@ export class TablePlayService {
         } else if (dto.sheetField !== undefined) {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
-          if (field?.type === 'ROLAGEM') {
-            // Rolagem da ficha do sistema (1d20 + {FOR}): {FOR}… usam os atributos da ficha base
+          if (field && rollsDice(field)) {
+            // Rolagem da ficha do sistema (1d20 + {FOR}) ou de uma linha da Lista: {FOR}… usam os atributos da ficha base
             const base = hasPart(parts, 'ATRIBUTOS') ? await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } }) : null
-            formula = rollFieldFormula(field, fields, values, base ?? undefined)
-            label = field.label
+            ;({ formula, label } = sheetDiceRoll(field, fields, values, dto, base ?? undefined))
           } else {
             test = sheetFieldTest(field && isRollable(field.type) ? field : null, values, mode)
           }

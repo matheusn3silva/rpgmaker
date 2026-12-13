@@ -296,7 +296,7 @@ export function sheetNumbers(fields: readonly SheetField[], values: SheetValues,
       visiting.delete(field)
       value = Number.isFinite(result) ? Math.min(NUMBER_LIMIT, Math.max(-NUMBER_LIMIT, Math.floor(result))) : 0
     } else if (field.type === 'RECURSO') {
-      if (raw && typeof raw === 'object' && typeof raw.max === 'number') {
+      if (raw && typeof raw === 'object' && !Array.isArray(raw) && typeof raw.max === 'number') {
         const max = Math.max(0, Math.trunc(raw.max))
         value = Math.min(max, Math.max(0, Math.trunc(raw.current ?? max)))
       }
@@ -319,6 +319,20 @@ export function sheetNumbers(fields: readonly SheetField[], values: SheetValues,
   const out: Record<string, number> = Object.create(null)
   for (const field of fields) if (field.id && NUMERIC_TYPES.includes(field.type)) out[field.id] = valueOfField(field)
   return out
+}
+
+/**
+ * Dados escritos (numa Rolagem ou numa linha da Lista) prontos, com os números da ficha já feitos
+ * (`sheetNumbers`): `1d8 + {FOR}` com FOR 3 → `1d8+3`.
+ */
+export function resolveRoll(formula: string, fields: readonly SheetField[], numbers: Record<string, number>, base?: BaseAttributes | null): string {
+  const scope: FormulaScope = { baseAttributes: true }
+  return substituteRoll(formula, (name) => {
+    const ref = resolveRef(name, fields, scope)
+    if (!ref) return 0
+    if (ref.kind === 'base') return base?.[ref.key] ?? DEFAULT_ATTRIBUTE
+    return (ref.field.id && numbers[ref.field.id]) || 0
+  })
 }
 
 /** Rolagem pronta para os dados (`1d20 + {FOR}` com FOR 3 → `1d20+3`); `null` se não é uma Rolagem. */

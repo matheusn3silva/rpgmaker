@@ -131,6 +131,42 @@
                   @input="field.options = ($event.target as HTMLTextAreaElement).value.split('\n')"
                 />
               </label>
+              <!-- Lista: as colunas (Texto, Número ou Rolagem) -->
+              <div v-if="field.type === 'LISTA'" class="space-y-1.5" :data-testid="`${testidPrefix}-columns-${i}`">
+                <span class="block text-xs text-fg-muted">Colunas de {{ field.label || 'lista' }} (a coluna Rolagem guarda os dados de cada linha)</span>
+                <div v-for="(column, j) in field.columns ?? []" :key="column.id ?? j" class="flex items-center gap-2">
+                  <input
+                    v-model="column.label"
+                    type="text"
+                    :maxlength="SHEET_LIMITS.column"
+                    placeholder="Nome da coluna"
+                    :aria-label="`Nome da coluna ${j + 1} de ${field.label || i + 1}${ariaSuffix}`"
+                    :class="[fieldClasses, 'min-w-0 flex-1 border-line']"
+                  />
+                  <div class="w-32 shrink-0">
+                    <select v-model="column.type" :aria-label="`Tipo da coluna ${column.label || j + 1}${ariaSuffix}`" :class="[fieldClasses, 'border-line']">
+                      <option v-for="t in COLUMN_TYPES" :key="t.type" :value="t.type">{{ t.label }}</option>
+                    </select>
+                  </div>
+                  <BaseButton
+                    variant="danger-ghost"
+                    size="icon"
+                    :aria-label="`Remover a coluna ${column.label || j + 1}${ariaSuffix}`"
+                    @click="field.columns!.splice(j, 1)"
+                  >
+                    <AppIcon name="trash" :size="16" />
+                  </BaseButton>
+                </div>
+                <BaseButton
+                  v-if="(field.columns?.length ?? 0) < SHEET_LIMITS.columns"
+                  variant="ghost"
+                  size="sm"
+                  :data-testid="`${testidPrefix}-add-column-${i}`"
+                  @click="addColumn(field)"
+                >
+                  <AppIcon name="plus" :size="15" /> Adicionar coluna
+                </BaseButton>
+              </div>
               <!-- Calculado e Rolagem: a fórmula, com os campos entre chaves -->
               <label v-if="isFormulaType(field.type)" class="block">
                 <span class="mb-1 block text-xs text-fg-muted">
@@ -187,7 +223,19 @@ import FormSystemSheet from '@/components/character/form/FormSystemSheet.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
-import { attributeOptions, isSection, marksOf, moveField, moveTo, newFieldId, previewFields, SHEET_FIELD_TYPES, SHEET_LIMITS } from '@/domain/system-sheet'
+import {
+  attributeOptions,
+  COLUMN_TYPES,
+  isSection,
+  marksOf,
+  moveField,
+  moveTo,
+  newColumnId,
+  newFieldId,
+  previewFields,
+  SHEET_FIELD_TYPES,
+  SHEET_LIMITS,
+} from '@/domain/system-sheet'
 import { formulaNames, isFormulaType } from '@/domain/sheet-formula'
 import type { SheetField, SheetFieldType, SheetValues } from '@/types/system.types'
 
@@ -231,6 +279,12 @@ function formulaHint(field: SheetField): string {
 
 function add(type: SheetFieldType) {
   fields.value.push({ id: newFieldId(fields.value.map((f) => f.id)), label: '', type })
+}
+
+/** Coluna nova da Lista (Texto; a primeira costuma ser o nome do item). */
+function addColumn(field: SheetField) {
+  const columns = field.columns ?? []
+  field.columns = [...columns, { id: newColumnId(columns), label: '', type: 'TEXTO' }]
 }
 
 function move(index: number, direction: -1 | 1) {

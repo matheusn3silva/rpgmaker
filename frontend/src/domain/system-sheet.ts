@@ -3,11 +3,45 @@
  * cada ficha guarda os valores; eles se somam à ficha base do RPG Maker.
  * Espelho de backend/src/modules/systems/domain/sheet-template.ts (o servidor confere de verdade).
  */
-import type { BasePart, ResourceValue, SavedSheetField, SheetField, SheetFieldType, SheetValue, SheetValues } from '@/types/system.types'
-import { FORMULA_LIMIT, formulaLengthError, formulasError, isFormulaType, sheetNumbers, sheetRollFormula, type BaseAttributes, type FormulaScope } from './sheet-formula'
+import type {
+  BasePart,
+  ListRow,
+  ResourceValue,
+  SavedSheetField,
+  SheetColumn,
+  SheetColumnType,
+  SheetField,
+  SheetFieldType,
+  SheetValue,
+  SheetValues,
+} from '@/types/system.types'
+import {
+  FORMULA_LIMIT,
+  formulaLengthError,
+  formulasError,
+  isFormulaType,
+  resolveRoll,
+  sheetNumbers,
+  sheetRollFormula,
+  type BaseAttributes,
+  type FormulaScope,
+} from './sheet-formula'
 
 /** Iguais ao servidor. */
-export const SHEET_LIMITS = { fields: 60, label: 40, text: 500, number: 9999, options: 20, option: 40, marks: 10, formula: FORMULA_LIMIT } as const
+export const SHEET_LIMITS = {
+  fields: 60,
+  label: 40,
+  text: 500,
+  number: 9999,
+  options: 20,
+  option: 40,
+  marks: 10,
+  formula: FORMULA_LIMIT,
+  columns: 6,
+  column: 30,
+  rows: 30,
+  cell: 100,
+} as const
 
 /** Marcas de um campo novo (como os 3 testes contra a morte). */
 export const DEFAULT_MARKS = 3
@@ -43,7 +77,28 @@ export const SHEET_FIELD_TYPES: SheetFieldTypeInfo[] = [
   },
   { type: 'ESCOLHA', label: 'Escolha', group: 'Escolhas', hint: 'Uma opção de uma lista que você escreve (ex.: Alinhamento, Raça).' },
   { type: 'TEXTO', label: 'Texto', group: 'Anotações', hint: 'Texto curto (ex.: Antecedente).' },
+  {
+    type: 'LISTA',
+    label: 'Lista',
+    group: 'Listas',
+    hint: 'Linhas repetidas com as colunas que você cria (ex.: Armas: Nome, Dano, Alcance). Uma coluna Rolagem guarda os dados de cada linha; na mesa, tocar rola no chat.',
+  },
 ]
+
+/** Tipos das colunas de uma Lista. */
+export const COLUMN_TYPES: { type: SheetColumnType; label: string }[] = [
+  { type: 'TEXTO', label: 'Texto' },
+  { type: 'NUMERO', label: 'Número' },
+  { type: 'ROLAGEM', label: 'Rolagem' },
+]
+
+/** Id para uma coluna nova, criado no navegador (`k1`, `k2`…, como o servidor). */
+export function newColumnId(columns: readonly SheetColumn[]): string {
+  const taken = columns.map((c) => c.id)
+  let n = 1
+  while (taken.includes(`k${n}`)) n++
+  return `k${n}`
+}
 
 /** A Seção: o título que separa a ficha em partes (ex.: Combate, Magias). */
 export const SECTION_INFO: SheetFieldTypeInfo = {
@@ -79,6 +134,7 @@ export function fieldDetail(field: SheetField): string | null {
   if (field.type === 'MARCAS') return `${marksOf(field)} marcas`
   if (field.type === 'ESCOLHA') return cleanOptions(field.options).join(' / ') || null
   if (isFormulaType(field.type)) return field.formula?.trim() || null
+  if (field.type === 'LISTA') return (field.columns ?? []).map((c) => c.label.trim()).filter(Boolean).join(' / ') || null
   return null
 }
 
@@ -109,6 +165,13 @@ export function sheetFieldsError(fields: SheetField[], scope: FormulaScope = { b
     if (isFormulaType(field.type)) {
       const error = formulaLengthError(field, label)
       if (error) return error
+    }
+    if (field.type === 'LISTA') {
+      const columns = field.columns ?? []
+      if (!columns.length) return `${label}: crie pelo menos uma coluna`
+      if (columns.length > SHEET_LIMITS.columns) return `${label}: até ${SHEET_LIMITS.columns} colunas`
+      if (columns.some((c) => !c.label.trim())) return `${label}: dê um nome para cada coluna`
+      if (columns.some((c) => c.label.trim().length > SHEET_LIMITS.column)) return `${label}: nomes de coluna com até ${SHEET_LIMITS.column} caracteres`
     }
   }
   return formulasError(fields, scope)
@@ -185,11 +248,14 @@ export function previewFields(fields: readonly SheetField[]): SavedSheetField[] 
     ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
     ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
     ...(isFormulaType(f.type) && { formula: f.formula?.trim() ?? '' }),
+    ...(f.type === 'LISTA' && {
+      columns: (f.columns ?? []).map((c, j) => ({ id: c.id || `previa-${j}`, label: c.label.trim() || '(sem nome)', type: c.type })),
+    }),
   }))
 }
 
 export function isResource(value: SheetValue | undefined): value is ResourceValue {
-  return !!value && typeof value === 'object' && typeof value.max === 'number'
+  return !!value && typeof value === 'object' && !Array.isArray(value) && typeof value.max === 'number'
 }
 
 /** Valor numérico (atributo, perícia, número); vazio = 0. */
@@ -226,6 +292,8 @@ export function resourceValue(values: SheetValues, id: string): ResourceValue {
 export interface SheetContext {
   numbers: Record<string, number>
   rolls: Record<string, string>
+  /** Dados escritos numa linha da Lista, prontos (`1d8 + {FOR}` → `1d8+3`). */
+  roll: (formula: string) => string
 }
 
 /** `base`: atributos da ficha base (para {FOR}…; sem eles, 10). */
@@ -235,7 +303,48 @@ export function sheetContext(fields: readonly SavedSheetField[], values: SheetVa
     const roll = sheetRollFormula(field, fields, values, base)
     if (roll !== null) rolls[field.id] = roll
   }
-  return { numbers: sheetNumbers(fields, values, base), rolls }
+  const numbers = sheetNumbers(fields, values, base)
+  return { numbers, rolls, roll: (formula) => resolveRoll(formula, fields, numbers, base) }
+}
+
+// ── Listas ──
+
+/** Linhas da Lista como estão nos valores (no formulário, também as ainda vazias). */
+export function listRows(values: SheetValues, field: Pick<SheetField, 'id'>): ListRow[] {
+  const rows = field.id ? values[field.id] : undefined
+  return Array.isArray(rows) ? rows : []
+}
+
+/** Nome da linha (como no chat): o texto da primeira coluna Texto preenchida, ou "Armas 2". */
+export function listRowTitle(field: SavedSheetField, row: ListRow, index: number): string {
+  const column = (field.columns ?? []).find((c) => c.type === 'TEXTO' && c.id && typeof row[c.id] === 'string' && row[c.id])
+  return column ? String(row[column.id!]) : `${field.label} ${index + 1}`
+}
+
+/** O que mostrar numa célula ("—" vazia); a Rolagem, já com os valores da ficha. */
+export function listCellText(row: ListRow, column: SheetColumn, context?: SheetContext): string {
+  const cell = column.id ? row[column.id] : undefined
+  if (cell === undefined || cell === '') return '—'
+  if (column.type === 'ROLAGEM' && typeof cell === 'string') return context ? context.roll(cell) : cell
+  return String(cell)
+}
+
+/** Linhas para salvar: textos sem espaços nas pontas, números na faixa; células e linhas vazias saem. */
+function listPayload(field: SheetField, rows: ListRow[]): ListRow[] {
+  const out: ListRow[] = []
+  for (const row of rows.slice(0, SHEET_LIMITS.rows)) {
+    const clean: ListRow = {}
+    for (const column of field.columns ?? []) {
+      const cell = column.id ? row[column.id] : undefined
+      if (column.type === 'NUMERO') {
+        if (typeof cell === 'number' && Number.isFinite(cell)) clean[column.id!] = Math.min(SHEET_LIMITS.number, Math.max(-SHEET_LIMITS.number, Math.trunc(cell)))
+      } else if (typeof cell === 'string' && cell.trim()) {
+        clean[column.id!] = cell.trim().slice(0, SHEET_LIMITS.cell)
+      }
+    }
+    if (Object.keys(clean).length) out.push(clean)
+  }
+  return out
 }
 
 /** O que mostrar na ficha para um campo ("—" quando está vazio). O Calculado e a Rolagem precisam do `context`. */
@@ -243,6 +352,10 @@ export function displayValue(field: SavedSheetField, values: SheetValues, contex
   if (field.type === 'SECAO') return ''
   if (field.type === 'CALCULADO') return String(context?.numbers[field.id] ?? 0)
   if (field.type === 'ROLAGEM') return context?.rolls[field.id] ?? field.formula ?? ''
+  if (field.type === 'LISTA') {
+    const count = listRows(values, field).length
+    return count ? `${count} ${count === 1 ? 'item' : 'itens'}` : '—'
+  }
   if (field.type === 'TEXTO' || field.type === 'ESCOLHA') return textValue(values, field.id) || '—'
   if (field.type === 'MARCADOR') return checkedValue(values, field.id) ? 'Sim' : 'Não'
   if (field.type === 'MARCAS') return `${marksValue(values, field)}/${marksOf(field)}`
@@ -264,7 +377,10 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
   for (const field of fields) {
     const v = values[field.id]
     if (v === undefined || v === '' || field.type === 'SECAO' || isFormulaType(field.type)) continue
-    if (field.type === 'TEXTO') {
+    if (field.type === 'LISTA') {
+      const rows = Array.isArray(v) ? listPayload(field, v) : []
+      if (rows.length) out[field.id] = rows
+    } else if (field.type === 'TEXTO') {
       const text = typeof v === 'string' ? v.trim() : ''
       if (text) out[field.id] = text
     } else if (field.type === 'MARCADOR') {

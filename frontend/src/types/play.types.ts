@@ -69,8 +69,8 @@ export type RollInput =
   | { formula: string; label?: string; tokenId?: number }
   | { tokenId: number; proficiencyId: number; mode?: TestMode }
   | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
-  /** Atributo ou perícia da ficha própria do sistema. */
-  | { tokenId: number; sheetField: string; mode?: TestMode }
+  /** Atributo, perícia ou Rolagem da ficha própria do sistema; numa Lista, a linha e a coluna Rolagem. */
+  | { tokenId: number; sheetField: string; mode?: TestMode; listRow?: number; listColumn?: string }
   | { tokenId: number; macroId: number }
   | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
 

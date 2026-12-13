@@ -39,7 +39,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 
 **Mundos, sistemas, classes, NPCs, bestiário e conta**
 - **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história). Mesas, fichas e criaturas podem ser de um mundo (a mesa de um mundo só aceita as fichas e criaturas dele), e quem joga numa mesa do mundo lê o livro
-- **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha, em seções, com fórmulas e rolagens e com prévia ao vivo, e a escolha de quais partes da ficha do RPG Maker usar)
+- **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha, em seções, com fórmulas, rolagens e listas e com prévia ao vivo, e a escolha de quais partes da ficha do RPG Maker usar)
 - **Classes:** as três oficiais do RPG Maker e as criadas pelos usuários (privadas ou públicas, com cópia), para o RPG Maker (com o atributo da Centelha) ou para qualquer sistema (nome, descrição e habilidades)
 - **NPCs** do Mestre, com menu próprio e a ficha de NPC do sistema (no RPG Maker, Secundário ou Importante: segredos, relação, ganchos…; nos outros, os campos que o dono do sistema montou), colocados na mesa pela aba Peças
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque

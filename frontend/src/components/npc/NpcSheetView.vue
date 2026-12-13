@@ -27,9 +27,18 @@
       <div v-for="section in systemSections" :key="section.key">
         <h3 v-if="section.title" class="mb-1 text-xs tracking-wider text-fg-faint uppercase">{{ section.title }}</h3>
         <ul class="grid grid-cols-1 gap-1" :class="!compact && 'sm:grid-cols-2'">
-          <li v-for="field in section.fields" :key="field.id" :class="!compact && field.type === 'TEXTO' && 'sm:col-span-2'">
+          <li v-for="field in section.fields" :key="field.id" :class="!compact && (field.type === 'TEXTO' || field.type === 'LISTA') && 'sm:col-span-2'">
+            <SheetListRows
+              v-if="field.type === 'LISTA'"
+              :field="field"
+              :values="values"
+              :context="context"
+              :rollable="rollable"
+              :busy="busy"
+              @roll="(row, column) => $emit('roll-list', field.id, row, column)"
+            />
             <button
-              v-if="rollable && (isRollable(field.type) || field.type === 'ROLAGEM')"
+              v-else-if="rollable && (isRollable(field.type) || field.type === 'ROLAGEM')"
               type="button"
               class="flex w-full items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-left text-sm hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
               :disabled="busy"
@@ -106,6 +115,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import SheetListRows from '@/components/system/SheetListRows.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { formulaIn } from '@/domain/bestiary'
 import { IMPORTANCE_INFO, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
@@ -124,7 +134,12 @@ const props = defineProps<{
   /** Painel estreito (uma coluna). */
   compact?: boolean
 }>()
-defineEmits<{ attack: [attack: NpcSheet['attacks'][number]]; 'roll-field': [fieldId: string] }>()
+defineEmits<{
+  attack: [attack: NpcSheet['attacks'][number]]
+  'roll-field': [fieldId: string]
+  /** Coluna Rolagem de uma linha da Lista. */
+  'roll-list': [fieldId: string, row: number, column: string]
+}>()
 
 /** RPG Maker: a ficha de NPC do PDF. */
 const pdf = computed(() => usesPdfSheet(props.npc.system))

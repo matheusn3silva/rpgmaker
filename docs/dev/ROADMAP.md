@@ -187,13 +187,13 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] O sistema escolhe quais partes da ficha base do RPG Maker aparecem (branch `feat/sistemas-partes-da-ficha`): Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos, um Recurso do sistema vira a Vida da peça na mesa
 - [x] Sistemas prontos (branch `feat/sistemas-prontos`): D&D 5ª edição (SRD 5.1) e Chamado de Cthulhu (7ª edição), só leitura e copiáveis; regras de teste `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO`; perícia ligada a um atributo. Ordem Paranormal entrou e saiu (branch `feat/sistemas-so-gratis`): ficam só os de regras oficiais grátis
 
-**6b — Fichas montadas pela tela** (definido em 2026-12-06; o autor pediu que eu definisse o que os usuários fariam)
+**6b — Fichas montadas pela tela** (definido em 2026-12-06; o autor pediu que eu definisse o que os usuários fariam; feito em 2026-12-13, 4 PRs)
 
 Os campos próprios dos sistemas (6a) já deixam criar Atributo, Perícia, Recurso, Número e Texto, e os sistemas públicos e as cópias já servem de modelo para outros jogadores. O que falta para montar uma ficha de verdade pela tela:
 - [x] **Tipos de campo novos, simples** (branch `feat/campos-marcador-escolha-marcas`): **Marcador** (sim/não: Inspiração, condições), **Escolha** (lista de opções: classe, raça, alinhamento) e **Marcas** (N bolinhas: testes contra a morte, níveis de exaustão)
 - [x] **Seções e prévia** (branch `feat/secoes-e-previa`): o dono cria seções com nome (Combate, Magias, Equipamento) e põe os campos nelas, na ordem que quiser (hoje a ficha agrupa por tipo); ordenar arrastando; **prévia ao vivo** da ficha ao lado do editor (no celular, uma aba "Prévia")
 - [x] **Campos com fórmula** (branch `feat/campos-com-formula`): **Calculado** (só leitura, a partir de outros campos: modificador = (FOR − 10) / 2, Defesa = 10 + AGI) e **Rolagem** (dados que usam campos, ex.: Ataque = 1d20 + FOR; na mesa, tocar rola no chat). A fórmula é conferida no servidor, como as rolagens de hoje
-- [ ] **Listas:** linhas repetidas com colunas (Armas: nome, dano, alcance; Magias: nome, custo, efeito); cada linha pode ter a sua rolagem
+- [x] **Listas** (branch `feat/listas-na-ficha`): linhas repetidas com colunas (Armas: nome, dano, alcance; Magias: nome, custo, efeito); cada linha pode ter a sua rolagem
 
 **6c — Mundos** (pedido do autor em 2026-12-06: "Mundos separados (faça)")
 
