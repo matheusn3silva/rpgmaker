@@ -3,7 +3,7 @@
  * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
-import { ALL_BASE_PARTS, userBaseParts, fieldAttribute, sheetFieldsError, validInitiativeField, validLifeField } from './system-sheet'
+import { ALL_BASE_PARTS, userBaseParts, cleanOptions, fieldAttribute, marksOf, sheetFieldsError, validInitiativeField, validLifeField } from './system-sheet'
 import type { QuickRoll, SheetField, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
@@ -158,7 +158,14 @@ export function validateSystemForm(form: SystemInput): SystemFormErrors {
 function fieldsPayload(fields: SheetField[]): SheetField[] {
   return fields.map((f) => {
     const attribute = fieldAttribute(fields, f)
-    return { ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type, ...(attribute && { attribute }) }
+    return {
+      ...(f.id && { id: f.id }),
+      label: f.label.trim(),
+      type: f.type,
+      ...(attribute && { attribute }),
+      ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
+      ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
+    }
   })
 }
 

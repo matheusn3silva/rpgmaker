@@ -6,11 +6,14 @@
  *  - ATRIBUTO e PERICIA: número que, na mesa, rola o teste pela regra do sistema;
  *  - RECURSO: atual/máximo (ex.: Sanidade), com − e + na mesa;
  *  - NUMERO: número só para consulta (ex.: Defesa);
- *  - TEXTO: texto curto (ex.: Antecedente).
+ *  - TEXTO: texto curto (ex.: Antecedente);
+ *  - MARCADOR: sim ou não (ex.: Inspiração, uma condição), marcado na mesa;
+ *  - ESCOLHA: uma opção de uma lista que o dono escreve (ex.: Alinhamento);
+ *  - MARCAS: N bolinhas (ex.: testes contra a morte, exaustão), marcadas na mesa.
  * Espelhada em frontend/src/domain/system-sheet.ts.
  */
 
-export const SHEET_FIELD_TYPES = ['ATRIBUTO', 'PERICIA', 'RECURSO', 'NUMERO', 'TEXTO'] as const
+export const SHEET_FIELD_TYPES = ['ATRIBUTO', 'PERICIA', 'RECURSO', 'NUMERO', 'TEXTO', 'MARCADOR', 'ESCOLHA', 'MARCAS'] as const
 export type SheetFieldType = (typeof SHEET_FIELD_TYPES)[number]
 
 export interface SheetField {
@@ -23,6 +26,10 @@ export interface SheetField {
    * `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO` usam o valor dele no teste.
    */
   attribute?: string
+  /** Só em ESCOLHA: as opções, na ordem do dono. */
+  options?: string[]
+  /** Só em MARCAS: quantas bolinhas. */
+  marks?: number
 }
 
 export interface ResourceValue {
@@ -30,7 +37,8 @@ export interface ResourceValue {
   max: number
 }
 
-export type SheetValue = number | string | ResourceValue
+/** MARCADOR guarda `true`/`false`; ESCOLHA, o texto da opção; MARCAS, quantas estão marcadas. */
+export type SheetValue = number | string | boolean | ResourceValue
 export type SheetValues = Record<string, SheetValue>
 
 export const SHEET_LIMITS = {
@@ -39,7 +47,17 @@ export const SHEET_LIMITS = {
   text: 500,
   /** Números da ficha ficam entre −9.999 e 9.999 (recursos, de 0 a 9.999). */
   number: 9999,
+  /** Escolha: opções por campo e tamanho de cada uma. */
+  options: 20,
+  option: 40,
+  /** Marcas: de 1 a 10 bolinhas (padrão 3). */
+  marks: 10,
 } as const
+
+export const DEFAULT_MARKS = 3
+
+/** Campos que a mesa muda com toques (dono ou Mestre): o atual do Recurso, as Marcas e o Marcador. */
+export const TABLE_EDITABLE_TYPES: readonly SheetFieldType[] = ['RECURSO', 'MARCAS', 'MARCADOR']
 
 const ID_PATTERN = /^[a-z0-9_-]{1,20}$/
 
@@ -55,7 +73,9 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string }
  * ids inválidos ou repetidos são trocados por novos (`c1`, `c2`…), sem reaproveitar
  * um id que já está em uso na lista.
  */
-export function normalizeSheetFields(input: { id?: string | null; label: string; type: string; attribute?: string | null }[]): Result<SheetField[]> {
+export function normalizeSheetFields(
+  input: { id?: string | null; label: string; type: string; attribute?: string | null; options?: unknown; marks?: unknown }[],
+): Result<SheetField[]> {
   if (input.length > SHEET_LIMITS.fields) return { ok: false, error: `A ficha pode ter até ${SHEET_LIMITS.fields} campos` }
   const taken = new Set(input.map((f) => f.id).filter((id): id is string => typeof id === 'string' && ID_PATTERN.test(id)))
   const used = new Set<string>()
@@ -72,7 +92,20 @@ export function normalizeSheetFields(input: { id?: string | null; label: string;
       id = `c${next}`
     }
     used.add(id)
-    fields.push({ id, label, type: raw.type as SheetFieldType })
+    const field: SheetField = { id, label, type: raw.type as SheetFieldType }
+    if (field.type === 'ESCOLHA') {
+      const options = normalizeOptions(raw.options)
+      if (!options.ok) return { ok: false, error: `${label}: ${options.error}` }
+      field.options = options.value
+    }
+    if (field.type === 'MARCAS') {
+      const marks = raw.marks ?? DEFAULT_MARKS
+      if (!Number.isInteger(marks) || (marks as number) < 1 || (marks as number) > SHEET_LIMITS.marks) {
+        return { ok: false, error: `${label}: de 1 a ${SHEET_LIMITS.marks} marcas` }
+      }
+      field.marks = marks as number
+    }
+    fields.push(field)
   }
   // Atributo da perícia: só um ATRIBUTO da lista (pelo id enviado, que pode ter sido trocado)
   input.forEach((raw, i) => {
@@ -82,6 +115,16 @@ export function normalizeSheetFields(input: { id?: string | null; label: string;
     if (target >= 0 && fields[target]!.type === 'ATRIBUTO') field.attribute = fields[target]!.id
   })
   return { ok: true, value: fields }
+}
+
+/** Opções de uma Escolha: sem espaços nas pontas, sem vazias nem repetidas; pelo menos uma. */
+function normalizeOptions(input: unknown): Result<string[]> {
+  if (!Array.isArray(input) || input.some((o) => typeof o !== 'string')) return { ok: false, error: 'escreva as opções da escolha' }
+  const options = [...new Set((input as string[]).map((o) => o.trim()).filter(Boolean))]
+  if (!options.length) return { ok: false, error: 'escreva as opções da escolha' }
+  if (options.length > SHEET_LIMITS.options) return { ok: false, error: `até ${SHEET_LIMITS.options} opções` }
+  if (options.some((o) => o.length > SHEET_LIMITS.option)) return { ok: false, error: `opções com até ${SHEET_LIMITS.option} caracteres` }
+  return { ok: true, value: options }
 }
 
 /** Lê os campos guardados no banco (JSON), ignorando o que estiver fora do formato. */
@@ -96,11 +139,13 @@ export function readSheetFields(json: unknown): SheetField[] {
       (SHEET_FIELD_TYPES as readonly string[]).includes((f as SheetField).type),
   )
   const attributes = new Set(fields.filter((f) => f.type === 'ATRIBUTO').map((f) => f.id))
-  return fields.map(({ id, label, type, attribute }) => ({
+  return fields.map(({ id, label, type, attribute, options, marks }) => ({
     id,
     label,
     type,
     ...(type === 'PERICIA' && typeof attribute === 'string' && attributes.has(attribute) ? { attribute } : {}),
+    ...(type === 'ESCOLHA' ? { options: Array.isArray(options) ? options.filter((o): o is string => typeof o === 'string') : [] } : {}),
+    ...(type === 'MARCAS' ? { marks: Number.isInteger(marks) ? clamp(marks!, 1, SHEET_LIMITS.marks) : DEFAULT_MARKS } : {}),
   }))
 }
 
@@ -135,6 +180,17 @@ export function normalizeSheetValues(fields: SheetField[], input: Record<string,
       const resource = readResource(raw)
       if (!resource) return { ok: false, error: `${field.label}: informe o valor máximo` }
       values[field.id] = resource
+    } else if (field.type === 'MARCADOR') {
+      if (typeof raw !== 'boolean') return { ok: false, error: `${field.label}: marque ou desmarque` }
+      if (raw) values[field.id] = true
+    } else if (field.type === 'ESCOLHA') {
+      const choice = typeof raw === 'string' ? raw.trim() : null
+      if (choice === null || (choice && !field.options?.includes(choice))) return { ok: false, error: `${field.label}: escolha uma das opções` }
+      if (choice) values[field.id] = choice
+    } else if (field.type === 'MARCAS') {
+      if (!isNumber(raw)) return { ok: false, error: `${field.label}: digite um número` }
+      const marked = clamp(raw, 0, field.marks ?? DEFAULT_MARKS)
+      if (marked) values[field.id] = marked
     } else {
       if (!isNumber(raw)) return { ok: false, error: `${field.label}: digite um número` }
       values[field.id] = clamp(raw, -SHEET_LIMITS.number, SHEET_LIMITS.number)
@@ -155,11 +211,33 @@ export function readSheetValues(fields: SheetField[], json: unknown): SheetValue
     } else if (field.type === 'RECURSO') {
       const resource = readResource(raw)
       if (resource) values[field.id] = resource
+    } else if (field.type === 'MARCADOR') {
+      if (typeof raw === 'boolean') values[field.id] = raw
+    } else if (field.type === 'ESCOLHA') {
+      // Opção que o dono tirou da lista some da ficha
+      if (typeof raw === 'string' && field.options?.includes(raw)) values[field.id] = raw
+    } else if (field.type === 'MARCAS') {
+      if (isNumber(raw)) values[field.id] = clamp(raw, 0, field.marks ?? DEFAULT_MARKS)
     } else if (isNumber(raw)) {
       values[field.id] = raw
     }
   }
   return values
+}
+
+/**
+ * Valor novo de um campo que a mesa muda com toques (`TABLE_EDITABLE_TYPES`): o atual do
+ * Recurso (entre 0 e o máximo), quantas Marcas (entre 0 e o total) ou o Marcador (`current` > 0
+ * = marcado). `null` = o campo não muda na mesa.
+ */
+export function tableFieldValue(field: SheetField, values: SheetValues, current: number): SheetValue | null {
+  if (field.type === 'RECURSO') {
+    const resource = readResource(values[field.id] ?? { max: 0 })
+    return readResource({ max: resource?.max ?? 0, current })!
+  }
+  if (field.type === 'MARCAS') return clamp(current, 0, field.marks ?? DEFAULT_MARKS)
+  if (field.type === 'MARCADOR') return current > 0
+  return null
 }
 
 /** Valor numérico de um campo (para o teste na mesa); sem valor = 0. */

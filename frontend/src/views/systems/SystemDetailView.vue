@@ -83,7 +83,8 @@
               <dt class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</dt>
               <dd class="mt-1 flex flex-wrap gap-1.5">
                 <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">
-                  {{ field.label }}<span v-if="fieldAttributeLabel(sheet.fields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(sheet.fields, field) }}</span>
+                  {{ field.label }}<span v-if="fieldAttributeLabel(sheet.fields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(sheet.fields, field) }}</span
+                  ><span v-if="fieldDetail(field)" class="text-fg-muted"> · {{ fieldDetail(field) }}</span>
                 </span>
               </dd>
             </div>
@@ -141,7 +142,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { systemBadge } from '@/domain/systems'
-import { basePartLabel, fieldAttributeLabel, groupSheetFields, initiativeAttributeLabel, partsOf } from '@/domain/system-sheet'
+import { basePartLabel, fieldAttributeLabel, fieldDetail, groupSheetFields, initiativeAttributeLabel, partsOf } from '@/domain/system-sheet'
 import { TEST_MODE_LABELS, TEST_MODES, testRuleInfo } from '@/domain/test-rules'
 import { renderMarkdown } from '@/utils/markdown'
 import type { SystemDetail } from '@/types/system.types'

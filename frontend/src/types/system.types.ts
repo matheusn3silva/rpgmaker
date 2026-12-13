@@ -64,7 +64,7 @@ export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
-export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO'
+export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS'
 
 export interface SheetField {
   /** Sem id = campo novo (o servidor cria um). */
@@ -73,6 +73,10 @@ export interface SheetField {
   type: SheetFieldType
   /** Só em perícias: id do atributo dela (D&D, Ordem Paranormal). */
   attribute?: string
+  /** Só na Escolha: as opções (no editor, uma por linha, ainda sem limpar). */
+  options?: string[]
+  /** Só nas Marcas: quantas bolinhas (1 a 10). */
+  marks?: number
 }
 
 /** Campo salvo (sempre com id). */
@@ -83,7 +87,8 @@ export interface ResourceValue {
   max: number
 }
 
-export type SheetValue = number | string | ResourceValue
+/** Marcador: `true`/`false`; Escolha: o texto da opção; Marcas: quantas estão marcadas. */
+export type SheetValue = number | string | boolean | ResourceValue
 /** Valores da ficha: `{ [id do campo]: valor }`. */
 export type SheetValues = Record<string, SheetValue>
 

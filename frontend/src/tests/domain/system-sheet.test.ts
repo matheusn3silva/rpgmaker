@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cleanOptions,
+  fieldDetail,
+  marksAfterTap,
+  marksOf,
+  marksValue,
+  TABLE_EDITABLE_TYPES,
+  tableFieldValue,
   displayValue,
   groupSheetFields,
   isRollable,
@@ -229,5 +236,71 @@ describe('atributo da perícia', () => {
   it('o payload do sistema leva a ligação só quando ela vale', () => {
     const payload = systemPayload({ ...emptySystemForm(), name: 'X', sheetFields: fields })
     expect(payload.sheetFields.map((f) => f.attribute)).toEqual([undefined, 'des', undefined, undefined])
+  })
+})
+
+describe('Marcador, Escolha e Marcas', () => {
+  const NEW: SavedSheetField[] = [
+    { id: 'insp', label: 'Inspiração', type: 'MARCADOR' },
+    { id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: ['Leal', 'Neutro', 'Caótico'] },
+    { id: 'morte', label: 'Morte', type: 'MARCAS', marks: 3 },
+  ]
+
+  it('opções limpas, marcas entre 1 e 10 e o detalhe do campo', () => {
+    expect(cleanOptions([' Leal ', '', 'Neutro', 'Leal'])).toEqual(['Leal', 'Neutro'])
+    expect(cleanOptions(undefined)).toEqual([])
+    expect(marksOf({})).toBe(3)
+    expect(marksOf({ marks: 40 })).toBe(10)
+    expect(marksOf({ marks: 0 })).toBe(1)
+    expect(fieldDetail(NEW[1]!)).toBe('Leal / Neutro / Caótico')
+    expect(fieldDetail(NEW[2]!)).toBe('3 marcas')
+    expect(fieldDetail(NEW[0]!)).toBeNull()
+  })
+
+  it('valida a Escolha sem opções e as Marcas fora da faixa', () => {
+    expect(sheetFieldsError([{ label: 'Raça', type: 'ESCOLHA', options: ['', ' '] }])).toBe('Raça: escreva as opções da escolha')
+    expect(sheetFieldsError([{ label: 'Raça', type: 'ESCOLHA', options: ['x'.repeat(SHEET_LIMITS.option + 1)] }])).toMatch(/opções com até 40/)
+    expect(sheetFieldsError([{ label: 'Raça', type: 'ESCOLHA', options: Array.from({ length: 21 }, (_, i) => `o${i}`) }])).toMatch(/até 20 opções/)
+    expect(sheetFieldsError([{ label: 'Morte', type: 'MARCAS', marks: 11 }])).toBe('Morte: de 1 a 10 marcas')
+    expect(sheetFieldsError([{ label: 'Morte', type: 'MARCAS' }, NEW[1]!])).toBeNull()
+  })
+
+  it('o payload do sistema leva as opções limpas e as marcas; os outros tipos, não', () => {
+    const form = {
+      ...emptySystemForm(),
+      name: 'Fantasia',
+      sheetFields: [
+        { id: 'alin', label: 'Alinhamento', type: 'ESCOLHA' as const, options: ['Leal', '', ' Caótico'] },
+        { id: 'morte', label: 'Morte', type: 'MARCAS' as const },
+        { id: 'for', label: 'Força', type: 'ATRIBUTO' as const, options: ['x'], marks: 2 },
+      ],
+    }
+    expect(systemPayload(form).sheetFields).toEqual([
+      { id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: ['Leal', 'Caótico'] },
+      { id: 'morte', label: 'Morte', type: 'MARCAS', marks: 3 },
+      { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+    ])
+  })
+
+  it('mostra Sim/Não, a opção e as marcas; o payload guarda só o que vale', () => {
+    const values = { insp: true, alin: 'Neutro', morte: 5 }
+    expect(NEW.map((f) => displayValue(f, values))).toEqual(['Sim', 'Neutro', '3/3'])
+    expect(NEW.map((f) => displayValue(f, {}))).toEqual(['Não', '—', '0/3'])
+    expect(marksValue({ morte: 2.7 }, NEW[2]!)).toBe(2)
+    expect(sheetValuesPayload(NEW, { insp: false, alin: 'Bom', morte: 5 })).toEqual({ morte: 3 })
+    expect(sheetValuesPayload(NEW, values)).toEqual({ insp: true, alin: 'Neutro', morte: 3 })
+  })
+
+  it('na mesa: o valor novo de Recurso, Marcas e Marcador; tocar na última marca desmarca', () => {
+    expect(TABLE_EDITABLE_TYPES).toEqual(['RECURSO', 'MARCAS', 'MARCADOR'])
+    expect(tableFieldValue(NEW[2]!, {}, 9)).toBe(3)
+    expect(tableFieldValue(NEW[0]!, {}, 1)).toBe(true)
+    expect(tableFieldValue(NEW[0]!, { insp: true }, 0)).toBe(false)
+    expect(tableFieldValue(FIELDS[2]!, { san: { current: 3, max: 10 } }, 12)).toEqual({ current: 10, max: 10 })
+    expect(tableFieldValue(NEW[1]!, {}, 1)).toBeNull()
+    expect(marksAfterTap(0, 2)).toBe(3)
+    expect(marksAfterTap(3, 2)).toBe(2)
+    expect(marksAfterTap(3, 0)).toBe(1)
+    expect(marksAfterTap(1, 0)).toBe(0)
   })
 })

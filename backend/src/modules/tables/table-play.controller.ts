@@ -61,7 +61,7 @@ export class TablePlayController {
     return this.play.updateSheetStatus(user.id, id, tokenId, dto)
   }
 
-  /** Recurso da ficha própria do sistema (dono ou Mestre). */
+  /** Recurso, Marcas ou Marcador da ficha própria do sistema (dono ou Mestre). */
   @Put('tokens/:tokenId/sheet-resource')
   updateSheetResource(
     @CurrentUser() user: AuthenticatedUser,
