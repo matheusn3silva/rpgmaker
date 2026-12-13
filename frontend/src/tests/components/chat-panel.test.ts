@@ -23,10 +23,15 @@ const message = (id: number, authorId: number, text: string): ChatMessage => ({
   createdAt: '2026-12-06T12:00:00Z',
 })
 
-function setup() {
+const roll = (id: number, authorId: number, total: number): ChatMessage => ({
+  ...message(id, authorId, '1d20'),
+  roll: { formula: '1d20', total, terms: [{ kind: 'dice', sign: 1, count: 1, sides: 20, rolls: [total], kept: [true], subtotal: total }] },
+})
+
+function setup(messages: ChatMessage[] = [message(1, 1, 'Bem-vindos'), message(2, 2, 'Oi!')]) {
   return mount(ChatPanel, {
     props: {
-      messages: [message(1, 1, 'Bem-vindos'), message(2, 2, 'Oi!')],
+      messages,
       myId: 1,
       rollers: [],
       hasOlder: false,
@@ -52,7 +57,7 @@ describe('ChatPanel', () => {
   test('os dados cabem numa linha só (sem o d6)', () => {
     const titles = setup()
       .findAll('[data-testid="dice-buttons"] [role="group"][aria-label="Dados"] button')
-      .map((b) => b.attributes('title'))
+      .map((b) => b.attributes('aria-label'))
     expect(titles).toEqual(['Rolar 1d4', 'Rolar 1d8', 'Rolar 1d10', 'Rolar 1d12', 'Rolar 1d20', 'Rolar 1d100'])
   })
 
@@ -72,9 +77,32 @@ describe('ChatPanel', () => {
     expect(setup().get('[data-testid="dice-toggle"]').attributes('aria-expanded')).toBe('false')
   })
 
+  test('duas abas: Chat com tudo e Dados só com as rolagens; trocar não desmonta as listas', async () => {
+    const wrapper = setup([message(1, 1, 'Bem-vindos'), roll(2, 2, 14), message(3, 2, 'Boa!')])
+    const chat = () => wrapper.get('[data-testid="chat-list"]')
+    const dice = () => wrapper.get('[data-testid="roll-list"]')
+    expect(chat().findAll('[data-testid="chat-message"]')).toHaveLength(3)
+    expect(dice().findAll('[data-testid="chat-message"]')).toHaveLength(1)
+    expect(chat().classes()).not.toContain('invisible')
+    expect(dice().classes()).toContain('invisible')
+
+    await wrapper.get('[data-testid="chat-tab-dice"]').trigger('click')
+
+    expect(wrapper.get('[data-testid="chat-tab-dice"]').attributes('aria-selected')).toBe('true')
+    expect(dice().classes()).not.toContain('invisible')
+    // A lista do chat continua lá (só fica invisível), com a rolagem dela
+    expect(chat().classes()).toContain('invisible')
+    expect(chat().findAll('[data-testid="chat-message"]')).toHaveLength(3)
+  })
+
+  test('aba Dados sem rolagens avisa', async () => {
+    const wrapper = setup()
+    expect(wrapper.get('[data-testid="roll-list"]').text()).toContain('Nenhuma rolagem ainda')
+  })
+
   test('tocar num dado rola em nome de quem foi escolhido', async () => {
     const wrapper = setup()
-    await wrapper.get('[data-testid="dice-buttons"] button[title="Rolar 1d20"]').trigger('click')
+    await wrapper.get('[data-testid="dice-buttons"] button[aria-label="Rolar 1d20"]').trigger('click')
     expect(wrapper.emitted('roll')).toEqual([[{ formula: '1d20' }]])
   })
 })

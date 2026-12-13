@@ -8,6 +8,17 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa com visual novo (parte 1: a estrutura)**
+- A Mesa ganhou um visual moderno, limpo e sem madeira: grafite com detalhes em azul nos temas escuros e uma versão clara nos temas claros. O dourado ficou para o Mestre.
+- **Barra de cima:** o nome da mesa, o seu papel e o "Ao vivo" à esquerda; no meio, os menus só com ícones (pare o mouse em cima para ver o nome e o atalho; o aberto fica azul); à direita, quem está com a mesa aberta agora (as bolinhas com as iniciais abrem **Jogadores**), o chat e a engrenagem da Mesa.
+- **Painéis ao lado do mapa:** Peças, Ficha, Batalha e os outros abrem à esquerda, e o chat fica à direita. O mapa ocupa o meio e se ajusta sozinho, sem nada por cima dele.
+- **Largura ajustável:** no computador, arraste a borda de dentro de um painel para deixá-lo mais largo ou mais estreito. O app lembra a largura; um duplo clique na borda (ou o botão de voltar, no alto do painel) volta ao tamanho de sempre.
+- **Chat e Dados:** o chat ganhou duas abas: **Chat**, com a conversa, e **Dados**, só com as rolagens. Trocar de aba não perde onde você estava.
+- **Barra de ferramentas:** embaixo, só com ícones, com a dica ao passar o mouse e a ferramenta escolhida em azul.
+- **No celular**, os painéis continuam subindo de baixo, e o chat agora fica sempre no canto direito da barra de cima.
+- A opção **Madeira da mesa** saiu de Configurações: a Mesa tem esse visual único. O resto do app continua com o tema que você escolheu.
+- As janelas da Mesa não se arrastam mais pela tela: agora ficam encaixadas nas laterais. O cartão da peça continua podendo ser arrastado.
+
 **Dados da mesa: botão Ver animação**
 - Se o seu aparelho pede menos movimento, os dados da mesa continuam aparecendo parados, já com o resultado. Agora, embaixo deles, aparece o aviso **Animação reduzida pelo seu aparelho** com o botão **Ver animação**.
 - Um toque e os dados rolam de novo na tela. Daí em diante, todas as rolagens rolam até você recarregar a página.

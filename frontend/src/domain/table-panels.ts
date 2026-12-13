@@ -75,3 +75,17 @@ export const PANEL_LABELS: Record<TablePanelId, string> = {
 
 /** Menus que só o Mestre vê. */
 export const MASTER_ONLY_PANELS: readonly TablePanelId[] = ['scenes']
+
+/** Dica de um menu com o atalho: "Ficha (atalho: F)"; sem atalho, só o nome. */
+export function panelTip(label: string, shortcut: string | null | undefined): string {
+  return shortcut ? `${label} (atalho: ${shortcut})` : label
+}
+
+/** Menus que, no computador, ficam no canto direito da barra de cima (e não no meio). */
+export const TOPBAR_ASIDE: readonly TablePanelId[] = ['chat', 'players', 'table']
+
+/**
+ * Menus que ficam no canto direito em todas as telas (no celular também): o chat, para o
+ * jogador não precisar rolar a fileira dos menus para achá-lo.
+ */
+export const TOPBAR_CORNER: readonly TablePanelId[] = ['chat']

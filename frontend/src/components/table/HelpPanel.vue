@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Ajuda" icon="help" @close="$emit('close')">
+  <TableDrawer title="Ajuda" icon="help" @close="$emit('close')">
     <BaseTabs v-model="topicId" :tabs="TABS" class="-mx-1 mb-4" />
     <TutorialTopicView :key="topic.id" :topic="topic" compact />
     <RouterLink
@@ -9,14 +9,14 @@
     >
       <AppIcon name="book" :size="16" /> Ver todos os tutoriais
     </RouterLink>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import TutorialTopicView from '@/components/tutorial/TutorialTopicView.vue'
 import { findTopic, topicsOf, type TutorialTopicId } from '@/domain/tutorial'
 

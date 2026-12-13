@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Ficha" icon="scroll" @close="$emit('close')">
+  <TableDrawer title="Ficha" icon="scroll" @close="$emit('close')">
     <SheetPicker v-model="tokenId" :options="options" />
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
@@ -234,7 +234,7 @@
         </div>
       </section>
     </template>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
@@ -244,7 +244,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import SheetMarks from '@/components/system/SheetMarks.vue'
 import SheetListRows from '@/components/system/SheetListRows.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import ResourceBar from './ResourceBar.vue'
 import SheetPicker from './SheetPicker.vue'
 import SheetStatusEditor from './SheetStatusEditor.vue'

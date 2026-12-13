@@ -40,7 +40,7 @@ describe('BoardToolbar — ferramentas agrupadas', () => {
     expect(wrapper.get('[data-testid="tool-erase"]').attributes('aria-pressed')).toBe('true')
     expect(wrapper.text()).toContain('Toque ou passe por cima de um desenho para apagar.')
 
-    await wrapper.get('[role="group"] button[title="Desenhar no tabuleiro"]').trigger('click')
+    await wrapper.get('[role="group"] button[data-tip="Desenhar no tabuleiro"]').trigger('click')
     expect(wrapper.emitted('update:tool')).toEqual([['draw']])
   })
 

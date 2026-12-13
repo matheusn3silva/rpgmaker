@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Batalha" icon="swords" @close="$emit('close')">
+  <TableDrawer title="Batalha" icon="swords" @close="$emit('close')">
     <!-- Sem batalha: o Mestre escolhe as peças e começa -->
     <template v-if="!combat">
       <template v-if="isMaster">
@@ -139,14 +139,14 @@
         Quando o último da fila finaliza a ação, a próxima rodada começa sozinha. Efeitos por turno (sangramento, veneno…) agem no começo do turno de quem os tem.
       </p>
     </template>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import { combatants, defaultCombatants, outsideBattle, rollLabel } from '@/domain/battle'
 import type { TestRule } from '@/domain/test-rules'
 import type { BoardCombat, BoardToken } from '@/types/table.types'

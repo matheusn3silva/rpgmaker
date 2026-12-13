@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Jogadores" icon="users" @close="$emit('close')">
+  <TableDrawer title="Jogadores" icon="users" @close="$emit('close')">
     <!-- Convite (só o Mestre vê) -->
     <div v-if="inviteCode" class="mb-4 rounded-lg border border-line bg-raised p-3">
       <p class="text-sm text-fg-muted">Mande o link (ou o código) para os jogadores entrarem.</p>
@@ -39,14 +39,14 @@
       </li>
     </ul>
     <p v-if="isMaster && members.length === 1" class="mt-3 text-sm text-fg-muted">Ninguém entrou ainda. Copie o link do convite e mande para o grupo.</p>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import { formatInviteCode } from '@/domain/table'
 import type { BoardToken, TableMember } from '@/types/table.types'
 

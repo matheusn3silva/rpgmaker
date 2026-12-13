@@ -196,6 +196,7 @@ import {
   hpTone,
   hpVisible,
   isOccupied,
+  keepOnScreen,
   panBy,
   sizeFromCorner,
   resourcePercent,
@@ -1268,10 +1269,17 @@ watch(
 )
 
 let observer: ResizeObserver | null = null
+/** Canto do mapa na tela: quando um painel encaixado abre à esquerda, ele anda e a câmera acompanha. */
+let corner: { left: number; top: number } | null = null
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     if (!entry) return
     size.value = { width: entry.contentRect.width, height: entry.contentRect.height }
+    const rect = root.value!.getBoundingClientRect()
+    if (corner && (rect.left !== corner.left || rect.top !== corner.top)) {
+      camera.value = keepOnScreen(camera.value, rect.left - corner.left, rect.top - corner.top)
+    }
+    corner = { left: rect.left, top: rect.top }
   })
   observer.observe(root.value!)
   window.addEventListener('keydown', onKeyDown)

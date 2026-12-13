@@ -35,7 +35,7 @@
         role="radio"
         :aria-checked="sides === s"
         :class="[btn, sides === s ? on : off, 'font-bold']"
-        :title="`Dado de ${s} lados`"
+        :data-tip="`Dado de ${s} lados`"
         @click="sides = s"
       >
         d{{ s }}

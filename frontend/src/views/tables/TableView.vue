@@ -1,7 +1,7 @@
 <template>
   <AppLayout immersive>
     <template #default="{ openMenu }">
-      <div v-if="loading || error || !table" class="board flex h-full items-center justify-center p-4">
+      <div v-if="loading || error || !table" class="flex h-full items-center justify-center bg-page p-4">
         <StateMessage v-if="loading" tone="loading">Abrindo a mesa...</StateMessage>
         <StateMessage v-else tone="error">
           {{ error || 'Mesa não encontrada' }}
@@ -11,117 +11,26 @@
         </StateMessage>
       </div>
 
-      <div v-else class="relative h-full">
-        <!-- A tela inteira é o tabuleiro -->
-        <TableCanvas
-          ref="board"
-          v-model:camera="camera"
-          v-model:selected="selectedToken"
-          v-model:selection="selection"
-          :multi-select="multiSelect"
-          :tokens="table.board.tokens"
-          :drawings="table.board.drawings"
-          :tool="tool"
-          :draw-shape="drawShape"
-          :draw-color="drawColor"
-          :draw-width="drawWidth"
-          :is-master="isMaster"
-          :can-control="canControl"
-          :can-erase="canErase"
-          :background="table.board.background"
-          :show-grid="table.board.showGrid"
-          :fog="table.board.fog"
-          :fog-reveal="fogReveal"
-          :fog-brush="fogBrush"
-          :walls="table.board.walls"
-          :vision-areas="visionAreas"
-          :explored="table.board.explored"
-          :hidden-token-ids="hiddenTokenIds"
-          :rulers="remoteRulers"
-          :current-token-id="combat?.currentTokenId ?? null"
-          @move="(id, cell) => updateToken(id, cell)"
-          @move-group="moveGroup"
-          @resize="(id, size) => updateToken(id, { size })"
-          @move-map="moveMap"
-          @fog="onFogShape"
-          @add-wall="addWall"
-          @remove-wall="removeWall"
-          @draw="addDrawing"
-          @erase="eraseDrawing"
-          @blocked="toast.error('Essa casa já está ocupada')"
-          @ruler="(line) => sendRuler(line && { sceneId: table!.board.sceneId, ...line })"
+      <div v-else class="flex h-full flex-col bg-page">
+        <!-- Em cima: nome da mesa, menus (ícones) e, à direita, jogadores, chat e mesa -->
+        <TableTopBar
+          v-model:pinned="pinnedPanels"
+          :name="table.name"
+          :role="table.myRole"
+          :connected="connected"
+          :panels="visiblePanels"
+          :shortcuts="shortcutsStore.shortcuts"
+          :open="panel"
+          :chat-open="chatOpen"
+          :badges="panelBadges"
+          :members="table.members"
+          :online="online"
+          @open-menu="openMenu"
+          @toggle="togglePanel"
         />
 
-        <!-- Tudo abaixo flutua sobre o tabuleiro (cliques passam pelos espaços vazios) -->
-        <div class="pointer-events-none absolute inset-0">
-          <!-- Canto superior esquerdo: menu + nome da mesa -->
-          <div class="pointer-events-auto absolute top-3 left-3 flex max-w-[calc(100%-7.5rem)] items-center gap-2 sm:max-w-[50%]">
-            <button
-              type="button"
-              class="wood flex size-10 shrink-0 items-center justify-center rounded-lg text-wood-fg shadow-lg focus-visible:ring-2 focus-visible:ring-accent-bg focus-visible:outline-none"
-              aria-label="Abrir menu"
-              title="Menu"
-              @click="openMenu"
-            >
-              <AppIcon name="menu" :size="20" />
-            </button>
-            <div class="hud min-w-0 rounded-lg px-3 py-1.5 shadow-lg">
-              <h1 class="hud-text truncate font-display text-base font-bold sm:text-lg">{{ table.name }}</h1>
-              <p class="hud-muted flex items-center gap-2 text-xs">
-                <span>{{ TABLE_ROLES[table.myRole].label }}</span>
-                <span aria-hidden="true">·</span>
-                <span class="flex items-center gap-1" role="status">
-                  <span class="size-1.5 rounded-full" :class="connected ? 'bg-success' : 'animate-pulse bg-fg-muted'" aria-hidden="true" />
-                  {{ connected ? 'Ao vivo' : 'Conectando…' }}
-                </span>
-              </p>
-            </div>
-          </div>
-
-          <!-- Canto superior direito: menus (os fixados; o resto fica em "Mais") -->
-          <!-- z-35: a lista "Mais" abre por cima das janelas abertas (z-30) -->
-          <TablePanelBar
-            v-model:pinned="pinnedPanels"
-            class="absolute top-3 right-3 z-35"
-            :panels="visiblePanels"
-            :shortcuts="shortcutsStore.shortcuts"
-            :open="panel"
-            :chat-open="chatOpen"
-            :badges="panelBadges"
-            @toggle="togglePanel"
-          />
-
-          <!-- Mestre vendo uma cena que não é a principal (cada jogador continua na sua) -->
-          <div
-            v-if="previewing"
-            class="pointer-events-auto absolute top-16 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
-            role="status"
-            data-testid="scene-preview"
-          >
-            <AppIcon name="map" :size="16" class="text-accent" />
-            <span class="min-w-0 flex-1">
-              Você está em <strong>{{ table.board.sceneName }}</strong>. Nela: <strong>{{ viewedScenePlayers }}</strong>.
-            </span>
-            <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId)">Mostrar a todos</BaseButton>
-            <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar à principal</BaseButton>
-          </div>
-
-          <!-- Mestre vendo a névoa como os jogadores (para testar a visão e as paredes) -->
-          <div
-            v-if="fogPreviewIds"
-            class="pointer-events-auto absolute left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-info/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
-            :class="previewing ? 'top-32 sm:top-28' : 'top-16'"
-            role="status"
-            data-testid="fog-preview-banner"
-          >
-            <AppIcon name="users" :size="16" class="text-info" />
-            <span class="min-w-0 flex-1">
-              Vendo como jogador{{ selected ? `: pela peça ${selected.name}` : ': pelas peças dos personagens' }}. Mova as peças para testar.
-            </span>
-            <BaseButton size="sm" variant="ghost" @click="fogPreview = false">Sair</BaseButton>
-          </div>
-
-          <!-- Painéis (um por vez) -->
+        <div class="relative flex min-h-0 flex-1">
+          <!-- Esquerda: o painel aberto (um por vez). No celular, gaveta de baixo -->
           <PiecesPanel
             v-if="panel === 'pieces'"
             :tokens="table.board.tokens"
@@ -266,7 +175,214 @@
           />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
-          <!-- Chat (canto inferior esquerdo): no computador grande, fica aberto junto com outro painel -->
+          <!-- Meio: o mapa ocupa o espaço que sobra (cresce e encolhe com os painéis) -->
+          <div class="relative min-w-0 flex-1 sm:min-w-80" data-testid="table-map">
+            <TableCanvas
+              ref="board"
+              v-model:camera="camera"
+              v-model:selected="selectedToken"
+              v-model:selection="selection"
+              :multi-select="multiSelect"
+              :tokens="table.board.tokens"
+              :drawings="table.board.drawings"
+              :tool="tool"
+              :draw-shape="drawShape"
+              :draw-color="drawColor"
+              :draw-width="drawWidth"
+              :is-master="isMaster"
+              :can-control="canControl"
+              :can-erase="canErase"
+              :background="table.board.background"
+              :show-grid="table.board.showGrid"
+              :fog="table.board.fog"
+              :fog-reveal="fogReveal"
+              :fog-brush="fogBrush"
+              :walls="table.board.walls"
+              :vision-areas="visionAreas"
+              :explored="table.board.explored"
+              :hidden-token-ids="hiddenTokenIds"
+              :rulers="remoteRulers"
+              :current-token-id="combat?.currentTokenId ?? null"
+              @move="(id, cell) => updateToken(id, cell)"
+              @move-group="moveGroup"
+              @resize="(id, size) => updateToken(id, { size })"
+              @move-map="moveMap"
+              @fog="onFogShape"
+              @add-wall="addWall"
+              @remove-wall="removeWall"
+              @draw="addDrawing"
+              @erase="eraseDrawing"
+              @blocked="toast.error('Essa casa já está ocupada')"
+              @ruler="(line) => sendRuler(line && { sceneId: table!.board.sceneId, ...line })"
+            />
+
+            <!-- Tudo abaixo flutua sobre o mapa (cliques passam pelos espaços vazios) -->
+            <div class="pointer-events-none absolute inset-0">
+              <!-- Mestre vendo uma cena que não é a principal (cada jogador continua na sua) -->
+              <div
+                v-if="previewing"
+                class="pointer-events-auto absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
+                role="status"
+                data-testid="scene-preview"
+              >
+                <AppIcon name="map" :size="16" class="text-accent" />
+                <span class="min-w-0 flex-1">
+                  Você está em <strong>{{ table.board.sceneName }}</strong>. Nela: <strong>{{ viewedScenePlayers }}</strong>.
+                </span>
+                <BaseButton size="sm" :disabled="busy" @click="activateScene(table.board.sceneId)">Mostrar a todos</BaseButton>
+                <BaseButton size="sm" variant="ghost" :disabled="busy" @click="viewScene(activeScene!.id)">Voltar à principal</BaseButton>
+              </div>
+
+              <!-- Mestre vendo a névoa como os jogadores (para testar a visão e as paredes) -->
+              <div
+                v-if="fogPreviewIds"
+                class="pointer-events-auto absolute left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-info/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
+                :class="previewing ? 'top-24 sm:top-16' : 'top-3'"
+                role="status"
+                data-testid="fog-preview-banner"
+              >
+                <AppIcon name="users" :size="16" class="text-info" />
+                <span class="min-w-0 flex-1">
+                  Vendo como jogador{{ selected ? `: pela peça ${selected.name}` : ': pelas peças dos personagens' }}. Mova as peças para testar.
+                </span>
+                <BaseButton size="sm" variant="ghost" @click="fogPreview = false">Sair</BaseButton>
+              </div>
+
+              <!-- Dados rolando no meio da mesa (de qualquer pessoa) -->
+              <DiceRollOverlay v-if="diceShow" :show="diceShow" :still="diceStill" :motion="motionAllowed" @close="hideDice" @motion="showDiceMotion" />
+
+              <!-- Rolagens que chegam com o chat fechado -->
+              <ol v-if="!chatOpen && popups.length" class="absolute right-3 z-35 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
+                <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
+                  <p class="mb-1 truncate text-xs text-fg-muted">
+                    <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
+                  </p>
+                  <RollResultView v-if="m.roll" :roll="m.roll" />
+                </li>
+              </ol>
+
+              <!-- Embaixo: peça selecionada + ferramentas -->
+              <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
+                <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
+                <div
+                  v-if="tool === 'move' && (selected || multiSelect)"
+                  class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
+                  role="status"
+                  data-testid="selection-bar"
+                >
+                  <span v-if="selection.length > 1 || multiSelect" class="hud-text px-1.5" data-testid="selection-count">
+                    {{ selection.length > 1 ? `${selection.length} peças selecionadas` : 'Toque nas peças para escolher' }}
+                  </span>
+                  <button
+                    type="button"
+                    class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
+                    :class="multiSelect && 'hud-btn-on'"
+                    :aria-pressed="multiSelect"
+                    data-testid="multi-select"
+                    @click="multiSelect = !multiSelect"
+                  >
+                    <AppIcon :name="multiSelect ? 'check' : 'square'" :size="14" />
+                    {{ multiSelect ? 'Pronto' : 'Selecionar várias' }}
+                  </button>
+                  <button
+                    v-if="selection.length > 1"
+                    type="button"
+                    class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
+                    data-testid="selection-clear"
+                    @click="clearSelection"
+                  >
+                    <AppIcon name="x" :size="14" />
+                    Soltar
+                  </button>
+                </div>
+                <TokenCard
+                  v-if="selected && selection.length <= 1"
+                  class="sm:self-start"
+                  :token="selected"
+                  :owner-name="ownerName(selected.ownerId)"
+                  :is-mine="selected.ownerId === authStore.user?.id"
+                  :is-master="isMaster"
+                  :can-control="canControl(selected)"
+                  :show-hp="hpVisible(selected, canControl(selected))"
+                  :creature="selectedCreature"
+                  :npc="selectedNpc"
+                  :npc-fields="table.system.npcFields"
+                  :busy="rolling || combatBusy"
+                  @close="selectedToken = null"
+                  @center="centerOnToken(selected)"
+                  @update="(input) => updateToken(selected!.id, input)"
+                  @hit="(input) => hitToken(selected!.id, input)"
+                  @add-effect="(input) => addEffect(selected!.id, input)"
+                  @remove-effect="(effectId) => removeEffect(selected!.id, effectId)"
+                  @death="(dead) => setDeath(selected!.id, dead)"
+                  @remove="removeToken(selected)"
+                  @duplicate="copyToken(selected)"
+                  @attack="(a) => creatureAttack(selected!, a)"
+                  @roll-field="(fieldId) => roll({ tokenId: selected!.id, sheetField: fieldId, mode: 'NORMAL' })"
+                  @roll-list="(fieldId, row, column) => roll({ tokenId: selected!.id, sheetField: fieldId, listRow: row, listColumn: column })"
+                  @ability="(a) => creatureAbility(selected!, a)"
+                />
+                <BattleBar
+                  v-if="combat"
+                  class="sm:self-center"
+                  :combat="combat"
+                  :tokens="table.board.tokens"
+                  :can-end="canEndMyTurn"
+                  :my-id="myId"
+                  :busy="busyKey === 'battle'"
+                  @open="panel = 'battle'"
+                  @end-turn="endTurn"
+                  @roll="rollInitiative"
+                />
+                <BoardToolbar
+                  v-model:tool="tool"
+                  v-model:shape="drawShape"
+                  v-model:color="drawColor"
+                  v-model:width="drawWidth"
+                  v-model:dice="diceOpen"
+                  v-model:fog-reveal="fogReveal"
+                  v-model:fog-brush="fogBrush"
+                  v-model:fog-preview="fogPreview"
+                  class="sm:self-center"
+                  :is-master="isMaster"
+                  :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
+                  :background="table.board.background"
+                  :show-grid="table.board.showGrid"
+                  :map-busy="busyKey === 'map'"
+                  :fog-enabled="table.board.fog.enabled"
+                  :wall-count="table.board.walls.length"
+                  :rolling="rolling"
+                  :can-undo="undoStack.length > 0"
+                  @roll-dice="rollTray"
+                  @undo="undoDrawing"
+                  @zoom="zoom"
+                  @fit="fitAll"
+                  @clear="dialog = 'clear'"
+                  @upload="uploadMap"
+                  @resize="resizeMap"
+                  @toggle-grid="adjustScene({ showGrid: !table.board.showGrid })"
+                  @remove-map="dialog = 'map'"
+                  @toggle-fog="updateFog({ enabled: !table.board.fog.enabled })"
+                  @reset-fog="dialog = 'fog'"
+                  @clear-walls="dialog = 'walls'"
+                />
+              </div>
+
+              <!-- Dica para quem chega sem peças -->
+              <p
+                v-if="table.board.tokens.length === 0 && !panel"
+                class="pointer-events-auto absolute top-6 left-1/2 w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-line bg-surface/95 px-4 py-3 text-center text-sm text-fg shadow-lg"
+              >
+                A mesa está vazia. Abra <button type="button" class="font-semibold text-accent underline" @click="panel = 'pieces'">Peças</button>
+                para colocar o seu personagem{{ isMaster ? ' ou uma criatura' : '' }}.
+                <span class="mt-1 block text-fg-muted">
+                  Primeira vez? Veja a <button type="button" class="font-semibold text-accent underline" @click="togglePanel('help')">Ajuda</button>.
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Direita: chat e dados (no computador grande, fica aberto junto com o painel da esquerda) -->
           <ChatPanel
             v-if="chatOpen"
             :messages="messages"
@@ -282,146 +398,6 @@
             @send="sendChat"
             @roll="roll"
           />
-
-          <!-- Dados rolando no meio da mesa (de qualquer pessoa) -->
-          <DiceRollOverlay v-if="diceShow" :show="diceShow" :still="diceStill" :motion="motionAllowed" @close="hideDice" @motion="showDiceMotion" />
-
-          <!-- Rolagens que chegam com o chat fechado -->
-          <ol v-if="!chatOpen && popups.length" class="absolute right-3 z-35 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
-            <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
-              <p class="mb-1 truncate text-xs text-fg-muted">
-                <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
-              </p>
-              <RollResultView v-if="m.roll" :roll="m.roll" />
-            </li>
-          </ol>
-
-          <!-- Embaixo: peça selecionada + ferramentas -->
-          <!--
-            Com o chat aberto (canto inferior esquerdo): a peça vai para a direita dele; as
-            ferramentas ficam no centro da tela e só desviam do chat em telas estreitas (até 2xl)
-          -->
-          <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
-            <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
-            <div
-              v-if="tool === 'move' && (selected || multiSelect)"
-              class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
-              :class="chatOpen && CHAT_SIDE"
-              role="status"
-              data-testid="selection-bar"
-            >
-              <span v-if="selection.length > 1 || multiSelect" class="hud-text px-1.5" data-testid="selection-count">
-                {{ selection.length > 1 ? `${selection.length} peças selecionadas` : 'Toque nas peças para escolher' }}
-              </span>
-              <button
-                type="button"
-                class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
-                :class="multiSelect && 'hud-btn-on'"
-                :aria-pressed="multiSelect"
-                data-testid="multi-select"
-                @click="multiSelect = !multiSelect"
-              >
-                <AppIcon :name="multiSelect ? 'check' : 'square'" :size="14" />
-                {{ multiSelect ? 'Pronto' : 'Selecionar várias' }}
-              </button>
-              <button
-                v-if="selection.length > 1"
-                type="button"
-                class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
-                data-testid="selection-clear"
-                @click="clearSelection"
-              >
-                <AppIcon name="x" :size="14" />
-                Soltar
-              </button>
-            </div>
-            <TokenCard
-              v-if="selected && selection.length <= 1"
-              class="sm:self-start"
-              :class="chatOpen && CHAT_SIDE"
-              :token="selected"
-              :owner-name="ownerName(selected.ownerId)"
-              :is-mine="selected.ownerId === authStore.user?.id"
-              :is-master="isMaster"
-              :can-control="canControl(selected)"
-              :show-hp="hpVisible(selected, canControl(selected))"
-              :creature="selectedCreature"
-              :npc="selectedNpc"
-              :npc-fields="table.system.npcFields"
-              :busy="rolling || combatBusy"
-              @close="selectedToken = null"
-              @center="centerOnToken(selected)"
-              @update="(input) => updateToken(selected!.id, input)"
-              @hit="(input) => hitToken(selected!.id, input)"
-              @add-effect="(input) => addEffect(selected!.id, input)"
-              @remove-effect="(effectId) => removeEffect(selected!.id, effectId)"
-              @death="(dead) => setDeath(selected!.id, dead)"
-              @remove="removeToken(selected)"
-              @duplicate="copyToken(selected)"
-              @attack="(a) => creatureAttack(selected!, a)"
-              @roll-field="(fieldId) => roll({ tokenId: selected!.id, sheetField: fieldId, mode: 'NORMAL' })"
-              @roll-list="(fieldId, row, column) => roll({ tokenId: selected!.id, sheetField: fieldId, listRow: row, listColumn: column })"
-              @ability="(a) => creatureAbility(selected!, a)"
-            />
-            <BattleBar
-              v-if="combat"
-              class="sm:self-center"
-              :class="chatOpen && CHAT_CENTER"
-              :combat="combat"
-              :tokens="table.board.tokens"
-              :can-end="canEndMyTurn"
-              :my-id="myId"
-              :busy="busyKey === 'battle'"
-              @open="panel = 'battle'"
-              @end-turn="endTurn"
-              @roll="rollInitiative"
-            />
-            <BoardToolbar
-              v-model:tool="tool"
-              v-model:shape="drawShape"
-              v-model:color="drawColor"
-              v-model:width="drawWidth"
-              v-model:dice="diceOpen"
-              v-model:fog-reveal="fogReveal"
-              v-model:fog-brush="fogBrush"
-              v-model:fog-preview="fogPreview"
-              class="sm:self-center"
-              :class="chatOpen && CHAT_CENTER"
-              :is-master="isMaster"
-              :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
-              :background="table.board.background"
-              :show-grid="table.board.showGrid"
-              :map-busy="busyKey === 'map'"
-              :fog-enabled="table.board.fog.enabled"
-              :wall-count="table.board.walls.length"
-              :rolling="rolling"
-              :can-undo="undoStack.length > 0"
-              @roll-dice="rollTray"
-              @undo="undoDrawing"
-              @zoom="zoom"
-              @fit="fitAll"
-              @clear="dialog = 'clear'"
-              @upload="uploadMap"
-              @resize="resizeMap"
-              @toggle-grid="adjustScene({ showGrid: !table.board.showGrid })"
-              @remove-map="dialog = 'map'"
-              @toggle-fog="updateFog({ enabled: !table.board.fog.enabled })"
-              @reset-fog="dialog = 'fog'"
-              @clear-walls="dialog = 'walls'"
-            />
-          </div>
-
-          <!-- Dica para quem chega sem peças -->
-          <p
-            v-if="table.board.tokens.length === 0 && !panel"
-            class="pointer-events-auto absolute top-48 left-1/2 sm:top-20 w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-lg border border-line bg-surface/95 px-4 py-3 text-center text-sm text-fg shadow-lg"
-          >
-            A mesa está vazia. Abra <button type="button" class="font-semibold text-accent underline" @click="panel = 'pieces'">Peças</button>
-            para colocar o seu personagem{{ isMaster ? ' ou uma criatura' : '' }}.
-            <span class="mt-1 block text-fg-muted">
-              Primeira vez? Veja a <button type="button" class="font-semibold text-accent underline" @click="togglePanel('help')">Ajuda</button>.
-            </span>
-          </p>
         </div>
       </div>
 
@@ -527,7 +503,8 @@ import BattleBar from '@/components/table/BattleBar.vue'
 import { canEndTurn, initiativeAsked, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
-import TablePanelBar, { type PanelBadge } from '@/components/table/TablePanelBar.vue'
+import type { PanelBadge } from '@/components/table/TablePanelBar.vue'
+import TableTopBar from '@/components/table/TableTopBar.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
 import type { TokenMove } from '@/domain/selection'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
@@ -540,7 +517,7 @@ import { charactersApi } from '@/api/characters.api'
 import { creaturesApi } from '@/api/creatures.api'
 import { npcsApi } from '@/api/npcs.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
-import { inviteLink, TABLE_ROLES } from '@/domain/table'
+import { inviteLink } from '@/domain/table'
 import { tableFieldValue } from '@/domain/system-sheet'
 import { charactersOfSystem } from '@/domain/systems'
 import { fitsTableWorld } from '@/domain/worlds'
@@ -759,6 +736,13 @@ function focusToken(id: number) {
   if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
 }
 
+/**
+ * Visual Moderno da Mesa (`html.vtt` em main.css): as cores mudam só enquanto a mesa
+ * está aberta. Entra já na montagem, para o mapa desenhar a grade com as cores certas.
+ */
+document.documentElement.classList.add('vtt')
+onBeforeUnmount(() => document.documentElement.classList.remove('vtt'))
+
 /** Telas grandes: o chat fica aberto junto com outro painel (lado a lado). */
 const wide = window.matchMedia('(min-width: 1024px)')
 const isWide = ref(wide.matches)
@@ -766,14 +750,11 @@ const onWideChange = (e: MediaQueryListEvent) => (isWide.value = e.matches)
 wide.addEventListener('change', onWideChange)
 onBeforeUnmount(() => wide.removeEventListener('change', onWideChange))
 
-const chatOpen = ref(false)
 /**
- * Com o chat aberto (canto inferior esquerdo, 22rem): o cartão da peça vai para a
- * direita dele; a barra de ferramentas fica no centro da tela e só desvia em telas
- * menores que 2xl (1536px), onde ela bateria no chat.
+ * Chat e dados, à direita. Abre sozinho no computador grande (lg), onde fica junto com
+ * o painel da esquerda; em telas menores, um painel por vez (ver `togglePanel`).
  */
-const CHAT_SIDE = 'sm:ml-[22.75rem]'
-const CHAT_CENTER = 'sm:max-2xl:ml-[22.75rem]'
+const chatOpen = ref(false)
 
 /** Tema da Ajuda: o do painel/ferramenta em uso quando ela foi aberta. */
 const helpTopic = ref<TutorialTopicId>('board')

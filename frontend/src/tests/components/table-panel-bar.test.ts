@@ -25,17 +25,39 @@ function setup(pinned: TablePanelId[], extra: Record<string, unknown> = {}) {
   })
 }
 
+/** Dica de cada botão da fileira (o "Mais" fica fora dela). */
 const barLabels = (wrapper: ReturnType<typeof setup>) =>
-  wrapper.findAll('nav > button[title]').map((b) => b.attributes('title')).filter((t) => !t!.startsWith('Mais'))
+  wrapper.get('[data-testid="panel-bar"]').findAll('button').map((b) => b.attributes('data-tip'))
 
 describe('TablePanelBar — menus de cima', () => {
-  test('a posição vem de quem usa (canto superior direito): a raiz não tem "relative"', () => {
-    const wrapper = mount(TablePanelBar, {
-      props: { panels, pinned: ['chat'], open: null, chatOpen: false, badges: {} },
-      attrs: { class: 'absolute top-3 right-3' },
-    })
-    expect(wrapper.get('nav').classes()).toContain('absolute')
-    expect(wrapper.get('nav').classes()).not.toContain('relative')
+  test('só ícones: o nome fica na dica e no leitor de tela; o aberto fica marcado', () => {
+    const wrapper = setup(['pieces', 'chat'], { open: 'pieces' })
+    const [pieces, chat] = wrapper.get('[data-testid="panel-bar"]').findAll('button')
+    expect(pieces!.text()).toBe('')
+    expect(pieces!.attributes('aria-label')).toBe('Peças')
+    expect(pieces!.attributes('aria-pressed')).toBe('true')
+    expect(pieces!.classes()).toContain('hud-btn-on')
+    expect(chat!.attributes('aria-pressed')).toBe('false')
+    // As dicas abrem para baixo (a barra fica no alto da tela)
+    expect(wrapper.get('nav').classes()).toContain('tips-down')
+    wrapper.unmount()
+  })
+
+  test('menus do canto direito (aside) somem da fileira só no computador', () => {
+    const wrapper = setup(['pieces', 'chat'], { aside: ['chat'] })
+    const chat = wrapper.get('[data-testid="panel-bar"] button[aria-label="Chat"]')
+    expect(chat.classes()).toContain('sm:hidden')
+    expect(wrapper.get('[data-testid="panel-bar"] button[aria-label="Peças"]').classes()).not.toContain('sm:hidden')
+    wrapper.unmount()
+  })
+
+  test('menus do canto (corner) nunca aparecem na fileira, nem no celular', () => {
+    const wrapper = setup(['pieces', 'chat', 'table'], { aside: ['chat', 'table'], corner: ['chat'] })
+    expect(wrapper.get('[data-testid="panel-bar"] button[aria-label="Chat"]').classes()).toContain('hidden')
+    const table = wrapper.get('[data-testid="panel-bar"] button[aria-label="Mesa"]').classes()
+    expect(table).toContain('sm:hidden')
+    expect(table).not.toContain('hidden')
+    wrapper.unmount()
   })
 
   test('só os fixados ficam na barra; o resto fica em "Mais"', () => {
@@ -77,7 +99,7 @@ describe('TablePanelBar — menus de cima', () => {
   test('mostra o atalho de cada aba: na dica do botão e na lista Mais', async () => {
     const wrapper = setup(['chat'], { shortcuts: { chat: 'C', table: 'M', pieces: null } })
     expect(barLabels(wrapper)).toEqual(['Chat (atalho: C)'])
-    expect(wrapper.get('nav > button[title="Chat (atalho: C)"]').attributes('aria-keyshortcuts')).toBe('C')
+    expect(wrapper.get('button[data-tip="Chat (atalho: C)"]').attributes('aria-keyshortcuts')).toBe('C')
     await wrapper.get('[data-testid="panels-more"]').trigger('click')
     expect(wrapper.get('[data-testid="kbd-table"]').text()).toBe('M')
     expect(wrapper.find('[data-testid="kbd-pieces"]').exists()).toBe(false)

@@ -81,15 +81,17 @@
   --color-wood-line: var(--wood-line);
   --color-wood-active: var(--wood-active);
 
-  /* Madeira da mesa (barras e janelas sobre o tabuleiro): escura, clara ou clássico */
-  --color-panel: var(--tbl-wood);
-  --color-panel-fg: var(--tbl-fg);
-  --color-panel-muted: var(--tbl-fg-muted);
-  --color-panel-active: var(--tbl-active);
-  --color-panel-line: var(--tbl-line);
-  --color-panel-edge: var(--tbl-edge);
-  --color-panel-shade: var(--tbl-shade);
-  --color-panel-accent: var(--tbl-accent);
+  /* Painéis da Mesa (visual Moderno, `html.vtt` no fim deste arquivo) */
+  --color-panel: var(--c-surface);
+  --color-panel-fg: var(--c-fg);
+  --color-panel-muted: var(--c-fg-muted);
+  --color-panel-active: var(--c-hud-hover);
+  --color-panel-line: var(--c-line);
+  --color-panel-edge: var(--c-line-strong);
+  --color-panel-shade: var(--c-raised);
+  --color-panel-accent: var(--c-accent);
+  /* Ações do Mestre (dourado), só na Mesa */
+  --color-master: var(--c-master);
 }
 
 /* Tema claro: tabuleiro cinza-claro, papel off-white (sem branco puro), madeira de carvalho */
@@ -140,7 +142,6 @@
 
   --wood-base: #7a5a3c;
   /* Madeira das barras da Mesa: um tom abaixo do menu, para o texto passar de 6:1 */
-  --hud-wood: #6b4e33;
   --wood-fg: #f6f0e7;
   --wood-fg-muted: #ecdfcf;
   --wood-line: rgb(255 255 255 / 0.16);
@@ -212,7 +213,6 @@
   --grid-line-strong: rgb(255 255 255 / 0.17);
 
   --wood-base: #3b2c20;
-  --hud-wood: var(--wood-base);
   --wood-fg: #e6ded3;
   --wood-fg-muted: #cbbfb0;
   --wood-line: rgb(255 255 255 / 0.1);
@@ -271,7 +271,6 @@
   --grid-line-strong: rgb(220 210 255 / 0.18);
 
   --wood-base: #3d2838;
-  --hud-wood: var(--wood-base);
   --wood-fg: #ece2ea;
   --wood-fg-muted: #d2c3cf;
   --wood-line: rgb(255 255 255 / 0.1);
@@ -326,126 +325,115 @@
   }
 
   /*
-   * HUD da Mesa: barras que flutuam sobre o tabuleiro (nome da mesa, menus de cima,
-   * barra de ferramentas e opções, bandeja de dados, barra da batalha).
+   * HUD da Mesa: barras que flutuam sobre o mapa (barra de ferramentas e opções, bandeja
+   * de dados, barra da batalha) e a barra de cima. Visual Moderno (pedido do autor em
+   * 2026-12-13): fundo grafite (claro nos temas claros), borda discreta, ativo em azul.
    *  .hud         fundo da barra
    *  .hud-btn     botão apagado; .hud-btn-on = ferramenta/menu ativo
    *  .hud-sep     risquinho entre grupos de botões
    *  .hud-text    texto da barra; .hud-muted = secundário; .hud-accent = ícone em destaque
-   *
-   * Padrão: MADEIRA (pedido do autor em 2026-12-06): fundo sólido que se destaca de
-   * qualquer mapa, veio horizontal, borda escura e brilho de cima; botão ativo em latão.
-   * Contraste do texto: claro ≈ 6,6:1, escuro ≈ 10:1, roxo ≈ 10,7:1.
-   * O visual anterior ("Clássico", barras claras/grafite) continua em `.hud-classic`
-   * (Configurações → Aparência) até o autor decidir qual fica.
    */
   .hud {
-    border: 1px solid var(--tbl-edge);
-    background-color: var(--tbl-wood);
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='240'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
-      linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 45%, rgb(0 0 0 / 0.14));
-    background-size: 480px 240px, 100% 100%;
-    color: var(--tbl-fg);
+    border: 1px solid var(--c-line);
+    background-color: var(--c-hud);
+    color: var(--c-fg);
   }
   .hud-btn {
-    color: var(--tbl-fg-muted);
+    color: var(--c-fg-muted);
   }
   .hud-btn:hover:not(:disabled) {
-    background-color: var(--tbl-active);
-    color: var(--tbl-fg);
+    background-color: var(--c-hud-hover);
+    color: var(--c-fg);
   }
   .hud-btn.hud-btn-on,
   .hud-btn.hud-btn-on:hover {
     background-color: var(--c-accent-bg);
     color: var(--c-on-accent);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.3);
   }
   .hud-sep {
-    background-color: var(--tbl-line);
+    background-color: var(--c-line);
   }
   .hud-text {
-    color: var(--tbl-fg);
+    color: var(--c-fg);
   }
   .hud-muted {
-    color: var(--tbl-fg-muted);
+    color: var(--c-fg-muted);
   }
   .hud-accent {
-    color: var(--tbl-accent);
-  }
-
-  /* Madeira clara: o latão some no carvalho claro; o ativo fica marrom escuro */
-  .wood-light .hud-btn.hud-btn-on,
-  .wood-light .hud-btn.hud-btn-on:hover {
-    background-color: var(--wood-light-accent);
-    color: #f6efe4;
-  }
-
-  /* Clássico: o visual de antes da madeira (barra clara no claro, grafite no escuro) */
-  .hud-classic .hud {
-    border-color: var(--c-line-strong);
-    background-color: var(--c-hud);
-    background-image: none;
-    color: var(--c-fg);
-  }
-  .hud-classic .hud-btn {
-    color: var(--c-fg-muted);
-  }
-  .hud-classic .hud-btn:hover:not(:disabled) {
-    background-color: var(--c-hud-hover);
-    color: var(--c-fg);
-  }
-  .hud-classic .hud-btn.hud-btn-on,
-  .hud-classic .hud-btn.hud-btn-on:hover {
-    background-color: var(--c-accent-bg);
-    color: var(--c-on-accent);
-    box-shadow: none;
-  }
-  .hud-classic .hud-sep {
-    background-color: var(--c-line-strong);
-  }
-  .hud-classic .hud-text {
-    color: var(--c-fg);
-  }
-  .hud-classic .hud-muted {
-    color: var(--c-fg-muted);
-  }
-  .hud-classic .hud-accent {
     color: var(--c-accent);
   }
 
   /*
-   * Janelas da Mesa (todos os painéis e o cartão da peça): moldura de madeira com o
-   * conteúdo numa "folha" por cima (.panel-sheet). No chat, as mensagens e rolagens
-   * são cartas soltas sobre a madeira, então se destacam do fundo. Veio vertical
-   * discreto, sem moldura pesada nem textura velha. Segue a escolha "Madeira da mesa".
+   * Painéis da Mesa (gaveta da esquerda, chat da direita e cartão da peça): fundo do
+   * painel, borda discreta e o conteúdo direto nele (sem moldura nem textura).
    */
-  .wood-panel {
-    border-color: var(--tbl-edge);
-    background-color: var(--tbl-wood);
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='480'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .24 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
-      linear-gradient(90deg, rgb(0 0 0 / 0.16), transparent 12%, transparent 88%, rgb(0 0 0 / 0.16));
-    background-size: 240px 480px, 100% 100%;
-    color: var(--tbl-fg);
-  }
-  .hud-classic .wood-panel {
-    background-image: none;
-  }
-  /* Folha do conteúdo dentro da moldura (no Clássico, ocupa a janela toda, como antes) */
-  .panel-sheet {
-    margin: 0 0.5rem 0.5rem;
-    border: 1px solid var(--tbl-edge);
-    border-radius: 0.5rem;
+  .vtt-panel {
+    border-color: var(--c-line);
     background-color: var(--c-surface);
     color: var(--c-fg);
-    box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.2);
   }
-  .hud-classic .panel-sheet {
-    margin: 0;
-    border-width: 0;
-    border-radius: 0;
-    box-shadow: none;
+
+  /*
+   * Dica dos botões da Mesa (`data-tip`): aparece ao passar o mouse ou com o foco do
+   * teclado, com uma pequena animação. Abre para cima (barra de baixo); dentro de
+   * `.tips-down`, para baixo (barra de cima); `data-tip-end` alinha pela direita.
+   * Em telas de toque não há "passar o mouse": a dica não aparece.
+   */
+  [data-tip] {
+    position: relative;
+  }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 0.5rem);
+    z-index: 60;
+    width: max-content;
+    max-width: 16rem;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--c-line-strong);
+    border-radius: 0.375rem;
+    background-color: var(--c-raised);
+    color: var(--c-fg);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-align: center;
+    text-transform: none;
+    white-space: normal;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% 0.25rem;
+    transition:
+      opacity 120ms ease-out,
+      translate 120ms ease-out;
+  }
+  .tips-down [data-tip]::after {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
+    translate: -50% -0.25rem;
+  }
+  [data-tip][data-tip-end]::after {
+    left: auto;
+    right: 0;
+    translate: 0 -0.25rem;
+  }
+  [data-tip]:hover::after,
+  [data-tip]:focus-visible::after {
+    opacity: 1;
+    translate: -50% 0;
+    transition-delay: 250ms;
+  }
+  [data-tip][data-tip-end]:hover::after,
+  [data-tip][data-tip-end]:focus-visible::after {
+    translate: 0 0;
+  }
+  @media (hover: none) {
+    [data-tip]::after {
+      display: none;
+    }
   }
 
   /*
@@ -587,50 +575,6 @@
 }
 
 /*
- * Madeira da mesa (barras e janelas sobre o tabuleiro), escolhida em
- * Configurações → Tema → Madeira da mesa (stores/theme.store.ts, classe no <html>):
- *  - escura (padrão): a madeira de cada tema;
- *  - clara (.wood-light): carvalho claro com texto escuro (≈ 7,8:1; secundário ≈ 6:1);
- *  - clássico (.hud-classic): o visual de antes, papel/grafite.
- * O menu lateral continua sempre na madeira do tema (--wood-*).
- */
-:root {
-  --wood-light-bg: #cfab82;
-  --wood-light-fg: #2a1b0e;
-  --wood-light-muted: #3d2915;
-  --wood-light-accent: #5c3307;
-
-  --tbl-wood: var(--hud-wood);
-  --tbl-fg: var(--wood-fg);
-  --tbl-fg-muted: var(--wood-fg-muted);
-  --tbl-active: var(--wood-active);
-  --tbl-line: var(--wood-line);
-  --tbl-edge: rgb(0 0 0 / 0.45);
-  --tbl-shade: rgb(0 0 0 / 0.15);
-  --tbl-accent: var(--c-accent-bg);
-}
-.wood-light {
-  --tbl-wood: var(--wood-light-bg);
-  --tbl-fg: var(--wood-light-fg);
-  --tbl-fg-muted: var(--wood-light-muted);
-  --tbl-active: rgb(60 35 10 / 0.14);
-  --tbl-line: rgb(60 35 10 / 0.3);
-  --tbl-edge: rgb(70 45 20 / 0.6);
-  --tbl-shade: rgb(255 240 220 / 0.22);
-  --tbl-accent: var(--wood-light-accent);
-}
-.hud-classic {
-  --tbl-wood: var(--c-surface);
-  --tbl-fg: var(--c-fg);
-  --tbl-fg-muted: var(--c-fg-muted);
-  --tbl-active: var(--c-hud-hover);
-  --tbl-line: var(--c-line-strong);
-  --tbl-edge: var(--c-line-strong);
-  --tbl-shade: var(--c-hud);
-  --tbl-accent: var(--c-accent);
-}
-
-/*
  * Cores das pessoas no chat (domain/chat-colors.ts): Mestre em dourado e 8 cores de
  * jogador bem diferentes entre si. A etiqueta do nome (cor sólida + --chat-ink) fica
  * entre 4,9:1 e 11:1; a faixa, acima de 4,3:1 sobre o cartão.
@@ -663,17 +607,14 @@
 /*
  * Tema MADEIRA (pedido do autor em 2026-12-06 e mantido por ele): as mesmas cores servem para
  *  - a página toda, nos temas `madeira` (escura, junto com `.dark`) e `madeira-clara`;
- *  - o miolo das janelas da Mesa (.panel-sheet), que passa a ser madeira como a moldura,
- *    na madeira escura ou clara escolhida em "Madeira da mesa" (o Clássico fica como era).
  * Contraste: escura, texto ≈ 9,4:1 (secundário ≈ 7,4:1; apagado ≈ 5,4:1);
  * clara, texto ≈ 9,6:1 (secundário ≈ 7:1; apagado ≈ 5,7:1 na folha e 4,7:1 no fundo).
  *
  * Cartões, modais e avisos (.frame) ficam AO CONTRÁRIO do fundo (pedido do autor em
  * 2026-12-06): no tema madeira escura são de madeira clara; no madeira clara, de madeira
- * escura. As janelas da Mesa seguem a mesma ideia pela "Madeira da mesa" (theme.store).
+ * escura. A Mesa não usa madeira: ela tem o visual Moderno (`html.vtt`, no fim do arquivo).
  */
 .dark.madeira,
-html:not(.hud-classic):not(.wood-light) .wood-panel .panel-sheet,
 .madeira-clara .frame {
   --c-page: #34261b;
   --c-surface: #46352a;
@@ -719,7 +660,6 @@ html:not(.hud-classic):not(.wood-light) .wood-panel .panel-sheet,
   --grid-line-strong: rgb(255 235 210 / 0.18);
 }
 .madeira-clara,
-html.wood-light:not(.hud-classic) .wood-panel .panel-sheet,
 .dark.madeira .frame {
   --c-page: #c9a57c;
   --c-surface: #dcc19f;
@@ -774,13 +714,11 @@ html.wood-light:not(.hud-classic) .wood-panel .panel-sheet,
 /* Só na página (o menu lateral e as barras da mesa um tom mais escuros que o fundo) */
 .dark.madeira {
   --wood-base: #2b1f16;
-  --hud-wood: #3b2c20;
   --wood-fg: #eee4d6;
   --wood-fg-muted: #d6c8b6;
 }
 .madeira-clara {
   --wood-base: #6b4a2c;
-  --hud-wood: #6b4e33;
   --wood-fg: #f6f0e7;
   --wood-fg-muted: #ecdfcf;
   color-scheme: light;
@@ -796,13 +734,121 @@ html.wood-light:not(.hud-classic) .wood-panel .panel-sheet,
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='240'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.45' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
     background-size: 32px 32px, 32px 32px, 480px 240px;
   }
+}
 
-  /* Miolo das janelas da Mesa em madeira, igual à moldura (pedido do autor em 2026-12-06) */
-  html:not(.hud-classic) .wood-panel .panel-sheet {
-    border-color: transparent;
-    border-top-color: var(--tbl-line);
-    border-radius: 0;
-    background-color: transparent;
-    box-shadow: none;
-  }
+/*
+ * ── Mesa: visual Moderno (pedido do autor em 2026-12-13) ─────────────────
+ * A Mesa põe a classe `vtt` no <html> enquanto está aberta (TableView). Aqui as cores
+ * do tema são trocadas só nela: grafite azulado nos temas escuros (escuro, roxo e
+ * madeira escura) e cinza-azulado claro nos claros (claro e madeira clara). Sem madeira,
+ * sem textura e sem a grade de fundo; o destaque é azul e as ações do Mestre, douradas.
+ * O seletor `html.vtt` vence o dos temas (`.dark.roxo`, `.dark.madeira`), e o
+ * `.frame` repete as cores para os cartões não ficarem "ao contrário" como nos temas
+ * de madeira.
+ * Contraste: escuro, texto ≈ 12,6:1 (secundário ≈ 7:1; apagado ≥ 4,8:1);
+ * claro, texto ≈ 12:1 (secundário ≈ 6,3:1; apagado ≥ 4,7:1).
+ */
+html.vtt,
+html.vtt .frame {
+  --c-page: #e4e9ef;
+  --c-surface: #f5f7fa;
+  --c-raised: #ebeff4;
+  --c-line: #cbd3dd;
+  --c-line-strong: #a9b4c2;
+
+  --c-fg: #2b3542;
+  --c-fg-muted: #4c5866;
+  --c-fg-faint: #5f6b79;
+
+  --c-accent: #2a69a5;
+  --c-accent-soft: #dce7f3;
+  --c-accent-bg: #2f6ca6;
+  --c-accent-bg-hover: #295f93;
+  --c-on-accent: #f5f8fb;
+
+  --c-danger: #a93a32;
+  --c-danger-soft: #f6dedb;
+  --c-danger-bg: #a93a32;
+  --c-danger-bg-hover: #962f28;
+  --c-on-danger: #fbf3f2;
+  --c-success: #2f6b44;
+  --c-success-soft: #dceee1;
+  --c-info: #2a69a5;
+  --c-info-soft: #dce7f3;
+
+  --c-vitality: #b2433b;
+  --c-spark: #2a69a5;
+  --c-ember: #8c5b0e;
+  --c-soul: #5b4a9c;
+  --c-shield: #5d6977;
+  --c-master: #8a6420;
+
+  --c-ashen: #8c4a2e;
+  --c-shard: #5b4a9c;
+  --c-lumen: #23707e;
+
+  --c-hud: #f5f7fa;
+  --c-hud-hover: #e3e8ee;
+
+  --board-line: rgb(43 53 66 / 0.05);
+  --grid-line: rgb(43 53 66 / 0.12);
+  --grid-line-strong: rgb(43 53 66 / 0.24);
+
+  color-scheme: light;
+}
+html.vtt.dark,
+html.vtt.dark .frame {
+  --c-page: #171b22;
+  --c-surface: #202732;
+  --c-raised: #28313d;
+  --c-line: #354151;
+  --c-line-strong: #465468;
+
+  --c-fg: #e7ecf2;
+  --c-fg-muted: #aab4c1;
+  --c-fg-faint: #939eab;
+
+  --c-accent: #79b8f0;
+  --c-accent-soft: #1f3247;
+  --c-accent-bg: #3474b0;
+  --c-accent-bg-hover: #3b7fbf;
+  --c-on-accent: #f2f6fa;
+
+  --c-danger: #ec9a92;
+  --c-danger-soft: #3a2629;
+  --c-danger-bg: #a8453e;
+  --c-danger-bg-hover: #b5514a;
+  --c-on-danger: #f6eeee;
+  --c-success: #8fc9a0;
+  --c-success-soft: #1f3328;
+  --c-info: #79b8f0;
+  --c-info-soft: #1e3042;
+
+  --c-vitality: #e8918a;
+  --c-spark: #79b8f0;
+  --c-ember: #e2b15c;
+  --c-soul: #b8a6ec;
+  --c-shield: #a9b4c1;
+  --c-master: #d4ad65;
+
+  --c-ashen: #e0a98e;
+  --c-shard: #b9ade6;
+  --c-lumen: #8dccd8;
+
+  --c-hud: #202732;
+  --c-hud-hover: #2e3846;
+
+  --board-line: rgb(231 236 242 / 0.035);
+  --grid-line: rgb(231 236 242 / 0.08);
+  --grid-line-strong: rgb(231 236 242 / 0.17);
+
+  color-scheme: dark;
+}
+/* Títulos da Mesa na fonte do texto: moderna e legível (o Cinzel fica no resto do app) */
+html.vtt .font-display {
+  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: normal;
+}
+html.vtt ::selection {
+  background-color: rgb(67 141 208 / 0.35);
 }

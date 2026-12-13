@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Peças" icon="users" @close="$emit('close')">
+  <TableDrawer title="Peças" icon="users" @close="$emit('close')">
     <!-- Seus personagens -->
     <h3 class="mb-2 text-sm font-semibold text-fg-muted">Seus personagens</h3>
     <ul v-if="myCharacters.length" class="mb-4 space-y-1.5">
@@ -148,7 +148,7 @@
       </li>
     </ul>
     <p v-else class="text-sm text-fg-muted">Nenhuma peça ainda. Coloque um personagem acima.</p>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
@@ -175,7 +175,7 @@ import type { Npc } from '@/types/npc.types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import type { CharacterSummary } from '@/types/character.types'
 import type { BoardToken } from '@/types/table.types'
 

@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { clampHeight, clampPlace, clampSheetHeight, EMPTY_LAYOUT, isCustomLayout, PANEL_LAYOUT, readLayout } from '@/domain/panel-layout'
+import {
+  clampDockWidth,
+  clampHeight,
+  clampPlace,
+  clampSheetHeight,
+  defaultDockWidth,
+  DOCK_WIDTH,
+  dockWidthKey,
+  EMPTY_LAYOUT,
+  isCustomLayout,
+  PANEL_LAYOUT,
+  readDockWidth,
+  readLayout,
+} from '@/domain/panel-layout'
 
 const screen = { width: 1280, height: 800 }
 const panel = { width: 352, height: 400 }
@@ -49,5 +62,36 @@ describe('o que fica salvo', () => {
   it('sabe se a pessoa mudou algo', () => {
     expect(isCustomLayout(EMPTY_LAYOUT)).toBe(false)
     expect(isCustomLayout({ ...EMPTY_LAYOUT, sheetHeight: 300 })).toBe(true)
+  })
+})
+
+describe('largura dos painéis encaixados (gaveta e chat)', () => {
+  it('a inicial acompanha a tela: gaveta de 320 a 380 px, chat de 300 a 350 px', () => {
+    expect(defaultDockWidth('left', 1024)).toBe(320)
+    expect(defaultDockWidth('left', 1366)).toBe(352)
+    expect(defaultDockWidth('left', 1920)).toBe(380)
+    expect(defaultDockWidth('right', 1024)).toBe(300)
+    expect(defaultDockWidth('right', 1280)).toBe(320)
+    expect(defaultDockWidth('right', 1600)).toBe(350)
+  })
+
+  it('fica entre o mínimo e o máximo de cada lado', () => {
+    expect(clampDockWidth(100, 'left', 1920)).toBe(DOCK_WIDTH.left.min)
+    expect(clampDockWidth(900, 'left', 1920)).toBe(DOCK_WIDTH.left.max)
+    expect(clampDockWidth(900, 'right', 1920)).toBe(DOCK_WIDTH.right.max)
+    expect(clampDockWidth(400.4, 'right', 1920)).toBe(400)
+  })
+
+  it('não deixa o mapa mais estreito que o mínimo (mas nunca abaixo do mínimo do painel)', () => {
+    expect(clampDockWidth(560, 'left', 800)).toBe(800 - DOCK_WIDTH.minMap)
+    expect(clampDockWidth(560, 'left', 500)).toBe(DOCK_WIDTH.left.min)
+  })
+
+  it('lê a largura salva; o que estiver estragado volta ao padrão', () => {
+    expect(readDockWidth('420')).toBe(420)
+    expect(readDockWidth('abc')).toBeNull()
+    expect(readDockWidth('-5')).toBeNull()
+    expect(readDockWidth(null)).toBeNull()
+    expect(dockWidthKey('right')).toBe('rpgmaker.table.width.right')
   })
 })
