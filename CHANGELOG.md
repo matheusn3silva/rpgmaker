@@ -8,6 +8,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Dados da mesa: botão Ver animação**
+- Se o seu aparelho pede menos movimento, os dados da mesa continuam aparecendo parados, já com o resultado. Agora, embaixo deles, aparece o aviso **Animação reduzida pelo seu aparelho** com o botão **Ver animação**.
+- Um toque e os dados rolam de novo na tela. Daí em diante, todas as rolagens rolam até você recarregar a página.
+- A escolha vale também para o tutorial: tocou em Ver animação num, o outro anima também.
+
 **Tutorial: botão Ver animação**
 - Se o seu aparelho pede menos movimento (no Windows, "Efeitos de animação" desligado; no Android, "Remover animações"; no iPhone, "Reduzir movimento"), o tutorial continua mostrando as cenas paradas, mas agora avisa: **Animação reduzida pelo seu aparelho**.
 - Ao lado do aviso fica o botão **Ver animação**: um toque e as cenas animam, em todos os temas do tutorial, até você recarregar a página.

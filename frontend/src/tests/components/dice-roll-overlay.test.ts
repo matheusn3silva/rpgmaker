@@ -49,6 +49,44 @@ describe('DiceRollOverlay', () => {
 
   test('fica acima dos painéis abertos (as gavetas do celular usam z-30)', () => {
     const wrapper = mount(DiceRollOverlay, { props: { show: base } })
-    expect(wrapper.get('button').classes()).toContain('z-35')
+    expect(wrapper.get('[data-testid="dice-overlay"]').classes()).toContain('z-35')
+  })
+})
+
+describe('DiceRollOverlay com "reduzir movimento"', () => {
+  const single: DiceShow = { ...base, label: '1d20', faces: [d20(14)], total: 14 }
+  const dieClasses = (wrapper: ReturnType<typeof mount>) => wrapper.get('span.inline-block').classes()
+
+  test('sem pedido do aparelho: sem aviso, animação só com motion-safe', () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: { ...single, rolling: true } } })
+    expect(wrapper.find('[data-testid="dice-still"]').exists()).toBe(false)
+    expect(dieClasses(wrapper)).toContain('motion-safe:animate-dice-roll')
+  })
+
+  test('dados parados pelo aparelho: aviso e botão Ver animação, que avisa a mesa', async () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: single, still: true } })
+    const notice = wrapper.get('[data-testid="dice-still"]')
+    expect(notice.text()).toContain('Animação reduzida pelo seu aparelho')
+
+    await notice.get('button').trigger('click')
+
+    expect(wrapper.emitted('motion')).toHaveLength(1)
+    // O toque no botão não fecha os dados
+    expect(wrapper.emitted('close')).toBeUndefined()
+  })
+
+  test('com Ver animação, os dados rolam mesmo com "reduzir movimento"', () => {
+    const rolling = mount(DiceRollOverlay, { props: { show: { ...single, rolling: true }, motion: true } })
+    expect(dieClasses(rolling)).toContain('animate-dice-roll')
+    expect(dieClasses(rolling)).not.toContain('motion-safe:animate-dice-roll')
+
+    const landed = mount(DiceRollOverlay, { props: { show: single, motion: true } })
+    expect(dieClasses(landed)).toContain('animate-dice-land')
+  })
+
+  test('o cartão continua fechando ao toque', async () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: single, still: true } })
+    await wrapper.get('button').trigger('click')
+    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })
