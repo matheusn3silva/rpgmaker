@@ -51,7 +51,7 @@ const CLASSES = [
         name: 'Passo Ágil',
         type: 'PASSIVA',
         description:
-          'O corpo do usuário é naturalmente mais veloz, movendo-se além do limite comum. Move-se 2 metros a mais que o normal por turno.',
+          'O corpo do usuário é naturalmente mais veloz, movendo-se além do limite comum. Move-se 1 casa a mais que o normal por turno.',
         sparkCost: 0,
         emberCost: 0,
         upgradeDescription: 'Esta habilidade não pode ser aprimorada.',
@@ -60,10 +60,10 @@ const CLASSES = [
         name: 'Reflexo das Sombras',
         type: 'ATIVA_REACAO',
         description:
-          'O usuário envolve seu corpo com sombras para reagir aos golpes em sua direção. Reduz o dano sofrido em 2. Move-se 2 metros de distância.',
+          'O usuário envolve seu corpo com sombras para reagir aos golpes em sua direção. Reduz o dano sofrido em 2. Move-se 1 casa.',
         sparkCost: 2,
         emberCost: 2,
-        upgradeDescription: 'Reduz o dano sofrido em 3. Move-se 3 metros de distância.',
+        upgradeDescription: 'Reduz o dano sofrido em 3. Move-se 2 casas.',
       },
     ],
   },
