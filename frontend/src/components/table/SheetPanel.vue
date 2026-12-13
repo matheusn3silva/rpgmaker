@@ -4,59 +4,62 @@
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
     <template v-else-if="sheet && token">
-      <div class="mb-3 flex items-center gap-3">
-        <CharacterAvatar :src="sheet.photoUrl" :name="sheet.name" :archetype="sheet.archetype" size="sm" />
-        <div class="min-w-0">
-          <p class="truncate font-semibold text-fg">{{ sheet.name }}</p>
-          <p class="truncate text-sm text-fg-muted">{{ [sheet.className, `Grau ${sheet.level}`].filter(Boolean).join(' · ') }}</p>
+      <!-- Cartão do personagem: quem é e a Vida, a Centelha e a Brasa da mesa (editáveis) -->
+      <div class="vtt-card p-3" data-testid="sheet-hero">
+        <div class="mb-3 flex items-center gap-3">
+          <CharacterAvatar :src="sheet.photoUrl" :name="sheet.name" :archetype="sheet.archetype" size="sm" />
+          <div class="min-w-0">
+            <p class="truncate text-base font-semibold text-fg">{{ sheet.name }}</p>
+            <p class="truncate text-sm text-fg-muted">{{ [sheet.className, `Grau ${sheet.level}`].filter(Boolean).join(' · ') }}</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <ResourceBar
+            label="Vida"
+            kind="hp"
+            :value="token.hp"
+            :max="token.maxHp"
+            :shield="token.shield"
+            editable
+            @change="$emit('update', { hp: $event })"
+          />
+          <ResourceBar
+            v-if="token.spark !== null && token.maxSpark !== null"
+            label="Centelha"
+            kind="spark"
+            :value="token.spark"
+            :max="token.maxSpark"
+            editable
+            @change="$emit('update', { spark: $event })"
+          />
+          <ResourceBar
+            v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
+            label="Brasa"
+            kind="embers"
+            :value="token.embers"
+            :max="token.maxEmbers"
+            editable
+            @change="$emit('update', { embers: $event })"
+          />
         </div>
       </div>
 
-      <!-- Vida, Centelha e Brasa da mesa (editáveis) -->
-      <div class="space-y-3">
-        <ResourceBar
-          label="Vida"
-          kind="hp"
-          :value="token.hp"
-          :max="token.maxHp"
-          :shield="token.shield"
-          editable
-          @change="$emit('update', { hp: $event })"
-        />
-        <ResourceBar
-          v-if="token.spark !== null && token.maxSpark !== null"
-          label="Centelha"
-          kind="spark"
-          :value="token.spark"
-          :max="token.maxSpark"
-          editable
-          @change="$emit('update', { spark: $event })"
-        />
-        <ResourceBar
-          v-if="token.embers !== null && token.maxEmbers !== null && token.maxEmbers > 0"
-          label="Brasa"
-          kind="embers"
-          :value="token.embers"
-          :max="token.maxEmbers"
-          editable
-          @change="$emit('update', { embers: $event })"
-        />
-      </div>
-
-      <dl v-if="sheet.status" class="mt-3 grid grid-cols-3 gap-1.5 text-center">
-        <div v-for="s in statusList" :key="s.label" class="rounded-md border border-line bg-raised px-1 py-1.5">
-          <dt class="text-[0.7rem] font-semibold tracking-wide text-fg-muted uppercase">{{ s.label }}</dt>
-          <dd class="text-lg font-bold text-fg tabular-nums">{{ s.value }}</dd>
+      <!-- Status da ficha, cada um na sua cor (Brasa âmbar, Alma lilás, Movimento cinza claro) -->
+      <dl v-if="sheet.status" class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-1.5 text-center">
+        <div v-for="s in statusList" :key="s.label" class="vtt-card px-1 py-1.5">
+          <dt class="text-[0.68rem] font-semibold tracking-wide text-fg-muted uppercase">{{ s.label }}</dt>
+          <dd class="text-lg font-bold tabular-nums" :class="s.tone">{{ s.value }}</dd>
         </div>
       </dl>
       <SheetStatusEditor v-if="sheet.status" :status="sheet.status" :busy="rolling" @save="$emit('sheet-status', $event)" />
 
       <!-- Testes pela regra do sistema da mesa; o Mestre pode dar vantagem ou desvantagem -->
-      <div class="mt-4 rounded-lg bg-raised p-2">
-        <p class="mb-1.5 text-xs text-fg-muted">
+      <div class="vtt-card mt-4 p-2.5">
+        <p class="mb-2 text-xs text-fg-muted">
           Toque num atributo ou perícia para fazer um <strong class="text-fg">teste ({{ rule.dice }})</strong>. O resultado vai para o chat.
         </p>
-        <div class="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Tipo de teste">
+        <div class="grid grid-cols-3 gap-1 rounded-md bg-page p-1" role="radiogroup" aria-label="Tipo de teste">
           <button
             v-for="m in TEST_MODES"
             :key="m"
@@ -64,7 +67,7 @@
             role="radio"
             :aria-checked="mode === m"
             class="rounded-md px-1 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-            :class="mode === m ? 'bg-accent-bg text-on-accent' : 'bg-surface text-fg-muted hover:text-fg'"
+            :class="mode === m ? 'bg-accent-bg text-on-accent shadow-sm' : 'text-fg-muted hover:bg-surface hover:text-fg'"
             :title="rule.modes[m]"
             @click="mode = m"
           >
@@ -79,34 +82,34 @@
       </div>
 
       <!-- Atributos (toque = teste) -->
-      <h3 v-if="sheet.attributes" class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Atributos</h3>
+      <h3 v-if="sheet.attributes" class="vtt-label mt-5 mb-2">Atributos</h3>
       <ul v-if="sheet.attributes" class="grid grid-cols-4 gap-1.5 text-center">
         <li v-for="a in ATTRIBUTES" :key="a.key">
           <button
             type="button"
-            class="w-full rounded-md border border-line px-1 py-1.5 hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
+            class="vtt-tile w-full px-1 py-2 disabled:opacity-60"
             :disabled="rolling"
             :title="`Teste de ${a.label}: ${describeTest(testRule, sheet.attributes[a.key])}`"
             :aria-label="`Teste de ${a.label} (${sheet.attributes[a.key]})`"
             @click="test('roll-attribute', a.key)"
           >
             <span class="block text-[0.7rem] font-semibold tracking-wide text-fg-muted">{{ a.abbr }}</span>
-            <span class="block text-lg font-bold text-fg tabular-nums">{{ sheet.attributes[a.key] }}</span>
+            <span class="block text-xl leading-7 font-bold text-fg tabular-nums">{{ sheet.attributes[a.key] }}</span>
           </button>
         </li>
       </ul>
 
       <!-- Perícias (toque = teste), se o sistema da ficha usa as da ficha base -->
       <template v-if="usesProficiencies">
-      <h3 class="mt-4 mb-1.5 text-sm font-semibold text-fg-muted">Perícias</h3>
+      <h3 class="vtt-label mt-5 mb-2">Perícias</h3>
 
-      <div v-for="group in groups" :key="group.category" class="mb-2">
-        <p class="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.label }}</p>
+      <div v-for="group in groups" :key="group.category" class="mb-2.5">
+        <p class="mb-1 text-xs font-semibold text-fg-muted">{{ group.label }}</p>
         <ul class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
           <li v-for="p in group.items" :key="p.id">
             <button
               type="button"
-              class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
+              class="vtt-tile flex w-full items-center gap-2 px-2.5 py-1.5 text-left disabled:opacity-50"
               :disabled="rolling"
               :title="`Teste de ${p.name}: ${describeTest(testRule, p.value)}`"
               @click="test('roll-proficiency', p.id)"
@@ -123,10 +126,10 @@
       </template>
 
       <!-- Ficha própria do sistema da mesa: atributos/perícias rolam o teste, recursos têm − e + -->
-      <section v-if="systemSections.length" class="mt-5 border-t border-line pt-3" data-testid="system-sheet">
-        <h3 class="mb-2 text-sm font-semibold text-fg">Ficha do sistema</h3>
+      <section v-if="systemSections.length" class="mt-6 border-t border-line pt-4" data-testid="system-sheet">
+        <h3 class="vtt-label mb-3">Ficha do sistema</h3>
         <div v-for="section in systemSections" :key="section.key" class="mb-3" :data-testid="`system-section-${section.key}`">
-          <p v-if="section.title" class="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ section.title }}</p>
+          <p v-if="section.title" class="mb-1 text-xs font-semibold text-fg-muted">{{ section.title }}</p>
 
           <!-- Dois por linha (a partir de 380px); Recurso, Marcas e Texto ocupam a linha toda -->
           <div class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
@@ -134,7 +137,7 @@
               <button
                 v-if="isRollable(field.type)"
                 type="button"
-                class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
+                class="vtt-tile flex w-full items-center gap-2 px-2.5 py-1.5 text-left disabled:opacity-50"
                 :disabled="rolling"
                 :title="`Teste de ${field.label}: ${describeTest(testRule, numberValue(systemValues, field.id), fieldContext(field))}`"
                 @click="rollField(field.id)"
@@ -148,7 +151,7 @@
               <button
                 v-else-if="field.type === 'ROLAGEM'"
                 type="button"
-                class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
+                class="vtt-tile flex w-full items-center gap-2 px-2.5 py-1.5 text-left disabled:opacity-50"
                 :disabled="rolling"
                 :title="`Rolar ${field.label}: ${systemContext.rolls[field.id] ?? ''}`"
                 :data-testid="`sheet-roll-${field.id}`"
@@ -174,7 +177,7 @@
               <button
                 v-else-if="field.type === 'MARCADOR'"
                 type="button"
-                class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+                class="vtt-tile flex w-full items-center gap-2 px-2.5 py-1.5 text-left"
                 :aria-pressed="checkedValue(systemValues, field.id)"
                 :data-testid="`sheet-check-${field.id}`"
                 @click="$emit('sheet-resource', field.id, checkedValue(systemValues, field.id) ? 0 : 1)"
@@ -192,7 +195,7 @@
               <!-- Marcas: bolinhas (tocar marca até ela; tocar na última marcada desmarca) -->
               <div
                 v-else-if="field.type === 'MARCAS'"
-                class="col-span-full flex items-center gap-2 rounded-md border border-line px-2 py-1.5"
+                class="vtt-card col-span-full flex items-center gap-2 px-2.5 py-1.5"
                 :data-testid="`sheet-marks-${field.id}`"
               >
                 <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
@@ -223,7 +226,7 @@
               />
 
               <!-- Número, Calculado e Escolha: só consulta -->
-              <div v-else class="flex items-center gap-2 rounded-md border border-line bg-raised px-2 py-1.5">
+              <div v-else class="vtt-card flex items-center gap-2 px-2.5 py-1.5">
                 <span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{{ field.label }}</span>
                 <span class="max-w-[60%] truncate text-sm font-bold text-fg tabular-nums" :title="field.formula">{{
                   displayValue(field, systemValues, systemContext)
@@ -357,12 +360,12 @@ const statusList = computed(() => {
   const s = props.sheet?.status
   if (!s) return []
   const d = props.sheet?.derived
-  // `null` = parte que o sistema da ficha não usa
-  const list: { label: string; value: number | string | null }[] = [
-    { label: 'Brasa', value: s.embers },
-    { label: 'Alma', value: s.soul },
-    { label: 'Mov.', value: s.movement },
-    ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus) }] : []),
+  // `null` = parte que o sistema da ficha não usa; `tone` = cor do número (a mesma em toda a Mesa)
+  const list: { label: string; value: number | string | null; tone: string }[] = [
+    { label: 'Brasa', value: s.embers, tone: 'text-ember' },
+    { label: 'Alma', value: s.soul, tone: 'text-soul' },
+    { label: 'Mov.', value: s.movement, tone: 'text-fg-muted' },
+    ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus), tone: 'text-fg' }] : []),
   ]
   return list.filter((item) => item.value !== null)
 })

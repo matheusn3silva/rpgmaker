@@ -11,14 +11,14 @@
       </p>
       <BaseButton type="submit" size="sm" class="w-full" :loading="saving">Salvar</BaseButton>
     </form>
-    <dl v-else class="space-y-2 text-sm">
-      <div>
-        <dt class="text-fg-muted">Sistema de RPG</dt>
-        <dd class="font-semibold text-fg">{{ table.system.name }}</dd>
+    <dl v-else class="vtt-card divide-y divide-line text-sm">
+      <div class="px-3 py-2.5">
+        <dt class="vtt-label">Sistema de RPG</dt>
+        <dd class="mt-0.5 font-semibold text-fg">{{ table.system.name }}</dd>
       </div>
-      <div>
-        <dt class="text-fg-muted">Mundo</dt>
-        <dd class="font-semibold text-fg">{{ table.world?.name ?? 'Sem mundo' }}</dd>
+      <div class="px-3 py-2.5">
+        <dt class="vtt-label">Mundo</dt>
+        <dd class="mt-0.5 font-semibold text-fg">{{ table.world?.name ?? 'Sem mundo' }}</dd>
       </div>
     </dl>
 

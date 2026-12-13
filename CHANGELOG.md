@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa com visual novo (parte 2: dentro dos painéis)**
+- **Chat mais limpo:** nos testes, o chat mostra só o dado e o resultado (**Fracasso**, **Bom**, **Extremo**…), num selo colorido. A linha com o valor e a tabela ("Iniciativa (DES) 11 · Normal 10+ · Bom 16+ · Extremo 19+") saiu. Para ver quanto precisa tirar, pare o mouse (ou segure o dedo) num atributo ou numa perícia da Ficha.
+- **Ficha:** o personagem, a Vida, a Centelha e a Brasa ficam num cartão no alto. Cada recurso tem a sua cor e o seu ícone: Vida em vermelho suave (vermelho forte quando está por um fio), Centelha em azul e Brasa em âmbar. A Alma aparece em lilás e o Movimento em cinza. Atributos e perícias viraram cartões que acendem em azul ao passar o mouse.
+- **Batalha:** cada peça da fila fica num cartão com o número da ordem. O nome ganha a linha toda (nada de nome cortado), e o resultado da iniciativa vai embaixo dele. A peça da vez fica azul.
+- **Jogadores:** cada pessoa aparece com a inicial na cor dela no chat; o Mestre tem um selo dourado. O código do convite ficou em destaque.
+- **Habilidades, Peças, Campanha, Cenas, Mesa e o cartão da peça:** cartões com borda discreta, títulos de seção iguais em todos os painéis e botões de − e + no mesmo estilo. No cartão da peça, Tamanho e Visão ficam juntos num cartão.
+
 **Mesa com visual novo (parte 1: a estrutura)**
 - A Mesa ganhou um visual moderno, limpo e sem madeira: grafite com detalhes em azul nos temas escuros e uma versão clara nos temas claros. O dourado ficou para o Mestre.
 - **Barra de cima:** o nome da mesa, o seu papel e o "Ao vivo" à esquerda; no meio, os menus só com ícones (pare o mouse em cima para ver o nome e o atalho; o aberto fica azul); à direita, quem está com a mesa aberta agora (as bolinhas com as iniciais abrem **Jogadores**), o chat e a engrenagem da Mesa.

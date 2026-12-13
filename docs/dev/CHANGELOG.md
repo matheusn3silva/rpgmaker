@@ -18,6 +18,20 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesa com visual Moderno, parte 2: miolo dos painéis e chat só com o resultado do teste  (branch `feat/mesa-moderna-paineis`)
+- **Onde:**
+  - `assets/main.css`: `.vtt-label`, `.vtt-card`, `.vtt-tile` e `.vtt-step` (`@layer components`); tokens `--c-bar-vitality|spark|ember` nas paletas `html.vtt` (claro: `#cf6159`, `#3f82c8`, `#c98a24`; escuro: os mesmos do texto) e `--color-bar-*` no `@theme` (fora da Mesa, caem nas cores dos recursos);
+  - `components/table/RollResultView.vue`: sai a linha `{nome} {valor} · describeTest(...)`; o resultado vira um selo (`test-outcome`) com o tom do nível; o `describeTest` continua no `title` dos atributos e perícias da Ficha;
+  - `ResourceBar.vue`: ícone por recurso (coração, faísca, chama), barra fina (`h-2.5`, `rounded-full`, trilho `bg-page`), Vida em `bg-bar-vitality` e, por um fio (`hpTone` = `critical`, a mesma faixa do tabuleiro), `bg-danger-bg` com o número em `text-danger` (`resource-fill`, `resource-value`); antes era verde/âmbar/vermelho;
+  - `SheetPanel.vue` (cartão `sheet-hero` com nome e barras; status em `vtt-card` com cor por status e colunas `auto-fit`; tipo de teste em controle segmentado; atributos, perícias e campos do sistema em `vtt-tile`/`vtt-card`), `SheetPicker.vue` (`fieldClasses`), `SheetStatusEditor.vue`;
+  - `BattlePanel.vue`: cada peça num `vtt-card`, número da ordem num círculo, nome na linha toda e "Na vez"/resultado/"Rolar"/"Esperando…" embaixo (os `data-testid` não mudaram);
+  - `PlayersPanel.vue` (inicial na cor do chat, `chatColors` + `initialOf`; `BaseBadge tone="master"`, tom novo em `ui/BaseBadge.vue`; convite em `vtt-card`), `SkillsPanel.vue`, `InventoryPanel.vue` (`fieldClasses`), `PiecesPanel.vue`, `CampaignPanel.vue`, `JournalTab.vue`, `ScenesPanel.vue`, `TableSettingsPanel.vue`, `TokenCard.vue` (Tamanho e Visão num cartão `token-piece`), `TokenCombat.vue`, `CreatureSheetView.vue`;
+  - o botão de − e + repetido em `ResourceBar`, `TokenCard` e `TokenCombat` virou a classe `.vtt-step`;
+  - `docs/dev/FRONTEND.md`, `CLAUDE.md`.
+- **O quê:** a Etapa 2 do redesign: cartões com borda discreta, títulos de seção iguais, cores fixas por recurso (Vida vermelho suave, Centelha azul, Brasa âmbar, Alma lilás, Movimento cinza claro, Mestre dourado) e a fila da batalha sem nomes cortados. No chat, o teste mostra só o dado e o resultado.
+- **Por quê:** pedido do autor em 2026-12-13 ("faça a etapa 2"; "tire essa parte do dados … deixe só o dado e o resultado").
+- **Impacto:** só frontend, sem mudança de contrato, de regra ou de tempo real (`hpTone` e `describeTest` não mudaram). Os painéis de NPC e da ficha do sistema que vêm de `components/npc` e `components/system` (também usados fora da Mesa) não mudaram. Testes: `roll-result.test.ts` (o valor e a tabela não aparecem), `token-combat.test.ts` (cores das barras e Vida por um fio), `players-panel.test.ts` (novo: cor e inicial de cada pessoa, selo dourado do Mestre, aviso de quem está na mesa, convite e remover só para o Mestre).
+
 ### feat: Mesa com visual Moderno, parte 1: estrutura (barra de cima, gaveta, mapa, chat e ferramentas)  (branch `feat/mesa-moderna`)
 - **Onde:**
   - `assets/main.css`: `html.vtt` / `html.vtt.dark` (paleta Moderna clara e escura nos tokens `--c-*`, que o seletor e o `.frame` aplicam por cima de `.dark.roxo`, `.dark.madeira` e da inversão `.madeira-clara .frame`), `--color-master`, `.font-display` sem Cinzel na Mesa, `::selection`; `.hud*` reescritos com os tokens (sem textura de madeira); `.vtt-panel` no lugar de `.wood-panel`/`.panel-sheet`; dicas `[data-tip]` (CSS, `.tips-down`, `data-tip-end`, escondidas em `(hover: none)`); saíram `--hud-wood`, `--tbl-*`, `--wood-light-*`, `.wood-light`, `.hud-classic` e o miolo de madeira das janelas; os `--color-panel*` agora apontam para os tokens `--c-*`;

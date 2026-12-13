@@ -4,7 +4,7 @@
     <BaseButton v-if="!editing" variant="ghost" size="sm" data-testid="edit-maximums" @click="start">
       <AppIcon name="edit" :size="14" /> Editar máximos
     </BaseButton>
-    <form v-else class="rounded-md border border-line p-2" data-testid="maximums-form" @submit.prevent="save">
+    <form v-else class="rounded-lg border border-line p-3" data-testid="maximums-form" @submit.prevent="save">
       <p class="mb-2 text-xs text-fg-muted">Máximos da ficha, para quando o personagem evolui. O dono e o Mestre podem mudar.</p>
       <div class="grid grid-cols-3 gap-1.5">
         <BaseInput

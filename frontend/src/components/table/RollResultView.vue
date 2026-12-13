@@ -46,13 +46,16 @@
     </span>
   </div>
 
-  <!-- Teste de perícia/atributo: nível de sucesso pela regra do sistema da mesa -->
-  <div v-if="test" class="mt-2 rounded-md border px-2.5 py-1.5" :class="TONE_BOX[outcome.tone]">
-    <p class="font-display text-sm font-bold" :class="TONE_TEXT[outcome.tone]" data-testid="test-outcome">{{ outcome.label }}</p>
-    <p class="text-xs text-fg-muted">
-      {{ test.name }} {{ test.value }} · {{ describeTest(test.rule, test.value, { kind: test.kind, attribute: test.attribute }) }}
-    </p>
-  </div>
+  <!-- Teste de perícia/atributo: só o nível de sucesso pela regra do sistema da mesa
+       (o valor e a tabela do teste saíram a pedido do autor: o chat mostra o dado e o resultado) -->
+  <p
+    v-if="test"
+    class="mt-2 inline-flex items-center rounded-md border px-2 py-0.5 text-sm font-bold"
+    :class="[TONE_BOX[outcome.tone], TONE_TEXT[outcome.tone]]"
+    data-testid="test-outcome"
+  >
+    {{ outcome.label }}
+  </p>
   <!-- Habilidade: Centelha (e Brasa, se aprimorada) ou o Recurso do sistema gastos e o dano.
        Mensagens antigas tinham teste, e o dano só saía se ele desse certo. -->
   <div v-if="roll.skill" class="space-y-1.5" :class="{ 'mt-2': !skillWithoutTest }">
@@ -76,7 +79,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { describeRoll, naturalResult } from '@/domain/dice'
-import { describeTest, TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
+import { TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
 import type { RollResult } from '@/types/play.types'
 
 const props = defineProps<{

@@ -32,7 +32,9 @@ describe('RollResultView', () => {
     }
     const wrapper = mount(RollResultView, { props: { roll } })
     expect(wrapper.get('[data-testid="test-outcome"]').text()).toBe('Sucesso Bom')
-    expect(wrapper.text()).toContain('Luta 12 · Normal 9+ · Bom 15+ · Extremo 19+')
+    // Só o dado e o resultado: o valor e a tabela do teste não aparecem (pedido do autor)
+    expect(wrapper.text()).not.toContain('Luta 12')
+    expect(wrapper.text()).not.toContain('Normal 9+')
     expect(wrapper.text()).toContain('Vantagem')
   })
 
@@ -52,7 +54,7 @@ describe('RollResultView', () => {
     }
     const wrapper = mount(RollResultView, { props: { roll } })
     expect(wrapper.get('[data-testid="test-outcome"]').text()).toBe('Compare com a dificuldade')
-    expect(wrapper.text()).toContain('Força 5 · O Mestre compara o total com a dificuldade')
+    expect(wrapper.text()).not.toContain('Força 5')
   })
 
   test('2d6 por faixas mostra "Sucesso com custo"', () => {
