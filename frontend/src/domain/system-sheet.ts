@@ -4,9 +4,10 @@
  * Espelho de backend/src/modules/systems/domain/sheet-template.ts (o servidor confere de verdade).
  */
 import type { BasePart, ResourceValue, SavedSheetField, SheetField, SheetFieldType, SheetValue, SheetValues } from '@/types/system.types'
+import { FORMULA_LIMIT, formulaLengthError, formulasError, isFormulaType, sheetNumbers, sheetRollFormula, type BaseAttributes, type FormulaScope } from './sheet-formula'
 
 /** Iguais ao servidor. */
-export const SHEET_LIMITS = { fields: 60, label: 40, text: 500, number: 9999, options: 20, option: 40, marks: 10 } as const
+export const SHEET_LIMITS = { fields: 60, label: 40, text: 500, number: 9999, options: 20, option: 40, marks: 10, formula: FORMULA_LIMIT } as const
 
 /** Marcas de um campo novo (como os 3 testes contra a morte). */
 export const DEFAULT_MARKS = 3
@@ -28,6 +29,18 @@ export const SHEET_FIELD_TYPES: SheetFieldTypeInfo[] = [
   { type: 'MARCAS', label: 'Marcas', group: 'Marcas', hint: 'De 1 a 10 bolinhas (ex.: testes contra a morte, exaustão); na mesa, toque para marcar.' },
   { type: 'MARCADOR', label: 'Marcador', group: 'Marcadores', hint: 'Sim ou não (ex.: Inspiração, uma condição); na mesa, toque para marcar.' },
   { type: 'NUMERO', label: 'Número', group: 'Números', hint: 'Só para consulta (ex.: Defesa).' },
+  {
+    type: 'CALCULADO',
+    label: 'Calculado',
+    group: 'Calculados',
+    hint: 'Uma conta com outros campos, entre chaves; ninguém digita, a ficha calcula (ex.: Modificador = ({FOR} - 10) / 2, Defesa = 10 + {AGI}). Arredonda para baixo.',
+  },
+  {
+    type: 'ROLAGEM',
+    label: 'Rolagem',
+    group: 'Rolagens',
+    hint: 'Dados com campos, entre chaves (ex.: Ataque = 1d20 + {FOR}); na mesa, tocar rola no chat.',
+  },
   { type: 'ESCOLHA', label: 'Escolha', group: 'Escolhas', hint: 'Uma opção de uma lista que você escreve (ex.: Alinhamento, Raça).' },
   { type: 'TEXTO', label: 'Texto', group: 'Anotações', hint: 'Texto curto (ex.: Antecedente).' },
 ]
@@ -65,6 +78,7 @@ export function marksOf(field: Pick<SheetField, 'marks'>): number {
 export function fieldDetail(field: SheetField): string | null {
   if (field.type === 'MARCAS') return `${marksOf(field)} marcas`
   if (field.type === 'ESCOLHA') return cleanOptions(field.options).join(' / ') || null
+  if (isFormulaType(field.type)) return field.formula?.trim() || null
   return null
 }
 
@@ -73,8 +87,11 @@ export function isRollable(type: SheetFieldType): boolean {
   return type === 'ATRIBUTO' || type === 'PERICIA'
 }
 
-/** Validação local dos campos do sistema (mensagens iguais às do servidor). */
-export function sheetFieldsError(fields: SheetField[]): string | null {
+/**
+ * Validação local dos campos do sistema (mensagens iguais às do servidor). `scope.baseAttributes`:
+ * a ficha de personagem usa os Atributos da ficha base (as fórmulas podem usar {FOR}…).
+ */
+export function sheetFieldsError(fields: SheetField[], scope: FormulaScope = { baseAttributes: false }): string | null {
   if (fields.length > SHEET_LIMITS.fields) return `A ficha pode ter até ${SHEET_LIMITS.fields} campos`
   for (const field of fields) {
     const label = field.label.trim()
@@ -89,8 +106,12 @@ export function sheetFieldsError(fields: SheetField[]): string | null {
     if (field.type === 'MARCAS' && field.marks !== undefined && (!Number.isInteger(field.marks) || field.marks < 1 || field.marks > SHEET_LIMITS.marks)) {
       return `${label}: de 1 a ${SHEET_LIMITS.marks} marcas`
     }
+    if (isFormulaType(field.type)) {
+      const error = formulaLengthError(field, label)
+      if (error) return error
+    }
   }
-  return null
+  return formulasError(fields, scope)
 }
 
 /**
@@ -163,6 +184,7 @@ export function previewFields(fields: readonly SheetField[]): SavedSheetField[] 
     label: f.label.trim() || '(sem nome)',
     ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
     ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
+    ...(isFormulaType(f.type) && { formula: f.formula?.trim() ?? '' }),
   }))
 }
 
@@ -200,9 +222,27 @@ export function resourceValue(values: SheetValues, id: string): ResourceValue {
   return { max, current: Math.min(max, Math.max(0, Math.trunc(v.current ?? max))) }
 }
 
-/** O que mostrar na ficha para um campo ("—" quando está vazio). */
-export function displayValue(field: SavedSheetField, values: SheetValues): string {
+/** Números dos campos (com os Calculados) e as Rolagens prontas, para mostrar a ficha. */
+export interface SheetContext {
+  numbers: Record<string, number>
+  rolls: Record<string, string>
+}
+
+/** `base`: atributos da ficha base (para {FOR}…; sem eles, 10). */
+export function sheetContext(fields: readonly SavedSheetField[], values: SheetValues, base?: BaseAttributes | null): SheetContext {
+  const rolls: Record<string, string> = {}
+  for (const field of fields) {
+    const roll = sheetRollFormula(field, fields, values, base)
+    if (roll !== null) rolls[field.id] = roll
+  }
+  return { numbers: sheetNumbers(fields, values, base), rolls }
+}
+
+/** O que mostrar na ficha para um campo ("—" quando está vazio). O Calculado e a Rolagem precisam do `context`. */
+export function displayValue(field: SavedSheetField, values: SheetValues, context?: SheetContext): string {
   if (field.type === 'SECAO') return ''
+  if (field.type === 'CALCULADO') return String(context?.numbers[field.id] ?? 0)
+  if (field.type === 'ROLAGEM') return context?.rolls[field.id] ?? field.formula ?? ''
   if (field.type === 'TEXTO' || field.type === 'ESCOLHA') return textValue(values, field.id) || '—'
   if (field.type === 'MARCADOR') return checkedValue(values, field.id) ? 'Sim' : 'Não'
   if (field.type === 'MARCAS') return `${marksValue(values, field)}/${marksOf(field)}`
@@ -223,7 +263,7 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
   const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.trunc(n)))
   for (const field of fields) {
     const v = values[field.id]
-    if (v === undefined || v === '' || field.type === 'SECAO') continue
+    if (v === undefined || v === '' || field.type === 'SECAO' || isFormulaType(field.type)) continue
     if (field.type === 'TEXTO') {
       const text = typeof v === 'string' ? v.trim() : ''
       if (text) out[field.id] = text

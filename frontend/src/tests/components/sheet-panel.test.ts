@@ -160,3 +160,34 @@ describe('SheetPanel — seções da ficha do sistema', () => {
     expect(wrapper.get('[data-testid="system-sheet"]').text()).not.toContain('Perícias')
   })
 })
+
+describe('SheetPanel — Calculado e Rolagem', () => {
+  test('o Calculado mostra a conta feita; tocar na Rolagem rola sem gastar a vantagem escolhida', async () => {
+    const wrapper = mountPanel({
+      ...sheet({
+        fields: [
+          { id: 'agi', label: 'Agilidade (AGI)', type: 'ATRIBUTO' },
+          { id: 'mod', label: 'Mod. AGI', type: 'CALCULADO', formula: '({AGI} - 10) / 2' },
+          { id: 'atq', label: 'Ataque', type: 'ROLAGEM', formula: '1d20 + {Mod. AGI}' },
+          { id: 'soco', label: 'Soco', type: 'ROLAGEM', formula: '1d4 + {FOR}' },
+        ],
+        values: { agi: 14 },
+      }),
+      attributes: { strength: 12, dexterity: 10, constitution: 10, intelligence: 10, education: 10, presence: 10, size: 10, power: 10 },
+    })
+    const section = wrapper.get('[data-testid="system-sheet"]')
+    expect(section.text()).toContain('Mod. AGI')
+    expect(section.text()).toContain('2')
+    expect(wrapper.get('[data-testid="sheet-roll-atq"]').text()).toContain('1d20+2')
+    expect(wrapper.get('[data-testid="sheet-roll-soco"]').text()).toContain('1d4+12')
+
+    await wrapper.get('[role="radio"][aria-checked="false"]').trigger('click') // Vantagem
+    await wrapper.get('[data-testid="sheet-roll-atq"]').trigger('click')
+    const agi = wrapper.findAll('[data-testid="system-sheet"] button').find((b) => b.text().includes('Agilidade'))!
+    await agi.trigger('click')
+    expect(wrapper.emitted('roll-field')).toEqual([
+      ['atq', 'NORMAL'],
+      ['agi', 'VANTAGEM'],
+    ])
+  })
+})

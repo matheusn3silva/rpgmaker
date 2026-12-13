@@ -25,6 +25,7 @@ import {
   type SheetValues,
 } from '../systems/domain/sheet-template'
 import { npcRollableField, readNpcSystemSheet } from '../npcs/domain/npc-system-sheet'
+import { sheetRollFormula, type BaseAttributes } from '../systems/domain/sheet-formula'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
 import { DEAD_TOKEN } from './domain/token-death'
 import { BASE_PART_LABELS, hasPart, readBaseParts, readLifeField, type BasePart } from '../systems/domain/base-parts'
@@ -55,6 +56,13 @@ function sheetFieldTest(field: SheetField | null, values: SheetValues, mode: Pic
     ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
     ...mode,
   }
+}
+
+/** Fórmula de dados de um campo ROLAGEM, com os valores dos campos no lugar. */
+function rollFieldFormula(field: SheetField, fields: SheetField[], values: SheetValues, base?: BaseAttributes): string {
+  const formula = sheetRollFormula(field, fields, values, base)
+  if (!formula) throw new BadRequestException('Esta rolagem da ficha está sem fórmula')
+  return formula
 }
 
 /** Mensagens por página do chat. */
@@ -117,7 +125,14 @@ export class TablePlayService {
           select: { systemSheet: true, system: { select: { npcFields: true } } },
         })
         const sheet = readNpcSystemSheet(npc?.system.npcFields, npc?.systemSheet)
-        test = sheetFieldTest(npcRollableField(sheet, dto.sheetField), sheet.values, modeFor(token, dto.mode))
+        const field = sheet.fields.find((f) => f.id === dto.sheetField)
+        if (field?.type === 'ROLAGEM') {
+          // Rolagem da ficha de NPC (1d20 + {Ataque}): rola os dados no chat, sem teste
+          formula = rollFieldFormula(field, sheet.fields, sheet.values)
+          label = field.label
+        } else {
+          test = sheetFieldTest(npcRollableField(sheet, dto.sheetField), sheet.values, modeFor(token, dto.mode))
+        }
       } else if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
         if (token.dead) throw new BadRequestException(DEAD_TOKEN)
@@ -139,7 +154,14 @@ export class TablePlayService {
         } else if (dto.sheetField !== undefined) {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
-          test = sheetFieldTest(field && isRollable(field.type) ? field : null, values, mode)
+          if (field?.type === 'ROLAGEM') {
+            // Rolagem da ficha do sistema (1d20 + {FOR}): {FOR}… usam os atributos da ficha base
+            const base = hasPart(parts, 'ATRIBUTOS') ? await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } }) : null
+            formula = rollFieldFormula(field, fields, values, base ?? undefined)
+            label = field.label
+          } else {
+            test = sheetFieldTest(field && isRollable(field.type) ? field : null, values, mode)
+          }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')

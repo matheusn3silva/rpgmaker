@@ -61,6 +61,13 @@ export class SheetFieldDto {
   @Min(1, { message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
   @Max(SHEET_LIMITS.marks, { message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
   marks?: number
+
+  /** Calculado e Rolagem: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
+  @ApiPropertyOptional({ maxLength: SHEET_LIMITS.formula })
+  @IsOptional()
+  @IsString({ message: 'Escreva a fórmula' })
+  @MaxLength(SHEET_LIMITS.formula, { message: `Fórmulas com até ${SHEET_LIMITS.formula} caracteres` })
+  formula?: string
 }
 
 export class CreateSystemDto {

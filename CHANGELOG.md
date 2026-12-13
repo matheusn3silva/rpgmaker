@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Campos com fórmula na ficha do sistema**
+- Dois tipos de campo novos para quem cria um sistema (na ficha e na ficha de NPC):
+  - **Calculado**: uma conta com outros campos, que a ficha faz sozinha. Exemplos: Modificador = `({FOR} - 10) / 2` e Defesa = `10 + {AGI}`. O resultado arredonda para baixo, como o modificador do D&D;
+  - **Rolagem**: dados com campos, como Ataque = `1d20 + {FOR}`. Na mesa, um toque rola no chat com os valores da ficha.
+- Os campos entram entre chaves, pelo nome (`{Agilidade}`) ou pela sigla entre parênteses no nome (`Força (FOR)` → `{FOR}`). Se o sistema usa os Atributos do RPG Maker, `{FOR}`, `{DES}` e os outros também valem.
+- Ao editar, o app mostra quais campos você pode usar e avisa se a fórmula estiver errada. A prévia já mostra a conta pronta.
+
 **Seções e prévia na ficha do sistema**
 - Quem cria um sistema agora pode dividir a ficha em **seções** com nome, como Combate, Magias ou Equipamento: toque em **Adicionar seção** e ponha os campos abaixo dela, na ordem que quiser. Sem seções, a ficha continua agrupada pelo tipo (Atributos, Perícias, Recursos…).
 - Para mudar a ordem, arraste os campos pela alça (no celular também) ou use as setas.

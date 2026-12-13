@@ -131,6 +131,23 @@
                   @input="field.options = ($event.target as HTMLTextAreaElement).value.split('\n')"
                 />
               </label>
+              <!-- Calculado e Rolagem: a fórmula, com os campos entre chaves -->
+              <label v-if="isFormulaType(field.type)" class="block">
+                <span class="mb-1 block text-xs text-fg-muted">
+                  {{ field.type === 'CALCULADO' ? 'Conta' : 'Dados' }} de {{ field.label || 'campo' }}, com os campos entre chaves
+                </span>
+                <input
+                  :value="field.formula ?? ''"
+                  type="text"
+                  :maxlength="SHEET_LIMITS.formula"
+                  :placeholder="field.type === 'CALCULADO' ? '({FOR} - 10) / 2' : '1d20 + {FOR}'"
+                  :aria-label="`Fórmula de ${field.label || i + 1}${ariaSuffix}`"
+                  :class="[fieldClasses, 'w-full border-line font-mono']"
+                  :data-testid="`${testidPrefix}-formula-${i}`"
+                  @input="field.formula = ($event.target as HTMLInputElement).value"
+                />
+                <span v-if="formulaHint(field)" class="mt-1 block text-xs text-fg-muted">Pode usar: {{ formulaHint(field) }}</span>
+              </label>
             </div>
           </li>
         </ul>
@@ -171,10 +188,11 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
 import { attributeOptions, isSection, marksOf, moveField, moveTo, newFieldId, previewFields, SHEET_FIELD_TYPES, SHEET_LIMITS } from '@/domain/system-sheet'
+import { formulaNames, isFormulaType } from '@/domain/sheet-formula'
 import type { SheetField, SheetFieldType, SheetValues } from '@/types/system.types'
 
 const fields = defineModel<SheetField[]>({ required: true })
-withDefaults(
+const props = withDefaults(
   defineProps<{
     /** Aviso sobre remover campos (só na edição). */
     removeNote?: string
@@ -186,12 +204,30 @@ withDefaults(
     ariaSuffix?: string
     /** Mostra a prévia ao vivo da ficha (ao lado nas telas largas; numa aba nas outras). */
     preview?: boolean
+    /** As fórmulas podem usar os Atributos da ficha base ({FOR}…): ficha de personagem de um sistema com os Atributos. */
+    baseAttributes?: boolean
   }>(),
-  { removeNote: '', error: '', testidPrefix: 'sheet-field', attributeTestidPrefix: 'field-attribute', ariaSuffix: '', preview: false },
+  {
+    removeNote: '',
+    error: '',
+    testidPrefix: 'sheet-field',
+    attributeTestidPrefix: 'field-attribute',
+    ariaSuffix: '',
+    preview: false,
+    baseAttributes: false,
+  },
 )
 
 /** Atributos da lista, para ligar cada perícia ao seu. */
 const attributes = computed(() => attributeOptions(fields.value))
+
+/** Campos que a fórmula pode usar, entre chaves ("{FOR}, {Agilidade}…"); vazio se não houver nenhum. */
+function formulaHint(field: SheetField): string {
+  return formulaNames(fields.value, { baseAttributes: props.baseAttributes }, field)
+    .slice(0, 12)
+    .map((name) => `{${name}}`)
+    .join(', ')
+}
 
 function add(type: SheetFieldType) {
   fields.value.push({ id: newFieldId(fields.value.map((f) => f.id)), label: '', type })

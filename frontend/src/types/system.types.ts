@@ -65,7 +65,7 @@ export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
 /** SECAO não guarda valor: é o título que separa a ficha em partes. */
-export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS' | 'SECAO'
+export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS' | 'SECAO' | 'CALCULADO' | 'ROLAGEM'
 
 export interface SheetField {
   /** Sem id = campo novo (o servidor cria um). */
@@ -78,6 +78,8 @@ export interface SheetField {
   options?: string[]
   /** Só nas Marcas: quantas bolinhas (1 a 10). */
   marks?: number
+  /** Só em CALCULADO e ROLAGEM: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
+  formula?: string
 }
 
 /** Campo salvo (sempre com id). */

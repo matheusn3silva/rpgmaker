@@ -94,3 +94,26 @@ describe('SheetFieldsEditor — seções e prévia', () => {
     expect(model.value.map((f) => f.id)).toEqual(['b', 'c', 'a'])
   })
 })
+
+describe('SheetFieldsEditor — fórmulas', () => {
+  test('Calculado e Rolagem ganham o campo da fórmula, com a dica dos campos; a prévia faz a conta', async () => {
+    const { wrapper, model } = mountEditor([
+      { id: 'c1', label: 'Agilidade (AGI)', type: 'ATRIBUTO' },
+      { id: 'c2', label: 'Defesa', type: 'CALCULADO', formula: '10 + {AGI}' },
+      { id: 'c3', label: 'Nota', type: 'TEXTO' },
+    ])
+    expect(wrapper.find('[data-testid="sheet-field-formula-0"]').exists()).toBe(false)
+    const formula = wrapper.get('[data-testid="sheet-field-formula-1"]')
+    expect((formula.element as HTMLInputElement).value).toBe('10 + {AGI}')
+    expect(wrapper.get('[data-testid="sheet-field-1"]').text()).toContain('Pode usar: {AGI}')
+    const calc = () => wrapper.get('[data-testid="sheet-calc-c2"]').text()
+    expect(calc()).toBe('Defesa10')
+
+    // Preencher a prévia refaz a conta
+    await wrapper.get('[data-testid="sheet-field-preview"] input[aria-label="Agilidade (AGI)"]').setValue('6')
+    expect(calc()).toBe('Defesa16')
+    await formula.setValue('5 + {AGI} * 2')
+    expect(model.value[1]!.formula).toBe('5 + {AGI} * 2')
+    expect(calc()).toBe('Defesa17')
+  })
+})

@@ -4,7 +4,9 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { copyName, normalizeQuickRolls, SYSTEM_LIMITS, SystemPolicy } from './domain/system-policy'
 import { normalizeSheetFields, readSheetFields, type SheetField } from './domain/sheet-template'
+import { formulasError } from './domain/sheet-formula'
 import {
+  hasPart,
   normalizeBaseParts,
   normalizeInitiativeField,
   normalizeLifeField,
@@ -18,7 +20,7 @@ import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from 
 
 export const SYSTEM_NOT_FOUND = 'Sistema não encontrado'
 
-type FieldInput = { id?: string; label: string; type: string; attribute?: string | null }
+type FieldInput = { id?: string; label: string; type: string; attribute?: string | null; formula?: string }
 
 /** Ordem da lista: o oficial, os prontos, os seus e os da comunidade (por nome). */
 const GROUP_ORDER = (s: { official: boolean; builtIn: boolean; isMine: boolean }) => (s.official ? 0 : s.builtIn ? 1 : s.isMine ? 2 : 3)
@@ -199,6 +201,11 @@ export class SystemsService {
       if (!result.ok) throw new BadRequestException(result.error)
       parts = result.value
     }
+    // Fórmulas (Calculado e Rolagem): na ficha de personagem, {FOR}, {DES}… valem só com os Atributos
+    if (dto.sheetFields || dto.baseParts || !current) {
+      const error = formulasError(fields, { baseAttributes: hasPart(parts, 'ATRIBUTOS') })
+      if (error) throw new BadRequestException(error)
+    }
     let lifeField = readLifeField(fields, parts, current?.lifeField)
     if (dto.lifeField !== undefined) {
       const result = normalizeLifeField(fields, parts, dto.lifeField)
@@ -216,6 +223,8 @@ export class SystemsService {
       const result = normalizeSheetFields(dto.npcFields ?? [])
       if (!result.ok) throw new BadRequestException(`Ficha de NPC: ${result.error}`)
       npcFields = result.value
+      const error = formulasError(npcFields, { baseAttributes: false })
+      if (error) throw new BadRequestException(`Ficha de NPC: ${error}`)
     }
     return {
       ...((dto.sheetFields || !current) && { sheetFields: fields as unknown as Prisma.InputJsonValue }),

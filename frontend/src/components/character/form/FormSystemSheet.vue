@@ -74,6 +74,29 @@
             <SheetMarks :marks="marksOf(field)" :value="marksValue(values, field)" :label="field.label" editable @change="values[field.id] = $event" />
           </div>
 
+          <!-- Calculado: a ficha faz a conta (ninguém digita) -->
+          <div
+            v-else-if="field.type === 'CALCULADO'"
+            class="flex items-center gap-3 rounded-md border border-dashed border-line px-3 py-1.5"
+            :title="field.formula"
+            :data-testid="`sheet-calc-${field.id}`"
+          >
+            <span class="flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+            <span class="w-16 text-center text-base font-semibold text-fg tabular-nums sm:text-sm">{{ context.numbers[field.id] ?? 0 }}</span>
+          </div>
+
+          <!-- Rolagem: os dados com os valores da ficha (na mesa, tocar rola no chat) -->
+          <div
+            v-else-if="field.type === 'ROLAGEM'"
+            class="flex items-center gap-2 rounded-md border border-dashed border-line px-3 py-1.5"
+            :title="field.formula"
+            :data-testid="`sheet-roll-${field.id}`"
+          >
+            <AppIcon name="dice" :size="15" class="shrink-0 text-accent" />
+            <span class="flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+            <code class="text-sm text-fg-muted">{{ context.rolls[field.id] ?? '' }}</code>
+          </div>
+
           <label v-else class="flex items-center gap-3 rounded-md border border-line bg-raised px-3 py-1.5">
             <span class="flex-1 truncate text-sm text-fg">
               {{ field.label }}<span v-if="fieldAttributeLabel(fields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(fields, field) }}</span>
@@ -99,6 +122,7 @@ import { computed } from 'vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
 import SheetMarks from '@/components/system/SheetMarks.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import {
   checkedValue,
   fieldAttributeLabel,
@@ -106,15 +130,21 @@ import {
   marksValue,
   numberValue,
   resourceValue,
+  sheetContext,
   sheetSections,
   SHEET_LIMITS,
   textValue,
 } from '@/domain/system-sheet'
+import type { BaseAttributes } from '@/domain/sheet-formula'
 import type { SavedSheetField, SheetValues } from '@/types/system.types'
 
 const values = defineModel<SheetValues>('values', { required: true })
 /** `systemName` vazio (prévia do editor do sistema) esconde a frase de abertura. */
-const props = defineProps<{ fields: SavedSheetField[]; systemName: string }>()
+/** `base`: atributos da ficha base, para as fórmulas com {FOR}… (sem eles, 10). */
+const props = defineProps<{ fields: SavedSheetField[]; systemName: string; base?: BaseAttributes | null }>()
+
+/** Calculados e Rolagens, refeitos a cada mudança nos valores. */
+const context = computed(() => sheetContext(props.fields, values.value, props.base))
 
 /** Com seções, a ordem do dono; sem seções, os grupos por tipo. */
 const sections = computed(() => sheetSections(props.fields))
