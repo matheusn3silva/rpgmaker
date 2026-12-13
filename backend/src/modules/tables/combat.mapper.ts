@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { DEFAULT_ATTRIBUTE_VALUE } from '../characters/domain/attributes'
+import { npcInitiativeValue, readNpcSystemSheet } from '../npcs/domain/npc-system-sheet'
 import { initiativeSource, readBaseParts, type InitiativeSource } from '../systems/domain/base-parts'
 import { numericValue, readSheetFields, readSheetValues, type SheetField } from '../systems/domain/sheet-template'
 import { DEFAULT_TEST_RULE, TEST_RULES, type TestRule } from '../systems/domain/test-rules'
@@ -23,6 +24,8 @@ export const BATTLE_TOKEN_SELECT = {
       attributes: { select: { dexterity: true } },
     },
   },
+  /** NPC fora do RPG Maker: o Atributo da iniciativa pode estar na ficha de NPC do sistema. */
+  npc: { select: { systemSheet: true, system: { select: { npcFields: true } } } },
 } satisfies Prisma.TableTokenSelect
 
 export type BattleToken = Prisma.TableTokenGetPayload<{ select: typeof BATTLE_TOKEN_SELECT }>
@@ -51,12 +54,17 @@ export function initiativeAttribute(source: InitiativeSource): string | null {
 
 /**
  * Valor do atributo de iniciativa da peça: a DES da ficha (ou o Atributo escolhido pelo
- * sistema) e, nas criaturas, a DES delas. `null` = o sistema não tem atributo (rola 1d20).
+ * sistema) e, nas criaturas e nos NPCs, a DES deles (o NPC usa o Atributo escolhido se a ficha
+ * de NPC do sistema o tiver preenchido). `null` = o sistema não tem atributo (rola 1d20).
  */
 export function initiativeValueOf(token: BattleToken, rules: InitiativeRules): number | null {
   const { source } = rules
   if (!source) return null
-  if (!token.character) return token.dexterity
+  if (!token.character) {
+    if (!token.npc || source.kind !== 'CAMPO') return token.dexterity
+    const sheet = readNpcSystemSheet(token.npc.system.npcFields, token.npc.systemSheet)
+    return npcInitiativeValue(sheet, source.id) ?? token.dexterity
+  }
   if (source.kind === 'DES') return token.character.attributes?.dexterity ?? DEFAULT_ATTRIBUTE_VALUE
   return numericValue(readSheetValues(rules.fields, token.character.systemSheet), source.id)
 }

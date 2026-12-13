@@ -1,3 +1,4 @@
+import type { SheetValues } from './system.types'
 import type { TableWorld } from './world.types'
 
 export type NpcImportance = 'SECUNDARIO' | 'IMPORTANTE'
@@ -44,6 +45,10 @@ export interface Npc extends NpcSheet {
   dexterity: number
   /** Mundo do NPC (só entra nas mesas desse mundo ou sem mundo). */
   world: TableWorld | null
+  /** Sistema do NPC (`official` = o RPG Maker, com a ficha de NPC do PDF). A mesa só aceita NPCs do sistema dela. */
+  system: NpcSystem
+  /** Fora do RPG Maker: valores da ficha de NPC do sistema. */
+  systemSheet: SheetValues
   /** Peças deste NPC nas mesas agora. */
   onBoard: number
 }
@@ -58,4 +63,18 @@ export interface NpcInput extends NpcSheet {
   dexterity: number
   /** Mundo do NPC; `null` = sem mundo. */
   worldId: number | null
+  /** Sistema do NPC; `null` = o RPG Maker (o padrão do servidor). */
+  systemId: number | null
+  /** Fora do RPG Maker: valores da ficha de NPC do sistema. */
+  systemSheet: SheetValues
 }
+
+export interface NpcSystem {
+  id: number
+  key: string | null
+  name: string
+  official: boolean
+}
+
+/** O que vai para o servidor: sem sistema escolhido, o servidor usa o RPG Maker. */
+export type NpcPayload = Omit<NpcInput, 'systemId' | 'systemSheet'> & { systemId?: number; systemSheet?: SheetValues }

@@ -151,6 +151,8 @@ describe('TokenCard — NPC do Mestre', () => {
     movement: 8,
     dexterity: 13,
     world: null,
+    system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
+    systemSheet: {},
     onBoard: 1,
     secrets: ['Trabalha para a Ordem'],
     attacks: [{ name: 'Sabre', damage: '1d8', effect: '' }],
@@ -167,6 +169,36 @@ describe('TokenCard — NPC do Mestre', () => {
     expect(sheet.find('[data-testid="npc-numbers"]').text()).toContain('DES 13')
     await sheet.findAll('button').find((b) => b.text().includes('Sabre'))!.trigger('click')
     expect(wrapper.emitted('attack')).toEqual([[rhys.attacks[0]]])
+  })
+
+  test('fora do RPG Maker: a ficha de NPC do sistema no lugar da do PDF; Atributos e Perícias rolam o teste', async () => {
+    const shade: Npc = {
+      ...rhys,
+      system: { id: 7, key: null, name: 'Horror', official: false },
+      systemSheet: { agi: 15, def: 12 },
+      notes: 'Some na luz',
+    }
+    const npcFields = [
+      { id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' as const },
+      { id: 'def', label: 'Defesa', type: 'NUMERO' as const },
+    ]
+    const wrapper = mount(TokenCard, {
+      props: { token: { ...base, ...npcToken }, npc: shade, npcFields, ownerName: 'Mestre', isMine: true, canControl: true, showHp: true, isMaster: true },
+      global: { stubs: { RouterLink: true } },
+    })
+    const sheet = wrapper.find('[data-testid="token-npc-sheet"]')
+    // A parte do PDF (segredos, DES) não aparece; as notas e os ataques continuam
+    expect(sheet.text()).not.toContain('Trabalha para a Ordem')
+    expect(sheet.text()).not.toContain('DES 13')
+    expect(sheet.text()).toContain('Some na luz')
+    const fields = sheet.find('[data-testid="npc-system-fields"]')
+    expect(fields.text()).toContain('Defesa')
+    expect(fields.text()).toContain('12')
+    // Só o Atributo vira botão (o Número não rola)
+    const buttons = fields.findAll('button')
+    expect(buttons).toHaveLength(1)
+    await buttons[0]!.trigger('click')
+    expect(wrapper.emitted('roll-field')).toEqual([['agi']])
   })
 
   test('o jogador vê só "NPC", sem a ficha', () => {

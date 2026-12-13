@@ -1,7 +1,10 @@
 <template>
-  <!-- Ficha de NPC (leitura; só o Mestre). Na mesa, os ataques rolam o dano. -->
+  <!--
+    Ficha de NPC (leitura; só o Mestre). Na mesa, os ataques rolam o dano. Fora do RPG Maker, no
+    lugar da ficha do PDF vem a ficha de NPC do sistema (Atributos e Perícias rolam o teste).
+  -->
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center gap-2">
+    <div v-if="pdf" class="flex flex-wrap items-center gap-2">
       <BaseBadge tone="info">{{ IMPORTANCE_INFO[npc.importance].label }}</BaseBadge>
       <BaseBadge :tone="RELATION_INFO[npc.relation].tone">Relação: {{ RELATION_INFO[npc.relation].label }}</BaseBadge>
       <span v-if="npc.location" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="map-pin" :size="14" /> {{ npc.location }}</span>
@@ -19,7 +22,34 @@
       </div>
     </dl>
 
-    <section v-if="npc.secrets.length">
+    <!-- Ficha de NPC do sistema -->
+    <section v-if="systemGroups.length" class="space-y-2" data-testid="npc-system-fields">
+      <div v-for="group in systemGroups" :key="group.info.type">
+        <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">{{ group.info.group }}</h3>
+        <ul class="grid grid-cols-1 gap-1" :class="!compact && 'sm:grid-cols-2'">
+          <li v-for="field in group.fields" :key="field.id">
+            <button
+              v-if="rollable && group.rollable"
+              type="button"
+              class="flex w-full items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-left text-sm hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
+              :disabled="busy"
+              :title="`Teste de ${field.label}`"
+              @click="$emit('roll-field', field.id)"
+            >
+              <AppIcon name="dice" :size="15" class="shrink-0 text-accent" />
+              <span class="min-w-0 flex-1 truncate text-fg">{{ field.label }}</span>
+              <strong class="text-fg tabular-nums">{{ displayValue(field, values) }}</strong>
+            </button>
+            <div v-else class="flex items-start gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm">
+              <span class="min-w-0 flex-1 text-fg">{{ field.label }}</span>
+              <strong class="text-right break-words whitespace-pre-line text-fg" :class="field.type !== 'TEXTO' && 'tabular-nums'">{{ displayValue(field, values) }}</strong>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section v-if="npc.secrets.length && pdf">
       <h3 class="mb-1 flex items-center gap-1.5 text-xs tracking-wider text-fg-faint uppercase">
         <AppIcon name="eye-off" :size="13" /> {{ npc.secrets.length === 1 ? 'Segredo' : 'Segredos' }}
       </h3>
@@ -28,14 +58,14 @@
       </ul>
     </section>
 
-    <section v-if="npc.connections.length">
+    <section v-if="npc.connections.length && pdf">
       <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Conexões</h3>
       <ul class="space-y-1 text-sm">
         <li v-for="(c, i) in npc.connections" :key="i"><strong class="text-fg">{{ c.name }}</strong><span v-if="c.nature" class="text-fg-muted"> — {{ c.nature }}</span></li>
       </ul>
     </section>
 
-    <section v-if="npc.hooks.length">
+    <section v-if="npc.hooks.length && pdf">
       <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Ganchos com os jogadores</h3>
       <ul class="space-y-1 text-sm">
         <li v-for="(h, i) in npc.hooks" :key="i"><strong class="text-fg">{{ h.character || '—' }}</strong><span v-if="h.hook" class="text-fg-muted"> — {{ h.hook }}</span></li>
@@ -75,48 +105,57 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { formulaIn } from '@/domain/bestiary'
-import { IMPORTANCE_INFO, RELATION_INFO } from '@/domain/npc'
+import { IMPORTANCE_INFO, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
+import { displayValue, groupSheetFields, isRollable } from '@/domain/system-sheet'
 import type { Npc, NpcSheet } from '@/types/npc.types'
+import type { SavedSheetField } from '@/types/system.types'
 
 const props = defineProps<{
   /** A ficha de NPC; com os dados do NPC, mostra também ocupação, personalidade e os números. */
-  npc: NpcSheet & Partial<Pick<Npc, 'occupation' | 'personality' | 'movement' | 'dexterity'>>
+  npc: NpcSheet & Partial<Pick<Npc, 'occupation' | 'personality' | 'movement' | 'dexterity' | 'system' | 'systemSheet'>>
+  /** Fora do RPG Maker: os campos da ficha de NPC do sistema. */
+  fields?: SavedSheetField[]
   /** Na mesa: ataques com fórmula rolam o dano. */
   rollable?: boolean
   busy?: boolean
   /** Painel estreito (uma coluna). */
   compact?: boolean
 }>()
-defineEmits<{ attack: [attack: NpcSheet['attacks'][number]] }>()
+defineEmits<{ attack: [attack: NpcSheet['attacks'][number]]; 'roll-field': [fieldId: string] }>()
+
+/** RPG Maker: a ficha de NPC do PDF. */
+const pdf = computed(() => usesPdfSheet(props.npc.system))
+
+const values = computed(() => props.npc.systemSheet ?? {})
+const systemGroups = computed(() => (pdf.value ? [] : groupSheetFields(props.fields ?? []).map((g) => ({ ...g, rollable: isRollable(g.info.type) }))))
 
 const numbers = computed(() =>
   [
-    { label: 'Defesa', value: props.npc.defense },
+    { label: 'Defesa', value: pdf.value ? props.npc.defense : null },
     { label: 'Movimento', value: props.npc.movement ?? null },
-    { label: 'DES', value: props.npc.dexterity ?? null },
+    { label: 'DES', value: pdf.value ? (props.npc.dexterity ?? null) : null },
   ].filter((n) => n.value !== null),
 )
 
 const texts = computed(() =>
   [
-    { label: 'Ocupação', value: props.npc.occupation ?? '', wide: false },
-    { label: 'Personalidade', value: props.npc.personality ?? '', wide: false },
-    { label: 'Aparência', value: props.npc.appearance, wide: false },
-    { label: 'Motivação', value: props.npc.motivation, wide: false },
-    { label: 'Papel na história', value: props.npc.storyRole, wide: false },
-    { label: 'Arco / evolução prevista', value: props.npc.arc, wide: false },
-    { label: 'Histórico relevante', value: props.npc.background, wide: true },
-    { label: 'Notas do Mestre', value: props.npc.notes, wide: true },
-  ].filter((f) => f.value),
+    { label: 'Ocupação', value: props.npc.occupation ?? '', wide: false, always: true },
+    { label: 'Personalidade', value: props.npc.personality ?? '', wide: false, always: true },
+    { label: 'Aparência', value: props.npc.appearance, wide: false, always: false },
+    { label: 'Motivação', value: props.npc.motivation, wide: false, always: false },
+    { label: 'Papel na história', value: props.npc.storyRole, wide: false, always: false },
+    { label: 'Arco / evolução prevista', value: props.npc.arc, wide: false, always: false },
+    { label: 'Histórico relevante', value: props.npc.background, wide: true, always: false },
+    { label: 'Notas do Mestre', value: props.npc.notes, wide: true, always: true },
+  ].filter((f) => f.value && (f.always || pdf.value)),
 )
 
 const empty = computed(
   () =>
     !texts.value.length &&
-    !props.npc.secrets.length &&
-    !props.npc.connections.length &&
-    !props.npc.hooks.length &&
+    !(pdf.value && (props.npc.secrets.length || props.npc.connections.length || props.npc.hooks.length)) &&
     !numbers.value.length &&
+    !systemGroups.value.length &&
     !props.npc.attacks.length,
 )
 </script>

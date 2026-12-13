@@ -37,6 +37,8 @@ export interface SystemDetail extends SystemSummary {
   lifeField: string | null
   /** Atributo do sistema no teste de iniciativa (`null` = a DES, ou 1d20 sem os Atributos). */
   initiativeField?: string | null
+  /** Ficha de NPC do sistema (no RPG Maker, vazia: os NPCs usam a ficha do PDF). */
+  npcFields?: SavedSheetField[]
   canEdit: boolean
   /** Pode escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
   canUse: boolean
@@ -49,6 +51,8 @@ export interface SystemInput {
   testRule: TestRule
   quickRolls: QuickRoll[]
   sheetFields: SheetField[]
+  /** Ficha de NPC do sistema (os mesmos tipos de campo). */
+  npcFields: SheetField[]
   baseParts: BasePart[]
   lifeField: string | null
   initiativeField: string | null

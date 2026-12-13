@@ -346,6 +346,7 @@
               :show-hp="hpVisible(selected, canControl(selected))"
               :creature="selectedCreature"
               :npc="selectedNpc"
+              :npc-fields="table.system.npcFields"
               :busy="rolling || combatBusy"
               @close="selectedToken = null"
               @center="centerOnToken(selected)"
@@ -357,6 +358,7 @@
               @remove="removeToken(selected)"
               @duplicate="copyToken(selected)"
               @attack="(a) => creatureAttack(selected!, a)"
+              @roll-field="(fieldId) => roll({ tokenId: selected!.id, sheetField: fieldId, mode: 'NORMAL' })"
               @ability="(a) => creatureAbility(selected!, a)"
             />
             <BattleBar
@@ -1146,8 +1148,10 @@ const selectedCreature = computed(() => {
 
 /** NPCs do Mestre (`null` = carregando ou não é Mestre). */
 const npcs = ref<Npc[] | null>(null)
-/** No painel Peças, só os NPCs do mundo da mesa (ou sem mundo). */
-const tableNpcs = computed(() => npcs.value?.filter((n) => fitsTableWorld(table.value?.world?.id, n)) ?? null)
+/** No painel Peças, só os NPCs do sistema da mesa e do mundo dela (ou sem mundo). */
+const tableNpcs = computed(() =>
+  npcs.value && table.value ? charactersOfSystem(npcs.value, table.value.system).filter((n) => fitsTableWorld(table.value?.world?.id, n)) : null,
+)
 
 async function loadNpcs() {
   try {

@@ -6,6 +6,7 @@ import {
   IsIn,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -128,7 +129,7 @@ export class NpcSheetDto {
   attacks?: NpcAttackDto[]
 }
 
-/** NPC do Mestre: nome, imagem (rota própria), ocupação, personalidade, Vida, Movimento, DES e a ficha de NPC. */
+/** NPC do Mestre: sistema, nome, imagem (rota própria), ocupação, personalidade, Vida, Movimento, DES e a ficha de NPC. */
 export class CreateNpcDto extends NpcSheetDto {
   /** Mundo do NPC (um mundo seu); `null` tira do mundo. Na edição, sem ele continua o mesmo. */
   @ApiPropertyOptional({ nullable: true })
@@ -137,6 +138,22 @@ export class CreateNpcDto extends NpcSheetDto {
   @IsInt({ message: 'Escolha um mundo' })
   @Min(1, { message: 'Escolha um mundo' })
   worldId?: number | null
+
+  /** Sistema do NPC (sem ele, o RPG Maker; na edição, continua o mesmo). A mesa só aceita NPCs do sistema dela. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt({ message: 'Escolha um sistema de RPG' })
+  @Min(1, { message: 'Escolha um sistema de RPG' })
+  systemId?: number
+
+  /**
+   * Fora do RPG Maker: valores da ficha de NPC do sistema (`{ [campo]: número | texto | { current, max } }`),
+   * conferidos contra os campos dela no service. Sem ele, a edição mantém os atuais.
+   */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject({ message: 'Ficha de NPC do sistema inválida' })
+  systemSheet?: Record<string, unknown>
 
   @Trim()
   @IsString({ message: 'Dê um nome ao NPC' })

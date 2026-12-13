@@ -42,6 +42,8 @@ export function toSystemDetail(s: SystemRow, userId: number) {
     lifeField: readLifeField(sheetFields, baseParts, s.lifeField),
     /** Atributo do sistema no teste de iniciativa (`null` = a DES, ou 1d20 sem os Atributos). */
     initiativeField: readInitiativeField(sheetFields, s.initiativeField),
+    /** Ficha de NPC do sistema (no RPG Maker, vazia: os NPCs usam a ficha do PDF). */
+    npcFields: readSheetFields(s.npcFields),
     canEdit: SystemPolicy.canEdit(s, userId),
     /** Escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
     canUse: SystemPolicy.canUse(s, userId),

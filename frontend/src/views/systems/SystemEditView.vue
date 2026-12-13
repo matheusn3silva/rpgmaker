@@ -89,67 +89,34 @@
           Campos próprios que toda ficha deste sistema ganha, além das partes da ficha base escolhidas acima. Ex.: <code>Sanidade</code> (Recurso),
           <code>Furtividade</code> (Perícia), <code>Antecedente</code> (Texto).
         </p>
-        <ul v-if="form.sheetFields.length" class="space-y-2">
-          <li v-for="(field, i) in form.sheetFields" :key="field.id ?? `novo-${i}`" class="flex flex-wrap items-start gap-2 sm:flex-nowrap" :data-testid="`sheet-field-${i}`">
-            <input
-              v-model="field.label"
-              type="text"
-              :aria-label="`Nome do campo ${i + 1}`"
-              placeholder="Nome do campo"
-              :maxlength="SHEET_LIMITS.label"
-              :class="[fieldClasses, 'min-w-0 flex-1 basis-full border-line sm:basis-0']"
-            />
-            <!-- Largura fixa no computador (o fieldClasses traz w-full); no celular, divide a linha com os botões -->
-            <div class="min-w-0 flex-1 sm:w-40 sm:flex-none">
-              <select v-model="field.type" :aria-label="`Tipo do campo ${field.label || i + 1}`" :class="[fieldClasses, 'border-line']">
-                <option v-for="t in SHEET_FIELD_TYPES" :key="t.type" :value="t.type">{{ t.label }}</option>
-              </select>
-            </div>
-            <!-- Perícia: o atributo dela (as regras estilo D&D e Ordem Paranormal usam no teste) -->
-            <div v-if="field.type === 'PERICIA' && attributes.length" class="min-w-0 flex-1 sm:w-40 sm:flex-none">
-              <select
-                :value="field.attribute ?? ''"
-                :aria-label="`Atributo da perícia ${field.label || i + 1}`"
-                :class="[fieldClasses, 'border-line']"
-                :data-testid="`field-attribute-${i}`"
-                @change="field.attribute = ($event.target as HTMLSelectElement).value || undefined"
-              >
-                <option value="">Sem atributo</option>
-                <option v-for="a in attributes" :key="a.id" :value="a.id">{{ a.label }}</option>
-              </select>
-            </div>
-            <div class="flex shrink-0 gap-1">
-              <BaseButton variant="ghost" size="icon" :disabled="i === 0" :aria-label="`Subir ${field.label || 'o campo'}`" @click="move(i, -1)">
-                <AppIcon name="chevron-up" :size="16" />
-              </BaseButton>
-              <BaseButton
-                variant="ghost"
-                size="icon"
-                :disabled="i === form.sheetFields.length - 1"
-                :aria-label="`Descer ${field.label || 'o campo'}`"
-                @click="move(i, 1)"
-              >
-                <AppIcon name="chevron-down" :size="16" />
-              </BaseButton>
-              <BaseButton variant="danger-ghost" size="icon" :aria-label="`Remover o campo ${field.label || i + 1}`" @click="form.sheetFields.splice(i, 1)">
-                <AppIcon name="trash" :size="16" />
-              </BaseButton>
-            </div>
-          </li>
-        </ul>
-        <ul class="space-y-0.5 text-xs text-fg-muted">
-          <li v-for="t in SHEET_FIELD_TYPES" :key="t.type"><strong class="text-fg">{{ t.label }}:</strong> {{ t.hint }}</li>
-        </ul>
-        <p v-if="!isNew && form.sheetFields.length" class="text-xs text-fg-muted">Remover um campo esconde o valor dele em todas as fichas do sistema.</p>
-        <p v-if="errors.sheetFields" class="text-sm text-danger">{{ errors.sheetFields }}</p>
-        <BaseButton
-          v-if="form.sheetFields.length < SHEET_LIMITS.fields"
-          variant="secondary"
-          size="sm"
-          @click="form.sheetFields.push({ id: newFieldId(form.sheetFields.map((f) => f.id)), label: '', type: 'ATRIBUTO' })"
+        <SheetFieldsEditor
+          v-model="form.sheetFields"
+          :error="errors.sheetFields"
+          :remove-note="isNew ? '' : 'Remover um campo esconde o valor dele em todas as fichas do sistema.'"
         >
-          <AppIcon name="plus" :size="15" /> Adicionar campo
+          <ul class="space-y-0.5 text-xs text-fg-muted">
+            <li v-for="t in SHEET_FIELD_TYPES" :key="t.type"><strong class="text-fg">{{ t.label }}:</strong> {{ t.hint }}</li>
+          </ul>
+        </SheetFieldsEditor>
+      </BaseCard>
+
+      <BaseCard class="space-y-3" data-testid="npc-sheet-card">
+        <SectionTitle>Ficha de NPC</SectionTitle>
+        <p class="text-sm text-fg-muted">
+          Campos da ficha dos NPCs deste sistema (menu NPCs), com os mesmos tipos. Na mesa, os Atributos e as Perícias do NPC rolam o teste. Ex.:
+          <code>Ataque</code> (Perícia), <code>Defesa</code> (Número). Os NPCs têm também Vida, notas e ataques.
+        </p>
+        <BaseButton v-if="!form.npcFields.length && form.sheetFields.length" variant="secondary" size="sm" data-testid="copy-npc-fields" @click="copySheetToNpc">
+          <AppIcon name="copy" :size="15" /> Começar com os campos da ficha do sistema
         </BaseButton>
+        <SheetFieldsEditor
+          v-model="form.npcFields"
+          :error="errors.npcFields"
+          :remove-note="isNew ? '' : 'Remover um campo esconde o valor dele em todos os NPCs do sistema.'"
+          testid-prefix="npc-field"
+          attribute-testid-prefix="npc-field-attribute"
+          aria-suffix=" da ficha de NPC"
+        />
       </BaseCard>
 
       <BaseCard class="space-y-3">
@@ -213,6 +180,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
+import SheetFieldsEditor from '@/components/system/SheetFieldsEditor.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
@@ -239,12 +207,9 @@ import {
   basePartLabel,
   initiativeFieldOptions,
   lifeFieldOptions,
-  moveField,
-  newFieldId,
+  npcFieldsFromSheet,
   SHEET_FIELD_TYPES,
-  SHEET_LIMITS,
   toggleBasePart,
-  attributeOptions,
 } from '@/domain/system-sheet'
 import type { BasePart, SystemInput } from '@/types/system.types'
 
@@ -295,11 +260,9 @@ const initiativeField = computed({
   set: (value: string) => (form.value.initiativeField = value || null),
 })
 
-/** Atributos da lista, para ligar cada perícia ao seu. */
-const attributes = computed(() => attributeOptions(form.value.sheetFields))
-
-function move(index: number, direction: -1 | 1) {
-  form.value.sheetFields = moveField(form.value.sheetFields, index, direction)
+/** Ficha de NPC a partir da de personagem (sem o Recurso da Vida: a do NPC é digitada nele). */
+function copySheetToNpc() {
+  form.value.npcFields = npcFieldsFromSheet(form.value.sheetFields, form.value.lifeField)
 }
 
 watch(

@@ -16,6 +16,8 @@ const npc = (id: number, name: string, extra: Partial<Npc> = {}): Npc => ({
   movement: null,
   dexterity: 10,
   world: null,
+  system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
+  systemSheet: {},
   onBoard: 0,
   ...extra,
 })

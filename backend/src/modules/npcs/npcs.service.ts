@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { TableEvents } from '../tables/realtime/table-events'
+import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
+import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { ownedWorldId } from '../worlds/world-access'
 import { DEFAULT_NPC_DEXTERITY, DEFAULT_NPC_MAX_HP, NPC_ENTITY_LIMITS } from './domain/npc-rules'
 import { normalizeNpcSheet, npcSheetOf, pickSheetFields, type NpcSheet } from './domain/npc-sheet'
@@ -41,10 +43,14 @@ export class NpcsService {
       throw new BadRequestException(`Você pode ter até ${NPC_ENTITY_LIMITS.perUser} NPCs`)
     }
     const worldId = (await ownedWorldId(this.prisma, userId, dto.worldId)) ?? null
+    const systemId = await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
+    const systemSheet = await systemSheetData(this.prisma, systemId, dto.systemSheet ?? {}, { npc: true })
     const row = await this.prisma.npc.create({
       data: {
         ownerId: userId,
         worldId,
+        systemId,
+        systemSheet,
         name: dto.name,
         occupation: dto.occupation ?? '',
         personality: dto.personality ?? '',
@@ -61,15 +67,22 @@ export class NpcsService {
   /**
    * O que não veio no pedido continua como estava. As peças já colocadas ficam como estão
    * (nome, Vida e DES foram copiados). Trocar o tipo descarta o que o novo tipo não tem.
+   * Trocar o sistema guarda só os valores que a ficha de NPC do novo sistema também tem.
    */
   async update(userId: number, id: number, dto: UpdateNpcDto) {
     const current = await this.prisma.npc.findFirst({ where: { id, ownerId: userId } })
     if (!current) throw new NotFoundException(NPC_NOT_FOUND)
     const worldId = await ownedWorldId(this.prisma, userId, dto.worldId, current.worldId)
+    const systemId =
+      dto.systemId === undefined || dto.systemId === current.systemId
+        ? current.systemId
+        : await usableSystemId(this.prisma, userId, dto.systemId, { forSheet: true })
     const row = await this.prisma.npc.update({
       where: { id },
       data: {
         worldId,
+        systemId,
+        systemSheet: await this.systemSheet(systemId, current, dto.systemSheet),
         name: dto.name,
         occupation: dto.occupation,
         personality: dto.personality,
@@ -107,6 +120,18 @@ export class NpcsService {
     const row = await this.prisma.npc.update({ where: { id }, data: { imageUrl }, include: NPC_INCLUDE })
     for (const tableId of await this.tablesUsing(id)) this.events.changed(tableId)
     return toNpc(row)
+  }
+
+  /** Valores da ficha de NPC do sistema: os enviados (conferidos) ou, ao trocar de sistema, os que ainda valem. */
+  private async systemSheet(
+    systemId: number,
+    current: { systemId: number; systemSheet: Prisma.JsonValue },
+    input: Record<string, unknown> | undefined,
+  ): Promise<Prisma.InputJsonValue | undefined> {
+    if (input !== undefined) return systemSheetData(this.prisma, systemId, input, { npc: true })
+    if (systemId === current.systemId) return undefined
+    const system = await this.prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { npcFields: true } })
+    return readSheetValues(readSheetFields(system.npcFields), current.systemSheet) as Prisma.InputJsonValue
   }
 
   private async tablesUsing(npcId: number): Promise<number[]> {

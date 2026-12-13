@@ -143,6 +143,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Classes criadas pelos usuários (branch `feat/classes`): menu **Classes**, privadas ou públicas, com cópia; no RPG Maker escolhem o atributo da Centelha (CON, DES ou INT); nos outros sistemas, nome, descrição e habilidades (sem Centelha nem Brasa); o Arquétipo ficou só no RPG Maker
 - [x] Distâncias das habilidades em casas (branch `fix/distancias-em-casas`): 1 casa = 1,5 m; Passo Ágil e Reflexo das Sombras reescritos (2 m → 1 casa, 3 m → 2 casas)
 - [x] Habilidades com Recurso (branch `feat/habilidades-com-recurso`): fora do RPG Maker, cada habilidade escolhe o Recurso da ficha do sistema que gasta (Mana, Energia…) e quanto
+- [x] Ficha de NPC por sistema (branch `feat/ficha-de-npc-por-sistema`): cada NPC é de um sistema; o RPG Maker mantém a ficha do PDF e os outros usam a ficha de NPC que o dono do sistema monta (Atributos e Perícias rolam o teste na mesa)
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real

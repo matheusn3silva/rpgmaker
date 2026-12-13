@@ -30,6 +30,8 @@
       <div class="mb-4 flex flex-wrap items-end gap-3">
         <BaseInput v-model="query" class="w-full max-w-sm" label="Buscar" placeholder="Nome, ocupação, lugar ou notas" :hint="hint" />
         <FilterChips v-model="importance" class="mb-6" label="Tipo de NPC" :options="IMPORTANCE_FILTERS" :counts="counts" />
+        <!-- NPCs por sistema (só aparece quando eles são de mais de um sistema) -->
+        <BaseSelect v-if="systemOptions.length" v-model="systemFilter" class="w-full sm:w-56" label="Sistema" :options="systemOptions" data-testid="npc-system-filter" />
         <!-- NPCs por mundo (só aparece quando você tem mundos) -->
         <BaseSelect v-if="worlds.length" v-model="worldFilter" class="w-full sm:w-56" label="Mundo" :options="worldSelectFilterOptions(worlds)" />
       </div>
@@ -50,14 +52,15 @@
                 </RouterLink>
               </h2>
               <p class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-muted">
-                <BaseBadge :tone="n.importance === 'IMPORTANTE' ? 'accent' : 'neutral'">{{ IMPORTANCE_INFO[n.importance].short }}</BaseBadge>
+                <BaseBadge v-if="usesPdfSheet(n.system)" :tone="n.importance === 'IMPORTANTE' ? 'accent' : 'neutral'">{{ IMPORTANCE_INFO[n.importance].short }}</BaseBadge>
+                <BaseBadge v-else tone="info">{{ n.system.name }}</BaseBadge>
                 <span v-if="n.occupation" class="truncate">{{ n.occupation }}</span>
                 <span class="flex items-center gap-1"><AppIcon name="heart" :size="14" class="text-vitality" /> Vida {{ n.maxHp }}</span>
-                <span v-if="n.relation !== 'DESCONHECIDA'">{{ RELATION_INFO[n.relation].label }}</span>
+                <span v-if="usesPdfSheet(n.system) && n.relation !== 'DESCONHECIDA'">{{ RELATION_INFO[n.relation].label }}</span>
                 <span v-if="n.world" class="inline-flex items-center gap-1"><AppIcon name="globe" :size="13" /> {{ n.world.name }}</span>
                 <span v-if="n.onBoard">{{ n.onBoard === 1 ? '1 no tabuleiro' : `${n.onBoard} no tabuleiro` }}</span>
               </p>
-              <p v-if="n.motivation || n.notes" class="mt-1.5 line-clamp-2 text-sm text-fg-muted">{{ notesPreview(n.motivation || n.notes) }}</p>
+              <p v-if="preview(n)" class="mt-1.5 line-clamp-2 text-sm text-fg-muted">{{ notesPreview(preview(n)) }}</p>
             </div>
           </article>
         </li>
@@ -86,9 +89,12 @@ import {
   filterByImportance,
   IMPORTANCE_FILTERS,
   IMPORTANCE_INFO,
+  matchesNpcSystem,
   NPC_LIMITS,
+  npcSystemFilterOptions,
   RELATION_INFO,
   searchNpcs,
+  usesPdfSheet,
   type ImportanceFilter,
 } from '@/domain/npc'
 import { matchesWorld, worldSelectFilterOptions } from '@/domain/worlds'
@@ -109,12 +115,19 @@ const counts = computed(() => countByImportance(npcs.value))
 const worlds = ref<WorldSummary[]>([])
 const worldFilter = ref(0)
 
+/** Filtro por sistema: 0 = todos. */
+const systemFilter = ref(0)
+const systemOptions = computed(() => npcSystemFilterOptions(npcs.value))
+
 const filtered = computed(() =>
   searchNpcs(
-    filterByImportance(npcs.value, importance.value).filter((n) => matchesWorld(n, worldFilter.value)),
+    filterByImportance(npcs.value, importance.value).filter((n) => matchesWorld(n, worldFilter.value) && matchesNpcSystem(n, systemFilter.value)),
     String(query.value),
   ),
 )
+
+/** Prévia no cartão: a motivação (só na ficha do RPG Maker) ou as notas. */
+const preview = (n: Npc) => (usesPdfSheet(n.system) && n.motivation) || n.notes
 const hint = computed(() => `${npcs.value.length} de ${NPC_LIMITS.perUser} NPCs`)
 
 async function load() {
