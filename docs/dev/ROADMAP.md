@@ -191,7 +191,7 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 
 Os campos próprios dos sistemas (6a) já deixam criar Atributo, Perícia, Recurso, Número e Texto, e os sistemas públicos e as cópias já servem de modelo para outros jogadores. O que falta para montar uma ficha de verdade pela tela:
 - [x] **Tipos de campo novos, simples** (branch `feat/campos-marcador-escolha-marcas`): **Marcador** (sim/não: Inspiração, condições), **Escolha** (lista de opções: classe, raça, alinhamento) e **Marcas** (N bolinhas: testes contra a morte, níveis de exaustão)
-- [ ] **Seções e prévia:** o dono cria seções com nome (Combate, Magias, Equipamento) e põe os campos nelas, na ordem que quiser (hoje a ficha agrupa por tipo); ordenar arrastando; **prévia ao vivo** da ficha ao lado do editor (no celular, uma aba "Prévia")
+- [x] **Seções e prévia** (branch `feat/secoes-e-previa`): o dono cria seções com nome (Combate, Magias, Equipamento) e põe os campos nelas, na ordem que quiser (hoje a ficha agrupa por tipo); ordenar arrastando; **prévia ao vivo** da ficha ao lado do editor (no celular, uma aba "Prévia")
 - [ ] **Campos com fórmula:** **Calculado** (só leitura, a partir de outros campos: modificador = (FOR − 10) / 2, Defesa = 10 + AGI) e **Rolagem** (dados que usam campos, ex.: Ataque = 1d20 + FOR; na mesa, tocar rola no chat). A fórmula é conferida no servidor, como as rolagens de hoje
 - [ ] **Listas:** linhas repetidas com colunas (Armas: nome, dano, alcance; Magias: nome, custo, efeito); cada linha pode ter a sua rolagem
 

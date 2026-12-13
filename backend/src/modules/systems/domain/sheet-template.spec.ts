@@ -238,3 +238,31 @@ describe('Marcador, Escolha e Marcas', () => {
     expect(tableFieldValue(NEW[1]!, {}, 1)).toBeNull()
   })
 })
+
+describe('Seções', () => {
+  const WITH_SECTIONS: SheetField[] = [
+    { id: 's1', label: 'Combate', type: 'SECAO' },
+    { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+    { id: 's2', label: 'Magias', type: 'SECAO' },
+    { id: 'mana', label: 'Mana', type: 'RECURSO' },
+  ]
+
+  it('a seção é um campo com nome, sem valor nem teste', () => {
+    const result = normalizeSheetFields([
+      { label: ' Combate ', type: 'SECAO', options: ['x'], marks: 2 },
+      { label: 'Força', type: 'ATRIBUTO' },
+    ])
+    expect(result.ok && result.value).toEqual([
+      { id: 'c1', label: 'Combate', type: 'SECAO' },
+      { id: 'c2', label: 'Força', type: 'ATRIBUTO' },
+    ])
+    expect(normalizeSheetFields([{ label: '', type: 'SECAO' }])).toEqual({ ok: false, error: 'Dê um nome para cada campo da ficha' })
+    expect(isRollable('SECAO')).toBe(false)
+  })
+
+  it('valores enviados ou guardados para uma seção são ignorados', () => {
+    expect(normalizeSheetValues(WITH_SECTIONS, { s1: 5, for: 12 })).toEqual({ ok: true, value: { for: 12 } })
+    expect(readSheetValues(WITH_SECTIONS, { s1: 5, s2: 'x', mana: { current: 2, max: 4 } })).toEqual({ mana: { current: 2, max: 4 } })
+    expect(tableFieldValue(WITH_SECTIONS[0]!, {}, 1)).toBeNull()
+  })
+})

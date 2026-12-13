@@ -20,7 +20,7 @@ export interface SheetFieldTypeInfo {
   hint: string
 }
 
-/** Ordem em que os grupos aparecem na ficha. */
+/** Ordem em que os grupos aparecem na ficha (sem seções). A Seção fica fora: não é um campo com valor. */
 export const SHEET_FIELD_TYPES: SheetFieldTypeInfo[] = [
   { type: 'ATRIBUTO', label: 'Atributo', group: 'Atributos', hint: 'Número; na mesa, tocar rola o teste do sistema.' },
   { type: 'PERICIA', label: 'Perícia', group: 'Perícias', hint: 'Número; na mesa, tocar rola o teste do sistema.' },
@@ -32,9 +32,23 @@ export const SHEET_FIELD_TYPES: SheetFieldTypeInfo[] = [
   { type: 'TEXTO', label: 'Texto', group: 'Anotações', hint: 'Texto curto (ex.: Antecedente).' },
 ]
 
+/** A Seção: o título que separa a ficha em partes (ex.: Combate, Magias). */
+export const SECTION_INFO: SheetFieldTypeInfo = {
+  type: 'SECAO',
+  label: 'Seção',
+  group: 'Seções',
+  hint: 'Título que separa a ficha em partes (ex.: Combate, Magias); os campos abaixo dela ficam na seção. Sem seções, a ficha agrupa os campos pelo tipo.',
+}
+
 export function sheetFieldTypeInfo(type: SheetFieldType): SheetFieldTypeInfo {
+  if (type === 'SECAO') return SECTION_INFO
   return SHEET_FIELD_TYPES.find((t) => t.type === type) ?? SHEET_FIELD_TYPES.find((t) => t.type === 'NUMERO')!
 }
+
+export const isSection = (field: Pick<SheetField, 'type'>) => field.type === 'SECAO'
+
+/** A ficha está dividida em seções (pelo menos uma)? */
+export const usesSections = (fields: readonly Pick<SheetField, 'type'>[]) => fields.some(isSection)
 
 /** Opções de uma Escolha como vão para o servidor: sem espaços nas pontas, sem vazias nem repetidas. */
 export function cleanOptions(options: readonly string[] | undefined): string[] {
@@ -88,6 +102,15 @@ export function npcFieldsFromSheet(fields: readonly SheetField[], lifeField: str
   return fields.filter((f) => !f.id || f.id !== lifeField).map((f) => ({ ...f }))
 }
 
+/** Leva o item da posição `from` para a `to` (arrastar); fora da lista não faz nada. */
+export function moveTo<T>(list: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return list
+  const copy = [...list]
+  const [item] = copy.splice(from, 1)
+  copy.splice(to, 0, item!)
+  return copy
+}
+
 /** Troca de posição com o vizinho (−1 = sobe, +1 = desce); fora da lista não faz nada. */
 export function moveField<T>(list: T[], index: number, direction: -1 | 1): T[] {
   const target = index + direction
@@ -105,6 +128,42 @@ export interface SheetGroup {
 /** Campos agrupados por tipo, na ordem de `SHEET_FIELD_TYPES` (grupos vazios saem). */
 export function groupSheetFields(fields: SavedSheetField[]): SheetGroup[] {
   return SHEET_FIELD_TYPES.map((info) => ({ info, fields: fields.filter((f) => f.type === info.type) })).filter((g) => g.fields.length)
+}
+
+export interface SheetSection {
+  key: string
+  /** Nome da seção (`null` = os campos antes da primeira seção, sem título). */
+  title: string | null
+  fields: SavedSheetField[]
+}
+
+/**
+ * Partes da ficha como ela aparece: com seções, cada uma com os campos que vêm abaixo dela, na
+ * ordem do dono (os de antes da primeira ficam no topo, sem título); sem seções, os grupos por
+ * tipo (Atributos, Perícias…). Partes vazias saem.
+ */
+export function sheetSections(fields: SavedSheetField[]): SheetSection[] {
+  if (!usesSections(fields)) return groupSheetFields(fields).map((g) => ({ key: g.info.type, title: g.info.group, fields: g.fields }))
+  const sections: SheetSection[] = [{ key: 'topo', title: null, fields: [] }]
+  for (const field of fields) {
+    if (isSection(field)) sections.push({ key: field.id, title: field.label, fields: [] })
+    else sections[sections.length - 1]!.fields.push(field)
+  }
+  return sections.filter((s) => s.fields.length)
+}
+
+/**
+ * Campos da prévia ao vivo do editor (ainda sem salvar): sem nome vira "(sem nome)", as opções
+ * da Escolha já limpas e as Marcas dentro da faixa, como a ficha vai ficar.
+ */
+export function previewFields(fields: readonly SheetField[]): SavedSheetField[] {
+  return fields.map((f, i) => ({
+    ...f,
+    id: f.id || `previa-${i}`,
+    label: f.label.trim() || '(sem nome)',
+    ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
+    ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
+  }))
 }
 
 export function isResource(value: SheetValue | undefined): value is ResourceValue {
@@ -143,6 +202,7 @@ export function resourceValue(values: SheetValues, id: string): ResourceValue {
 
 /** O que mostrar na ficha para um campo ("—" quando está vazio). */
 export function displayValue(field: SavedSheetField, values: SheetValues): string {
+  if (field.type === 'SECAO') return ''
   if (field.type === 'TEXTO' || field.type === 'ESCOLHA') return textValue(values, field.id) || '—'
   if (field.type === 'MARCADOR') return checkedValue(values, field.id) ? 'Sim' : 'Não'
   if (field.type === 'MARCAS') return `${marksValue(values, field)}/${marksOf(field)}`
@@ -163,7 +223,7 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
   const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.trunc(n)))
   for (const field of fields) {
     const v = values[field.id]
-    if (v === undefined || v === '') continue
+    if (v === undefined || v === '' || field.type === 'SECAO') continue
     if (field.type === 'TEXTO') {
       const text = typeof v === 'string' ? v.trim() : ''
       if (text) out[field.id] = text

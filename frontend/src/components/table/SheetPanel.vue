@@ -123,14 +123,16 @@
       </template>
 
       <!-- Ficha própria do sistema da mesa: atributos/perícias rolam o teste, recursos têm − e + -->
-      <section v-if="systemGroups.length" class="mt-5 border-t border-line pt-3" data-testid="system-sheet">
+      <section v-if="systemSections.length" class="mt-5 border-t border-line pt-3" data-testid="system-sheet">
         <h3 class="mb-2 text-sm font-semibold text-fg">Ficha do sistema</h3>
-        <div v-for="group in systemGroups" :key="group.info.type" class="mb-3">
-          <p class="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</p>
+        <div v-for="section in systemSections" :key="section.key" class="mb-3" :data-testid="`system-section-${section.key}`">
+          <p v-if="section.title" class="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ section.title }}</p>
 
-          <ul v-if="group.rollable" class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
-            <li v-for="field in group.fields" :key="field.id">
+          <!-- Dois por linha (a partir de 380px); Recurso, Marcas e Texto ocupam a linha toda -->
+          <div class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
+            <template v-for="field in section.fields" :key="field.id">
               <button
+                v-if="isRollable(field.type)"
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
                 :disabled="rolling"
@@ -141,26 +143,21 @@
                 <span v-if="attributeName(field)" class="shrink-0 text-[0.7rem] font-semibold tracking-wide text-fg-muted">{{ attributeName(field) }}</span>
                 <span class="text-sm font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</span>
               </button>
-            </li>
-          </ul>
 
-          <div v-else-if="group.info.type === 'RECURSO'" class="space-y-3">
-            <ResourceBar
-              v-for="field in group.fields"
-              :key="field.id"
-              :label="field.label"
-              kind="custom"
-              :value="resourceValue(systemValues, field.id).current"
-              :max="resourceValue(systemValues, field.id).max"
-              editable
-              @change="$emit('sheet-resource', field.id, $event)"
-            />
-          </div>
+              <ResourceBar
+                v-else-if="field.type === 'RECURSO'"
+                class="col-span-full my-1"
+                :label="field.label"
+                kind="custom"
+                :value="resourceValue(systemValues, field.id).current"
+                :max="resourceValue(systemValues, field.id).max"
+                editable
+                @change="$emit('sheet-resource', field.id, $event)"
+              />
 
-          <!-- Marcador: tocar marca ou desmarca (dono ou Mestre) -->
-          <ul v-else-if="group.info.type === 'MARCADOR'" class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
-            <li v-for="field in group.fields" :key="field.id">
+              <!-- Marcador: tocar marca ou desmarca (dono ou Mestre) -->
               <button
+                v-else-if="field.type === 'MARCADOR'"
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
                 :aria-pressed="checkedValue(systemValues, field.id)"
@@ -176,36 +173,35 @@
                 </span>
                 <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
               </button>
-            </li>
-          </ul>
 
-          <!-- Marcas: bolinhas (tocar marca até ela; tocar na última marcada desmarca) -->
-          <div v-else-if="group.info.type === 'MARCAS'" class="space-y-1.5">
-            <div v-for="field in group.fields" :key="field.id" class="flex items-center gap-2 rounded-md border border-line px-2 py-1.5" :data-testid="`sheet-marks-${field.id}`">
-              <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
-              <SheetMarks
-                :marks="marksOf(field)"
-                :value="marksValue(systemValues, field)"
-                :label="field.label"
-                editable
-                @change="$emit('sheet-resource', field.id, $event)"
-              />
-            </div>
+              <!-- Marcas: bolinhas (tocar marca até ela; tocar na última marcada desmarca) -->
+              <div
+                v-else-if="field.type === 'MARCAS'"
+                class="col-span-full flex items-center gap-2 rounded-md border border-line px-2 py-1.5"
+                :data-testid="`sheet-marks-${field.id}`"
+              >
+                <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+                <SheetMarks
+                  :marks="marksOf(field)"
+                  :value="marksValue(systemValues, field)"
+                  :label="field.label"
+                  editable
+                  @change="$emit('sheet-resource', field.id, $event)"
+                />
+              </div>
+
+              <div v-else-if="field.type === 'TEXTO'" class="col-span-full">
+                <p class="text-sm font-semibold text-fg">{{ field.label }}</p>
+                <p class="text-sm break-words whitespace-pre-line text-fg-muted">{{ textValue(systemValues, field.id) || '—' }}</p>
+              </div>
+
+              <!-- Número e Escolha: só consulta -->
+              <div v-else class="flex items-center gap-2 rounded-md border border-line bg-raised px-2 py-1.5">
+                <span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{{ field.label }}</span>
+                <span class="max-w-[60%] truncate text-sm font-bold text-fg tabular-nums">{{ displayValue(field, systemValues) }}</span>
+              </div>
+            </template>
           </div>
-
-          <dl v-else-if="group.info.type === 'NUMERO'" class="grid grid-cols-3 gap-1.5 text-center">
-            <div v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-1 py-1.5">
-              <dt class="truncate text-[0.7rem] font-semibold tracking-wide text-fg-muted uppercase">{{ field.label }}</dt>
-              <dd class="text-lg font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</dd>
-            </div>
-          </dl>
-
-          <dl v-else class="space-y-1.5">
-            <div v-for="field in group.fields" :key="field.id">
-              <dt class="text-sm font-semibold text-fg">{{ field.label }}</dt>
-              <dd class="text-sm break-words whitespace-pre-line text-fg-muted">{{ textValue(systemValues, field.id) || '—' }}</dd>
-            </div>
-          </dl>
         </div>
       </section>
     </template>
@@ -230,15 +226,16 @@ import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestCont
 import {
   ALL_BASE_PARTS,
   checkedValue,
+  displayValue,
   fieldAttribute,
   fieldAttributeShort,
-  groupSheetFields,
   hasPart,
   isRollable,
   marksOf,
   marksValue,
   numberValue,
   resourceValue,
+  sheetSections,
   textValue,
 } from '@/domain/system-sheet'
 import { testEffects } from '@/domain/token-effects'
@@ -293,13 +290,12 @@ function rollField(fieldId: string) {
 }
 
 /**
- * Campos da ficha do sistema, agrupados (atributos e perícias rolam). O Recurso que é a
- * Vida da peça fica de fora: ele aparece na barra de Vida.
+ * Campos da ficha do sistema, nas seções do dono (ou agrupados pelo tipo, sem seções);
+ * atributos e perícias rolam. O Recurso que é a Vida da peça fica de fora: ele aparece na barra de Vida.
  */
-const systemGroups = computed(() => {
+const systemSections = computed(() => {
   const lifeField = props.sheet?.systemSheet?.lifeField
-  const fields = (props.sheet?.systemSheet?.fields ?? []).filter((f) => f.id !== lifeField)
-  return groupSheetFields(fields).map((g) => ({ ...g, rollable: isRollable(g.info.type) }))
+  return sheetSections((props.sheet?.systemSheet?.fields ?? []).filter((f) => f.id !== lifeField))
 })
 
 /** Atributo da perícia do sistema (o teste usa nas regras estilo D&D e Ordem Paranormal). */

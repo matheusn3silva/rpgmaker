@@ -138,3 +138,25 @@ describe('SheetPanel — ficha do sistema', () => {
     ])
   })
 })
+
+describe('SheetPanel — seções da ficha do sistema', () => {
+  test('com seções, mostra os campos de cada uma na ordem do dono (sem os grupos por tipo)', () => {
+    const wrapper = mountPanel(
+      sheet({
+        fields: [
+          { id: 'combate', label: 'Combate', type: 'SECAO' },
+          { id: 'def', label: 'Defesa', type: 'NUMERO' },
+          { id: 'fur', label: 'Furtividade', type: 'PERICIA' },
+          { id: 'magias', label: 'Magias', type: 'SECAO' },
+          { id: 'san', label: 'Sanidade', type: 'RECURSO' },
+        ],
+        values: { fur: 45, def: 12, san: { current: 4, max: 5 } },
+      }),
+    )
+    const combat = wrapper.get('[data-testid="system-section-combate"]').text()
+    expect(combat).toContain('Combate')
+    expect(combat.indexOf('Defesa')).toBeLessThan(combat.indexOf('Furtividade'))
+    expect(wrapper.get('[data-testid="system-section-magias"]').text()).toContain('Sanidade')
+    expect(wrapper.get('[data-testid="system-sheet"]').text()).not.toContain('Perícias')
+  })
+})

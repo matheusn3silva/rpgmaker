@@ -23,13 +23,13 @@
     </dl>
 
     <!-- Ficha de NPC do sistema -->
-    <section v-if="systemGroups.length" class="space-y-2" data-testid="npc-system-fields">
-      <div v-for="group in systemGroups" :key="group.info.type">
-        <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">{{ group.info.group }}</h3>
+    <section v-if="systemSections.length" class="space-y-2" data-testid="npc-system-fields">
+      <div v-for="section in systemSections" :key="section.key">
+        <h3 v-if="section.title" class="mb-1 text-xs tracking-wider text-fg-faint uppercase">{{ section.title }}</h3>
         <ul class="grid grid-cols-1 gap-1" :class="!compact && 'sm:grid-cols-2'">
-          <li v-for="field in group.fields" :key="field.id">
+          <li v-for="field in section.fields" :key="field.id" :class="!compact && field.type === 'TEXTO' && 'sm:col-span-2'">
             <button
-              v-if="rollable && group.rollable"
+              v-if="rollable && isRollable(field.type)"
               type="button"
               class="flex w-full items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-left text-sm hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
               :disabled="busy"
@@ -106,7 +106,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { formulaIn } from '@/domain/bestiary'
 import { IMPORTANCE_INFO, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
-import { displayValue, groupSheetFields, isRollable } from '@/domain/system-sheet'
+import { displayValue, isRollable, sheetSections } from '@/domain/system-sheet'
 import type { Npc, NpcSheet } from '@/types/npc.types'
 import type { SavedSheetField } from '@/types/system.types'
 
@@ -127,7 +127,8 @@ defineEmits<{ attack: [attack: NpcSheet['attacks'][number]]; 'roll-field': [fiel
 const pdf = computed(() => usesPdfSheet(props.npc.system))
 
 const values = computed(() => props.npc.systemSheet ?? {})
-const systemGroups = computed(() => (pdf.value ? [] : groupSheetFields(props.fields ?? []).map((g) => ({ ...g, rollable: isRollable(g.info.type) }))))
+/** Com seções, a ordem do dono; sem seções, os grupos por tipo. */
+const systemSections = computed(() => (pdf.value ? [] : sheetSections(props.fields ?? [])))
 
 const numbers = computed(() =>
   [
@@ -155,7 +156,7 @@ const empty = computed(
     !texts.value.length &&
     !(pdf.value && (props.npc.secrets.length || props.npc.connections.length || props.npc.hooks.length)) &&
     !numbers.value.length &&
-    !systemGroups.value.length &&
+    !systemSections.value.length &&
     !props.npc.attacks.length,
 )
 </script>

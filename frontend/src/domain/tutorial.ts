@@ -128,6 +128,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
       'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade ou Mana; as habilidades podem gastá-lo), **Marcas** (bolinhas, como os testes contra a morte), **Marcador** (sim ou não, como Inspiração), **Número** (como Defesa), **Escolha** (uma opção de uma lista que você escreve, como Alinhamento) e **Texto** (como Antecedente).',
+      'Toque em **Adicionar seção** para dividir a ficha em partes com nome (como Combate e Magias): os campos abaixo de uma seção ficam nela. Arraste os campos pela alça (ou use as setas) para mudar a ordem. Ao lado (no celular, na aba **Prévia**), a ficha aparece como o jogador vai ver.',
       'Em **Ficha de NPC**, monte do mesmo jeito a ficha dos NPCs do seu sistema (ou toque em **Começar com os campos da ficha do sistema**). Na mesa, os Atributos e as Perícias do NPC rolam o teste.',
       'Escolha o **atributo** de cada perícia (por exemplo, Furtividade → Destreza). As regras **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo** (estilo Ordem Paranormal) usam esse atributo no teste.',
       'Em **Ficha base do RPG Maker**, escolha quais partes da ficha do RPG Maker o seu sistema usa: **Atributos**, **Perícias** e **Habilidades** (o Arquétipo, com Centelha e Brasa, é só do RPG Maker). Sem os Atributos, escolha em **Vida na mesa** o Recurso que vira a Vida da peça. Em **Iniciativa na mesa**, escolha o atributo do teste de iniciativa (padrão: a DES).',
@@ -137,6 +138,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       'O sistema é escolhido ao **criar a mesa** e pode ser trocado pelo Mestre no painel **Mesa**.',
       'Os campos do sistema se somam às partes da ficha do RPG Maker que ele usa: toda ficha desse sistema ganha a aba **Ficha do sistema**.',
+      'Sem seções, a ficha agrupa os campos pelo tipo (Atributos, Perícias, Recursos…).',
       'Um sistema em uso numa mesa, numa ficha ou num NPC não pode ser excluído: troque o sistema deles antes.',
       'As classes do seu sistema (como Cavaleiro ou Mago) são criadas no menu **Classes**.',
     ],

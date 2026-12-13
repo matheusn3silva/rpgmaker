@@ -8,6 +8,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Seções e prévia na ficha do sistema**
+- Quem cria um sistema agora pode dividir a ficha em **seções** com nome, como Combate, Magias ou Equipamento: toque em **Adicionar seção** e ponha os campos abaixo dela, na ordem que quiser. Sem seções, a ficha continua agrupada pelo tipo (Atributos, Perícias, Recursos…).
+- Para mudar a ordem, arraste os campos pela alça (no celular também) ou use as setas.
+- Ao lado da lista de campos aparece a **prévia** da ficha, que muda enquanto você edita (no celular, na aba **Prévia**). Dá para preencher a prévia para testar: nada dela é salvo.
+- As seções valem para a ficha do sistema e para a ficha de NPC, e aparecem na ficha do personagem, na mesa e na página do sistema.
+
 **Novos tipos de campo na ficha do sistema**
 - Quem cria um sistema ganhou três tipos de campo novos para a ficha (e para a ficha de NPC):
   - **Marcador**: sim ou não, como Inspiração ou uma condição;
