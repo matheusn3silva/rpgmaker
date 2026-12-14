@@ -22,6 +22,44 @@ Nada ainda.
 
 ---
 
+## [2.3.0] — 2026-12-14
+
+### docs: versão 2.3.0  (branch `docs/versao-2.3.0`)
+- **Onde:** `CHANGELOG.md` (a seção "Próxima versão" vira 2.3.0); este arquivo (o que estava em "Não lançado" vira 2.3.0); `CLAUDE.md` (versão atual); `backend/package.json`, `frontend/package.json` e os dois `package-lock.json` (2.2.0 → 2.3.0).
+- **O quê:** marca o lançamento. Os PRs #107 a #109 (fundo com runas, dados e mapas; efeito "Perde a vez"; habilidades com alvos) foram mesclados na `develop`, em ordem, e a `develop` vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-14, depois de testar ("junta as PR e poste do main"). A produção é atualizada a partir da `main`.
+- **Impacto:** só documentação e número de versão. A atualização da produção aplica a migration `20261231800000_alvos_das_habilidades`.
+
+### feat: habilidades com alvos (dano, cura e efeito nas peças escolhidas)  (branch `feat/efeitos-nas-habilidades`)
+- **Onde:**
+  - Banco: migration `20261231800000_alvos_das_habilidades` (`Skill.targeting` e `CharacterSkill.targeting`, JSONB, nulo = sem alvos).
+  - Backend: `tables/domain/skill-targeting.ts` (`normalizeSkillTargeting`, `targetsError`, `targetsMessage`, `joinNames`; `SKILL_TARGETS_MAX` = 20), `tables/dto/skill-targeting.dto.ts` (`SkillTargetingDto`, o efeito reusa o `AddEffectDto`), `tables/skill-targeting-json.ts` (`targetingJson`: nulo vira `Prisma.DbNull`), `characters/dto/skill-input.dto.ts` e `classes/dto/class-input.dto.ts` (`targeting`), `characters/character-skills.service.ts` (grava; confere de novo se os alvos ou o tipo mudarem), `classes/domain/class-rules.ts`, `classes.service.ts` (salvar e copiar) e `class.mapper.ts`, `tables/dto/play-input.dto.ts` (`RollDto.targetTokenIds`), `tables/table-combat.service.ts` (`checkSkillTargets`: mesma cena e quem usa pode afetar; `applySkill`: efeito e depois dano/cura, numa gravação otimista por peça; `affect` aceita "nada a mudar"), `tables/table-play.service.ts` (`useSkill` confere os alvos antes de gastar, aplica depois de rolar, guarda `targetRoll`, `targets` e `effect` no `roll.skill`; `pickSkill` leva `targeting` para a Ficha da mesa).
+  - Frontend: `domain/skill-targeting.ts` (espelho: `readSkillTargeting`, `targetingError`, `targetingPayload`, `targetingSummary`, `toggleTarget`, `targetsCountLabel`), `domain/token-effects.ts` (`effectFromForm`), `components/table/EffectForm.vue` (campos do efeito tirados do `TokenCombat`, reusados no editor da habilidade), `components/character/SkillModal.vue` ("Alvos na mesa"), `SkillCard.vue` e `table/SheetSkillsTab.vue` (resumo com o ícone de mira), `components/table/SkillAimBar.vue` (barra do modo de mirar), `TableCanvas.vue` (`aimTargets`/`aim`: tocar ou Enter numa peça marca o alvo, sem escolher nem arrastar; mira vermelha), `views/tables/TableView.vue` (`startAiming`, `aimAt`, `confirmAim`, `stopAiming`; Esc cancela; no celular a gaveta fecha e volta), `RollResultView.vue` ("Cura" e o efeito nos alvos), `domain/character-form.ts`, `domain/classes.ts`, `domain/character-transfer.ts` (formato v7), tipos e `domain/tutorial.ts`.
+- **O quê:** a habilidade (do personagem ou da classe) pode ter alvos: o que o dado da descrição faz em cada alvo (`DANO`, `CURA` ou `NENHUM`) e um efeito pronto (o mesmo da aba Combate, com "Perde a vez"). Na mesa, **Usar** entra no modo de mirar; ao confirmar, o servidor gasta os custos, rola uma vez e aplica o mesmo resultado em cada peça (peça morta fica de fora; peça com 12 efeitos só não ganha o efeito). A mensagem do chat diz os alvos sem números.
+- **Por quê:** pedido do autor em 2026-12-14 ("ao clicar usar em uma habilidade com efeito, escolhemos quais peças serão afetadas, já definido dano/cura ou pular turno… evitando do jogador ou mestre ter que colocar 1 por 1"). Escolhas do autor: aplicar o dano nos alvos (com cura como opção), nas habilidades do personagem e das classes, e escolher os alvos tocando no mapa.
+- **Impacto:** migration nova (colunas nulas, nada muda para as habilidades antigas). `POST /tables/:id/rolls` aceita `targetTokenIds` (400 sem alvos na habilidade, repetidos, mais de 20 ou de outra cena; 404 em peça que a pessoa não vê). Exportação `rpgmaker.character` v7 (lê v1 a v6). Testes: `skill-targeting.spec.ts`, `class-rules.spec.ts`, `test/skill-targeting.e2e-spec.ts`, `tests/domain/skill-targeting.test.ts`, `character-transfer.test.ts`, `classes.test.ts`, `character-sheet.test.ts`, `skill-aim-bar.test.ts`, `table-canvas-selection.test.ts` e `roll-result.test.ts`.
+
+### feat: efeito que faz a peça perder a vez na batalha  (branch `feat/pular-turno`)
+- **Onde:**
+  - Backend: `tables/domain/token-effects.ts` (`TokenEffect.skipTurn`, `normalizeEffect`, `skipTurnEffect`), `tables/domain/initiative.ts` (`combatMessages.skipped`), `tables/dto/combat-input.dto.ts` (`AddEffectDto.skipTurn`, opcional, booleano), `tables/table-combat.service.ts` (`addEffect` guarda; `turnStart` devolve `skipBy`), `tables/table-battle.service.ts` (`change` publica a fila e, se a vez mudou, chama `startTurn`, que agora devolve a fila final; a peça que perde a vez termina o turno sozinha, com um limite de pulos igual ao tamanho da fila).
+  - Frontend: `types/table.types.ts` (`TokenEffect.skipTurn`), `domain/token-effects.ts` (`emptyEffect`, `SKIP_TURN_LABEL`, `perTurnLabel`, `effectDetails` com "Perde a vez" primeiro, `effectAriaLabel`), `components/table/TokenCombat.vue` (chave `BaseSwitch` "Perde a vez" no efeito novo), `components/table/EffectList.vue` (o texto do leitor de tela vem de `effectAriaLabel`), `domain/tutorial.ts`.
+- **O quê:** o efeito pode ter `skipTurn`. Quando a vez chega numa peça viva com um efeito assim, o servidor aplica o começo do turno (dano/cura por turno, como antes), escreve no chat "X perde a vez (Efeito)." e termina o turno dela (o `turns` dos efeitos cai, como num turno normal). Se a próxima também perde a vez, o pulo continua; depois de pular tantas vezes quanto o tamanho da fila, a vez fica com quem estiver.
+- **Por quê:** pedido do autor em 2026-12-14 (efeitos de habilidade com "dano/cura ou pular turno"); este PR é a base do efeito nas habilidades.
+- **Impacto:** sem migration (o efeito é JSON em `TableToken.effects`; efeitos antigos leem `skipTurn: false`). A resposta de `end-turn`/`next-round`/início da batalha já vem com a vez depois dos pulos. Testes: `token-effects.spec.ts` ("perde a vez"), `initiative.spec.ts`, `board.mapper.spec.ts`, `test/table-battle.e2e-spec.ts` ("batalha: perde a vez"), `tests/domain/token-effects.test.ts` e `tests/components/token-combat.test.ts`.
+
+### feat: fundo animado com runas, dados e mapas no lugar das brasas  (branch `feat/fundo-de-runas`)
+- **Onde:**
+  - `domain/embers.ts` → `domain/backdrop.ts`: os desenhos (`GLYPHS`: 13 runas do alfabeto rúnico antigo, d20, d8 e d6 com os pontos, mapa com trilha pontilhada e X, rosa dos ventos; caminhos SVG numa caixa 24 × 24), o sorteio por tipo (`GLYPH_KIND_WEIGHTS`: metade runas, 30% dados, 20% mapas; `pickGlyph`), quantos cabem (`markCount`: um a cada 70 mil px², entre 6 e 18), o nascimento num lugar livre (`spawnMark`, tamanho por tipo em `MARK_SIZES`), a deriva (`stepMark`), o aparecer e sumir (`markAlpha`, suave nas pontas) e a preferência (`backdropEnabled`, `savedBackdropChoice`, que lê também a chave antiga `rpgmaker.embers`).
+  - `components/ui/EmberBackground.vue` → `components/ui/RpgBackdrop.vue`: `Path2D` montados uma vez, traço de 1,5 px, pontilhado na trilha do mapa, 30 quadros por segundo (`BACKDROP_FRAME_MS`), parado com a aba escondida.
+  - `stores/embers.store.ts` → `stores/backdrop.store.ts` (`useBackdropStore`, `rpgmaker.backdrop`).
+  - `assets/main.css`: `--c-embers`/`--embers-opacity` → `--c-backdrop`/`--backdrop-opacity` (dourado, lilás no Roxo, entalhe nas madeiras).
+  - `layouts/AppLayout.vue`, `layouts/AuthLayout.vue`, `views/settings/AccountSettingsView.vue` (texto da chave; `backdrop-switch`), `domain/tutorial.ts`, `README.md`, `CLAUDE.md` e `docs/dev/FRONTEND.md`.
+- **O quê:** o fundo animado deixa de ser brasas subindo e passa a ser runas, dados e mapas que aparecem num lugar livre, ficam alguns segundos (7 a 12 s de vida) e somem, derivando um pouco para cima; os dados giram devagar.
+- **Por quê:** pedido do autor em 2026-12-14 ("não gostei da brasa, altere para runas, dados e mapas RPG aparecendo e sumindo").
+- **Impacto:** só visual. A escolha salva na versão com brasas continua valendo. Testes: `tests/domain/backdrop.test.ts` (desenhos, sorteio, lugar livre, ciclo, preferência, store e `BaseSwitch`).
+
+---
+
 ## [2.2.0] — 2026-12-14
 
 ### docs: versão 2.2.0  (branch `docs/versao-2.2.0`)

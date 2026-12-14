@@ -109,6 +109,9 @@ model Skill {
   resourceField String? @db.VarChar(40)
   resourceCost  Int     @default(0)
 
+  /// Alvos e efeito na mesa (`{ roll, effect }`, tables/domain/skill-targeting.ts; null = sem alvos).
+  targeting Json?
+
   classId Int
   class   RPGClass @relation(fields: [classId], references: [id], onDelete: Cascade)
 
@@ -208,6 +211,9 @@ model CharacterSkill {
   /// Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta na mesa (id do campo) e quanto.
   resourceField String? @db.VarChar(40)
   resourceCost  Int     @default(0)
+
+  /// Alvos e efeito na mesa (`{ roll, effect }`, tables/domain/skill-targeting.ts; null = sem alvos).
+  targeting Json?
 
   characterId Int
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)

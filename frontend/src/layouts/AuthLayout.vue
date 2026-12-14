@@ -1,7 +1,7 @@
 <template>
   <div class="board relative min-h-screen flex items-center justify-center px-4 py-10 text-fg overflow-hidden">
-    <!-- Brasas subindo atrás de tudo (Configurações → Aparência → Fundo animado) -->
-    <EmberBackground v-if="embersStore.enabled" class="absolute inset-0" />
+    <!-- Runas, dados e mapas atrás de tudo (Configurações → Tema → Fundo animado) -->
+    <RpgBackdrop v-if="backdropStore.enabled" class="absolute inset-0" />
 
     <!-- Luz de vela suave atrás do cartão -->
     <div
@@ -38,13 +38,13 @@
 
 <script setup lang="ts">
 import AppWordmark from '@/components/ui/AppWordmark.vue'
-import EmberBackground from '@/components/ui/EmberBackground.vue'
-import { useEmbersStore } from '@/stores/embers.store'
+import RpgBackdrop from '@/components/ui/RpgBackdrop.vue'
+import { useBackdropStore } from '@/stores/backdrop.store'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import OrnamentDivider from '@/components/ui/OrnamentDivider.vue'
 import ThemeToggle from '@/components/ui/ThemeToggle.vue'
 
 defineProps<{ title?: string; subtitle?: string }>()
 
-const embersStore = useEmbersStore()
+const backdropStore = useBackdropStore()
 </script>

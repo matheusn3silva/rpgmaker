@@ -61,7 +61,7 @@
         :data-token-id="token.id"
         class="group absolute flex items-center justify-center outline-none"
         :class="[
-          tool === 'move' ? (canControl(token) ? 'cursor-grab' : 'cursor-pointer') : 'pointer-events-none',
+          aimTargets ? 'cursor-crosshair' : tool === 'move' ? (canControl(token) ? 'cursor-grab' : 'cursor-pointer') : 'pointer-events-none',
           // Andar desliza; mudar o tamanho cresce/encolhe com um leve pulo (não ao arrastar a alça)
           isDragging(token.id) ? 'z-30 cursor-grabbing' : resizeDraft?.id === token.id ? '' : TOKEN_TRANSITION,
           isPicked(token.id) && 'z-20',
@@ -99,6 +99,17 @@
           class="pointer-events-none absolute -inset-1.5 animate-pulse rounded-full border-4 border-dashed border-accent"
           data-testid="token-turn"
         />
+
+        <!-- Modo de mirar (habilidade com alvos): a peça escolhida como alvo ganha a mira -->
+        <span
+          v-if="aimTargets?.includes(token.id)"
+          class="pointer-events-none absolute -inset-2 flex items-start justify-end rounded-full border-4 border-danger"
+          data-testid="token-target"
+        >
+          <span class="-mt-2 -mr-2 flex rounded-full bg-danger-bg p-1 text-on-danger shadow-md">
+            <AppIcon name="target" :size="16" />
+          </span>
+        </span>
 
         <!-- Morta: caveira por cima do retrato -->
         <span v-if="token.dead" class="pointer-events-none absolute inset-0 flex items-center justify-center" data-testid="token-dead">
@@ -278,6 +289,11 @@ const props = defineProps<{
   multiSelect?: boolean
   /** (Mestre) Raio da visão que ele está escolhendo na barra da Visão: um círculo tracejado no mapa. */
   visionPreview?: { tokenId: number; vision: number | null } | null
+  /**
+   * Modo de mirar (habilidade com alvos): as peças escolhidas como alvo. Enquanto não for
+   * `null`, tocar numa peça avisa (`aim`) em vez de escolher ou arrastar.
+   */
+  aimTargets?: number[] | null
 }>()
 
 const emit = defineEmits<{
@@ -299,6 +315,8 @@ const emit = defineEmits<{
   ruler: [line: { from: Point; to: Point } | null]
   /** Dois toques numa peça (ou Enter nela já escolhida): abrir a Ficha dela. */
   open: [id: number]
+  /** Modo de mirar: tocou numa peça (escolher ou tirar dos alvos). */
+  aim: [id: number]
 }>()
 
 const camera = defineModel<Camera>('camera', { required: true })
@@ -596,6 +614,13 @@ function onDown(event: PointerEvent) {
     return
   }
 
+  // Modo de mirar: tocar numa peça a escolhe (ou tira) como alvo; arrastar no vazio anda pela mesa
+  if (props.aimTargets) {
+    const el = (event.target as HTMLElement).closest<HTMLElement>('[data-token-id]')
+    gesture = el ? { kind: 'token', id: Number(el.dataset.tokenId), additive: false } : panGesture
+    return
+  }
+
   if (props.tool === 'draw') {
     const w = worldPoint(event)
     gesture = { kind: 'draw', points: [w] }
@@ -768,7 +793,8 @@ function onUp(event: PointerEvent) {
   if (g.kind === 'token') {
     const d = drag.value
     drag.value = null
-    if (d?.moved) {
+    if (props.aimTargets) emit('aim', g.id)
+    else if (d?.moved) {
       const cell = cellAt({ x: d.pos.x + 0.5, y: d.pos.y + 0.5 })
       if (d.group) tryMoveGroup(d.group, { x: cell.x - d.origin.x, y: cell.y - d.origin.y })
       else tryMove(d.id, cell)
@@ -977,6 +1003,11 @@ function tapToken(id: number) {
 }
 
 function onTokenKey(event: KeyboardEvent, token: BoardToken) {
+  // Modo de mirar: Enter escolhe ou tira a peça dos alvos (o Esc fica com quem mira)
+  if (props.aimTargets) {
+    if (event.key === 'Enter') emit('aim', token.id)
+    return
+  }
   if (event.key === 'Escape') {
     pick([])
     return

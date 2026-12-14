@@ -8,6 +8,7 @@ import type { ClassInput, RPGClass, RPGClassWithSkills, SkillDraft, SparkAttribu
 import { DEFAULT_SKILL_TYPE } from './labels'
 import { isSparkAttribute } from '@/utils/spark'
 import { skillResourcePayload, type SkillResourceOption } from './skill-resource'
+import { readSkillTargeting, targetingPayload } from './skill-targeting'
 
 export const CLASS_LIMITS = {
   name: 50,
@@ -108,6 +109,7 @@ export function classToForm(c: RPGClassWithSkills): ClassForm {
       upgradeDescription: s.upgradeDescription ?? '',
       resourceField: s.resourceField ?? null,
       resourceCost: s.resourceCost ?? 0,
+      targeting: readSkillTargeting(s.targeting, s.type),
     })),
   }
 }
@@ -153,6 +155,7 @@ export function classPayload(form: ClassForm, usesSpark: boolean, creating: bool
         sparkCost: withCost ? cost(s.sparkCost) : 0,
         upgradeDescription: upgrade || null,
         emberCost: upgrade ? cost(s.emberCost) : 0,
+        targeting: targetingPayload(s.targeting, s.type, usesSpark),
         ...skillResourcePayload(s, usesSpark ? [] : resources),
       }
     }),

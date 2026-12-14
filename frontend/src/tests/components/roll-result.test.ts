@@ -91,6 +91,26 @@ describe('RollResultView', () => {
     expect(wrapper.text()).not.toContain('falhou')
   })
 
+  test('habilidade com alvos: a cura aparece como "Cura" e o efeito que entrou neles', () => {
+    const roll: RollResult = {
+      ...d8plus2,
+      skill: {
+        name: 'Bênção',
+        sparkCost: 0,
+        damageFormula: '1d8+2',
+        targetRoll: 'CURA',
+        targets: [{ name: 'Iris' }, { name: 'Urso', dead: true }],
+        effect: { name: 'Abençoado', kind: 'BUFF', icon: 'blessed' },
+      },
+    }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.get('[data-testid="skill-damage"]').text()).toContain('Cura')
+    expect(wrapper.get('[data-testid="skill-effect"]').text()).toBe('Abençoado nos alvos')
+    // Nenhum alvo ganhou o efeito (morto ou sem espaço): a linha não aparece
+    const none = mount(RollResultView, { props: { roll: { ...roll, skill: { ...roll.skill!, targets: [{ name: 'Urso', dead: true }, { name: 'Lobo', full: true }] } } } })
+    expect(none.find('[data-testid="skill-effect"]').exists()).toBe(false)
+  })
+
   test('habilidade (sem teste) sem dado na descrição: só o gasto, sem dano', () => {
     const roll: RollResult = { formula: '', terms: [], total: 0, skill: { name: 'Expulsão', sparkCost: 2, damageFormula: null } }
     const wrapper = mount(RollResultView, { props: { roll } })

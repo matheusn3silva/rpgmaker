@@ -1,7 +1,9 @@
 import { ApiPropertyOptional, PartialType } from '@nestjs/swagger'
-import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { Type } from 'class-transformer'
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { SKILL_RESOURCE_COST_MAX } from '../../systems/domain/skill-resource'
+import { SkillTargetingDto } from '../../tables/dto/skill-targeting.dto'
 import { SKILL_TYPES, type SkillTypeKey } from '../domain/skill-types'
 
 const SKILL_REQUIRED_MESSAGE = 'Nome e descrição são obrigatórios'
@@ -57,6 +59,13 @@ export class CreateSkillDto {
   @Min(0, { message: RESOURCE_COST_MESSAGE })
   @Max(SKILL_RESOURCE_COST_MAX, { message: RESOURCE_COST_MESSAGE })
   resourceCost?: number
+
+  /** Alvos e efeito na mesa (`null` = sem alvos: só a rolagem no chat). */
+  @ApiPropertyOptional({ type: SkillTargetingDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SkillTargetingDto)
+  targeting?: SkillTargetingDto | null
 }
 
 /** Na edição todos os campos são opcionais; só os enviados são alterados. */

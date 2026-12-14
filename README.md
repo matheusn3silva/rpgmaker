@@ -31,9 +31,9 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - Convite por link; papéis de **Mestre** e jogador; chat (uma cor por jogador) e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`), com **dados 3D** girando no meio da mesa (d4 a d20; dá para desligar em Configurações) e cada dado desenhado com o seu formato no chat
 - Tabuleiro infinito com **cenas** (cada uma com a sua configuração; o Mestre escolhe quais jogadores veem cada cena), mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
 - Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem; também com **Ctrl+C** e **Ctrl+V**), Vida/Centelha/Brasa na peça; **dois toques** abrem a Ficha da peça, onde fica tudo dela
-- **Combate:** na aba Combate da Ficha, qualquer jogador dá dano e cura e põe efeitos (ícones com duração e dano/cura por turno) em qualquer peça; escudo e morte decidida pelo Mestre; fila da batalha com a cor de cada jogador (criaturas em vermelho, NPCs em laranja)
+- **Combate:** na aba Combate da Ficha, qualquer jogador dá dano e cura e põe efeitos (ícones com duração, dano/cura por turno e "perde a vez") em qualquer peça; escudo e morte decidida pelo Mestre; fila da batalha com a cor de cada jogador (criaturas em vermelho, NPCs em laranja)
 - **Batalha:** **iniciativa** por teste (cada um rola a da sua peça e a ordem sai sozinha), rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
-- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa (ou, nos outros sistemas, um Recurso da ficha, como Mana) e rolam o dano, rolagens prontas
+- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa (ou, nos outros sistemas, um Recurso da ficha, como Mana) e rolam o dano, habilidades com **alvos** (toque nas peças afetadas e o dano, a cura e o efeito vão para todas de uma vez), rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
 - Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), Mesa com visual moderno em azul-marinho (claro ou escuro, acompanhando o tema): barra de cima só com ícones e dicas, painel à esquerda (a Ficha com as abas Atributos, Habilidades, Inventário e Combate; a Mesa com Jogadores e as configurações), chat e dados à direita e o mapa no meio, com a largura dos painéis ajustável e as explicações no **(i)** de cada painel; menus de cima que cada um fixa ou guarda em **Mais**, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
@@ -45,7 +45,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - **NPCs** do Mestre, com menu próprio, uma galeria de cartões na cor da categoria (Vilão, Aliado ou Neutro) e a ficha de NPC do sistema (no RPG Maker, Secundário ou Importante: segredos, relação, ganchos…; nos outros, os campos que o dono do sistema montou), colocados na mesa pela aba Peças
 - **Bestiário** do Mestre: criaturas salvas numa galeria de cartões com imagem, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
-- Temas claro e escuro (o visual moderno da Mesa, em azul-marinho, no app todo), roxo e madeira (clara e escura), com uma cor e um ícone para cada menu e um fundo animado de brasas subindo (desligável); tutorial animado; feito primeiro para o celular
+- Temas claro e escuro (o visual moderno da Mesa, em azul-marinho, no app todo), roxo e madeira (clara e escura), com uma cor e um ícone para cada menu e um fundo animado com runas, dados e mapas aparecendo e sumindo (desligável); tutorial animado; feito primeiro para o celular
 
 ---
 

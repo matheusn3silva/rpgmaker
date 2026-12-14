@@ -854,28 +854,28 @@ html.vtt.dark .frame {
 }
 
 /*
- * Fundo animado de brasas (pedido do autor em 2026-12-14; components/ui/EmberBackground.vue):
- * a cor (r g b) e a força de cada tema. Fraco de propósito: fica atrás do conteúdo.
+ * Fundo animado: runas, dados e mapas (pedido do autor em 2026-12-14; components/ui/RpgBackdrop.vue):
+ * a cor (r g b) do traço e a força de cada tema. Fraco de propósito: fica atrás do conteúdo.
  */
 :root {
-  --c-embers: 194 65 12;
-  --embers-opacity: 0.45;
+  --c-backdrop: 120 84 14;
+  --backdrop-opacity: 0.3;
 }
 .dark {
-  --c-embers: 251 146 60;
-  --embers-opacity: 0.6;
+  --c-backdrop: 245 185 66;
+  --backdrop-opacity: 0.28;
 }
 .dark.roxo {
-  --c-embers: 238 181 143;
-  --embers-opacity: 0.5;
+  --c-backdrop: 200 180 240;
+  --backdrop-opacity: 0.28;
 }
 .dark.madeira {
-  --c-embers: 245 170 80;
-  --embers-opacity: 0.6;
+  --c-backdrop: 240 205 140;
+  --backdrop-opacity: 0.26;
 }
 .madeira-clara {
-  --c-embers: 150 62 18;
-  --embers-opacity: 0.45;
+  --c-backdrop: 80 50 20;
+  --backdrop-opacity: 0.28;
 }
 
 /*

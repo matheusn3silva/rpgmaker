@@ -6,6 +6,28 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## 2.3.0 — 14/12/2026
+
+Habilidades com alvos (dano, cura e efeito em várias peças de uma vez), o efeito que faz perder a vez na batalha e o fundo animado com runas, dados e mapas.
+
+**Habilidades com alvos: dano, cura e efeito de uma vez**
+- Ao criar ou editar uma habilidade (do personagem ou de uma classe), a parte **Alvos na mesa** deixa ligar **Escolher alvos ao usar**. Ali você diz o que o dado da habilidade faz nas peças (**tira Vida**, **devolve Vida** ou **só aparece no chat**) e pode **pôr um efeito pronto** nelas, como **Atordoado** com **Perde a vez**.
+- Na mesa, ao tocar em **Usar**, o mapa pede os alvos: toque nas peças afetadas (elas ganham uma mira vermelha) e em **Usar** na barra de baixo. O dano (o escudo absorve primeiro) ou a cura e o efeito vão para todas as peças de uma vez, sem precisar pôr um por um na aba Combate.
+- **Cancelar** (ou Esc) desiste sem gastar Centelha. No celular, a Ficha se recolhe enquanto você escolhe e volta depois.
+- O chat conta quem foi atingido e qual efeito entrou, sem revelar a Vida das criaturas. Peças mortas ficam de fora.
+- A habilidade com alvos ganha um ícone de mira e um resumo na ficha. O arquivo exportado do personagem leva os alvos junto (arquivos antigos continuam abrindo).
+
+**Efeito que faz perder a vez**
+- Ao pôr um efeito numa peça (aba **Combate** da Ficha → **Efeito**), agora há a chave **Perde a vez**. Na batalha, quando chega a vez dessa peça, ela é pulada sozinha e o chat avisa ("Lobo perde a vez (Atordoado)").
+- Cada vez pulada conta como um turno do efeito: um **Atordoado** de 1 turno faz a peça perder só uma vez. O dano ou a cura por turno do efeito continua valendo no turno pulado.
+- Se todas as peças da batalha estiverem perdendo a vez, a fila dá uma volta e para na próxima, para a batalha não ficar girando sozinha.
+
+**Fundo animado com runas, dados e mapas**
+- As brasas do fundo animado saíram. No lugar, **runas**, **dados** (d20, d8 e d6) e **mapas** (um mapa com trilha e um X, e uma rosa dos ventos) aparecem devagar em lugares diferentes da tela, ficam um pouco e somem, desenhados em traço fino na cor do tema (dourado no Escuro, como um entalhe nas madeiras).
+- Continua atrás dos cartões e longe da Mesa, e a chave é a mesma: **Configurações → Tema → Fundo animado**. Quem já tinha desligado continua com ele desligado.
+
+---
+
 ## 2.2.0 — 14/12/2026
 
 NPCs com categoria (Vilão, Aliado ou Neutro) e NPCs e Bestiário em cartões, uma cor e um ícone para cada menu, a mãozinha em todos os botões, o fundo animado e a ficha atualizando a mesa na hora.

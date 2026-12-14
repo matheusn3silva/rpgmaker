@@ -55,7 +55,7 @@ const IRIS: Character = {
     { id: 2, value: 0, proficiencyId: 11, proficiency: PROFICIENCIES[1]! },
   ],
   skills: [
-    { id: 99, name: 'Passo Sombrio', type: 'ATIVA_ACAO', description: 'Some.', sparkCost: 2, upgradeDescription: null, emberCost: 1, resourceField: null, resourceCost: 0 },
+    { id: 99, name: 'Passo Sombrio', type: 'ATIVA_ACAO', description: 'Some.', sparkCost: 2, upgradeDescription: null, emberCost: 1, resourceField: null, resourceCost: 0, targeting: null },
   ],
   sparkFormula: '(DES + POD) / 2',
 }
@@ -87,6 +87,7 @@ describe('toCharacterFile (exportar)', () => {
       sparkCost: 2,
       emberCost: 1,
       upgradeDescription: '',
+      targeting: null,
     })
   })
 })
@@ -107,6 +108,21 @@ describe('parseCharacterFile (importar)', () => {
     const file = toCharacterFile(IRIS)
     const result = parseCharacterFile(JSON.stringify(file))
     expect(result).toEqual({ ok: true, file })
+  })
+
+  test('v7: os alvos e o efeito das habilidades vão e voltam; o formulário recebe os alvos', () => {
+    const stun = { name: 'Atordoado', kind: 'DEBUFF' as const, icon: 'stun' as const, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: 1, skipTurn: true }
+    const withTargets: Character = { ...IRIS, skills: [{ ...IRIS.skills[0]!, targeting: { roll: 'DANO', effect: stun } }] }
+    const file = toCharacterFile(withTargets)
+    expect(file.version).toBe(7)
+    expect(file.character.skills[0]!.targeting).toEqual({ roll: 'DANO', effect: stun })
+    const result = parseCharacterFile(JSON.stringify(file))
+    expect(result).toEqual({ ok: true, file })
+    expect(fromCharacterFile(file, CLASSES, PROFICIENCIES).skills[0]!.targeting).toEqual({ roll: 'DANO', effect: stun })
+    // Arquivo v6 (sem alvos): a habilidade abre sem alvos
+    const old = { ...file, version: 6, character: { ...file.character, skills: [{ ...file.character.skills[0]!, targeting: undefined }] } }
+    const parsed = parseCharacterFile(JSON.stringify(old))
+    expect(parsed.ok && parsed.file.character.skills[0]!.targeting).toBeNull()
   })
 
   test('v6: sem tipo nem ficha de NPC; arquivos v3–v5 de NPC abrem como personagem (a ficha de NPC é ignorada)', () => {
@@ -164,9 +180,9 @@ describe('parseCharacterFile (importar)', () => {
     expect(c.proficiencies).toEqual([{ name: 'Furtividade', value: 3 }])
     // Sem tipo (arquivo v1–v3) ou com tipo desconhecido: Ativa (ação)
     expect(c.skills).toEqual([
-      { type: 'ATIVA_ACAO', name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
-      { type: 'ATIVA_MOVIMENTO', name: 'Salto', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
-      { type: 'ATIVA_ACAO', name: 'Voo', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+      { type: 'ATIVA_ACAO', name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '', targeting: null },
+      { type: 'ATIVA_MOVIMENTO', name: 'Salto', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '', targeting: null },
+      { type: 'ATIVA_ACAO', name: 'Voo', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '', targeting: null },
     ])
   })
 })

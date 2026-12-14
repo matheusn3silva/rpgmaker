@@ -3,6 +3,7 @@ import { readSparkAttribute, sparkFormulaLabel } from '../characters/domain/spar
 import { hasPart, readBaseParts } from '../systems/domain/base-parts'
 import { systemSkillResources } from '../systems/domain/skill-resource'
 import { ClassPolicy } from './domain/class-rules'
+import { normalizeSkillTargeting } from '../tables/domain/skill-targeting'
 
 export const CLASS_INCLUDE = {
   system: { select: { id: true, name: true, key: true, baseParts: true } },
@@ -63,6 +64,8 @@ export function toClassDetail(row: ClassDetailRow, userId: number) {
       emberCost: s.emberCost,
       resourceField: s.resourceField,
       resourceCost: s.resourceCost,
+      /** Alvos e efeito na mesa (`null` = sem alvos). */
+      targeting: normalizeSkillTargeting(s.targeting, s.type),
     })),
     /** Recursos da ficha do sistema que as habilidades podem gastar (vazio no RPG Maker, que usa Centelha). */
     resources: (systemSkillResources(row.system) ?? []).map((f) => ({ id: f.id, label: f.label })),

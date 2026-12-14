@@ -32,6 +32,10 @@
               <span v-else-if="token.spark === null && costOf(s)" class="font-semibold text-accent">{{ resourceCostLabel(costOf(s)!) }}</span>
               <span v-if="s.origin === 'class'" class="text-fg-muted">da classe</span>
             </p>
+            <p v-if="s.targeting" class="mt-1 flex items-start gap-1 text-xs text-fg-muted" data-testid="sheet-skill-targeting">
+              <AppIcon name="target" :size="12" class="mt-0.5 shrink-0 text-accent" />
+              <span>{{ targetingSummary(s.targeting) }}</span>
+            </p>
           </div>
           <div v-if="s.type !== 'PASSIVA'" class="flex shrink-0 flex-col items-end gap-1">
             <BaseButton
@@ -103,6 +107,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import { looksLikeRoll } from '@/domain/dice'
 import { canUpgrade, skillUseProblem } from '@/domain/skill-use'
+import { targetingSummary } from '@/domain/skill-targeting'
 import { skillType } from '@/domain/labels'
 import { resourceCostLabel, skillResourceCost, skillResources } from '@/domain/skill-resource'
 import { resourceValue } from '@/domain/system-sheet'
@@ -137,6 +142,7 @@ const usedResources = computed(() =>
 )
 
 function useTitle(s: SheetSkill) {
+  if (s.targeting) return 'Usar: escolha os alvos no mapa'
   if (props.token?.spark !== null) return 'Usar: gasta a Centelha e rola o dano, se houver'
   const cost = costOf(s)
   return cost ? `Usar: gasta ${resourceCostLabel(cost)} e rola o dano, se houver` : 'Usar: rola o dano, se houver'

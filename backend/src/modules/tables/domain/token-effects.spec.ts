@@ -8,6 +8,7 @@ import {
   tickMessage,
   modifiedMax,
   normalizeEffect,
+  skipTurnEffect,
   EFFECT_ICONS,
   readEffects,
   storedAfterMaxChange,
@@ -16,7 +17,7 @@ import {
   type TokenEffect,
 } from './token-effects'
 
-const effect = (over: Partial<TokenEffect> = {}): TokenEffect => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, ...over })
+const effect = (over: Partial<TokenEffect> = {}): TokenEffect => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, skipTurn: false, ...over })
 
 describe('applyDamage (escudo absorve primeiro)', () => {
   it('sem escudo, tira da Vida', () => {
@@ -105,10 +106,32 @@ describe('testModeWithEffects (vantagem e desvantagem se anulam)', () => {
   })
 })
 
+describe('perde a vez', () => {
+  it('guarda só um sim de verdade (efeitos antigos não perdem a vez)', () => {
+    const base = { name: 'Atordoado', kind: 'DEBUFF' as const, maxHp: 0, maxSpark: 0, test: null }
+    expect(normalizeEffect('x1', { ...base, skipTurn: true }).skipTurn).toBe(true)
+    expect(normalizeEffect('x1', { ...base, skipTurn: 'sim' as never }).skipTurn).toBe(false)
+    expect(normalizeEffect('x1', base).skipTurn).toBe(false)
+    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])[0]!.skipTurn).toBe(false)
+  })
+
+  it('diz qual efeito tira a vez (o primeiro)', () => {
+    expect(skipTurnEffect([effect(), effect({ name: 'Atordoado', skipTurn: true }), effect({ name: 'Congelado', skipTurn: true })])).toBe('Atordoado')
+    expect(skipTurnEffect([effect()])).toBeNull()
+    expect(skipTurnEffect([])).toBeNull()
+  })
+
+  it('o turno pulado conta na duração', () => {
+    const { effects, expired } = endOfTurn([effect({ name: 'Atordoado', skipTurn: true, turns: 1 })])
+    expect(effects).toEqual([])
+    expect(expired).toEqual(['Atordoado'])
+  })
+})
+
 describe('normalizeEffect e readEffects', () => {
   it('apara o nome e limita os números', () => {
     const e = normalizeEffect('x1', { name: '  Fúria  ', kind: 'BUFF', maxHp: 5000, maxSpark: -5000, test: 'VANTAGEM' })
-    expect(e).toEqual({ id: 'x1', name: 'Fúria', kind: 'BUFF', icon: null, maxHp: EFFECT_LIMITS.modifier, maxSpark: -EFFECT_LIMITS.modifier, test: 'VANTAGEM', perTurn: 0, turns: null })
+    expect(e).toEqual({ id: 'x1', name: 'Fúria', kind: 'BUFF', icon: null, maxHp: EFFECT_LIMITS.modifier, maxSpark: -EFFECT_LIMITS.modifier, test: 'VANTAGEM', perTurn: 0, turns: null, skipTurn: false })
   })
 
   it('guarda o ícone da lista; ícone desconhecido vira nenhum (a bolinha mostra a inicial)', () => {
@@ -130,7 +153,7 @@ describe('normalizeEffect e readEffects', () => {
   })
 
   it('números faltando viram 0', () => {
-    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])).toEqual([{ id: 'c', name: 'Caído', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }])
+    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])).toEqual([{ id: 'c', name: 'Caído', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, skipTurn: false }])
   })
 })
 

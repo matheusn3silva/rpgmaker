@@ -175,7 +175,7 @@ describe('useCharacterForm — novo personagem', () => {
     const state = useCharacterForm(null)
     await state.load()
     Object.assign(state.form.value, { name: 'Iris', race: 'Meio-sombra', classId: 3 })
-    state.saveSkill({ type: 'ATIVA_ACAO', name: 'Sombra', description: 'Some', sparkCost: 1, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0 })
+    state.saveSkill({ type: 'ATIVA_ACAO', name: 'Sombra', description: 'Some', sparkCost: 1, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0, targeting: null })
 
     const id = await state.save(uploadPhoto)
 
@@ -224,7 +224,7 @@ describe('useCharacterForm — edição', () => {
 
     const [existing] = state.skills.value
     state.saveSkill({ ...existing!, name: 'Sussurro Astral' }, existing!.tempId)
-    state.saveSkill({ type: 'PASSIVA', name: 'Nova', description: 'x', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0 })
+    state.saveSkill({ type: 'PASSIVA', name: 'Nova', description: 'x', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0, targeting: null })
     state.removeSkill(state.skills.value[1]!) // remove a nova (sem id): não chama a API
 
     const id = await state.save()

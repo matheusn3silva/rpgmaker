@@ -219,3 +219,35 @@ describe('batalha: efeitos por turno', () => {
     expect(await chat(tableId, master)).toContain('Lobo: Queimando.')
   })
 })
+
+describe('batalha: perde a vez', () => {
+  it('a peça atordoada pula o turno sozinha; o turno pulado conta na duração', async () => {
+    const { master, player, tableId, iris, wolfId, crowId, combat } = await setup()
+    await http().post(`/tables/${tableId}/tokens/${wolfId}/effects`).set('Cookie', player).send({ name: 'Atordoado', kind: 'DEBUFF', turns: 1, skipTurn: true }).expect(201)
+    await http().post(`/tables/${tableId}/tokens/${wolfId}/effects`).set('Cookie', player).send({ name: 'X', kind: 'DEBUFF', skipTurn: 'sim' }).expect(400)
+    await http().post(combat).set('Cookie', master).send({}).expect(201)
+
+    // A Iris termina: era a vez do Lobo, que perde a vez; a resposta já vem com o Corvo na vez
+    const c = (await http().post(`${combat}/end-turn`).set('Cookie', player).send({ tokenId: iris.id }).expect(200)).body as Combat
+    expect(c).toMatchObject({ round: 1, currentTokenId: crowId })
+    const messages = await chat(tableId, player)
+    expect(messages).toContain('Lobo perde a vez (Atordoado).')
+    expect(messages).toContain('Lobo: Atordoado acabou.')
+
+    // Na rodada seguinte, o efeito acabou e o Lobo age normalmente
+    await http().post(`${combat}/end-turn`).set('Cookie', master).send({ tokenId: crowId }).expect(200)
+    const next = (await http().post(`${combat}/end-turn`).set('Cookie', player).send({ tokenId: iris.id }).expect(200)).body as Combat
+    expect(next).toMatchObject({ round: 2, currentTokenId: wolfId })
+  })
+
+  it('todos atordoados para sempre: pula uma volta da fila e para (sem laço)', async () => {
+    const { master, player, tableId, iris, wolfId, crowId, combat } = await setup()
+    for (const id of [iris.id, wolfId, crowId]) {
+      await http().post(`/tables/${tableId}/tokens/${id}/effects`).set('Cookie', master).send({ name: 'Congelado', kind: 'DEBUFF', skipTurn: true }).expect(201)
+    }
+    const started = (await http().post(combat).set('Cookie', master).send({}).expect(201)).body as Combat
+    expect(started).toMatchObject({ round: 2, currentTokenId: iris.id })
+    const skips = (await chat(tableId, player)).filter((t) => t.endsWith('perde a vez (Congelado).'))
+    expect(skips).toHaveLength(3)
+  })
+})

@@ -41,7 +41,7 @@ describe('normalizeClassSkills', () => {
     expect(normalizeClassSkills([skill], true)).toEqual({
       ok: true,
       value: [
-        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Dano 1d8', sparkCost: 2, upgradeDescription: 'Dano 2d8', emberCost: 1, resourceField: null, resourceCost: 0 },
+        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Dano 1d8', sparkCost: 2, upgradeDescription: 'Dano 2d8', emberCost: 1, resourceField: null, resourceCost: 0, targeting: null },
       ],
     })
   })
@@ -51,7 +51,7 @@ describe('normalizeClassSkills', () => {
     expect(result).toEqual({
       ok: true,
       value: [
-        { name: 'Golpe', type: 'ATIVA_BONUS', description: 'Dano 1d8', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 },
+        { name: 'Golpe', type: 'ATIVA_BONUS', description: 'Dano 1d8', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0, targeting: null },
       ],
     })
   })
@@ -88,6 +88,15 @@ describe('normalizeClassSkills', () => {
     ) as { ok: true; value: { sparkCost: number; emberCost: number; upgradeDescription: string | null; type: string }[] }).value
     expect(passive).toMatchObject({ type: 'PASSIVA', sparkCost: 0, emberCost: 0, upgradeDescription: null })
     expect(plain).toMatchObject({ type: 'ATIVA_ACAO', sparkCost: 1, emberCost: 0, upgradeDescription: null })
+  })
+
+  it('guarda os alvos e o efeito da habilidade; a passiva não tem alvos', () => {
+    const targeting = { roll: 'DANO', effect: { name: 'Atordoado', kind: 'DEBUFF', icon: 'stun', turns: 1, skipTurn: true } }
+    expect(normalizeClassSkills([{ ...skill, targeting }], true)).toMatchObject({
+      ok: true,
+      value: [{ targeting: { roll: 'DANO', effect: { name: 'Atordoado', turns: 1, skipTurn: true, perTurn: 0 } } }],
+    })
+    expect(normalizeClassSkills([{ ...skill, type: 'PASSIVA', targeting }], true)).toMatchObject({ ok: true, value: [{ targeting: null }] })
   })
 
   it('custos ficam entre 0 e o limite', () => {
