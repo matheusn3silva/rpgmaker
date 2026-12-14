@@ -64,7 +64,8 @@ export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
-export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS'
+/** SECAO não guarda valor: é o título que separa a ficha em partes. */
+export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS' | 'SECAO'
 
 export interface SheetField {
   /** Sem id = campo novo (o servidor cria um). */

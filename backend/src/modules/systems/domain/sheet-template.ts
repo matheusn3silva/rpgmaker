@@ -9,11 +9,13 @@
  *  - TEXTO: texto curto (ex.: Antecedente);
  *  - MARCADOR: sim ou não (ex.: Inspiração, uma condição), marcado na mesa;
  *  - ESCOLHA: uma opção de uma lista que o dono escreve (ex.: Alinhamento);
- *  - MARCAS: N bolinhas (ex.: testes contra a morte, exaustão), marcadas na mesa.
+ *  - MARCAS: N bolinhas (ex.: testes contra a morte, exaustão), marcadas na mesa;
+ *  - SECAO: não guarda valor; é o título que separa a ficha em partes (os campos abaixo
+ *    dele ficam na seção). Sem seções, a ficha agrupa os campos pelo tipo.
  * Espelhada em frontend/src/domain/system-sheet.ts.
  */
 
-export const SHEET_FIELD_TYPES = ['ATRIBUTO', 'PERICIA', 'RECURSO', 'NUMERO', 'TEXTO', 'MARCADOR', 'ESCOLHA', 'MARCAS'] as const
+export const SHEET_FIELD_TYPES = ['ATRIBUTO', 'PERICIA', 'RECURSO', 'NUMERO', 'TEXTO', 'MARCADOR', 'ESCOLHA', 'MARCAS', 'SECAO'] as const
 export type SheetFieldType = (typeof SHEET_FIELD_TYPES)[number]
 
 export interface SheetField {
@@ -170,7 +172,7 @@ export function normalizeSheetValues(fields: SheetField[], input: Record<string,
   const values: SheetValues = {}
   for (const field of fields) {
     const raw = input[field.id]
-    if (raw === undefined || raw === null || raw === '') continue
+    if (raw === undefined || raw === null || raw === '' || field.type === 'SECAO') continue
     if (field.type === 'TEXTO') {
       if (typeof raw !== 'string') return { ok: false, error: `${field.label}: digite um texto` }
       const text = raw.trim()
@@ -206,6 +208,7 @@ export function readSheetValues(fields: SheetField[], json: unknown): SheetValue
   const values: SheetValues = {}
   for (const field of fields) {
     const raw = stored[field.id]
+    if (field.type === 'SECAO') continue
     if (field.type === 'TEXTO') {
       if (typeof raw === 'string' && raw) values[field.id] = raw
     } else if (field.type === 'RECURSO') {

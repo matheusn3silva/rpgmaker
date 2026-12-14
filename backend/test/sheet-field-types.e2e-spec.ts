@@ -103,3 +103,35 @@ describe('Marcador, Escolha e Marcas', () => {
     expect(sheet.body.systemSheet.values).toEqual({ insp: false, morte: 3 })
   })
 })
+
+describe('Seções', () => {
+  it('a ficha guarda as seções na ordem do dono; a seção não guarda valor nem muda na mesa', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    const fields = [
+      { id: 'combate', label: 'Combate', type: 'SECAO' },
+      { id: 'vida', label: 'Vida', type: 'RECURSO' },
+      { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+      { id: 'magias', label: 'Magias', type: 'SECAO' },
+      { id: 'mana', label: 'Mana', type: 'RECURSO' },
+    ]
+    const system = (await http().post('/systems').set('Cookie', master).send({ name: 'Fantasia', sheetFields: fields }).expect(201))
+      .body as { id: number; sheetFields: unknown[] }
+    expect(system.sheetFields).toEqual(fields)
+
+    const bad = await http().patch(`/systems/${system.id}`).set('Cookie', master).send({ initiativeField: 'magias' }).expect(400)
+    expect(bad.body.message).toBe('A iniciativa precisa ser um campo do tipo Atributo')
+
+    const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa', systemId: system.id }).expect(201)).body as { id: number }
+    const character = await http()
+      .post('/characters')
+      .set('Cookie', master)
+      .send({ name: 'Iris', race: 'Humana', systemId: system.id, systemSheet: { combate: 3, for: 12, magias: 'x' } })
+      .expect(201)
+    const detail = await http().get(`/characters/${character.body.id}`).set('Cookie', master).expect(200)
+    expect(detail.body.systemSheet).toEqual({ for: 12 })
+
+    const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ characterId: character.body.id, x: 0, y: 0 }).expect(201))
+      .body as { id: number }
+    await http().put(`/tables/${table.id}/tokens/${token.id}/sheet-resource`).set('Cookie', master).send({ field: 'combate', current: 1 }).expect(404)
+  })
+})

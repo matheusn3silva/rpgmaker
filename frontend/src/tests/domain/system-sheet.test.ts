@@ -11,6 +11,11 @@ import {
   groupSheetFields,
   isRollable,
   moveField,
+  moveTo,
+  previewFields,
+  sheetFieldTypeInfo,
+  sheetSections,
+  usesSections,
   resourceValue,
   sheetFieldsError,
   sheetValuesPayload,
@@ -302,5 +307,68 @@ describe('Marcador, Escolha e Marcas', () => {
     expect(marksAfterTap(3, 2)).toBe(2)
     expect(marksAfterTap(3, 0)).toBe(1)
     expect(marksAfterTap(1, 0)).toBe(0)
+  })
+})
+
+describe('Seções', () => {
+  const MIXED: SavedSheetField[] = [
+    { id: 'nota', label: 'Nota', type: 'TEXTO' },
+    { id: 's1', label: 'Combate', type: 'SECAO' },
+    { id: 'vida', label: 'Vida', type: 'RECURSO' },
+    { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+    { id: 's2', label: 'Vazia', type: 'SECAO' },
+    { id: 's3', label: 'Magias', type: 'SECAO' },
+    { id: 'mana', label: 'Mana', type: 'RECURSO' },
+  ]
+
+  it('com seções, cada uma leva os campos abaixo dela, na ordem do dono; as vazias saem', () => {
+    expect(usesSections(MIXED)).toBe(true)
+    expect(sheetSections(MIXED).map((s) => [s.title, s.fields.map((f) => f.id)])).toEqual([
+      [null, ['nota']],
+      ['Combate', ['vida', 'for']],
+      ['Magias', ['mana']],
+    ])
+  })
+
+  it('sem seções, a ficha continua agrupada pelo tipo', () => {
+    const fields: SavedSheetField[] = [
+      { id: 'mana', label: 'Mana', type: 'RECURSO' },
+      { id: 'for', label: 'Força', type: 'ATRIBUTO' },
+    ]
+    expect(usesSections(fields)).toBe(false)
+    expect(sheetSections(fields).map((s) => [s.title, s.fields.map((f) => f.id)])).toEqual([
+      ['Atributos', ['for']],
+      ['Recursos', ['mana']],
+    ])
+  })
+
+  it('a seção não guarda valor nem aparece como valor', () => {
+    expect(sheetValuesPayload(MIXED, { s1: 3, for: 12 })).toEqual({ for: 12 })
+    expect(displayValue(MIXED[1]!, { s1: 3 })).toBe('')
+    expect(sheetFieldTypeInfo('SECAO').label).toBe('Seção')
+    expect(isRollable('SECAO')).toBe(false)
+    expect(sheetFieldsError([{ label: ' ', type: 'SECAO' }])).toBe('Dê um nome para cada campo da ficha')
+  })
+
+  it('moveTo leva o item arrastado para a posição nova', () => {
+    expect(moveTo(['a', 'b', 'c', 'd'], 0, 2)).toEqual(['b', 'c', 'a', 'd'])
+    expect(moveTo(['a', 'b', 'c', 'd'], 3, 1)).toEqual(['a', 'd', 'b', 'c'])
+    const list = ['a', 'b']
+    expect(moveTo(list, 1, 1)).toBe(list)
+    expect(moveTo(list, 0, 5)).toBe(list)
+  })
+
+  it('a prévia mostra a ficha como vai ficar (sem nome, opções limpas, marcas na faixa)', () => {
+    expect(
+      previewFields([
+        { label: '', type: 'ATRIBUTO' },
+        { id: 'alin', label: ' Alinhamento ', type: 'ESCOLHA', options: ['Leal', ' ', 'Leal', 'Caótico '] },
+        { id: 'morte', label: 'Morte', type: 'MARCAS', marks: 40 },
+      ]),
+    ).toEqual([
+      { id: 'previa-0', label: '(sem nome)', type: 'ATRIBUTO' },
+      { id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: ['Leal', 'Caótico'] },
+      { id: 'morte', label: 'Morte', type: 'MARCAS', marks: 10 },
+    ])
   })
 })

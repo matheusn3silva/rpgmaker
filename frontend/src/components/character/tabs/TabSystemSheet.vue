@@ -1,16 +1,17 @@
 <template>
   <div class="space-y-5">
     <p class="text-sm text-fg-muted">Campos próprios do sistema <strong class="text-fg">{{ systemName }}</strong>.</p>
-    <section v-for="group in groups" :key="group.info.type">
-      <SectionTitle>{{ group.info.group }}</SectionTitle>
-      <div v-if="group.info.type === 'TEXTO'" class="space-y-3">
-        <InfoField v-for="field in group.fields" :key="field.id" :label="field.label" :value="textValue(values, field.id) || null" />
-      </div>
-      <dl v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <div v-for="field in group.fields" :key="field.id" class="flex items-center justify-between gap-2 rounded-md border border-line bg-raised px-3 py-1.5">
-          <dt class="truncate text-sm text-fg">{{ field.label }}</dt>
-          <dd class="font-semibold text-fg tabular-nums">{{ displayValue(field, values) }}</dd>
-        </div>
+    <section v-for="section in sections" :key="section.key">
+      <SectionTitle v-if="section.title">{{ section.title }}</SectionTitle>
+      <dl class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <template v-for="field in section.fields" :key="field.id">
+          <!-- Texto ocupa a linha toda -->
+          <InfoField v-if="field.type === 'TEXTO'" class="col-span-full" :label="field.label" :value="textValue(values, field.id) || null" />
+          <div v-else class="flex items-center justify-between gap-2 rounded-md border border-line bg-raised px-3 py-1.5">
+            <dt class="truncate text-sm text-fg">{{ field.label }}</dt>
+            <dd class="font-semibold text-fg tabular-nums">{{ displayValue(field, values) }}</dd>
+          </div>
+        </template>
       </dl>
     </section>
   </div>
@@ -20,9 +21,10 @@
 import { computed } from 'vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import InfoField from './InfoField.vue'
-import { displayValue, groupSheetFields, textValue } from '@/domain/system-sheet'
+import { displayValue, sheetSections, textValue } from '@/domain/system-sheet'
 import type { SavedSheetField, SheetValues } from '@/types/system.types'
 
 const props = defineProps<{ fields: SavedSheetField[]; values: SheetValues; systemName: string }>()
-const groups = computed(() => groupSheetFields(props.fields))
+/** Com seções, a ordem do dono; sem seções, os grupos por tipo. */
+const sections = computed(() => sheetSections(props.fields))
 </script>

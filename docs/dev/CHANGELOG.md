@@ -18,6 +18,14 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: seções e prévia na ficha do sistema  (branch `feat/secoes-e-previa`)
+- **Onde:**
+  - `systems/domain/sheet-template.ts` (+ spec): tipo `SECAO` (só nome; não guarda valor: `normalizeSheetValues` e `readSheetValues` pulam; não rola nem muda na mesa; conta no limite de 60 campos);
+  - frontend: `domain/system-sheet.ts` (`SECTION_INFO`, `isSection`, `usesSections`, `sheetSections`, `previewFields`, `moveTo`; `displayValue` e `sheetValuesPayload` pulam a seção; `SHEET_FIELD_TYPES` continua sem ela), `SheetFieldsEditor` (linha de seção, **Adicionar seção**, alça de arrastar com Pointer Events e a regra da metade, prévia ao vivo com `preview`: ao lado a partir do `xl`, abas **Campos | Prévia** abaixo disso), `FormSystemSheet` (por seção e campo a campo; `@container` para caber na prévia; sem `systemName`, sem a frase de abertura), `TabSystemSheet`, `SheetPanel`, `NpcSheetView` e `SystemDetailView` (por seção; com seções, o tipo junto do nome), `SystemEditView` (`AppLayout wide` com `max-w-4xl xl:max-w-6xl`; prévia nas duas fichas; dica da Seção), tipos; tutorial (Sistemas).
+- **O quê:** o dono do sistema divide a ficha (e a ficha de NPC) em seções com nome, na ordem que quiser, arrastando ou com as setas; sem seções, a ficha continua agrupada pelo tipo. O editor mostra a prévia ao vivo da ficha.
+- **Por quê:** segundo PR da Fase 6b (fichas montadas pela tela), um dos "3 pontos" que o autor pediu junto com as pendências.
+- **Impacto:** sem migration (a seção é um campo no JSON de `sheetFields`/`npcFields`, na posição dela). Contrato: `SheetField.type` aceita `SECAO`; valores enviados para uma seção são descartados; `sheet-resource` numa seção = 404 e a seção não pode ser a Vida nem a iniciativa (400). Fichas antigas não mudam. Testes: `sheet-template.spec.ts`, `test/sheet-field-types.e2e-spec.ts`; frontend `system-sheet.test.ts`, `sheet-panel.test.ts`, `sheet-fields-editor.test.ts` (novo).
+
 ### feat: campos Marcador, Escolha e Marcas na ficha do sistema  (branch `feat/campos-marcador-escolha-marcas`)
 - **Onde:**
   - `systems/domain/sheet-template.ts` (+ spec): tipos `MARCADOR`, `ESCOLHA` (`SheetField.options`: 1 a 20, cada uma ≤ 40, limpas) e `MARCAS` (`SheetField.marks`: 1 a 10, padrão 3) em `normalizeSheetFields`, `readSheetFields`, `normalizeSheetValues` e `readSheetValues` (`SheetValue` aceita `boolean`); `TABLE_EDITABLE_TYPES` e `tableFieldValue`; `dto/system-input.dto.ts` (`options`, `marks`); `tables/table-play.service.ts` (`updateSheetResource` muda RECURSO, MARCAS e MARCADOR) e o comentário do controller;
