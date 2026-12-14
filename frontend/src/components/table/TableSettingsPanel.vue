@@ -1,67 +1,117 @@
 <template>
+  <!--
+    Menu Mesa, com duas abas (pedido do autor em 2026-12-13): Jogadores (convite e quem está
+    na mesa) e Mesa (nome, sistema, mundo, regras, excluir ou sair). O atalho J abre a aba
+    Jogadores, e as bolinhas de quem está online, no alto, também.
+  -->
   <TableDrawer title="Mesa" icon="settings" @close="$emit('close')">
-    <form v-if="isMaster" class="space-y-3" @submit.prevent="save">
-      <BaseInput v-model="name" label="Nome da mesa" required :maxlength="80" :error="nameError" />
-      <BaseSelect v-model="systemId" label="Sistema de RPG" :options="options" />
-      <p class="text-xs text-fg-muted">Trocar o sistema muda a regra dos testes e as rolagens rápidas para todos na mesa.</p>
-      <BaseSelect v-model="worldId" label="Mundo" :options="worldChoices" />
-      <p class="text-xs text-fg-muted">
-        Os jogadores da mesa podem ler o livro do mundo.
-        <RouterLink :to="{ name: 'worlds' }" target="_blank" class="font-semibold text-accent hover:underline">Ver ou criar mundos</RouterLink>
-      </p>
-      <BaseButton type="submit" size="sm" class="w-full" :loading="saving">Salvar</BaseButton>
-    </form>
-    <dl v-else class="vtt-card divide-y divide-line text-sm">
-      <div class="px-3 py-2.5">
-        <dt class="vtt-label">Sistema de RPG</dt>
-        <dd class="mt-0.5 font-semibold text-fg">{{ table.system.name }}</dd>
-      </div>
-      <div class="px-3 py-2.5">
-        <dt class="vtt-label">Mundo</dt>
-        <dd class="mt-0.5 font-semibold text-fg">{{ table.world?.name ?? 'Sem mundo' }}</dd>
-      </div>
-    </dl>
+    <PanelTabs v-model="tab" class="mb-4" :tabs="TABS" label="Partes da mesa" :base-id="tabsId" :panel-id="`${tabsId}-panel`" testid="table-tab" />
 
-    <RouterLink
-      :to="{ name: 'system-details', params: { id: table.system.id } }"
-      target="_blank"
-      class="mt-3 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-accent hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-    >
-      <AppIcon name="library" :size="16" /> Ver as regras do sistema
-    </RouterLink>
-    <RouterLink
-      v-if="table.world"
-      :to="{ name: 'world-details', params: { id: table.world.id } }"
-      target="_blank"
-      class="flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-accent hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-    >
-      <AppIcon name="globe" :size="16" /> Ler o livro do mundo
-    </RouterLink>
+    <div :id="`${tabsId}-panel`" role="tabpanel" :aria-labelledby="`${tabsId}-${tab}`">
+      <TablePlayersTab
+        v-if="tab === 'players'"
+        :members="members"
+        :tokens="tokens"
+        :online="online"
+        :is-master="isMaster"
+        :invite-code="inviteCode"
+        @copy-invite="$emit('copy-invite')"
+        @regenerate="$emit('regenerate')"
+        @remove="(m) => $emit('remove', m)"
+      />
+      <template v-else>
+        <form v-if="isMaster" class="space-y-3" @submit.prevent="save">
+          <BaseInput v-model="name" label="Nome da mesa" required :maxlength="80" :error="nameError" />
+          <BaseSelect v-model="systemId" label="Sistema de RPG" :options="options" />
+          <p class="text-xs text-fg-muted">Trocar o sistema muda a regra dos testes e as rolagens rápidas para todos na mesa.</p>
+          <BaseSelect v-model="worldId" label="Mundo" :options="worldChoices" />
+          <p class="text-xs text-fg-muted">
+            Os jogadores da mesa podem ler o livro do mundo.
+            <RouterLink :to="{ name: 'worlds' }" target="_blank" class="font-semibold text-accent hover:underline">Ver ou criar mundos</RouterLink>
+          </p>
+          <BaseButton type="submit" size="sm" class="w-full" :loading="saving">Salvar</BaseButton>
+        </form>
+        <dl v-else class="vtt-card divide-y divide-line text-sm">
+          <div class="px-3 py-2.5">
+            <dt class="vtt-label">Sistema de RPG</dt>
+            <dd class="mt-0.5 font-semibold text-fg">{{ table.system.name }}</dd>
+          </div>
+          <div class="px-3 py-2.5">
+            <dt class="vtt-label">Mundo</dt>
+            <dd class="mt-0.5 font-semibold text-fg">{{ table.world?.name ?? 'Sem mundo' }}</dd>
+          </div>
+        </dl>
 
-    <div class="mt-5 border-t border-line pt-4">
-      <BaseButton v-if="isMaster" variant="danger-ghost" size="sm" @click="$emit('delete')"><AppIcon name="trash" :size="14" /> Excluir mesa</BaseButton>
-      <BaseButton v-else variant="danger-ghost" size="sm" @click="$emit('leave')"><AppIcon name="logout" :size="14" /> Sair da mesa</BaseButton>
+        <RouterLink
+          :to="{ name: 'system-details', params: { id: table.system.id } }"
+          target="_blank"
+          class="mt-3 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-accent hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        >
+          <AppIcon name="library" :size="16" /> Ver as regras do sistema
+        </RouterLink>
+        <RouterLink
+          v-if="table.world"
+          :to="{ name: 'world-details', params: { id: table.world.id } }"
+          target="_blank"
+          class="flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-accent hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        >
+          <AppIcon name="globe" :size="16" /> Ler o livro do mundo
+        </RouterLink>
+
+        <div class="mt-5 border-t border-line pt-4">
+          <BaseButton v-if="isMaster" variant="danger-ghost" size="sm" @click="$emit('delete')"><AppIcon name="trash" :size="14" /> Excluir mesa</BaseButton>
+          <BaseButton v-else variant="danger-ghost" size="sm" @click="$emit('leave')"><AppIcon name="logout" :size="14" /> Sair da mesa</BaseButton>
+        </div>
+      </template>
     </div>
   </TableDrawer>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
+import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import TableDrawer from './TableDrawer.vue'
+import PanelTabs from './PanelTabs.vue'
+import TablePlayersTab from './TablePlayersTab.vue'
 import { systemsApi } from '@/api/systems.api'
 import { systemOptions } from '@/domain/systems'
 import { worldsApi } from '@/api/worlds.api'
 import { worldIdPayload, worldOptions } from '@/domain/worlds'
 import type { TableWorld, WorldSummary } from '@/types/world.types'
-import type { TableInput, TableSystem } from '@/types/table.types'
+import type { TableTab } from '@/domain/table-panels'
+import type { BoardToken, TableInput, TableMember, TableSystem } from '@/types/table.types'
 import type { SystemSummary } from '@/types/system.types'
 
-const props = defineProps<{ table: { name: string; system: TableSystem; world: TableWorld | null }; isMaster: boolean; saving: boolean }>()
-const emit = defineEmits<{ close: []; save: [input: TableInput]; delete: []; leave: [] }>()
+const props = defineProps<{
+  table: { name: string; system: TableSystem; world: TableWorld | null }
+  isMaster: boolean
+  saving: boolean
+  // Aba Jogadores
+  members: TableMember[]
+  tokens: BoardToken[]
+  /** Quem está com a mesa aberta agora (ids). */
+  online: number[]
+  inviteCode: string | null
+}>()
+const emit = defineEmits<{
+  close: []
+  save: [input: TableInput]
+  delete: []
+  leave: []
+  'copy-invite': []
+  regenerate: []
+  remove: [member: TableMember]
+}>()
+/** Aba aberta; na Mesa ela é o próprio painel (`players` ou `table`), para o atalho J. */
+const tab = defineModel<TableTab>('tab', { default: 'table' })
+const tabsId = useId()
+const TABS: { id: TableTab; label: string; icon: IconName }[] = [
+  { id: 'players', label: 'Jogadores', icon: 'users' },
+  { id: 'table', label: 'Mesa', icon: 'settings' },
+]
 
 const name = ref<string | number>(props.table.name)
 const systemId = ref(props.table.system.id)

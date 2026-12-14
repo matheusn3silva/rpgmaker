@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import PlayersPanel from '@/components/table/PlayersPanel.vue'
+import TablePlayersTab from '@/components/table/TablePlayersTab.vue'
 import type { TableMember } from '@/types/table.types'
 
 const members: TableMember[] = [
@@ -10,9 +10,9 @@ const members: TableMember[] = [
 ]
 
 const setup = (isMaster = true) =>
-  mount(PlayersPanel, { props: { members, tokens: [], online: [2], isMaster, inviteCode: isMaster ? 'ABCD2345' : null } })
+  mount(TablePlayersTab, { props: { members, tokens: [], online: [2], isMaster, inviteCode: isMaster ? 'ABCD2345' : null } })
 
-describe('PlayersPanel', () => {
+describe('TablePlayersTab (aba Jogadores da Mesa)', () => {
   test('cada pessoa com a inicial na cor dela no chat; o Mestre tem o selo dourado', () => {
     const wrapper = setup()
     const master = wrapper.get('[data-testid="member-1"]')

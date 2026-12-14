@@ -1,7 +1,7 @@
 <template>
   <!-- Rolagem repetida (3#1d20+3): uma linha por resultado, numeradas -->
   <template v-if="roll.repeat?.length">
-    <p class="mb-1.5 text-xs text-fg-muted">{{ roll.formula }} · {{ roll.repeat.length }} rolagens</p>
+    <p class="mb-1.5 text-xs font-semibold text-fg-muted">{{ roll.repeat.length }} rolagens</p>
     <ol class="space-y-1.5" :aria-label="describeRoll(roll)" data-testid="roll-repeat">
       <li v-for="(r, i) in roll.repeat" :key="i" class="flex items-start gap-2">
         <span class="mt-1 w-5 shrink-0 text-right text-sm font-semibold text-fg-muted tabular-nums" aria-hidden="true">{{ i + 1 }}.</span>
@@ -10,19 +10,32 @@
     </ol>
   </template>
 
-  <!-- Resultado de uma rolagem (visual de referência, 2026-12-13): o dado desenhado com o
-       número, "Resultado" e o total grande em azul, e o nível do teste ao lado. Embaixo,
-       pequenos, os dados (os descartados riscados) e a fórmula. Na linha de uma rolagem
-       repetida (`compact`), só os dados e o total.
+  <!-- Resultado de uma rolagem (imagem de referência do autor, 2026-12-13): o dado desenhado
+       com o número (o descartado da vantagem/desvantagem, pequeno e apagado, ao lado),
+       "Resultado" (com Vantagem/Desvantagem ao lado, quando houver) e o total grande em azul,
+       com o nível do teste. A fórmula não aparece (pedido do autor). Com mais dados ou com
+       somas (2d6, 1d20+5), os números de cada dado ficam pequenos embaixo. Na linha de uma
+       rolagem repetida (`compact`), só os dados e o total.
        Habilidade sem teste: a rolagem é o dano e aparece no bloco da habilidade, embaixo. -->
   <div v-else-if="!skillWithoutTest">
     <div v-if="!compact" class="flex items-center gap-3" data-testid="roll-total">
-      <DieFaceView v-if="face" :sides="face.sides" :value="face.value" :tone="face.tone" :size="44" />
-      <span v-else class="flex size-11 shrink-0 items-center justify-center rounded-lg border-2 border-accent bg-accent-soft text-accent" aria-hidden="true">
-        <AppIcon name="dice" :size="22" />
+      <!-- O descartado fica no canto do dado (como um selo), para o resultado caber ao lado -->
+      <span v-if="face" class="relative shrink-0" :class="face.dropped.length > 0 && 'mr-2'" :aria-label="describeRoll(roll)" role="img">
+        <DieFaceView :sides="face.sides" :value="face.value" :tone="face.tone" :size="48" plain />
+        <span v-if="face.dropped.length" class="absolute -right-3 -bottom-1.5 flex">
+          <DieFaceView v-for="(value, i) in face.dropped" :key="i" :sides="face.sides" :value="value" tone="dropped" :size="24" data-testid="dropped-die" />
+        </span>
+      </span>
+      <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-lg border-2 border-fg/70 text-fg" aria-hidden="true">
+        <AppIcon name="dice" :size="24" />
       </span>
       <div class="min-w-0 flex-1">
-        <p class="text-xs font-semibold text-fg-muted">{{ totalLabel }}</p>
+        <p class="text-xs font-semibold text-fg-muted" data-testid="roll-label">
+          {{ totalLabel
+          }}<template v-if="modeLabel">
+            · <span :class="test?.mode === 'VANTAGEM' ? 'text-success' : 'text-danger'" data-testid="roll-mode">{{ modeLabel }}</span></template
+          ><template v-if="test?.effects?.length"> ({{ test.effects.join(', ') }})</template>
+        </p>
         <div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <p class="text-3xl leading-none font-bold tabular-nums" :class="totalText">{{ roll.total }}</p>
           <!-- Teste de perícia/atributo: só o nível de sucesso pela regra do sistema da mesa
@@ -39,9 +52,9 @@
       </div>
     </div>
 
-    <div v-if="compact || showDice || roll.formula" class="flex items-center gap-3" :class="!compact && 'mt-2'">
+    <div v-if="compact || showDice" class="flex items-center gap-3" :class="!compact && 'mt-2'">
       <div class="min-w-0 flex-1">
-        <p v-if="compact || showDice" class="flex flex-wrap items-center gap-1" :aria-label="describeRoll(roll)">
+        <p class="flex flex-wrap items-center gap-1" :aria-label="describeRoll(roll)">
           <template v-for="(term, i) in roll.terms" :key="i">
             <span v-if="i > 0 || term.sign < 0" class="px-0.5 font-semibold text-fg-muted" aria-hidden="true">{{ term.sign < 0 ? '−' : '+' }}</span>
             <template v-if="term.kind === 'dice'">
@@ -58,11 +71,6 @@
             </template>
             <span v-else class="font-bold text-fg" :class="compact ? 'text-sm' : 'text-xs'" aria-hidden="true">{{ term.value }}</span>
           </template>
-        </p>
-        <p v-if="!compact" class="text-xs text-fg-muted" :class="showDice && 'mt-1'">
-          {{ roll.formula }}
-          <template v-if="test && test.mode !== 'NORMAL'"> · {{ TEST_MODE_LABELS[test.mode].label }}</template>
-          <template v-if="test?.effects?.length"> · efeitos: {{ test.effects.join(', ') }}</template>
         </p>
       </div>
       <span v-if="compact" class="flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border-2 px-2 text-lg font-bold tabular-nums" :class="totalClass">
@@ -151,10 +159,14 @@ const face = computed(() => {
   if (kept.length !== 1) return null
   const value = kept[0]!
   const tone = value === term.sides ? ('critical' as const) : value === 1 ? ('fumble' as const) : null
-  return { sides: term.sides, value, tone }
+  /** Os descartados (vantagem/desvantagem): desenhados pequenos e apagados ao lado. */
+  const dropped = term.rolls.filter((_, i) => !term.kept[i])
+  return { sides: term.sides, value, tone, dropped }
 })
-/** Os dados um a um só aparecem quando dizem algo além do dado desenhado (mais dados, descartados ou somas). */
-const showDice = computed(() => !face.value || props.roll.terms.length > 1 || props.roll.terms.some((t) => t.kind === 'dice' && t.rolls.length > 1))
+/** Os números de cada dado só aparecem quando dizem algo além do desenho (mais dados ou somas). */
+const showDice = computed(() => !face.value || props.roll.terms.length > 1)
+/** Vantagem ou Desvantagem do teste, ao lado de "Resultado". */
+const modeLabel = computed(() => (test.value && test.value.mode !== 'NORMAL' ? TEST_MODE_LABELS[test.value.mode].label : null))
 
 /** Cor do total grande: azul; crítico em verde e desastre em vermelho. */
 const totalText = computed(() => {

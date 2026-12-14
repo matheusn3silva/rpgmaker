@@ -3,9 +3,8 @@
     Barra de cima da Mesa (visual Moderno).
     Esquerda: menu do app, nome da mesa, papel e "Ao vivo".
     Meio: os menus da mesa (só ícones; o nome aparece na dica).
-    Direita (computador): quem está na mesa agora (abre Jogadores), o chat e as
-    configurações da mesa. No celular, só o chat fica no canto; Jogadores e Mesa ficam
-    junto dos outros menus.
+    Direita (computador): quem está na mesa agora (abre a Mesa na aba Jogadores), o chat e
+    a Mesa. No celular, só o chat fica no canto; a Mesa fica junto dos outros menus.
   -->
   <header
     class="tips-down relative z-40 flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-hud px-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 sm:px-3"
@@ -45,8 +44,6 @@
       <button
         type="button"
         class="hud-btn relative flex h-9 shrink-0 max-sm:hidden items-center gap-1.5 rounded-lg px-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-        :class="open === 'players' && 'hud-btn-on'"
-        :aria-pressed="open === 'players'"
         :aria-label="`${PANEL_LABELS.players}: ${presenceLabel}`"
         :data-tip="`${tip('players')} · ${presenceLabel}`"
         data-tip-end

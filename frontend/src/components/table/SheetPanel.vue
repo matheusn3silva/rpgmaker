@@ -57,24 +57,7 @@
       </div>
 
       <!-- Abas da Ficha (Habilidades e Inventário também abrem pelos atalhos H e I) -->
-      <div class="mt-3 flex gap-1" role="tablist" aria-label="Partes da ficha">
-        <button
-          v-for="t in tabs"
-          :id="`${tabsId}-${t.id}`"
-          :key="t.id"
-          type="button"
-          role="tab"
-          class="flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-          :class="tab === t.id ? 'border-accent/60 bg-accent-soft text-accent' : 'border-transparent text-fg-muted hover:bg-raised hover:text-fg'"
-          :aria-selected="tab === t.id"
-          :aria-controls="`${tabsId}-panel`"
-          :data-testid="`sheet-tab-${t.id}`"
-          @click="tab = t.id"
-        >
-          <AppIcon :name="t.icon" :size="15" class="shrink-0" />
-          <span class="truncate">{{ t.label }}</span>
-        </button>
-      </div>
+      <PanelTabs v-model="tab" class="mt-3" :tabs="tabs" label="Partes da ficha" :base-id="tabsId" :panel-id="`${tabsId}-panel`" testid="sheet-tab" />
 
       <div :id="`${tabsId}-panel`" class="mt-3" role="tabpanel" :aria-labelledby="`${tabsId}-${tab}`">
         <SheetSkillsTab
@@ -302,6 +285,7 @@ import TableDrawer from './TableDrawer.vue'
 import ResourceBar from './ResourceBar.vue'
 import SheetPicker from './SheetPicker.vue'
 import SheetStatusEditor from './SheetStatusEditor.vue'
+import PanelTabs from './PanelTabs.vue'
 import SheetSkillsTab from './SheetSkillsTab.vue'
 import SheetInventoryTab from './SheetInventoryTab.vue'
 import { proficienciesApi } from '@/api/proficiencies.api'

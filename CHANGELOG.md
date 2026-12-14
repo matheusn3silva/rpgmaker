@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa: chat, Jogadores dentro da Mesa e a Visão das peças**
+- **Dicas do chat num botão:** a linha "Dica: 2d6+3 rola…" embaixo do chat saiu. As dicas de rolagem agora ficam no **(i)**, no canto de cima do chat: toque para abrir e fechar.
+- **Rolagem no chat:** aparece o **d20 desenhado**, o número grande ao lado e o resultado do teste (**Sucesso Bom**, **Fracasso**…). A fórmula ("2d20kh1") saiu: com **Vantagem** ou **Desvantagem**, isso aparece ao lado de "Resultado". O dado que não valeu fica pequeno, ao lado.
+- **Jogadores agora fica dentro da Mesa:** o menu **Mesa** (a engrenagem) tem duas abas, **Jogadores** e **Mesa**. As bolinhas de quem está online e o atalho **J** abrem a Mesa direto na aba Jogadores.
+- **Visão das peças mais clara:** no cartão da peça, o Mestre escolhe a visão num toque: **Só a peça**, 2, 4, 6, 8, 12 ou 20 casas (com os metros ao parar o mouse), ou digita outro valor em **Outro** (até 60). Ao passar o mouse num botão, o círculo da visão aparece no mapa antes de escolher.
+- **Tamanho com animação:** ao aumentar ou diminuir uma peça, ela cresce ou encolhe com um leve pulo, em vez de mudar de repente.
+
 **Mesa com visual novo (parte 3: como na imagem de referência)**
 - **Cores novas:** a Mesa ficou azul-marinho, com destaques em azul vivo, nos temas escuros (e numa versão clara, no mesmo estilo, nos temas claros). A Vida é vermelha, a Centelha azul, a Brasa laranja e o Mestre continua dourado.
 - **Habilidades e Inventário agora ficam dentro da Ficha**, em abas: **Atributos**, **Habilidades** e **Inventário**. Eles saíram da barra de cima e de **Mais**. Os atalhos **H** e **I** continuam: abrem a Ficha direto na aba.

@@ -46,6 +46,17 @@ function setup(messages: ChatMessage[] = [message(1, 1, 'Bem-vindos'), message(2
 describe('ChatPanel', () => {
   afterEach(() => localStorage.clear())
 
+  test('as dicas de rolagem ficam no (i) do canto: fechadas até tocar', async () => {
+    const wrapper = setup()
+    expect(wrapper.text()).not.toContain('Dica:')
+    expect(wrapper.find('[data-testid="chat-tips"]').exists()).toBe(false)
+    const toggle = wrapper.get('[data-testid="chat-tips-toggle"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-testid="chat-tips"]').text()).toContain('2d20kh1')
+  })
+
   test('cada pessoa tem a sua cor (avatar e nome); o Mestre em dourado, com a coroa', () => {
     const items = setup().findAll('[data-testid="chat-message"]')
     expect(items[0]!.attributes('style')).toContain(`--who: ${MASTER_COLOR}`)

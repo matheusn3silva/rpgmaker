@@ -9,7 +9,9 @@ import {
   normalizeFogBrush,
   normalizeFogRect,
   pushFogShape,
-  stepVision,
+  TOKEN_VISION,
+  typedVision,
+  VISION_CHOICES,
   visionLabel,
   visionRadius,
 } from '@/domain/fog'
@@ -77,13 +79,17 @@ describe('visão das peças', () => {
     expect(visionLabel(null, 1.5)).toBe('Só a peça')
   })
 
-  it('− e +: de 1 em 1 até 10, depois de 5 em 5; abaixo de 1 = sem visão', () => {
-    expect(stepVision(null, 1)).toBe(1)
-    expect(stepVision(1, -1)).toBeNull()
-    expect(stepVision(9, 1)).toBe(10)
-    expect(stepVision(10, 1)).toBe(15)
-    expect(stepVision(15, -1)).toBe(10)
-    expect(stepVision(10, -1)).toBe(9)
-    expect(stepVision(60, 1)).toBe(60)
+  it('visão: escolhas prontas e o campo "Outro" (vazio ou 0 = só a peça)', () => {
+    // Escolhas prontas: só a peça e os raios mais usados, dentro do limite
+    expect(VISION_CHOICES[0]).toBeNull()
+    expect(VISION_CHOICES.every((v) => v === null || (v >= TOKEN_VISION.min && v <= TOKEN_VISION.max))).toBe(true)
+    // Campo "Outro": vazio ou 0 = só a peça; fora do limite ou quebrado = não muda
+    expect(typedVision('')).toBeNull()
+    expect(typedVision('0')).toBeNull()
+    expect(typedVision(' 15 ')).toBe(15)
+    expect(typedVision(60)).toBe(60)
+    expect(typedVision(61)).toBeUndefined()
+    expect(typedVision('2.5')).toBeUndefined()
+    expect(typedVision('-3')).toBeUndefined()
   })
 })

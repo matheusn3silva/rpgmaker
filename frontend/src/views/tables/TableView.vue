@@ -76,27 +76,24 @@
             @remove-macro="removeMacro"
             @save-inventory="saveInventory"
           />
-          <PlayersPanel
-            v-else-if="panel === 'players'"
-            :members="table.members"
-            :tokens="table.board.tokens"
-            :online="online"
-            :is-master="isMaster"
-            :invite-code="table.inviteCode"
-            @close="panel = null"
-            @copy-invite="copyInvite"
-            @regenerate="dialog = 'regenerate'"
-            @remove="(m) => (removeTarget = m)"
-          />
+          <!-- Mesa com as abas Jogadores e Mesa (o atalho J abre a aba Jogadores) -->
           <TableSettingsPanel
-            v-else-if="panel === 'table'"
+            v-else-if="tablePanelOpen"
+            v-model:tab="tableTab"
             :table="table"
             :is-master="isMaster"
             :saving="busy"
+            :members="table.members"
+            :tokens="table.board.tokens"
+            :online="online"
+            :invite-code="table.inviteCode"
             @close="panel = null"
             @save="updateTable"
             @delete="dialog = 'delete'"
             @leave="dialog = 'leave'"
+            @copy-invite="copyInvite"
+            @regenerate="dialog = 'regenerate'"
+            @remove="(m) => (removeTarget = m)"
           />
           <CampaignPanel
             v-else-if="panel === 'campaign'"
@@ -187,6 +184,7 @@
               :hidden-token-ids="hiddenTokenIds"
               :rulers="remoteRulers"
               :current-token-id="combat?.currentTokenId ?? null"
+              :vision-preview="visionPreview"
               @move="(id, cell) => updateToken(id, cell)"
               @move-group="moveGroup"
               @resize="(id, size) => updateToken(id, { size })"
@@ -305,6 +303,7 @@
                   @roll-field="(fieldId) => roll({ tokenId: selected!.id, sheetField: fieldId, mode: 'NORMAL' })"
                   @roll-list="(fieldId, row, column) => roll({ tokenId: selected!.id, sheetField: fieldId, listRow: row, listColumn: column })"
                   @ability="(a) => creatureAbility(selected!, a)"
+                  @preview-vision="(vision) => (previewVision = vision)"
                 />
                 <BattleBar
                   v-if="combat"
@@ -479,7 +478,6 @@ import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverl
 import RollResultView from '@/components/table/RollResultView.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
-import PlayersPanel from '@/components/table/PlayersPanel.vue'
 import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
 import { canEndTurn, initiativeAsked, myTurnStarted } from '@/domain/battle'
@@ -533,7 +531,9 @@ import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import {
   BAR_PANEL_IDS,
   barPanelOf,
+  isPanelTab,
   isSheetTab,
+  isTableTab,
   MASTER_ONLY_PANELS,
   nextPanel,
   PANEL_LABELS,
@@ -541,6 +541,7 @@ import {
   readPinned,
   type PanelRole,
   type SheetTab,
+  type TableTab,
   type TablePanelId,
 } from '@/domain/table-panels'
 import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
@@ -641,7 +642,8 @@ const panelBadges = computed(() => {
   if (newContents.value > 0) {
     badges.campaign = { text: newContents.value > 9 ? '9+' : String(newContents.value), label: `${newContents.value} conteúdos revelados`, tone: 'accent' }
   }
-  if (online.value.length > 1) badges.players = { text: String(online.value.length), label: `${online.value.length} pessoas na mesa agora`, tone: 'success' }
+  // Quem está online: na Mesa (a aba Jogadores fica nela)
+  if (online.value.length > 1) badges.table = { text: String(online.value.length), label: `${online.value.length} pessoas na mesa agora`, tone: 'success' }
   return badges
 })
 const myId = computed(() => authStore.user?.id)
@@ -665,8 +667,15 @@ function clearSelection() {
   multiSelect.value = false
 }
 
+/** (Mestre) Raio da visão em prévia no cartão da peça (`undefined` = nenhum). */
+const previewVision = ref<number | null | undefined>(undefined)
+const visionPreview = computed(() =>
+  selected.value && previewVision.value !== undefined ? { tokenId: selected.value.id, vision: previewVision.value } : null,
+)
+
 // Sem peça principal, não há seleção; peças que saíram do tabuleiro saem da seleção
 watch(selectedToken, (id) => {
+  previewVision.value = undefined
   if (id === null) selection.value = []
 })
 watch(
@@ -1077,8 +1086,8 @@ function onShortcutKey(event: KeyboardEvent) {
   if (event.repeat || event.defaultPrevented || isTypingTarget(event.target) || dialog.value) return
   const combo = comboFromEvent(event)
   const id = combo ? actionFor(shortcutsStore.shortcuts, combo) : null
-  // Habilidades (H) e Inventário (I) não estão na barra, mas abrem a Ficha nessa aba
-  if (!id || !(isSheetTab(id) || visiblePanels.value.some((p) => p.value === id))) return
+  // Habilidades (H), Inventário (I) e Jogadores (J) não estão na barra, mas abrem a Ficha ou a Mesa nessa aba
+  if (!id || !(isPanelTab(id) || visiblePanels.value.some((p) => p.value === id))) return
   event.preventDefault()
   togglePanel(id)
 }
@@ -1613,6 +1622,13 @@ const sheetPanelOpen = computed(() => isSheetTab(panel.value))
 /** Aba aberta da Ficha (é o próprio painel: `sheet` = Atributos). */
 const sheetTab = computed<SheetTab>({
   get: () => (isSheetTab(panel.value) ? panel.value : 'sheet'),
+  set: (tab) => (panel.value = tab),
+})
+
+/** Menu Mesa aberto, em qualquer aba (Jogadores ou Mesa); a aba é o próprio painel. */
+const tablePanelOpen = computed(() => isTableTab(panel.value))
+const tableTab = computed<TableTab>({
+  get: () => (isTableTab(panel.value) ? panel.value : 'table'),
   set: (tab) => (panel.value = tab),
 })
 
