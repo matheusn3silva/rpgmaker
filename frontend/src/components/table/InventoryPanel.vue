@@ -4,14 +4,14 @@
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo o inventário…</StateMessage>
     <template v-else-if="sheet">
-      <label :for="id" class="mb-1 block text-sm text-fg-muted">O que {{ sheet.name }} carrega</label>
+      <label :for="id" class="vtt-label mb-1.5 block">O que {{ sheet.name }} carrega</label>
       <textarea
         :id="id"
         v-model="text"
         rows="12"
         :maxlength="MAX"
         placeholder="Ex.:&#10;- Corda (10 m)&#10;- Lanterna e 2 pilhas&#10;- 35 Luminares"
-        class="w-full resize-y rounded-md border border-line bg-surface px-3 py-2 text-base leading-relaxed text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
+        :class="[fieldClasses, 'resize-y border-line leading-relaxed']"
         @input="queueSave"
         @blur="saveNow"
       />
@@ -26,6 +26,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
+import { fieldClasses } from '@/components/ui/field-classes'
 import TableDrawer from './TableDrawer.vue'
 import SheetPicker from './SheetPicker.vue'
 import type { TableSheet } from '@/types/play.types'

@@ -4,19 +4,28 @@
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
     <template v-else-if="sheet && token">
-      <p v-if="token.spark !== null" class="mb-1 flex flex-wrap gap-x-4 text-sm text-fg-muted">
-        <span>Centelha: <strong class="text-fg tabular-nums">{{ token.spark }} / {{ token.maxSpark }}</strong></span>
-        <span v-if="token.embers !== null">Brasa: <strong class="text-fg tabular-nums">{{ token.embers }} / {{ token.maxEmbers }}</strong></span>
+      <!-- Quanto sobra para gastar: Centelha (azul) e Brasa (âmbar) -->
+      <p v-if="token.spark !== null" class="mb-2 flex flex-wrap gap-1.5 text-sm text-fg-muted" data-testid="skills-spark">
+        <span class="vtt-card flex items-center gap-1.5 px-2.5 py-1">
+          <AppIcon name="sparkles" :size="14" class="text-spark" /> Centelha:
+          <strong class="text-fg tabular-nums">{{ token.spark }} / {{ token.maxSpark }}</strong>
+        </span>
+        <span v-if="token.embers !== null" class="vtt-card flex items-center gap-1.5 px-2.5 py-1">
+          <AppIcon name="flame" :size="14" class="text-ember" /> Brasa:
+          <strong class="text-fg tabular-nums">{{ token.embers }} / {{ token.maxEmbers }}</strong>
+        </span>
       </p>
-      <p v-if="token.spark !== null" class="mb-3 text-sm text-fg-muted">
+      <p v-if="token.spark !== null" class="mb-4 text-xs leading-relaxed text-fg-muted">
         <strong class="text-fg">Usar</strong> gasta a Centelha. Habilidades não falham: se a descrição tiver dano (ex.: 1d8),
         ele é rolado direto. <strong class="text-ember">Aprimorar</strong> gasta também a Brasa e usa o dano do aprimoramento.
       </p>
       <template v-else>
-        <p v-if="usedResources.length" class="mb-1 flex flex-wrap gap-x-4 text-sm text-fg-muted" data-testid="skills-resources">
-          <span v-for="r in usedResources" :key="r.id">{{ r.label }}: <strong class="text-fg tabular-nums">{{ r.value.current }} / {{ r.value.max }}</strong></span>
+        <p v-if="usedResources.length" class="mb-2 flex flex-wrap gap-1.5 text-sm text-fg-muted" data-testid="skills-resources">
+          <span v-for="r in usedResources" :key="r.id" class="vtt-card px-2.5 py-1">
+            {{ r.label }}: <strong class="text-fg tabular-nums">{{ r.value.current }} / {{ r.value.max }}</strong>
+          </span>
         </p>
-        <p class="mb-3 text-sm text-fg-muted" data-testid="skills-no-spark">
+        <p class="mb-4 text-xs leading-relaxed text-fg-muted" data-testid="skills-no-spark">
           Habilidades não falham: <strong class="text-fg">Usar</strong> gasta o Recurso da habilidade (se ela tiver um), registra o uso no chat
           e, se a descrição tiver dano (ex.: 1d8), ele é rolado direto.
         </p>
@@ -24,7 +33,7 @@
 
       <!-- Habilidades (da classe e do personagem) -->
       <ul v-if="sheet.skills.length" class="space-y-2">
-        <li v-for="s in sheet.skills" :key="`${s.origin}-${s.id}`" class="rounded-lg border border-line p-2.5">
+        <li v-for="s in sheet.skills" :key="`${s.origin}-${s.id}`" class="vtt-card p-3">
           <div class="flex items-start gap-2">
             <div class="min-w-0 flex-1">
               <p class="font-semibold text-fg">{{ s.name }}</p>
@@ -56,10 +65,10 @@
               </BaseButton>
             </div>
           </div>
-          <button type="button" class="mt-1 text-xs font-semibold text-accent hover:underline" :aria-expanded="open.has(key(s))" @click="toggle(s)">
+          <button type="button" class="mt-1.5 text-xs font-semibold text-accent hover:underline" :aria-expanded="open.has(key(s))" @click="toggle(s)">
             {{ open.has(key(s)) ? 'Esconder descrição' : 'Ver descrição' }}
           </button>
-          <div v-if="open.has(key(s))" class="mt-1 space-y-1 text-sm whitespace-pre-line text-fg">
+          <div v-if="open.has(key(s))" class="mt-2 space-y-1 border-t border-line pt-2 text-sm whitespace-pre-line text-fg">
             <p>{{ s.description }}</p>
             <p v-if="s.upgradeDescription && token.spark !== null" class="text-fg-muted">
               <strong class="text-ember">Aprimorar ({{ s.emberCost }} Brasa):</strong> {{ s.upgradeDescription }}
@@ -70,10 +79,10 @@
       <p v-else class="text-sm text-fg-muted">Este personagem ainda não tem habilidades.</p>
 
       <!-- Rolagens prontas (macros) -->
-      <h3 class="mt-5 mb-1 text-sm font-semibold text-fg-muted">Rolagens prontas</h3>
+      <h3 class="vtt-label mt-6 mb-1">Rolagens prontas</h3>
       <p class="mb-2 text-xs text-fg-muted">Salve uma conta uma vez (ex.: ataque <code>1d20+3</code>, dano <code>1d8+2</code>, dois ataques <code>2#1d20+3</code>) e role com um toque.</p>
       <ul v-if="sheet.macros.length" class="mb-2 space-y-1">
-        <li v-for="m in sheet.macros" :key="m.id" class="flex items-center gap-2 rounded-md border border-line px-2 py-1">
+        <li v-for="m in sheet.macros" :key="m.id" class="vtt-card flex items-center gap-2 px-2.5 py-1">
           <button
             type="button"
             class="flex min-w-0 flex-1 items-center gap-2 py-1 text-left hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"

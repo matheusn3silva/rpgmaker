@@ -92,6 +92,10 @@
   --color-panel-accent: var(--c-accent);
   /* Ações do Mestre (dourado), só na Mesa */
   --color-master: var(--c-master);
+  /* Barras de Vida, Centelha e Brasa da Mesa (fora dela, as cores dos recursos) */
+  --color-bar-vitality: var(--c-bar-vitality, var(--c-vitality));
+  --color-bar-spark: var(--c-bar-spark, var(--c-spark));
+  --color-bar-ember: var(--c-bar-ember, var(--c-ember));
 }
 
 /* Tema claro: tabuleiro cinza-claro, papel off-white (sem branco puro), madeira de carvalho */
@@ -371,6 +375,67 @@
     border-color: var(--c-line);
     background-color: var(--c-surface);
     color: var(--c-fg);
+  }
+
+  /*
+   * Miolo dos painéis da Mesa: cartões com borda discreta, sem madeira nem enfeite.
+   *  .vtt-label  título de seção (pequeno, em maiúsculas, na cor secundária)
+   *  .vtt-card   cartão: fundo um tom acima do painel e borda discreta
+   *  .vtt-tile   cartão que se toca (atributo, perícia, ataque): realça em azul
+   * Formulários ficam só com a borda (sem fundo), para os campos não sumirem no cartão.
+   */
+  .vtt-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-fg-muted);
+  }
+  .vtt-card,
+  .vtt-tile {
+    border: 1px solid var(--c-line);
+    border-radius: 0.5rem;
+    background-color: var(--c-raised);
+  }
+  .vtt-tile {
+    transition:
+      border-color 150ms,
+      background-color 150ms;
+  }
+  .vtt-tile:hover:not(:disabled) {
+    border-color: var(--c-accent);
+    background-color: var(--c-accent-soft);
+  }
+  .vtt-tile:focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 1px;
+  }
+  /* Botão de − e + (Vida, Centelha, Brasa, escudo, tamanho e visão da peça) */
+  .vtt-step {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--c-line);
+    border-radius: 0.375rem;
+    color: var(--c-fg-muted);
+    transition:
+      border-color 150ms,
+      color 150ms;
+  }
+  .vtt-step:hover:not(:disabled) {
+    border-color: var(--c-accent);
+    color: var(--c-accent);
+  }
+  .vtt-step:disabled {
+    opacity: 0.4;
+  }
+  .vtt-step:focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 1px;
   }
 
   /*
@@ -782,6 +847,11 @@ html.vtt .frame {
   --c-soul: #5b4a9c;
   --c-shield: #5d6977;
   --c-master: #8a6420;
+  /* Barras: tons mais claros que os do texto (o âmbar do texto, numa barra, vira marrom).
+     O número fica ao lado de cada barra, então a cor não carrega a informação sozinha. */
+  --c-bar-vitality: #cf6159;
+  --c-bar-spark: #3f82c8;
+  --c-bar-ember: #c98a24;
 
   --c-ashen: #8c4a2e;
   --c-shard: #5b4a9c;
@@ -830,6 +900,9 @@ html.vtt.dark .frame {
   --c-soul: #b8a6ec;
   --c-shield: #a9b4c1;
   --c-master: #d4ad65;
+  --c-bar-vitality: #e8918a;
+  --c-bar-spark: #79b8f0;
+  --c-bar-ember: #e2b15c;
 
   --c-ashen: #e0a98e;
   --c-shard: #b9ade6;

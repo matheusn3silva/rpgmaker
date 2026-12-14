@@ -3,7 +3,7 @@
     Peça selecionada: retrato, Vida/Centelha e ações.
     Computador: arraste pelo topo para mover e pela alça de baixo para mudar a altura.
     Celular: a alça de cima muda a altura. A largura não muda.
-    Moldura de madeira como as outras janelas da mesa; o conteúdo fica numa folha.
+    Mesmo visual dos painéis da mesa (`.vtt-panel`); tamanho e visão ficam num cartão.
   -->
   <section
     ref="card"
@@ -130,7 +130,7 @@
 
       <!-- Combate: dano/cura, escudo e efeitos (os efeitos todos veem; mexe quem controla a peça) -->
       <details v-if="canControl || token.effects.length" class="mt-3 rounded-lg border border-line" open>
-        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">
+        <summary class="vtt-label cursor-pointer px-3 py-2 hover:text-fg">
           Combate<template v-if="token.effects.length"> · {{ token.effects.length }} {{ token.effects.length === 1 ? 'efeito' : 'efeitos' }}</template>
         </summary>
         <div class="px-3 pb-3">
@@ -147,45 +147,47 @@
         </div>
       </details>
 
-      <!-- Tamanho: lado da peça em casas -->
-      <div v-if="canControl" class="mt-3 flex items-center gap-2">
-        <span class="flex-1 text-sm font-semibold text-fg">Tamanho</span>
-        <button type="button" :class="stepButton" aria-label="Diminuir a peça" :disabled="token.size <= TOKEN_SIZE.min" @click="$emit('update', { size: token.size - 1 })">
-          <AppIcon name="minus" :size="16" />
-        </button>
-        <span class="w-20 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ token.size }} × {{ token.size }} {{ token.size === 1 ? 'casa' : 'casas' }}</span>
-        <button type="button" :class="stepButton" aria-label="Aumentar a peça" :disabled="token.size >= TOKEN_SIZE.max" @click="$emit('update', { size: token.size + 1 })">
-          <AppIcon name="plus" :size="16" />
-        </button>
-      </div>
+      <!-- Tamanho (lado da peça em casas) e visão na névoa, juntos num cartão -->
+      <div v-if="canControl || isMaster" class="vtt-card mt-3 space-y-2 p-2.5" data-testid="token-piece">
+        <div v-if="canControl" class="flex items-center gap-2">
+          <span class="flex-1 text-sm font-semibold text-fg">Tamanho</span>
+          <button type="button" class="vtt-step" aria-label="Diminuir a peça" :disabled="token.size <= TOKEN_SIZE.min" @click="$emit('update', { size: token.size - 1 })">
+            <AppIcon name="minus" :size="16" />
+          </button>
+          <span class="w-20 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ token.size }} × {{ token.size }} {{ token.size === 1 ? 'casa' : 'casas' }}</span>
+          <button type="button" class="vtt-step" aria-label="Aumentar a peça" :disabled="token.size >= TOKEN_SIZE.max" @click="$emit('update', { size: token.size + 1 })">
+            <AppIcon name="plus" :size="16" />
+          </button>
+        </div>
 
-      <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
-      <div v-if="isMaster" class="mt-3 flex items-center gap-2" data-testid="token-vision">
-        <span class="flex-1 text-sm font-semibold text-fg" data-tip="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
-        <button
-          type="button"
-          :class="stepButton"
-          aria-label="Diminuir a visão"
-          :disabled="!token.vision"
-          @click="$emit('update', { vision: stepVision(token.vision, -1) })"
-        >
-          <AppIcon name="minus" :size="16" />
-        </button>
-        <span class="w-28 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ visionLabel(token.vision, METERS_PER_CELL) }}</span>
-        <button
-          type="button"
-          :class="stepButton"
-          aria-label="Aumentar a visão"
-          :disabled="(token.vision ?? 0) >= TOKEN_VISION.max"
-          @click="$emit('update', { vision: stepVision(token.vision, 1) })"
-        >
-          <AppIcon name="plus" :size="16" />
-        </button>
+        <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
+        <div v-if="isMaster" class="flex items-center gap-2" data-testid="token-vision">
+          <span class="flex-1 text-sm font-semibold text-fg" data-tip="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
+          <button
+            type="button"
+            class="vtt-step"
+            aria-label="Diminuir a visão"
+            :disabled="!token.vision"
+            @click="$emit('update', { vision: stepVision(token.vision, -1) })"
+          >
+            <AppIcon name="minus" :size="16" />
+          </button>
+          <span class="w-28 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ visionLabel(token.vision, METERS_PER_CELL) }}</span>
+          <button
+            type="button"
+            class="vtt-step"
+            aria-label="Aumentar a visão"
+            :disabled="(token.vision ?? 0) >= TOKEN_VISION.max"
+            @click="$emit('update', { vision: stepVision(token.vision, 1) })"
+          >
+            <AppIcon name="plus" :size="16" />
+          </button>
+        </div>
       </div>
 
       <!-- Ficha do bestiário: só o Mestre recebe -->
       <details v-if="creature" class="mt-3 rounded-lg border border-line" open>
-        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha</summary>
+        <summary class="vtt-label cursor-pointer px-3 py-2 hover:text-fg">Ficha</summary>
         <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
           <CreatureSheetView
             :creature="creature"
@@ -200,7 +202,7 @@
 
       <!-- Ficha do NPC: só o Mestre recebe -->
       <details v-if="npc" class="mt-3 rounded-lg border border-line" open data-testid="token-npc-sheet">
-        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha de NPC</summary>
+        <summary class="vtt-label cursor-pointer px-3 py-2 hover:text-fg">Ficha de NPC</summary>
         <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
           <NpcSheetView
             :npc="npc"
@@ -237,7 +239,7 @@
 
     <!-- Computador: alça para mudar a altura -->
     <div
-      class="hidden h-3 shrink-0 cursor-ns-resize touch-none items-center justify-center bg-panel-shade focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:flex"
+      class="hidden h-3 shrink-0 cursor-ns-resize touch-none items-center justify-center border-t border-line focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:flex"
       role="separator"
       aria-orientation="horizontal"
       tabindex="0"
@@ -311,7 +313,4 @@ defineEmits<{
 const card = useTemplateRef<HTMLElement>('card')
 const { style, customized, reset, startMove, startResize, moveKey, resizeKey } = useMovablePanel(() => 'token-card', card)
 
-const stepButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-fg-muted hover:bg-raised hover:text-fg ' +
-  'disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 </script>

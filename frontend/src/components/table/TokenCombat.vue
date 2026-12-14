@@ -25,7 +25,7 @@
       <div class="flex items-center gap-2">
         <AppIcon name="shield" :size="18" class="shrink-0 text-shield" />
         <span class="flex-1 text-sm font-semibold text-fg">Escudo</span>
-        <button type="button" :class="stepButton" aria-label="Diminuir escudo" :disabled="token.shield <= 0" @click="setShield(token.shield - 1)">
+        <button type="button" class="vtt-step" aria-label="Diminuir escudo" :disabled="token.shield <= 0" @click="setShield(token.shield - 1)">
           <AppIcon name="minus" :size="16" />
         </button>
         <input
@@ -38,7 +38,7 @@
           aria-label="Escudo atual"
           @change="onShieldTyped"
         />
-        <button type="button" :class="stepButton" aria-label="Aumentar escudo" @click="setShield(token.shield + 1)">
+        <button type="button" class="vtt-step" aria-label="Aumentar escudo" @click="setShield(token.shield + 1)">
           <AppIcon name="plus" :size="16" />
         </button>
       </div>
@@ -46,7 +46,7 @@
 
     <section v-if="canControl || token.effects.length" aria-label="Efeitos">
       <div class="mb-1.5 flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-fg">Efeitos</h3>
+        <h3 class="vtt-label">Efeitos</h3>
         <button
           v-if="canControl && !adding && token.effects.length < EFFECT_LIMITS.perToken"
           type="button"
@@ -154,9 +154,6 @@ const emit = defineEmits<{
   'remove-effect': [id: string]
 }>()
 
-const stepButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-fg-muted hover:bg-raised hover:text-fg ' +
-  'disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 
 // ── Dano / cura ──
 const amount = ref<number | string>('')

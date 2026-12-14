@@ -1,13 +1,9 @@
 <template>
   <!-- Qual personagem o painel mostra (só os que você controla; o Mestre vê todos) -->
-  <div class="mb-3">
+  <div class="mb-4">
     <div v-if="options.length > 1">
-      <label :for="id" class="mb-1 block text-sm text-fg-muted">Personagem</label>
-      <select
-        :id="id"
-        v-model="model"
-        class="w-full cursor-pointer rounded-md border border-line bg-surface px-3 py-2 text-base text-fg focus:border-accent focus:outline-none"
-      >
+      <label :for="id" class="vtt-label mb-1.5 block">Personagem</label>
+      <select :id="id" v-model="model" :class="[fieldClasses, 'cursor-pointer border-line']">
         <option v-for="t in options" :key="t.id" :value="t.id">{{ t.name }}</option>
       </select>
     </div>
@@ -19,6 +15,7 @@
 
 <script setup lang="ts">
 import { useId } from 'vue'
+import { fieldClasses } from '@/components/ui/field-classes'
 import type { BoardToken } from '@/types/table.types'
 
 defineProps<{ options: BoardToken[] }>()

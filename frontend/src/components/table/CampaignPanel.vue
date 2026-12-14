@@ -53,8 +53,8 @@
     </p>
 
     <ul class="space-y-3">
-      <li v-for="c in contents" :key="c.id" class="overflow-hidden rounded-lg border border-line" :data-testid="`content-${c.id}`">
-        <img v-if="c.imageUrl" :src="c.imageUrl" :alt="c.title" class="max-h-56 w-full bg-raised object-contain" />
+      <li v-for="c in contents" :key="c.id" class="vtt-card overflow-hidden" :data-testid="`content-${c.id}`">
+        <img v-if="c.imageUrl" :src="c.imageUrl" :alt="c.title" class="max-h-56 w-full border-b border-line bg-page object-contain" />
         <div class="p-3">
           <div class="flex items-start gap-2">
             <h3 class="min-w-0 flex-1 font-display font-bold break-words text-fg">{{ c.title }}</h3>
@@ -91,7 +91,7 @@
               </BaseButton>
             </div>
 
-            <fieldset v-if="picking === c.id" class="rounded-md border border-line p-2">
+            <fieldset v-if="picking === c.id" class="rounded-md border border-line bg-surface p-2">
               <legend class="px-1 text-xs font-semibold text-fg-muted">Quem vê</legend>
               <label v-for="p in players" :key="p.userId" class="flex items-center gap-2 py-1 text-sm text-fg">
                 <input type="checkbox" class="size-4 accent-[var(--c-accent)]" :checked="chosen.includes(p.userId)" @change="chosen = toggleShared(chosen, p.userId)" />
@@ -183,7 +183,7 @@ const emit = defineEmits<{
 }>()
 
 const iconButton =
-  'flex size-8 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-within:ring-2 focus-within:ring-accent/60 focus-visible:outline-none'
+  'flex size-8 cursor-pointer items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg focus-within:ring-2 focus-within:ring-accent/60 focus-visible:outline-none'
 
 const players = computed(() => props.members.filter((m) => m.role === 'JOGADOR'))
 const memberNames = computed(() => new Map(props.members.map((m) => [m.userId, m.name])))

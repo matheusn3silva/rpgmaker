@@ -1,9 +1,9 @@
 <template>
   <TableDrawer title="Peças" icon="users" @close="$emit('close')">
     <!-- Seus personagens -->
-    <h3 class="mb-2 text-sm font-semibold text-fg-muted">Seus personagens</h3>
-    <ul v-if="myCharacters.length" class="mb-4 space-y-1.5">
-      <li v-for="c in myCharacters" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+    <h3 class="vtt-label mb-2">Seus personagens</h3>
+    <ul v-if="myCharacters.length" class="mb-5 space-y-1.5">
+      <li v-for="c in myCharacters" :key="c.id" class="vtt-card flex items-center gap-3 p-2">
         <CharacterAvatar :src="c.photoUrl" :name="c.name" :archetype="c.archetype" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="truncate font-semibold text-fg">{{ c.name }}</p>
@@ -17,23 +17,23 @@
         </BaseButton>
       </li>
     </ul>
-    <p v-else class="mb-4 text-sm text-fg-muted">
+    <p v-else class="mb-5 text-sm text-fg-muted">
       {{ otherSystemCount ? `Você não tem fichas de ${system.name}${world ? ` em ${world.name}` : ''}.` : 'Você ainda não tem personagens.' }}
       <RouterLink :to="newCharacterLink" class="font-semibold text-accent hover:underline">Criar uma</RouterLink>
     </p>
     <!-- Fichas são separadas por sistema e por mundo: as outras não entram nesta mesa -->
-    <p v-if="otherSystemCount" class="-mt-2 mb-4 text-xs text-fg-muted">
+    <p v-if="otherSystemCount" class="-mt-3 mb-5 text-xs text-fg-muted">
       {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema{{ world ? ' ou de outro mundo' : '' }} e não
       {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong><template v-if="world">
         no mundo <strong class="text-fg">{{ world.name }}</strong></template>.
     </p>
 
     <!-- NPCs (só o Mestre) -->
-    <section v-if="isMaster" class="mb-4" data-testid="pieces-npcs">
-      <h3 class="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-fg-muted">
-        <span class="flex items-center gap-1.5"><AppIcon name="mask" :size="15" /> NPCs</span>
-        <RouterLink to="/npcs" target="_blank" class="font-semibold text-accent hover:underline">Abrir os NPCs</RouterLink>
-      </h3>
+    <section v-if="isMaster" class="mb-5" data-testid="pieces-npcs">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h3 class="vtt-label flex items-center gap-1.5"><AppIcon name="mask" :size="14" /> NPCs</h3>
+        <RouterLink to="/npcs" target="_blank" class="text-xs font-semibold text-accent hover:underline">Abrir os NPCs</RouterLink>
+      </div>
       <p v-if="npcs === null" class="text-sm text-fg-muted">Carregando...</p>
       <p v-else-if="!npcs.length" class="text-sm text-fg-muted">
         Nenhum NPC{{ world ? ` de ${world.name}` : '' }} ainda. Crie em <strong class="text-fg">NPCs</strong>, no menu.
@@ -48,7 +48,7 @@
           :class="[fieldClasses, 'mb-2 border-line']"
         />
         <ul class="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-          <li v-for="n in foundNpcs" :key="n.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+          <li v-for="n in foundNpcs" :key="n.id" class="vtt-card flex items-center gap-3 p-2">
             <NpcImage :src="n.imageUrl" :name="n.name" :icon-size="18" class="size-10 shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold text-fg">{{ n.name }}</p>
@@ -64,11 +64,11 @@
     </section>
 
     <!-- Bestiário (só o Mestre) -->
-    <section v-if="isMaster" class="mb-4">
-      <h3 class="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-fg-muted">
-        <span class="flex items-center gap-1.5"><AppIcon name="skull" :size="15" /> Do bestiário</span>
-        <RouterLink to="/bestiary" target="_blank" class="font-semibold text-accent hover:underline">Abrir o bestiário</RouterLink>
-      </h3>
+    <section v-if="isMaster" class="mb-5">
+      <div class="mb-2 flex items-center justify-between gap-2">
+        <h3 class="vtt-label flex items-center gap-1.5"><AppIcon name="skull" :size="14" /> Do bestiário</h3>
+        <RouterLink to="/bestiary" target="_blank" class="text-xs font-semibold text-accent hover:underline">Abrir o bestiário</RouterLink>
+      </div>
       <p v-if="creatures === null" class="text-sm text-fg-muted">Carregando...</p>
       <p v-else-if="!creatures.length" class="text-sm text-fg-muted">
         Vazio por enquanto. Marque <strong class="text-fg">Salvar no bestiário</strong> abaixo para guardar uma criatura.
@@ -93,7 +93,7 @@
           :class="[fieldClasses, 'mb-2 border-line']"
         />
         <ul class="max-h-56 space-y-1.5 overflow-y-auto pr-1">
-          <li v-for="c in found" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+          <li v-for="c in found" :key="c.id" class="vtt-card flex items-center gap-3 p-2">
             <CreatureImage :src="c.imageUrl" :name="c.name" :icon-size="18" class="size-10 shrink-0" />
             <div class="min-w-0 flex-1">
               <p class="truncate font-semibold text-fg">{{ c.name }}</p>
@@ -111,10 +111,8 @@
     </section>
 
     <!-- Criatura avulsa (só o Mestre) -->
-    <form v-if="isMaster" class="mb-4 rounded-lg border border-dashed border-line-strong p-3" @submit.prevent="addCreature">
-      <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-fg-muted">
-        <AppIcon name="skull" :size="15" /> Criatura avulsa
-      </h3>
+    <form v-if="isMaster" class="mb-5 rounded-lg border border-dashed border-line-strong p-3" @submit.prevent="addCreature">
+      <h3 class="vtt-label mb-2 flex items-center gap-1.5"><AppIcon name="skull" :size="14" /> Criatura avulsa</h3>
       <div class="grid grid-cols-[1fr_5.5rem] gap-2">
         <BaseInput v-model="creatureName" label="Nome" :maxlength="50" placeholder="Ex.: Lobo Cinzento" :error="creatureError" />
         <BaseInput v-model="creatureHp" type="number" label="Vida" :min="1" :max="9999" />
@@ -129,13 +127,14 @@
     </form>
 
     <!-- Tudo o que está no tabuleiro -->
-    <h3 class="mb-2 text-sm font-semibold text-fg-muted">No tabuleiro ({{ tokens.length }})</h3>
+    <h3 class="vtt-label mb-2">No tabuleiro ({{ tokens.length }})</h3>
     <ul v-if="tokens.length" class="space-y-1">
       <li v-for="t in tokens" :key="t.id">
         <button
           type="button"
-          class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-          :class="selected === t.id && 'bg-raised'"
+          class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+          :class="selected === t.id ? 'bg-accent-soft' : 'hover:bg-raised'"
+          :aria-current="selected === t.id || undefined"
           @click="$emit('focus', t.id)"
         >
           <NpcImage v-if="t.npc?.imageUrl" :src="t.npc.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />

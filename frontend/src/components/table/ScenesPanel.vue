@@ -10,8 +10,8 @@
       <li
         v-for="s in scenes"
         :key="s.id"
-        class="rounded-lg border p-2.5"
-        :class="s.id === viewingId ? 'border-accent/60 bg-accent-soft/40' : 'border-line'"
+        class="vtt-card p-3"
+        :class="s.id === viewingId && 'border-accent/60 bg-accent-soft'"
         :data-testid="`scene-${s.id}`"
       >
         <form v-if="renaming === s.id" class="flex items-center gap-1.5" @submit.prevent="saveName(s.id)">
@@ -34,7 +34,7 @@
 
         <!-- Quem está vendo esta cena -->
         <ul v-if="renaming !== s.id" class="mt-1.5 flex flex-wrap items-center gap-1" :aria-label="`Jogadores em ${s.name}`" :data-testid="`scene-players-${s.id}`">
-          <li v-for="p in playersIn(s, players)" :key="p.userId" class="rounded-full border border-line-strong bg-raised px-2 py-0.5 text-xs font-medium text-fg">
+          <li v-for="p in playersIn(s, players)" :key="p.userId" class="rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-medium text-fg">
             {{ p.name }}
           </li>
           <li v-if="!s.playerIds.length" class="text-xs text-fg-muted">{{ players.length ? 'Nenhum jogador aqui' : 'Ainda não há jogadores na mesa' }}</li>
@@ -71,7 +71,7 @@
         </div>
 
         <!-- Escolher quem vai para esta cena -->
-        <form v-if="choosing === s.id" class="mt-2 rounded-md border border-line bg-raised p-2" :data-testid="`scene-choose-${s.id}`" @submit.prevent="take(s.id)">
+        <form v-if="choosing === s.id" class="mt-2 rounded-md border border-line bg-surface p-2" :data-testid="`scene-choose-${s.id}`" @submit.prevent="take(s.id)">
           <p class="mb-1 text-xs font-semibold text-fg">Quem vai para {{ s.name }}?</p>
           <label v-for="p in playersOutside(s, players)" :key="p.userId" class="flex items-center gap-2 py-1 text-sm text-fg">
             <input v-model="chosen" type="checkbox" :value="p.userId" class="size-4 accent-[var(--c-accent)]" />
@@ -86,7 +86,7 @@
       </li>
     </ul>
 
-    <form class="mt-4 flex items-end gap-2" @submit.prevent="create">
+    <form class="mt-5 flex items-end gap-2 border-t border-line pt-4" @submit.prevent="create">
       <BaseInput v-model="newName" class="min-w-0 flex-1" label="Nova cena" :maxlength="SCENE_NAME_MAX" placeholder="Ex.: Cripta (opcional)" />
       <BaseButton type="submit" size="sm" :disabled="busy">
         <AppIcon name="plus" :size="16" /> Criar
@@ -119,7 +119,7 @@ const emit = defineEmits<{
 
 const SCENE_NAME_MAX = 50
 const iconButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
+  'flex size-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 
 /** Cena com a lista "quem vai?" aberta e quem foi marcado. */
 const choosing = ref<number | null>(null)

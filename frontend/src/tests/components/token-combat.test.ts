@@ -124,4 +124,23 @@ describe('ResourceBar com escudo', () => {
     expect(wrapper.find('[data-testid="shield-bar"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('escudo')
   })
+
+  test('cada recurso tem a sua cor: Vida vermelho suave, Centelha azul, Brasa âmbar', () => {
+    const fill = (kind: 'hp' | 'spark' | 'embers' | 'custom') =>
+      mount(ResourceBar, { props: { label: 'X', kind, value: 8, max: 10 } }).get('[data-testid="resource-fill"]').classes()
+    expect(fill('hp')).toContain('bg-bar-vitality')
+    expect(fill('spark')).toContain('bg-bar-spark')
+    expect(fill('embers')).toContain('bg-bar-ember')
+    expect(fill('custom')).toContain('bg-accent-bg')
+  })
+
+  test('Vida por um fio: barra e número no vermelho forte', () => {
+    const wrapper = mount(ResourceBar, { props: { label: 'Vida', kind: 'hp', value: 2, max: 10 } })
+    expect(wrapper.get('[data-testid="resource-fill"]').classes()).toContain('bg-danger-bg')
+    expect(wrapper.get('[data-testid="resource-value"]').classes()).toContain('text-danger')
+    // Centelha baixa não é "perigo": continua azul
+    const spark = mount(ResourceBar, { props: { label: 'Centelha', kind: 'spark', value: 1, max: 10 } })
+    expect(spark.get('[data-testid="resource-fill"]').classes()).toContain('bg-bar-spark')
+    expect(spark.get('[data-testid="resource-value"]').classes()).not.toContain('text-danger')
+  })
 })
