@@ -8,6 +8,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Visual moderno no app todo (temas Claro e Escuro)**
+- Os temas **Claro** e **Escuro** agora têm o mesmo visual da Mesa no app todo: azul-marinho (ou cinza-azulado no claro), botões e destaques em azul, menu lateral liso (sem madeira), fundo sem a grade e títulos na mesma letra do texto, mais fácil de ler.
+- O **Roxo**, a **Madeira escura** e a **Madeira clara** continuam exatamente como eram.
+- Em **Configurações → Tema**, as miniaturas do Claro e do Escuro mostram as cores novas.
+
 **Mesa: dados 3D e dados desenhados no chat**
 - **Dados 3D:** toda rolagem (sua ou de outra pessoa) aparece com dados de verdade girando no meio do mapa. Eles quicam, giram cada vez mais devagar e param mostrando o número sorteado; o total aparece embaixo. Vale para o **d4, d6, d8, d10, d12 e d20**. O **d100** vira dois d10 (um das dezenas, de 00 a 90, e um das unidades). Na vantagem, o dado que não conta fica cinza.
 - O resultado continua vindo do servidor: o dado 3D só mostra o número que saiu, igual para todos da mesa.

@@ -2,8 +2,9 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 /**
- * Temas da página. `madeira` / `madeira-clara` pintam o app todo de madeira (pedido do
- * autor em 2026-12-06 e mantido por ele); os outros são os de sempre.
+ * Temas da página. `dark` e `light` são o visual Moderno da Mesa no app todo (decisão do
+ * autor em 2026-12-14); `madeira` / `madeira-clara` pintam o app todo de madeira (pedido do
+ * autor em 2026-12-06 e mantido por ele); o `roxo` continua como sempre.
  */
 export const THEMES = ['dark', 'light', 'roxo', 'madeira', 'madeira-clara'] as const
 export type Theme = (typeof THEMES)[number]
@@ -11,10 +12,10 @@ const LIGHT_THEMES = ['light', 'madeira-clara'] as const
 type LightTheme = (typeof LIGHT_THEMES)[number]
 type DarkTheme = Exclude<Theme, LightTheme>
 
-/** Cor da barra do navegador no celular (igual à madeira da barra superior de cada tema). */
+/** Cor da barra do navegador no celular (igual à barra superior de cada tema: lisa no Claro e no Escuro, de madeira nos outros). */
 export const BROWSER_BAR_COLORS: Record<Theme, string> = {
-  dark: '#3b2c20',
-  light: '#7a5a3c',
+  dark: '#0f1621',
+  light: '#f7f9fc',
   roxo: '#3d2838',
   madeira: '#2b1f16',
   'madeira-clara': '#7a5a3c',

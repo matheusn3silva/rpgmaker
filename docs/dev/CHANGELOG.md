@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: visual Moderno da Mesa no app todo nos temas Claro e Escuro  (branch `feat/estilo-moderno-no-app`)
+- **Onde:**
+  - `frontend/src/assets/main.css`: os tokens `--c-*` do `:root` e do `.dark` passam a ser a paleta da Mesa, com o seletor junto de `html.vtt` (o bloco antigo da Mesa no fim do arquivo saiu); blocos "só da página" com `--board-line: transparent`, o menu liso (`--wood-*`, `--wood-edge`, `--wood-logo`, `--wood-on-active`) e as fontes (`--f-display`, `--f-decorative`); `@theme inline` com `--font-display: var(--f-display)` e `--font-decorative: var(--f-decorative)`; os veios do `.wood` só em `:is(.roxo, .madeira, .madeira-clara)`; bloco `.roxo, .madeira, .madeira-clara` com Cinzel, a borda escura e o logo branco; `--wood-line`/`--wood-active` explícitos nas madeiras (antes vinham do claro/escuro); `letter-spacing: normal` e a seleção azul nos temas Moderno e na Mesa.
+  - `layouts/AppLayout.vue`: borda do menu em `var(--wood-edge)` e o item ativo em `var(--wood-on-active)`. `components/ui/AppWordmark.vue`: o logo do menu com `.wood-logo`. `components/ui/BaseButton.vue`: comentário.
+  - `stores/theme.store.ts`: `BROWSER_BAR_COLORS` do `dark` (`#0f1621`) e do `light` (`#f7f9fc`); `index.html`: o `theme-color` inicial.
+  - `views/settings/AccountSettingsView.vue`: miniaturas do Claro e do Escuro e o aviso `table-look`.
+  - `domain/tutorial.ts` (Conta), `README.md`, `CLAUDE.md`, `docs/dev/FRONTEND.md`.
+- **O quê:** Claro e Escuro deixam o visual de mesa de jogo (cinza neutro, latão, madeira, grade e Cinzel) e passam a usar o visual Moderno da Mesa no app todo. Roxo, Madeira escura e Madeira clara não mudam (conferido nas capturas de tela), e a Mesa também não.
+- **Por quê:** pedido do autor em 2026-12-14 ("replique o estilo no app todo"); entre as opções, ele escolheu "Claro e Escuro viram Moderno", mantendo o Roxo e as madeiras.
+- **Impacto:**
+  - Só visual: sem backend, sem mudança de componentes ou regras.
+  - Os componentes continuam usando só os tokens.
+  - Quem estava no Claro ou no Escuro vê o app azul-marinho na próxima vez que abrir.
+  - Teste: `theme.store.test.ts` (cores da barra do navegador).
+
 ### feat: Mesa com dados 3D (three.js) e cada dado desenhado no chat  (branch `feat/mesa-dados-3d`)
 - **Onde:**
   - `frontend/package.json`: `three` 0.187 (e `@types/three` no dev).

@@ -74,7 +74,7 @@
 
         <p class="mt-4 flex gap-2 text-sm text-fg-muted" data-testid="table-look">
           <AppIcon name="info" :size="16" class="mt-0.5 shrink-0 text-info" />
-          A Mesa tem um visual próprio, moderno: clara nos temas claros e escura nos escuros.
+          Claro e Escuro têm o visual moderno da Mesa (azul-marinho), no app todo. No Roxo e nas madeiras, só a Mesa fica moderna: clara nos temas claros e escura nos escuros.
         </p>
       </BaseCard>
 
@@ -117,8 +117,8 @@ const route = useRoute()
 const activeTab = ref<TabId>(TABS.find((t) => t.id === route.query.tab)?.id ?? 'account')
 
 const THEMES = [
-  { id: 'dark', label: 'Escuro', icon: 'moon', page: '#1d1f22', surface: '#26292d', line: '#3b3f45', accent: '#b6a684' },
-  { id: 'light', label: 'Claro', icon: 'sun', page: '#e3e5e3', surface: '#f5f5f2', line: '#d4d7d4', accent: '#c8b997' },
+  { id: 'dark', label: 'Escuro', icon: 'moon', page: '#0d131c', surface: '#121a26', line: '#243146', accent: '#2563eb' },
+  { id: 'light', label: 'Claro', icon: 'sun', page: '#e6ebf2', surface: '#f7f9fc', line: '#d3dbe6', accent: '#2563eb' },
   { id: 'roxo', label: 'Roxo', icon: 'moon', page: '#211e2e', surface: '#2a2739', line: '#403b55', accent: '#a690d8' },
   { id: 'madeira', label: 'Madeira escura', icon: 'moon', page: '#34261b', surface: '#46352a', line: '#76604d', accent: '#c9a663' },
   { id: 'madeira-clara', label: 'Madeira clara', icon: 'sun', page: '#c9a57c', surface: '#dcc19f', line: '#9c7a53', accent: '#6b4423' },

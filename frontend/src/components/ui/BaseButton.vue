@@ -45,7 +45,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 }
 
 const SIZES: Record<ButtonSize, string> = {
-  // Cinzel (fonte dos títulos) nos botões com texto: reforça o clima medieval
+  // Fonte dos títulos nos botões com texto: Cinzel no Roxo e nas madeiras (clima medieval);
+  // no Claro e no Escuro (visual Moderno), a fonte do texto, sem o espaçamento largo
   sm: 'font-display text-xs tracking-wide px-3 py-1.5 gap-1.5',
   md: 'font-display text-sm tracking-wide px-4 py-2.5 gap-2',
   icon: 'p-2',
