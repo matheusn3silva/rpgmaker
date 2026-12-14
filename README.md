@@ -34,7 +34,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - **Batalha:** **iniciativa** por teste (cada um rola a da sua peça e a ordem sai sozinha), rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
 - Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa (ou, nos outros sistemas, um Recurso da ficha, como Mana) e rolam o dano, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
-- Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), Mesa com visual moderno (claro ou escuro, acompanhando o tema): barra de cima só com ícones e dicas, painel à esquerda, chat e dados à direita e o mapa no meio, com a largura dos painéis ajustável; menus de cima que cada um fixa ou guarda em **Mais**, e **Ver como jogador** para o Mestre testar a névoa
+- Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), Mesa com visual moderno em azul-marinho (claro ou escuro, acompanhando o tema): barra de cima só com ícones e dicas, painel à esquerda (a Ficha com as abas Atributos, Habilidades e Inventário), chat e dados à direita e o mapa no meio, com a largura dos painéis ajustável; menus de cima que cada um fixa ou guarda em **Mais**, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
 
 **Mundos, sistemas, classes, NPCs, bestiário e conta**

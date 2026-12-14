@@ -223,3 +223,50 @@ describe('SheetPanel — Listas', () => {
     expect(wrapper.emitted('roll-list')).toEqual([['armas', 0, 'dano']])
   })
 })
+
+describe('SheetPanel — abas Atributos, Habilidades e Inventário', () => {
+  const withStatus: TableSheet = {
+    ...sheet(),
+    status: { vitality: 10, spark: 5, embers: 1, soul: 120, movement: 8 },
+    derived: { damageBonus: null },
+    macros: [{ id: 3, name: 'Espada', formula: '1d20+3' }],
+    inventory: 'Corda',
+  }
+
+  test('no alto, o Movimento (sem barra); na aba Atributos, a Alma e o Dano Extra', () => {
+    const wrapper = mountPanel(withStatus)
+    expect(wrapper.get('[data-testid="sheet-movement"]').text()).toContain('Movimento8')
+    expect(wrapper.get('[data-testid="sheet-tab-sheet"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.text()).toContain('Alma')
+    expect(wrapper.text()).toContain('Dano Extra')
+    expect(wrapper.text()).toContain('Editar máximos')
+  })
+
+  test('as abas trocam o conteúdo e avisam a Mesa (o atalho H/I abre a aba pelo v-model)', async () => {
+    const wrapper = mountPanel(withStatus)
+    await wrapper.get('[data-testid="sheet-tab-skills"]').trigger('click')
+    expect(wrapper.emitted('update:tab')).toEqual([['skills']])
+    await wrapper.setProps({ tab: 'skills' })
+    expect(wrapper.find('[data-testid="sheet-skills"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Rolagens prontas')
+    expect(wrapper.text()).not.toContain('Editar máximos')
+    // A rolagem pronta sobe pela Ficha
+    await wrapper.get('button[title="Rolar 1d20+3"]').trigger('click')
+    expect(wrapper.emitted('roll-macro')).toEqual([[3]])
+
+    await wrapper.setProps({ tab: 'inventory' })
+    const textarea = wrapper.get('[data-testid="sheet-inventory"] textarea')
+    expect((textarea.element as HTMLTextAreaElement).value).toBe('Corda')
+    // O texto é salvo ao sair da aba, com a peça certa
+    await textarea.setValue('Corda e lanterna')
+    await textarea.trigger('input')
+    await wrapper.setProps({ tab: 'sheet' })
+    const saved = wrapper.emitted('save-inventory')!
+    expect(saved[0]!.slice(0, 2)).toEqual([4, 'Corda e lanterna'])
+  })
+
+  test('sistema sem Atributos: a primeira aba se chama Ficha', () => {
+    expect(mountPanel(sheet()).get('[data-testid="sheet-tab-sheet"]').text()).toBe('Ficha')
+    expect(mountPanel({ ...sheet(), attributes: { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, education: 10, presence: 10, size: 10, power: 10 } }).get('[data-testid="sheet-tab-sheet"]').text()).toBe('Atributos')
+  })
+})

@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa com visual novo (parte 3: como na imagem de referência)**
+- **Cores novas:** a Mesa ficou azul-marinho, com destaques em azul vivo, nos temas escuros (e numa versão clara, no mesmo estilo, nos temas claros). A Vida é vermelha, a Centelha azul, a Brasa laranja e o Mestre continua dourado.
+- **Habilidades e Inventário agora ficam dentro da Ficha**, em abas: **Atributos**, **Habilidades** e **Inventário**. Eles saíram da barra de cima e de **Mais**. Os atalhos **H** e **I** continuam: abrem a Ficha direto na aba.
+- **Ficha:** no alto, o retrato maior, o nome, a classe e o Grau, o **Movimento** e as barras de Vida, Centelha e Brasa, cada uma com o seu ícone. Os atributos mostram o nome inteiro (Força, Destreza…). A Alma, o Dano Extra e o **Editar máximos** ficam na aba Atributos.
+- **Chat:** cada mensagem tem uma bolinha com a inicial da pessoa, na cor dela (o Mestre tem uma coroa dourada), o nome colorido, a hora e o texto num balão. Nas rolagens aparece o dado desenhado com o número e o **Resultado** grande, em azul, com o selo do teste ao lado (**Bom**, **Fracasso**…).
+- **Embaixo do chat:** o campo **Mensagem…** com o botão azul de enviar, os dados (d4 a d100), as rolagens rápidas e o **Rolar como** (em nome de quem rolar). **Esconder dados** guarda os botões dos dados.
+- **Barra de ferramentas do mapa:** no computador, cada ferramenta mostra o nome embaixo do ícone (Mover, Desenhar, Régua, Mapa, Névoa, Dados). A escolhida e o menu aberto lá em cima ficam com um fundo azul suave.
+
 **Mesa com visual novo (parte 2: dentro dos painéis)**
 - **Chat mais limpo:** nos testes, o chat mostra só o dado e o resultado (**Fracasso**, **Bom**, **Extremo**…), num selo colorido. A linha com o valor e a tabela ("Iniciativa (DES) 11 · Normal 10+ · Bom 16+ · Extremo 19+") saiu. Para ver quanto precisa tirar, pare o mouse (ou segure o dedo) num atributo ou numa perícia da Ficha.
 - **Ficha:** o personagem, a Vida, a Centelha e a Brasa ficam num cartão no alto. Cada recurso tem a sua cor e o seu ícone: Vida em vermelho suave (vermelho forte quando está por um fio), Centelha em azul e Brasa em âmbar. A Alma aparece em lilás e o Movimento em cinza. Atributos e perícias viraram cartões que acendem em azul ao passar o mouse.

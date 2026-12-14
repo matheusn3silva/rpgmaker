@@ -1,5 +1,6 @@
 <template>
-  <!-- Barra de ferramentas do mapa (embaixo, no meio): só ícones, com dica; a ativa fica azul -->
+  <!-- Barra de ferramentas do mapa (embaixo, no meio): ícones com o nome embaixo no computador
+       (só o ícone no celular), com dica; a ativa fica com o fundo azul suave -->
   <div class="pointer-events-auto flex max-w-full flex-col items-center gap-2">
     <!-- Bandeja de dados -->
     <DiceTray v-if="dice" :busy="rolling" @roll="(count, sides) => $emit('roll-dice', count, sides)" />
@@ -249,25 +250,27 @@
         v-for="t in tools"
         :key="t.value"
         type="button"
-        :class="[toolButton, isActive(t.value) && toolOn]"
+        :class="[mainButton, isActive(t.value) && toolOn]"
         :aria-pressed="isActive(t.value)"
         :data-tip="`${t.label}: ${t.hint}`"
         :aria-label="t.label"
         @click="pick(t.value)"
       >
         <AppIcon :name="t.icon" :size="18" />
+        <span :class="MAIN_LABEL" aria-hidden="true">{{ t.label }}</span>
       </button>
       <!-- No celular a barra não teria espaço: fica sem esta divisória -->
       <span :class="[SEP, 'max-sm:hidden']" aria-hidden="true" />
       <button
         type="button"
-        :class="[toolButton, dice && toolOn]"
+        :class="[mainButton, dice && toolOn]"
         :aria-pressed="dice"
         data-tip="Dados: escolha quantos e de quantos lados"
         aria-label="Dados"
         @click="dice = !dice"
       >
         <AppIcon name="dice" :size="18" />
+        <span :class="MAIN_LABEL" aria-hidden="true">Dados</span>
       </button>
       <button
         v-if="canUndo"
@@ -411,6 +414,10 @@ const SHAPES: { value: DrawingShape; label: string; icon: IconName }[] = [
 
 const toolButton =
   'hud-btn flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
+/** Botões principais: no computador, o ícone com o nome embaixo. */
+const mainButton =
+  'hud-btn flex h-9 min-w-9 items-center justify-center rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:h-12 sm:min-w-14 sm:flex-col sm:gap-1'
+const MAIN_LABEL = 'hidden text-[0.7rem] leading-none font-semibold sm:block'
 const toolOn = 'hud-btn-on'
 const SEP = 'hud-sep mx-1 h-6 w-px'
 </script>

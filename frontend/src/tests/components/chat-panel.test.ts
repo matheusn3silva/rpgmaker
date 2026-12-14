@@ -46,12 +46,27 @@ function setup(messages: ChatMessage[] = [message(1, 1, 'Bem-vindos'), message(2
 describe('ChatPanel', () => {
   afterEach(() => localStorage.clear())
 
-  test('cada pessoa tem a sua cor (faixa, fundo e etiqueta do nome); o Mestre em dourado', () => {
+  test('cada pessoa tem a sua cor (avatar e nome); o Mestre em dourado, com a coroa', () => {
     const items = setup().findAll('[data-testid="chat-message"]')
-    expect(items[0]!.classes()).toContain('chat-card')
     expect(items[0]!.attributes('style')).toContain(`--who: ${MASTER_COLOR}`)
     expect(items[0]!.get('[data-testid="chat-author"]').classes()).toContain('chat-name')
+    // Mestre: coroa dourada no avatar; jogador: a inicial na cor dele
+    const master = items[0]!.get('[data-testid="chat-avatar"]')
+    expect(master.classes()).toContain('text-master')
+    expect(master.find('svg').exists()).toBe(true)
     expect(items[1]!.attributes('style')).toContain(`--who: ${PLAYER_COLORS[0]}`)
+    const player = items[1]!.get('[data-testid="chat-avatar"]')
+    expect(player.classes()).toContain('chat-avatar')
+    expect(player.text()).toBe('B')
+    // O texto fica num balão
+    expect(items[1]!.get('[data-testid="chat-bubble"]').text()).toBe('Oi!')
+  })
+
+  test('rolagem: cartão com o resultado em destaque', () => {
+    const wrapper = setup([roll(1, 2, 17)])
+    const card = wrapper.get('[data-testid="chat-list"] [data-testid="roll-card"]')
+    expect(card.get('[data-testid="roll-total"]').text()).toContain('Resultado')
+    expect(card.get('[data-testid="roll-total"]').text()).toContain('17')
   })
 
   test('os dados cabem numa linha só (sem o d6)', () => {
@@ -61,10 +76,23 @@ describe('ChatPanel', () => {
     expect(titles).toEqual(['Rolar 1d4', 'Rolar 1d8', 'Rolar 1d10', 'Rolar 1d12', 'Rolar 1d20', 'Rolar 1d100'])
   })
 
-  test('"rolar em nome de" fica no topo, no lugar da contagem de mensagens', () => {
+  test('"rolar como" fica embaixo, junto dos dados; no alto, só as abas', () => {
     const wrapper = setup()
-    expect(wrapper.get('header').find('[data-testid="roll-as"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="chat-footer"]').find('[data-testid="roll-as"]').exists()).toBe(true)
+    expect(wrapper.get('header').find('[data-testid="roll-as"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('mensagens')
+  })
+
+  test('o campo diz "Mensagem…" e o botão de enviar só liga com texto', async () => {
+    const wrapper = setup()
+    const input = wrapper.get('[data-testid="chat-footer"] input')
+    expect(input.attributes('placeholder')).toBe('Mensagem…')
+    const send = wrapper.get('button[aria-label="Enviar"]')
+    expect(send.attributes('disabled')).toBeDefined()
+    await input.setValue('Olá')
+    expect(send.attributes('disabled')).toBeUndefined()
+    await wrapper.get('[data-testid="chat-footer"] form').trigger('submit')
+    expect(wrapper.emitted('send')).toEqual([['Olá']])
   })
 
   test('os dados podem ser minimizados (e a escolha fica salva)', async () => {

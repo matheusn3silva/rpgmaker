@@ -1,10 +1,11 @@
 <template>
   <!--
-    Chat e dados da mesa, à direita (no celular, gaveta de baixo). Duas abas: Chat (todas
-    as mensagens) e Dados (só as rolagens). As duas listas ficam montadas, uma por cima
-    da outra: trocar de aba não perde a rolagem de nenhuma. Cada pessoa tem a sua cor
-    (faixa, fundo tingido e nome). Em cima: em nome de quem rolar. Embaixo, fixos: os
-    dados (dá para minimizar) e o campo da mensagem.
+    Chat e dados da mesa, à direita (no celular, gaveta de baixo), no visual de referência
+    (2026-12-13). Duas abas: Chat (todas as mensagens) e Dados (só as rolagens), com o
+    risco azul embaixo da aberta. As duas listas ficam montadas, uma por cima da outra:
+    trocar de aba não perde a rolagem de nenhuma. Cada pessoa tem a sua cor (avatar e
+    nome). Embaixo, fixos: o campo da mensagem com o botão de enviar, os dados (dá para
+    minimizar), as rolagens rápidas e em nome de quem rolar.
   -->
   <TableDrawer
     title="Chat e dados"
@@ -17,35 +18,25 @@
     @close="$emit('close')"
   >
     <template #actions>
-      <div class="mr-auto flex rounded-lg bg-raised p-0.5" role="tablist" aria-label="Chat ou dados">
+      <div class="mr-auto -my-2 flex self-stretch" role="tablist" aria-label="Chat ou dados">
         <button
           v-for="t in TABS"
           :id="`${tabsId}-${t.id}`"
           :key="t.id"
           type="button"
           role="tab"
-          class="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-          :class="tab === t.id ? 'bg-accent-bg text-on-accent' : 'text-fg-muted hover:text-fg'"
+          class="relative flex items-center gap-1.5 px-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none focus-visible:ring-inset"
+          :class="tab === t.id ? 'text-accent' : 'text-fg-muted hover:text-fg'"
           :aria-selected="tab === t.id"
           :aria-controls="`${tabsId}-${t.id}-list`"
           :data-testid="`chat-tab-${t.id}`"
           @click="tab = t.id"
         >
-          <AppIcon :name="t.icon" :size="14" />
+          <AppIcon :name="t.icon" :size="16" />
           {{ t.label }}
+          <span v-if="tab === t.id" class="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" aria-hidden="true" />
         </button>
       </div>
-      <label class="sr-only" :for="asId">Rolar em nome de</label>
-      <select
-        :id="asId"
-        v-model="rollAs"
-        class="h-8 max-w-[8.5rem] min-w-0 cursor-pointer rounded-md border border-line bg-raised px-1.5 text-sm text-fg focus:border-accent focus:outline-none"
-        title="Em nome de quem rolar os dados"
-        data-testid="roll-as"
-      >
-        <option :value="0">Você</option>
-        <option v-for="t in rollers" :key="t.id" :value="t.id">{{ t.name }}</option>
-      </select>
     </template>
 
     <div class="flex min-h-0 flex-1 flex-col">
@@ -54,7 +45,7 @@
         <ol
           :id="`${tabsId}-chat-list`"
           ref="list"
-          class="absolute inset-0 space-y-2 overflow-y-auto pr-1 pb-2"
+          class="absolute inset-0 space-y-3.5 overflow-y-auto pt-1 pr-1 pb-2"
           :class="tab !== 'chat' && 'invisible'"
           role="tabpanel"
           :aria-labelledby="`${tabsId}-chat`"
@@ -77,7 +68,7 @@
         <ol
           :id="`${tabsId}-dice-list`"
           ref="rollList"
-          class="absolute inset-0 space-y-2 overflow-y-auto pr-1 pb-2"
+          class="absolute inset-0 space-y-3.5 overflow-y-auto pt-1 pr-1 pb-2"
           :class="tab !== 'dice' && 'invisible'"
           role="tabpanel"
           :aria-labelledby="`${tabsId}-dice`"
@@ -97,28 +88,37 @@
         </ol>
       </div>
 
-      <div class="border-t border-line pt-2">
-        <!-- Dados (só eles aqui; dá para minimizar) -->
-        <button
-          type="button"
-          class="mb-1.5 flex w-full items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs font-semibold tracking-wide text-fg-muted uppercase hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-          :aria-expanded="diceOpen"
-          :aria-controls="diceId"
-          data-testid="dice-toggle"
-          @click="diceOpen = !diceOpen"
-        >
-          <AppIcon name="dice" :size="14" /> Dados
-          <AppIcon :name="diceOpen ? 'chevron-down' : 'chevron-up'" :size="14" class="ml-auto" />
-          <span class="sr-only">{{ diceOpen ? '(minimizar)' : '(mostrar)' }}</span>
-        </button>
-        <div v-show="diceOpen" :id="diceId" data-testid="dice-buttons">
+      <div class="border-t border-line pt-3" data-testid="chat-footer">
+        <form class="flex gap-2" @submit.prevent="submit">
+          <label class="sr-only" :for="inputId">Mensagem ou rolagem</label>
+          <input
+            :id="inputId"
+            v-model="draft"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            placeholder="Mensagem…"
+            class="min-w-0 flex-1 rounded-lg border border-line bg-raised px-3 py-2 text-base text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none sm:text-sm"
+          />
+          <button
+            type="submit"
+            class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent-bg text-on-accent transition-colors hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-50"
+            aria-label="Enviar"
+            :disabled="!draft.trim() || sending"
+          >
+            <AppIcon name="send" :size="18" />
+          </button>
+        </form>
+
+        <!-- Dados (dá para minimizar) -->
+        <div v-show="diceOpen" :id="diceId" class="mt-2" data-testid="dice-buttons">
           <!-- Uma linha só (sem o d6, pedido do autor: ele continua na bandeja Dados e pela fórmula) -->
-          <div class="mb-2 grid grid-cols-6 gap-1" role="group" aria-label="Dados">
+          <div class="grid grid-cols-6 gap-1.5" role="group" aria-label="Dados">
             <button
               v-for="d in CHAT_DICE"
               :key="d"
               type="button"
-              class="h-8 min-w-0 rounded-md border border-line bg-raised text-sm font-bold text-fg hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+              class="h-9 min-w-0 rounded-lg border border-line bg-raised text-sm font-bold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
               :aria-label="`Rolar 1d${d}`"
               :data-tip="`Rolar 1d${d}`"
               @click="emitRoll({ formula: `1d${d}` })"
@@ -128,12 +128,12 @@
           </div>
 
           <!-- Rolagens rápidas do sistema da mesa (ex.: "Sanidade 1d100") -->
-          <div v-if="quickRolls.length" class="mb-2 flex flex-wrap gap-1.5" aria-label="Rolagens do sistema" role="group">
+          <div v-if="quickRolls.length" class="mt-2 flex flex-wrap gap-1.5" aria-label="Rolagens do sistema" role="group">
             <button
               v-for="(q, i) in quickRolls"
               :key="i"
               type="button"
-              class="h-8 max-w-full truncate rounded-md border border-accent/60 bg-raised px-2 text-sm font-semibold text-fg hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+              class="h-8 max-w-full truncate rounded-lg border border-accent/50 bg-accent-soft px-2.5 text-sm font-semibold text-accent hover:border-accent focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
               :data-tip="`${q.name}: ${q.formula}`"
               @click="emitRoll({ formula: q.formula, label: q.name })"
             >
@@ -142,22 +142,33 @@
           </div>
         </div>
 
-        <form class="flex gap-2" @submit.prevent="submit">
-          <label class="sr-only" :for="inputId">Mensagem ou rolagem</label>
-          <input
-            :id="inputId"
-            v-model="draft"
-            type="text"
-            maxlength="500"
-            autocomplete="off"
-            placeholder="Mensagem, ou 2d6+3 para rolar"
-            class="min-w-0 flex-1 rounded-md border border-line-strong bg-raised px-3 py-2 text-base text-fg placeholder:text-fg-muted focus:border-accent focus:outline-none"
-          />
-          <BaseButton type="submit" size="icon" aria-label="Enviar" :disabled="!draft.trim() || sending">
-            <AppIcon name="log-in" :size="18" />
-          </BaseButton>
-        </form>
-        <p class="mt-1 text-xs text-fg-muted">Dica: <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem. <code>3#1d20+3</code> = rola 3 vezes.</p>
+        <!-- Em nome de quem rolar e o botão de minimizar os dados -->
+        <div class="mt-2 flex items-center gap-2 text-xs text-fg-muted">
+          <label class="shrink-0 font-semibold" :for="asId">Rolar como</label>
+          <select
+            :id="asId"
+            v-model="rollAs"
+            class="h-7 max-w-[9rem] min-w-0 cursor-pointer rounded-md border border-line bg-raised px-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+            title="Em nome de quem rolar os dados"
+            data-testid="roll-as"
+          >
+            <option :value="0">Você</option>
+            <option v-for="t in rollers" :key="t.id" :value="t.id">{{ t.name }}</option>
+          </select>
+          <button
+            type="button"
+            class="ml-auto flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 font-semibold hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+            :aria-expanded="diceOpen"
+            :aria-controls="diceId"
+            data-testid="dice-toggle"
+            @click="diceOpen = !diceOpen"
+          >
+            <AppIcon name="dice" :size="14" />
+            {{ diceOpen ? 'Esconder dados' : 'Mostrar dados' }}
+            <AppIcon :name="diceOpen ? 'chevron-down' : 'chevron-up'" :size="14" />
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-fg-muted">Dica: <code>2d6+3</code> rola. <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem. <code>3#1d20+3</code> = rola 3 vezes.</p>
       </div>
     </div>
   </TableDrawer>
@@ -166,7 +177,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
-import BaseButton from '@/components/ui/BaseButton.vue'
 import TableDrawer from './TableDrawer.vue'
 import ChatMessageCard from './ChatMessageCard.vue'
 import { chatColorOf, chatColors } from '@/domain/chat-colors'
