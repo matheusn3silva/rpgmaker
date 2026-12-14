@@ -74,6 +74,12 @@ export class AddEffectDto {
   @Min(1, { message: 'A duração é de pelo menos 1 turno' })
   @Max(EFFECT_LIMITS.turns, { message: `A duração pode ser de até ${EFFECT_LIMITS.turns} turnos` })
   turns?: number | null
+
+  /** Na batalha, a peça perde a vez enquanto o efeito durar. */
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean({ message: 'Informe se a peça perde a vez' })
+  skipTurn?: boolean
 }
 
 /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */

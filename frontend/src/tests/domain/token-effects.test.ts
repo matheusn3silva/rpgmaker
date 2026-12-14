@@ -3,6 +3,7 @@ import {
   EFFECT_LIMITS,
   EFFECT_PRESETS,
   effectError,
+  effectAriaLabel,
   effectDetails,
   effectIconName,
   effectPayload,
@@ -143,11 +144,23 @@ describe('efeitos por turno (formulário e resumo)', () => {
   })
 
   it('valida o dano por turno e a duração', () => {
-    const base = { name: 'Veneno', kind: 'DEBUFF' as const, icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 3 }
+    const base = { ...emptyEffect(), name: 'Veneno', perTurn: -2, turns: 3 }
     expect(effectError(base)).toBeNull()
     expect(effectError({ ...base, perTurn: -1000 })).toBe('Dano/cura por turno alto demais')
     expect(effectError({ ...base, turns: 0 })).toMatch(/duração/)
     expect(effectError({ ...base, turns: null })).toBeNull()
+  })
+
+  it('"Perde a vez" vem primeiro nos detalhes e entra no texto do leitor de tela', () => {
+    expect(emptyEffect().skipTurn).toBe(false)
+    expect(effectDetails({ maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 1, skipTurn: true })).toEqual([
+      'Perde a vez',
+      '2 de dano por turno',
+      '1 turno',
+    ])
+    expect(effectAriaLabel({ name: 'Atordoado', turns: 1, perTurn: 0, skipTurn: true })).toBe('Atordoado - 1 turno, perde a vez')
+    expect(effectAriaLabel({ name: 'Veneno', turns: null, perTurn: -2, skipTurn: false })).toBe('Veneno, 2 de dano por turno')
+    expect(effectAriaLabel({ name: 'Caído', turns: null, perTurn: 0, skipTurn: false })).toBe('Caído')
   })
 
 })

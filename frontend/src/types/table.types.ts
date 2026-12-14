@@ -43,6 +43,8 @@ export interface TokenEffect {
   perTurn: number
   /** Turnos do alvo que faltam (`null` = até alguém tirar). */
   turns: number | null
+  /** Perde a vez: na batalha, a peça pula o turno enquanto o efeito durar. */
+  skipTurn: boolean
 }
 
 /** Personagem de uma peça (o essencial para o retrato). */

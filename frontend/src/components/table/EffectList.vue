@@ -16,7 +16,7 @@
         :data-tip="effectTooltip(effect)"
         :data-tip-start="align[effect.id] === 'start' || undefined"
         :data-tip-end="align[effect.id] === 'end' || undefined"
-        :aria-label="label(effect)"
+        :aria-label="effectAriaLabel(effect)"
         :aria-expanded="interactive ? selectedId === effect.id : undefined"
         :aria-controls="interactive ? controls : undefined"
         :data-testid="`effect-${effect.id}`"
@@ -33,7 +33,7 @@
 <script setup lang="ts">
 import { ref, useTemplateRef } from 'vue'
 import EffectBadge from './EffectBadge.vue'
-import { effectDetails, effectTooltip } from '@/domain/token-effects'
+import { effectAriaLabel, effectTooltip } from '@/domain/token-effects'
 import type { TokenEffect } from '@/types/table.types'
 
 withDefaults(
@@ -50,11 +50,6 @@ withDefaults(
   { size: 'md', interactive: false, selectedId: null, controls: undefined },
 )
 defineEmits<{ select: [id: string] }>()
-
-/** Para o leitor de tela: a dica e, se houver, o dano ou a cura por turno. */
-function label(effect: TokenEffect) {
-  return effect.perTurn ? `${effectTooltip(effect)}, ${effectDetails(effect)[0]}` : effectTooltip(effect)
-}
 
 /** Onde a dica de cada ícone alinha (perto das bordas da lista). */
 const list = useTemplateRef<HTMLElement>('list')

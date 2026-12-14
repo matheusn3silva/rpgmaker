@@ -18,6 +18,14 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: efeito que faz a peça perder a vez na batalha  (branch `feat/pular-turno`)
+- **Onde:**
+  - Backend: `tables/domain/token-effects.ts` (`TokenEffect.skipTurn`, `normalizeEffect`, `skipTurnEffect`), `tables/domain/initiative.ts` (`combatMessages.skipped`), `tables/dto/combat-input.dto.ts` (`AddEffectDto.skipTurn`, opcional, booleano), `tables/table-combat.service.ts` (`addEffect` guarda; `turnStart` devolve `skipBy`), `tables/table-battle.service.ts` (`change` publica a fila e, se a vez mudou, chama `startTurn`, que agora devolve a fila final; a peça que perde a vez termina o turno sozinha, com um limite de pulos igual ao tamanho da fila).
+  - Frontend: `types/table.types.ts` (`TokenEffect.skipTurn`), `domain/token-effects.ts` (`emptyEffect`, `SKIP_TURN_LABEL`, `perTurnLabel`, `effectDetails` com "Perde a vez" primeiro, `effectAriaLabel`), `components/table/TokenCombat.vue` (chave `BaseSwitch` "Perde a vez" no efeito novo), `components/table/EffectList.vue` (o texto do leitor de tela vem de `effectAriaLabel`), `domain/tutorial.ts`.
+- **O quê:** o efeito pode ter `skipTurn`. Quando a vez chega numa peça viva com um efeito assim, o servidor aplica o começo do turno (dano/cura por turno, como antes), escreve no chat "X perde a vez (Efeito)." e termina o turno dela (o `turns` dos efeitos cai, como num turno normal). Se a próxima também perde a vez, o pulo continua; depois de pular tantas vezes quanto o tamanho da fila, a vez fica com quem estiver.
+- **Por quê:** pedido do autor em 2026-12-14 (efeitos de habilidade com "dano/cura ou pular turno"); este PR é a base do efeito nas habilidades.
+- **Impacto:** sem migration (o efeito é JSON em `TableToken.effects`; efeitos antigos leem `skipTurn: false`). A resposta de `end-turn`/`next-round`/início da batalha já vem com a vez depois dos pulos. Testes: `token-effects.spec.ts` ("perde a vez"), `initiative.spec.ts`, `board.mapper.spec.ts`, `test/table-battle.e2e-spec.ts` ("batalha: perde a vez"), `tests/domain/token-effects.test.ts` e `tests/components/token-combat.test.ts`.
+
 ### feat: fundo animado com runas, dados e mapas no lugar das brasas  (branch `feat/fundo-de-runas`)
 - **Onde:**
   - `domain/embers.ts` → `domain/backdrop.ts`: os desenhos (`GLYPHS`: 13 runas do alfabeto rúnico antigo, d20, d8 e d6 com os pontos, mapa com trilha pontilhada e X, rosa dos ventos; caminhos SVG numa caixa 24 × 24), o sorteio por tipo (`GLYPH_KIND_WEIGHTS`: metade runas, 30% dados, 20% mapas; `pickGlyph`), quantos cabem (`markCount`: um a cada 70 mil px², entre 6 e 18), o nascimento num lugar livre (`spawnMark`, tamanho por tipo em `MARK_SIZES`), a deriva (`stepMark`), o aparecer e sumir (`markAlpha`, suave nas pontas) e a preferência (`backdropEnabled`, `savedBackdropChoice`, que lê também a chave antiga `rpgmaker.embers`).

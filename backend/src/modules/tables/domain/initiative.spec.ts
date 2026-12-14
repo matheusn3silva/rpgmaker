@@ -166,5 +166,6 @@ describe('fila de iniciativa', () => {
     expect(combatMessages.ended(3)).toBe('A batalha terminou depois de 3 rodadas.')
     expect(combatMessages.expired('Iris', ['Cego'])).toBe('Iris: Cego acabou.')
     expect(combatMessages.expired('Iris', ['Cego', 'Caído'])).toBe('Iris: Cego, Caído acabaram.')
+    expect(combatMessages.skipped('Goblin', 'Atordoado')).toBe('Goblin perde a vez (Atordoado).')
   })
 })

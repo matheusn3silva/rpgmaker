@@ -58,7 +58,7 @@ export function effectIconName(icon: EffectIcon | null): IconName | null {
 }
 
 export function emptyEffect(): EffectInput {
-  return { name: '', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }
+  return { name: '', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, skipTurn: false }
 }
 
 /**
@@ -97,19 +97,28 @@ export function effectPayload(input: EffectInput, hasSpark: boolean): EffectInpu
   return { ...input, name: input.name.trim(), maxSpark: hasSpark ? input.maxSpark : 0 }
 }
 
+/** O efeito que faz a peça pular o turno na batalha (o servidor passa a vez sozinho). */
+export const SKIP_TURN_LABEL = 'Perde a vez'
+
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
-/** "2 de dano por turno" / "1 turno": o que o efeito faz na batalha. */
+/** "2 de dano por turno" ou "1 de cura por turno" (`perTurn` negativo = dano). */
+export function perTurnLabel(perTurn: number): string {
+  return `${Math.abs(perTurn)} de ${perTurn < 0 ? 'dano' : 'cura'} por turno`
+}
+
+/** "1 turno" / "3 turnos": a duração do efeito na batalha. */
 export function turnsLabel(turns: number): string {
   return `${turns} ${turns === 1 ? 'turno' : 'turnos'}`
 }
 
-type EffectNumbers = Pick<TokenEffect, 'maxHp' | 'maxSpark' | 'test'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns'>>
+type EffectNumbers = Pick<TokenEffect, 'maxHp' | 'maxSpark' | 'test'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns' | 'skipTurn'>>
 
-/** O que o efeito faz, uma parte por linha ("2 de dano por turno", "3 turnos", "Vida máx. +5"…). */
+/** O que o efeito faz, uma parte por linha ("Perde a vez", "2 de dano por turno", "3 turnos", "Vida máx. +5"…). */
 export function effectDetails(effect: EffectNumbers): string[] {
   const parts: string[] = []
-  if (effect.perTurn) parts.push(`${Math.abs(effect.perTurn)} de ${effect.perTurn < 0 ? 'dano' : 'cura'} por turno`)
+  if (effect.skipTurn) parts.push(SKIP_TURN_LABEL)
+  if (effect.perTurn) parts.push(perTurnLabel(effect.perTurn))
   if (effect.turns) parts.push(turnsLabel(effect.turns))
   if (effect.maxHp) parts.push(`Vida máx. ${signed(effect.maxHp)}`)
   if (effect.maxSpark) parts.push(`Centelha máx. ${signed(effect.maxSpark)}`)
@@ -125,6 +134,14 @@ export function effectSummary(effect: EffectNumbers): string {
 /** Dica do ícone (pedido do autor): "Sangrando - 3 turnos", ou só o nome sem duração. */
 export function effectTooltip(effect: Pick<TokenEffect, 'name' | 'turns'>): string {
   return effect.turns ? `${effect.name} - ${turnsLabel(effect.turns)}` : effect.name
+}
+
+/** Para o leitor de tela: a dica e, se houver, "perde a vez" e o dano ou a cura por turno. */
+export function effectAriaLabel(effect: Pick<TokenEffect, 'name' | 'turns' | 'perTurn' | 'skipTurn'>): string {
+  const parts = [effectTooltip(effect)]
+  if (effect.skipTurn) parts.push(SKIP_TURN_LABEL.toLowerCase())
+  if (effect.perTurn) parts.push(perTurnLabel(effect.perTurn))
+  return parts.join(', ')
 }
 
 /** Selo do dano/cura por turno no canto do ícone ("−3" ou "+2"; `null` = nenhum). */

@@ -286,7 +286,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Dê **dois toques** na peça e abra a aba **Combate** da **Ficha** (ou aperte **X**). Com a Ficha aberta, tocar noutra peça do mapa troca a Ficha para ela. Criaturas, NPCs e os personagens dos outros também abrem a Ficha, só com o Combate.',
       '**Dano:** digite quantos pontos e toque em **Dano**. O **escudo** absorve primeiro; o que sobrar sai da Vida. **Cura** devolve Vida até o máximo. Qualquer pessoa da mesa dá dano e cura em qualquer peça, até nos monstros.',
       '**Escudo:** use **−** e **+** ou digite o valor (só o dono da peça e o Mestre). Ele aparece em cinza logo depois da barra de Vida.',
-      '**Efeitos:** toque em **Efeito** e escolha um **ícone** (ele traz o nome e se é bom ou ruim; dá para mudar). Depois, se quiser, ponha a **Duração** em turnos e o **dano ou cura por turno**, e toque em **Pôr efeito**. Quem põe decide os números.',
+      '**Efeitos:** toque em **Efeito** e escolha um **ícone** (ele traz o nome e se é bom ou ruim; dá para mudar). Depois, se quiser, ponha a **Duração** em turnos, o **dano ou cura por turno** e ligue **Perde a vez** (na batalha, a peça pula o turno enquanto o efeito durar). Toque em **Pôr efeito**. Quem põe decide os números.',
       'Os efeitos aparecem como ícones: verde é bom, vermelho é ruim. Pare o mouse em cima para ver o nome e os turnos (**Sangrando - 3 turnos**); o número no canto é o dano ou a cura por turno. Toque no ícone para ver tudo e **Tirar**.',
       'Em **Mais opções**, um efeito também pode mudar a **Vida máx.** e a **Centelha máx.** (enquanto durar) e dar **Vantagem** ou **Desvantagem** nos testes da peça.',
       '**Morte:** quando a Vida chega a 0, o Mestre decide. A peça morta ganha uma **caveira**, fica riscada em **Peças** e não rola testes até ser revivida.',
@@ -313,6 +313,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Na sua vez, faça a sua ação e toque em **Finalizar ação**. A vez passa para o próximo.',
       'Depois do último da fila, a próxima rodada começa sozinha.',
       'Efeitos por turno (**Sangrando**, **Envenenado**, **Regenerando**…) agem no começo do turno de quem os tem, e o chat conta o que aconteceu. A duração conta os turnos dessa peça.',
+      'Quem tem um efeito com **Perde a vez** (como um **Atordoado**) é pulado quando chega a vez dele, e o chat avisa. O turno pulado conta na duração do efeito.',
     ],
     tips: [
       'Toque na barra da batalha para ver a fila inteira no painel **Batalha**.',

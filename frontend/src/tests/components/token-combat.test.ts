@@ -28,7 +28,7 @@ const token: BoardToken = {
   clone: false,
   vision: null,
   shield: 3,
-  effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', icon: 'blind', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2 }],
+  effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', icon: 'blind', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2, skipTurn: false }],
 }
 
 function mountCombat(props: Partial<{ token: BoardToken; canControl: boolean; showHp: boolean }> = {}) {
@@ -86,7 +86,7 @@ describe('TokenCombat', () => {
     await wrapper.get('[data-testid="effect-icon-strong"]').trigger('click')
     await wrapper.get('form[aria-label="Novo efeito"]').trigger('submit')
     expect(wrapper.emitted('add-effect')).toEqual([
-      [{ name: 'Fortalecido', kind: 'BUFF', icon: 'strong', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }],
+      [{ name: 'Fortalecido', kind: 'BUFF', icon: 'strong', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, skipTurn: false }],
     ])
   })
 
@@ -102,6 +102,25 @@ describe('TokenCombat', () => {
     await turns.setValue('3')
     await form.trigger('submit')
     expect(wrapper.emitted('add-effect')![0]![0]).toMatchObject({ name: 'Sangrando', icon: 'bleed', perTurn: -4, turns: 3 })
+  })
+
+  test('"Perde a vez": a chave do efeito novo faz a peça pular o turno na batalha', async () => {
+    const wrapper = mountCombat()
+    await wrapper.get('[data-testid="effect-add"]').trigger('click')
+    await wrapper.get('[data-testid="effect-icon-stun"]').trigger('click')
+    const skip = wrapper.get('[data-testid="effect-skip-turn"]')
+    expect(skip.attributes('aria-checked')).toBe('false')
+    await skip.trigger('click')
+    expect(skip.attributes('aria-checked')).toBe('true')
+    await wrapper.get('form[aria-label="Novo efeito"]').trigger('submit')
+    expect(wrapper.emitted('add-effect')![0]![0]).toMatchObject({ name: 'Atordoado', skipTurn: true })
+  })
+
+  test('o efeito que faz perder a vez diz isso nos detalhes e no leitor de tela', async () => {
+    const wrapper = mountCombat({ token: { ...token, effects: [{ ...token.effects[0]!, name: 'Atordoado', skipTurn: true, perTurn: -1 }] } })
+    expect(wrapper.get('[data-testid="effect-e1"]').attributes('aria-label')).toBe('Atordoado - 2 turnos, perde a vez, 1 de dano por turno')
+    await wrapper.get('[data-testid="effect-e1"]').trigger('click')
+    expect(wrapper.text()).toContain('Perde a vez')
   })
 
   test('Vida máx., Centelha máx. e Testes ficam em "Mais opções", fechado', async () => {
