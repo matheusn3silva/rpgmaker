@@ -28,6 +28,13 @@ export const SHEET_LIMITS = {
 
 export const CREATURE_KINDS: CreatureKind[] = ['MONSTRO', 'MINI_CHEFE', 'CHEFE']
 
+/** Cores do tipo no cartão do bestiário: o selo e, sem imagem, o fundo e a caveira (Monstro neutro, Mini-chefe azul, Chefão vermelho). */
+export const KIND_STYLE: Record<CreatureKind, { badge: string; tint: string; icon: string }> = {
+  MONSTRO: { badge: 'border-line text-fg', tint: 'bg-raised', icon: 'text-fg-faint' },
+  MINI_CHEFE: { badge: 'border-info/60 text-info', tint: 'bg-info/10', icon: 'text-info' },
+  CHEFE: { badge: 'border-danger/60 text-danger', tint: 'bg-danger/10', icon: 'text-danger' },
+}
+
 /** Nome e descrição de cada tipo (as frases vêm das fichas do sistema). */
 export const KIND_INFO: Record<CreatureKind, { label: string; short: string; hint: string }> = {
   MONSTRO: { label: 'Monstro comum', short: 'Monstro', hint: 'Sem energia, sem habilidades ativas. Os ataques já carregam os efeitos.' },

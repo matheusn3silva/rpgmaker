@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <div class="mx-auto max-w-xl">
-      <h1 class="mb-6 font-display text-2xl font-bold text-fg">Configurações</h1>
+      <PageTitle section="settings" title="Configurações" class="mb-6" />
 
       <BaseTabs v-model="activeTab" :tabs="TABS" class="mb-6" />
 
@@ -76,6 +76,21 @@
           <AppIcon name="info" :size="16" class="mt-0.5 shrink-0 text-info" />
           Claro e Escuro têm o visual moderno da Mesa (azul-marinho), no app todo. No Roxo e nas madeiras, só a Mesa fica moderna: clara nos temas claros e escura nos escuros.
         </p>
+
+        <!-- Fundo animado: brasas subindo atrás das telas (menos na Mesa); vale só para este aparelho -->
+        <div class="mt-6 border-t border-line pt-5">
+          <BaseSwitch
+            :model-value="embersStore.enabled"
+            label="Fundo animado"
+            hint="Brasas subindo devagar atrás das telas, como numa fogueira (a Mesa não tem). Vale só para este aparelho."
+            testid="embers-switch"
+            @update:model-value="embersStore.set"
+          />
+          <p v-if="reduced" class="mt-3 flex gap-2 text-sm text-fg-muted" data-testid="embers-reduced">
+            <AppIcon name="info" :size="16" class="mt-0.5 shrink-0 text-info" />
+            O seu aparelho pede menos movimento (acessibilidade): por isso o fundo animado começa desligado. Pode ligar se quiser.
+          </p>
+        </div>
       </BaseCard>
 
       <TableSettings v-else-if="activeTab === 'table'" />
@@ -89,21 +104,27 @@
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import ShortcutSettings from '@/components/settings/ShortcutSettings.vue'
 import TableSettings from '@/components/settings/TableSettings.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
+import { useEmbersStore } from '@/stores/embers.store'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import { userApi } from '@/api/user.api'
 import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
+const embersStore = useEmbersStore()
+const { reduced } = useReducedMotion()
 
 type TabId = 'account' | 'theme' | 'table' | 'shortcuts'
 const TABS: { id: TabId; label: string }[] = [

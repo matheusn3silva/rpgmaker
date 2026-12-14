@@ -7,7 +7,7 @@
       <AppIcon name="chevron-left" :size="16" /> NPCs
     </RouterLink>
 
-    <h1 class="mb-5 font-display text-2xl font-bold text-fg sm:text-3xl">{{ isNew ? 'Novo NPC' : 'Editar NPC' }}</h1>
+    <PageTitle section="npcs" :title="isNew ? 'Novo NPC' : 'Editar NPC'" class="mb-5" />
 
     <StateMessage v-if="loading" tone="loading">Abrindo o NPC...</StateMessage>
     <StateMessage v-else-if="loadError" tone="error">{{ loadError }}</StateMessage>
@@ -43,6 +43,8 @@
         <ChoiceCards v-if="pdf" v-model="form.importance" legend="Tipo de NPC" name="npc-importance" :options="IMPORTANCE_OPTIONS" />
 
         <BaseInput v-model="name" label="Nome" required :maxlength="NPC_LIMITS.name" placeholder="Ex.: Capitão Rhys" :error="errors.name" />
+        <!-- Categoria: a cor do cartão na lista de NPCs (só você vê) -->
+        <ChoiceCards v-model="form.category" legend="Categoria" name="npc-category" :options="CATEGORY_OPTIONS" data-testid="npc-category" />
         <div class="grid gap-4 sm:grid-cols-2">
           <BaseInput v-model="occupation" label="Ocupação" :maxlength="NPC_LIMITS.occupation" placeholder="Ex.: capitão da guarda" />
           <BaseInput v-model="personality" label="Personalidade" :maxlength="NPC_LIMITS.personality" placeholder="Ex.: desconfiado, leal" />
@@ -119,6 +121,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import NpcImage from '@/components/npc/NpcImage.vue'
 import NpcSheetForm from '@/components/npc/NpcSheetForm.vue'
 import FormSystemSheet from '@/components/character/form/FormSystemSheet.vue'
@@ -139,6 +142,8 @@ import { optionalStat } from '@/domain/bestiary'
 import {
   emptyNpcForm,
   IMPORTANCE_INFO,
+  CATEGORY_INFO,
+  NPC_CATEGORIES,
   NPC_IMPORTANCES,
   NPC_LIMITS,
   npcInitiativeInput,
@@ -159,6 +164,13 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const IMPORTANCE_OPTIONS = NPC_IMPORTANCES.map((i) => ({ value: i, label: IMPORTANCE_INFO[i].label, hint: IMPORTANCE_INFO[i].hint }))
+const CATEGORY_OPTIONS = NPC_CATEGORIES.map((c) => ({
+  value: c,
+  label: CATEGORY_INFO[c].label,
+  hint: CATEGORY_INFO[c].hint,
+  selectedClass: CATEGORY_INFO[c].selected,
+  dotClass: CATEGORY_INFO[c].dot,
+}))
 
 const isNew = computed(() => route.name === 'npc-new')
 const npcId = computed(() => Number(route.params.id))

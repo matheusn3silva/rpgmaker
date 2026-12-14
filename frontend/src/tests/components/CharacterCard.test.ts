@@ -36,7 +36,7 @@ describe('CharacterCard', () => {
     })
 
     test('Deve exibir o Grau num selo sobre o retrato', () => {
-        expect(mountCard().get('[data-testid="character-grade"]').text()).toBe('Grau 10')
+        expect(mountCard().get('[data-testid="character-badge"]').text()).toBe('Grau 10')
     })
 
     test('Deve emitir evento delete ao clicar em Excluir', async () => {

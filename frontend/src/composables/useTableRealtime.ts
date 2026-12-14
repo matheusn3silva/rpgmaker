@@ -2,6 +2,7 @@ import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { io, type Socket } from 'socket.io-client'
 import { API_URL } from '@/api/axios.instance'
 import type { BoardCombat, BoardDrawing, BoardScene, BoardToken } from '@/types/table.types'
+import type { SheetChangedNotice } from '@/domain/sheet-sync'
 import type { ChatMessage } from '@/types/play.types'
 import type { JournalEntry } from '@/types/campaign.types'
 import type { RulerLine } from '@/domain/ruler'
@@ -39,8 +40,8 @@ export interface TableRealtimeHandlers {
   onSceneActivated: (payload: { sceneId: number; userIds: number[] }) => void
   /** Mensagem ou rolagem nova no chat (inclusive as suas). */
   onChatMessage: (message: ChatMessage) => void
-  /** Inventário ou rolagens prontas de um personagem mudaram. */
-  onSheetChanged: (payload: { characterId: number } & ByUser) => void
+  /** A ficha de um personagem mudou (na mesa ou, com `fromEditor`, na tela do personagem). */
+  onSheetChanged: (payload: SheetChangedNotice) => void
   /** Conteúdos mudaram: buscar a lista de novo (o aviso não traz dados). */
   onContentsChanged: () => void
   /** Entrada do registro da aventura nova ou editada (inclusive as suas). */

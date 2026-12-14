@@ -14,6 +14,7 @@ import { TableJournalService } from './table-journal.service'
 import { TablePlayController } from './table-play.controller'
 import { TableScenesController } from './table-scenes.controller'
 import { TableScenesService } from './table-scenes.service'
+import { TableSheetSync } from './table-sheet-sync.service'
 import { TablePlayService } from './table-play.service'
 import { TablesController } from './tables.controller'
 import { TablesService } from './tables.service'
@@ -32,7 +33,9 @@ import { TablesService } from './tables.service'
     TableScenesService,
     TableEvents,
     TablesGateway,
+    TableSheetSync,
   ],
-  exports: [TableEvents],
+  // TableSheetSync: a ficha salva na tela do personagem avisa as mesas abertas
+  exports: [TableEvents, TableSheetSync],
 })
 export class TablesModule {}

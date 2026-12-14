@@ -7,7 +7,7 @@
  */
 import type { BadgeTone } from '@/components/ui/BaseBadge.vue'
 import { sheetValuesPayload } from '@/domain/system-sheet'
-import type { Npc, NpcImportance, NpcInput, NpcPayload, NpcRelation, NpcSheet, NpcSystem } from '@/types/npc.types'
+import type { Npc, NpcCategory, NpcImportance, NpcInput, NpcPayload, NpcRelation, NpcSheet, NpcSystem } from '@/types/npc.types'
 import type { BasePart, SavedSheetField } from '@/types/system.types'
 
 export const NPC_IMPORTANCES: NpcImportance[] = ['SECUNDARIO', 'IMPORTANTE']
@@ -27,6 +27,56 @@ export const RELATION_INFO: Record<NpcRelation, { label: string; tone: BadgeTone
   ALIADO: { label: 'Aliado', tone: 'success' },
   DESCONFIADO: { label: 'Desconfiado', tone: 'accent' },
   HOSTIL: { label: 'Hostil', tone: 'danger' },
+}
+
+/**
+ * Categoria do NPC (papel na história; pedido do autor em 2026-12-14): Vilão vermelho, Aliado azul
+ * e Neutro âmbar. Pinta o selo, a borda e a faixa do cartão na lista de NPCs. Só o Mestre vê.
+ */
+export const NPC_CATEGORIES: NpcCategory[] = ['VILAO', 'ALIADO', 'NEUTRO']
+export const DEFAULT_NPC_CATEGORY: NpcCategory = 'NEUTRO'
+export const CATEGORY_INFO: Record<
+  NpcCategory,
+  { label: string; hint: string; text: string; badge: string; border: string; bar: string; tint: string; selected: string; dot: string }
+> = {
+  VILAO: {
+    label: 'Vilão',
+    hint: 'Contra o grupo: antagonista, traidor, ameaça.',
+    text: 'text-npc-villain',
+    badge: 'border-npc-villain/60 text-npc-villain',
+    border: 'border-npc-villain/45 hover:border-npc-villain',
+    bar: 'bg-npc-villain',
+    tint: 'bg-npc-villain/12',
+    selected: 'border-npc-villain bg-npc-villain/10',
+    dot: 'bg-npc-villain',
+  },
+  ALIADO: {
+    label: 'Aliado',
+    hint: 'Do lado do grupo: mentor, amigo, contato.',
+    text: 'text-npc-ally',
+    badge: 'border-npc-ally/60 text-npc-ally',
+    border: 'border-npc-ally/45 hover:border-npc-ally',
+    bar: 'bg-npc-ally',
+    tint: 'bg-npc-ally/12',
+    selected: 'border-npc-ally bg-npc-ally/10',
+    dot: 'bg-npc-ally',
+  },
+  NEUTRO: {
+    label: 'Neutro',
+    hint: 'Nem um nem outro: comerciante, testemunha, figurante.',
+    text: 'text-npc-neutral',
+    badge: 'border-npc-neutral/60 text-npc-neutral',
+    border: 'border-npc-neutral/45 hover:border-npc-neutral',
+    bar: 'bg-npc-neutral',
+    tint: 'bg-npc-neutral/12',
+    selected: 'border-npc-neutral bg-npc-neutral/10',
+    dot: 'bg-npc-neutral',
+  },
+}
+
+/** Categoria de um NPC (o que vier fora da lista vira o padrão, Neutro). */
+export function npcCategory(npc: { category?: string | null }): NpcCategory {
+  return NPC_CATEGORIES.includes(npc.category as NpcCategory) ? (npc.category as NpcCategory) : DEFAULT_NPC_CATEGORY
 }
 
 /** Limites do backend (CreateNpcDto), repetidos aqui para o formulário. */
@@ -84,6 +134,7 @@ export function emptyNpcForm(): NpcInput {
     maxHp: DEFAULT_NPC_MAX_HP,
     movement: null,
     dexterity: DEFAULT_NPC_DEXTERITY,
+    category: DEFAULT_NPC_CATEGORY,
     worldId: null,
     systemId: null,
     systemSheet: {},
@@ -102,6 +153,7 @@ export function npcToForm(npc: Npc): NpcInput {
     maxHp: npc.maxHp,
     movement: npc.movement,
     dexterity: npc.dexterity,
+    category: npcCategory(npc),
     worldId: npc.world?.id ?? null,
     systemId: npc.system?.id ?? null,
     systemSheet: structuredClone(npc.systemSheet ?? {}),
@@ -152,6 +204,7 @@ export function npcPayload(form: NpcInput, fields?: SavedSheetField[]): NpcPaylo
     maxHp: Number(form.maxHp),
     movement: form.movement === null ? null : Number(form.movement),
     dexterity: Number(form.dexterity),
+    category: form.category,
     worldId: form.worldId,
   }
 }
@@ -227,10 +280,11 @@ export function countByImportance(list: (Pick<NpcSheet, 'importance'> & { system
 const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 /** Busca por nome, ocupação, localização ou notas (sem diferenciar acentos e maiúsculas). */
-export function searchNpcs<T extends Pick<Npc, 'name' | 'occupation' | 'location' | 'notes'>>(list: T[], query: string): T[] {
+export function searchNpcs<T extends Pick<Npc, 'name' | 'occupation' | 'location' | 'notes'> & { category?: NpcCategory }>(list: T[], query: string): T[] {
   const q = fold(query)
   if (!q) return list
-  return list.filter((n) => [n.name, n.occupation, n.location, n.notes].some((text) => fold(text).includes(q)))
+  // A categoria também conta: "vilão" acha os vilões
+  return list.filter((n) => [n.name, n.occupation, n.location, n.notes, CATEGORY_INFO[npcCategory(n)].label].some((text) => fold(text).includes(q)))
 }
 
 /**

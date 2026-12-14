@@ -22,6 +22,64 @@ Nada ainda.
 
 ---
 
+## [2.2.0] — 2026-12-14
+
+### docs: versão 2.2.0  (branch `docs/versao-2.2.0`)
+- **Onde:** `CHANGELOG.md` (a seção "Próxima versão" vira 2.2.0); este arquivo (o que estava em "Não lançado" vira 2.2.0); `CLAUDE.md` (versão atual); `backend/package.json`, `frontend/package.json` e os dois `package-lock.json` (2.1.0 → 2.2.0).
+- **O quê:** marca o lançamento. Os PRs #101 a #104 (ficha em tempo real na mesa, NPCs e Bestiário em cartões com a categoria do NPC, cor por menu e o cursor de mão, fundo animado) foram mesclados na `develop`, em ordem, e a `develop` vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-14 ("junte na develop e na main como 2.2.0"). A produção já roda esse código desde o mesmo dia (`BRANCH=feat/fundo-de-brasas`, com a migration `20261231700000_categoria_dos_npcs`).
+- **Impacto:** só documentação e número de versão.
+
+### feat: fundo animado de brasas subindo  (branch `feat/fundo-de-brasas`)
+- **Onde:**
+  - `domain/embers.ts` (novo): a preferência (`embersEnabled`, `EMBERS_STORAGE_KEY`), quantas brasas cabem na área (`emberCount`: uma a cada 28 mil px², entre 10 e 48), nascimento, passo, balanço, brilho e fim de cada brasa (`spawnEmber`, `stepEmber`, `emberDrawX`, `emberAlpha`, `isEmberGone`), a leitura da cor (`parseRgbTriplet`), o limite de densidade de pixels (`MAX_EMBER_DPR`) e o maior passo de tempo (`MAX_FRAME_SECONDS`).
+  - `components/ui/EmberBackground.vue` (novo): `<canvas>` num `<div>` sem cliques. O brilho é desenhado uma vez (gradiente radial) e copiado com `drawImage`. Para com a aba escondida (`visibilitychange`), acompanha o tamanho (`ResizeObserver`) e refaz a cor ao trocar o tema.
+  - `stores/embers.store.ts` (novo): a escolha, salva no aparelho (`rpgmaker.embers`).
+  - `composables/useReducedMotion.ts`: `prefersReducedMotion()` exportado, usado pelas duas stores (saiu a cópia do `dice3d.store.ts`).
+  - `components/ui/BaseSwitch.vue` (novo, saiu do `TableSettings`): a chave com nome e explicação, usada nos Dados 3D e no Fundo animado.
+  - `layouts/AppLayout.vue` (fundo fixo ao lado do menu, fora da Mesa) e `layouts/AuthLayout.vue`. `views/settings/AccountSettingsView.vue` (chave na aba Tema, com o aviso de "reduzir movimento").
+  - `assets/main.css`: `--c-embers` e `--embers-opacity` por tema.
+  - `domain/tutorial.ts` (Configurações), `README.md`, `CLAUDE.md` e `docs/dev/FRONTEND.md`.
+- **O quê:** brasas subindo atrás do conteúdo em todas as telas menos a Mesa, com a cor do tema. Ligado por padrão, menos em quem pede "reduzir movimento" (como os Dados 3D); a chave fica em Configurações → Tema.
+- **Por quê:** pedido do autor em 2026-12-14 ("da pra colocar um fundo animado que lembre rpg na tela?"). Ele escolheu "brasas subindo", em todas as telas menos a Mesa, com a chave em Configurações e desligado com "reduzir movimento".
+- **Impacto:** só visual. Até 48 brasas por quadro, num canvas com no máximo 1,5× de densidade, parado com a aba escondida. No PC do autor (Windows com "reduzir movimento") o fundo começa desligado. Testes: `tests/domain/embers.test.ts` (regras, store e `BaseSwitch`); `table-settings.test.ts` segue passando com o `BaseSwitch`.
+
+### feat: uma cor e um ícone para cada menu, e o cursor de mão nos botões  (branch `feat/cor-por-menu`)
+- **Onde:**
+  - `domain/sections.ts` (novo): `SECTION_KEYS`, `SECTIONS` (nome, ícone, caminho e o nome da cor de cada menu), `NAV_SECTIONS` e `sectionForPath(path)`.
+  - `assets/main.css`: `--c-sec-*` por tema (`:root`, `.dark`, `.dark.roxo`, madeira escura e madeira clara, com o `.frame` e o `.wood` invertidos nas madeiras); `[data-section=…]` liga `--c-section`, refeito em `.frame` e `.wood`; `--color-section` no `@theme inline` (`text-section`, `bg-section/12`…; sem seção, o destaque); regra de `cursor: pointer` (botões, papéis de botão, `select`, `summary`, caixas de marcar) e `not-allowed` nos desligados, no `@layer base`. Saiu o `--wood-on-active`, que ficou sem uso.
+  - `components/ui/PageTitle.vue` (novo): título com o ícone do menu na cor dele. Usado nas listas (Personagens, Mesas, Mundos, Sistemas, Classes, NPCs, Bestiário), no Tutorial, em Configurações e nos formulários de personagem, classe, NPC, criatura, sistema e mundo.
+  - `layouts/AppLayout.vue`: o menu vem de `NAV_SECTIONS`; cada item com `data-section` e o ícone `text-section`; o aberto com `bg-section/15` e o risco na cor; o `<main>` com o `data-section` da página. Saiu o ramo "Em breve", sem uso.
+  - Detalhes na cor do menu: `components/ui/SectionTitle.vue` (losango e texto), `GalleryCard.vue` (borda ao passar o mouse), `CharacterCard.vue` (selo do Grau), `views/{tables/TableList,worlds/WorldList,systems/SystemList}View.vue` (ícone, borda e título ao passar o mouse) e `views/classes/ClassListView.vue` (faixa de cima).
+  - `README.md`, `CLAUDE.md` e `docs/dev/FRONTEND.md`.
+- **O quê:** cada menu tem uma cor e um ícone próprios (Personagens azul, Mesas verde, Mundos turquesa, Sistemas roxo, Classes dourado, NPCs laranja, Bestiário vermelho; Tutorial e Configurações neutros), no título da página, no menu lateral e nos detalhes dos cartões. Todo botão mostra a mão; os desligados, o "não pode".
+- **Por quê:** pedido do autor em 2026-12-14 ("coloque um estilo único para cada aba"; ele escolheu "cor e ícone por menu" e as cores) e "alguns botões… não têm o pointer… verifique todos os botões" (o Tailwind v4 deixa o cursor comum nos botões; uma regra só resolve o app todo, e quem precisa de outro cursor, como arrastar ou a ferramenta da Mesa, continua com a sua classe `cursor-*`, que vence a base).
+- **Impacto:** só visual; nenhuma regra muda. As cores ficam ≥ 4,5:1 sobre o cartão de cada tema. Testes: `tests/domain/sections.test.ts` (caminhos, menus, cores e o `PageTitle`).
+
+### feat: NPCs e Bestiário em cartões, com a categoria do NPC  (branch `feat/npcs-e-bestiario-em-cartoes`)
+- **Onde:**
+  - Backend: migration `20261231700000_categoria_dos_npcs` (enum `NpcCategory` VILAO/ALIADO/NEUTRO, `Npc.category` com padrão NEUTRO); `npcs/domain/npc-rules.ts` (`NPC_CATEGORIES`, `DEFAULT_NPC_CATEGORY`); `dto/npc-input.dto.ts` (`category`, `@IsIn`); `npcs.service.ts` (criar com o padrão; editar sem ela mantém); `npc.mapper.ts` (`category`).
+  - Frontend: `components/ui/GalleryCard.vue` e `GalleryGrid.vue` (novos, saíram do `CharacterCard`: imagem `portrait` 3:4 ou `landscape` 4:3, selo, Editar/Excluir, `accent` na borda e na faixa; a grade com `@container`); `layouts/AppLayout.vue` (`gallery`: `max-w-[80.75rem]`, 4 cartões de 18rem + as margens); `CharacterCard.vue` refeito sobre o `GalleryCard` (o selo passou a `character-badge`); `components/npc/NpcCard.vue` e `components/bestiary/CreatureCard.vue` (novos); `views/npcs/NpcListView.vue`, `views/bestiary/BestiaryView.vue` e `views/characters/CharacterListView.vue` (`AppLayout gallery` + `GalleryGrid`); `views/npcs/NpcEditView.vue` (Categoria em `ChoiceCards`); `components/ui/ChoiceCards.vue` (`selectedClass` e `dotClass` por opção); `components/npc/NpcSheetView.vue` (selo da categoria); `domain/npc.ts` (`NPC_CATEGORIES`, `CATEGORY_INFO`, `npcCategory`; formulário e envio; a busca acha pela categoria); `domain/bestiary.ts` (`KIND_STYLE`); `assets/main.css` (`--color-npc-villain|ally|neutral` = perigo, informação e Brasa de cada tema); `types/npc.types.ts`.
+  - `domain/tutorial.ts` (NPCs e Bestiário), `README.md`, `CLAUDE.md`, `docs/dev/BACKEND.md`, `docs/dev/FRONTEND.md`.
+- **O quê:** os NPCs e o bestiário viram galerias como a de Meus personagens (2, 3 ou 4 por linha, cartão de até 18rem); o bestiário com a foto mais baixa (4:3). O NPC ganha uma categoria (Vilão, Aliado ou Neutro), escolhida no formulário, que pinta o selo, a borda e a faixa do cartão (vermelho, azul e âmbar) e aparece na ficha de NPC (só o Mestre vê). A categoria não vai para a peça.
+- **Por quê:** pedido do autor em 2026-12-14 ("na aba npc, faça o mesmo estilo dos personagens, coloque categoria de vilão, aliado, neutro… com cores específicas"; "a parte de monstros também, mas deixe a altura das fotos menores"). Ele escolheu as cores vermelho, azul e âmbar. A categoria é separada da "Relação com o grupo" da ficha do RPG Maker: ela é o papel do NPC na história e vale para todos os sistemas.
+- **Impacto:**
+  - Migration nova (coluna com padrão, sem perda de dados). A API aceita e devolve `category` nos NPCs.
+  - Testes: `npc-rules.spec.ts`, `test/npcs.e2e-spec.ts` (padrão, edição, 400), `npc.test.ts` (formulário, envio, busca, cores), `gallery-cards.test.ts` (NpcCard e CreatureCard) e `CharacterCard.test.ts`.
+
+### fix: ficha salva na tela do personagem atualiza a mesa em tempo real  (branch `fix/ficha-em-tempo-real-na-mesa`)
+- **Onde:**
+  - Backend: `tables/table-sheet-sync.service.ts` (novo: `TableSheetSync.characterSaved(characterId, byUserId, { tokens })`, exportado pelo `TablesModule`); `tables/realtime/table-events.ts` (`sheetChanged(..., fromEditor)`); `characters/characters.service.ts` (`update` e `updatePhotoUrl` → `tokens: true`); `characters/character-skills.service.ts` (criar, editar e apagar → `tokens: false`); `characters/characters.module.ts` (comentário).
+  - Frontend: `domain/sheet-sync.ts` (novo: `shouldReloadSheet`, `SHEET_RELOAD_DELAY_MS` = 300); `views/tables/TableView.vue` (`onSheetChanged` usa a regra e `reloadSheetSoon` junta os avisos numa recarga); `composables/useTableRealtime.ts` (tipo `SheetChangedNotice`).
+  - `CLAUDE.md`, `docs/dev/BACKEND.md` (eventos do servidor).
+- **O quê:** salvar a ficha fora da mesa (os dados, a foto e as habilidades) avisa as mesas onde o personagem tem peça: `sheet:changed { characterId, byUserId, fromEditor: true }`, uma vez por mesa, e, menos nas habilidades (que não aparecem na peça), `token:updated` de cada peça (nome, foto, Grau, classe e máximos), com o público da cena (`audienceOf`). Na mesa, a Ficha aberta recarrega com o `fromEditor` até para quem salvou, já que a mesa pode estar noutra aba ou aparelho; sem ele, continua ignorando os próprios avisos (o que se muda na mesa já aparece no painel). O editor salva a ficha, cada habilidade e a foto em chamadas separadas, então a recarga espera 300 ms para juntá-las. Falha ao avisar não desfaz o que foi salvo (só registra no log).
+- **Por quê:** o autor pediu em 2026-12-14 para verificar se a ficha atualiza em tempo real na mesa. Não atualizava: só as ações feitas na própria mesa e a edição de classes avisavam, então a peça e a Ficha ficavam com os dados antigos até recarregar a página. O teste com o WebSocket não recebeu nenhum aviso ao salvar a ficha, criar ou apagar uma habilidade.
+- **Impacto:**
+  - Sem migration. O `sheet:changed` ganha o campo opcional `fromEditor`; quem não o conhece continua funcionando.
+  - Testes: `table-sheet-sync.service.spec.ts` (um aviso por mesa, peças com o público da cena, habilidades só na Ficha, falha sem erro), `test/tables.realtime.e2e-spec.ts` (o Mestre recebe a peça renomeada e o aviso da Ficha; criar habilidade avisa a Ficha) e `sheet-sync.test.ts`.
+
+---
+
 ## [2.1.0] — 2026-12-14
 
 ### docs: versão 2.1.0  (branch `docs/versao-2.1.0`)

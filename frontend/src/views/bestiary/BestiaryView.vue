@@ -1,10 +1,7 @@
 <template>
-  <AppLayout wide>
+  <AppLayout gallery>
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Bestiário</h1>
-        <p class="mt-0.5 text-sm text-fg-faint">Monstros, mini-chefes e chefões salvos para colocar em qualquer mesa sua. Só você vê. (NPCs ficam no menu NPCs.)</p>
-      </div>
+      <PageTitle section="bestiary" title="Bestiário" subtitle="Monstros, mini-chefes e chefões salvos para colocar em qualquer mesa sua. Só você vê. (NPCs ficam no menu NPCs.)" />
       <BaseButton class="shrink-0" @click="router.push({ name: 'creature-new' })">
         <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Nova criatura</span><span class="sm:hidden">Nova</span>
       </BaseButton>
@@ -39,32 +36,12 @@
 
       <p v-if="!filtered.length" class="text-fg-muted">Nenhuma criatura encontrada{{ query ? ` com “${query}”` : '' }}.</p>
 
-      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+      <!-- Galeria como a dos personagens, com a foto mais baixa (4:3) -->
+      <GalleryGrid testid="creature-grid">
         <li v-for="c in filtered" :key="c.id">
-          <article class="frame group relative flex h-full gap-3 rounded-md p-4 transition-colors hover:border-line-strong focus-within:border-line-strong">
-            <CreatureImage :src="c.imageUrl" :name="c.name" class="size-16 shrink-0" />
-            <div class="min-w-0 flex-1">
-              <h2 class="line-clamp-2 break-words font-display text-lg font-bold leading-snug text-fg">
-                <RouterLink
-                  :to="{ name: 'creature-edit', params: { id: c.id } }"
-                  class="after:absolute after:inset-0 focus-visible:outline-none group-hover:text-accent"
-                >
-                  {{ c.name }}
-                </RouterLink>
-              </h2>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm text-fg-muted">
-                <BaseBadge :tone="KIND_TONE[c.kind]">{{ KIND_INFO[c.kind].short }}</BaseBadge>
-                <span class="flex items-center gap-1"><AppIcon name="heart" :size="14" class="text-vitality" /> Vitalidade {{ c.maxHp }}</span>
-                <span v-if="c.defense !== null">Defesa {{ c.defense }}</span>
-                <span v-if="c.pulses">{{ c.pulses }} {{ c.pulses === 1 ? 'Pulso' : 'Pulsos' }}</span>
-                <span v-if="c.world" class="inline-flex items-center gap-1"><AppIcon name="globe" :size="13" /> {{ c.world.name }}</span>
-                <span v-if="c.onBoard">{{ c.onBoard === 1 ? '1 no tabuleiro' : `${c.onBoard} no tabuleiro` }}</span>
-              </p>
-              <p v-if="c.description || c.notes" class="mt-1.5 line-clamp-2 text-sm text-fg-muted">{{ notesPreview(c.description || c.notes) }}</p>
-            </div>
-          </article>
+          <CreatureCard :creature="c" />
         </li>
-      </ul>
+      </GalleryGrid>
     </template>
   </AppLayout>
 </template>
@@ -73,14 +50,15 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
-import CreatureImage from '@/components/bestiary/CreatureImage.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
+import CreatureCard from '@/components/bestiary/CreatureCard.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseBadge, { type BadgeTone } from '@/components/ui/BaseBadge.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { creaturesApi } from '@/api/creatures.api'
 import FilterChips from '@/components/ui/FilterChips.vue'
+import GalleryGrid from '@/components/ui/GalleryGrid.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { worldsApi } from '@/api/worlds.api'
 import { matchesWorld, worldSelectFilterOptions } from '@/domain/worlds'
@@ -90,12 +68,10 @@ import {
   CREATURE_KIND_FILTERS,
   CREATURE_LIMITS,
   filterByCreatureKind,
-  KIND_INFO,
-  notesPreview,
   searchCreatures,
   type CreatureKindFilter,
 } from '@/domain/bestiary'
-import type { Creature, CreatureKind } from '@/types/creature.types'
+import type { Creature } from '@/types/creature.types'
 
 const router = useRouter()
 
@@ -106,7 +82,6 @@ const query = ref<string | number>('')
 
 const kind = ref<CreatureKindFilter>('ALL')
 const KIND_FILTERS = CREATURE_KIND_FILTERS
-const KIND_TONE: Record<CreatureKind, BadgeTone> = { MONSTRO: 'neutral', MINI_CHEFE: 'info', CHEFE: 'danger' }
 const counts = computed(() => countByCreatureKind(creatures.value))
 
 /** Filtro por mundo: 0 = todos, -1 = sem mundo (`domain/worlds.ts`). Só os mundos do Mestre. */

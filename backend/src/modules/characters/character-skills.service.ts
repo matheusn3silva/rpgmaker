@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
+import { TableSheetSync } from '../tables/table-sheet-sync.service'
 import { normalizeSkillResource, systemSkillResources } from '../systems/domain/skill-resource'
 import { CharactersService } from './characters.service'
 import { DEFAULT_SKILL_TYPE } from './domain/skill-types'
@@ -15,13 +16,14 @@ export class CharacterSkillsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly characters: CharactersService,
+    private readonly sheetSync: TableSheetSync,
   ) {}
 
   async create(userId: number, characterId: number, dto: CreateSkillDto) {
     await this.characters.assertOwnership(userId, characterId)
     const type = dto.type ?? DEFAULT_SKILL_TYPE
 
-    return this.prisma.characterSkill.create({
+    const skill = await this.prisma.characterSkill.create({
       data: {
         characterId,
         type,
@@ -33,6 +35,8 @@ export class CharacterSkillsService {
         ...(await this.resourceOf(characterId, { ...dto, type })),
       },
     })
+    await this.changed(userId, characterId)
+    return skill
   }
 
   async update(userId: number, characterId: number, skillId: number, dto: UpdateSkillDto) {
@@ -53,7 +57,7 @@ export class CharacterSkillsService {
         })
       : {}
 
-    return this.prisma.characterSkill.update({
+    const skill = await this.prisma.characterSkill.update({
       where: { id: skillId },
       data: {
         type: dto.type,
@@ -67,12 +71,20 @@ export class CharacterSkillsService {
         ...resource,
       },
     })
+    await this.changed(userId, characterId)
+    return skill
   }
 
   async remove(userId: number, characterId: number, skillId: number): Promise<void> {
     await this.characters.assertOwnership(userId, characterId)
     await this.assertSkillBelongsToCharacter(skillId, characterId)
     await this.prisma.characterSkill.delete({ where: { id: skillId } })
+    await this.changed(userId, characterId)
+  }
+
+  /** As habilidades ficam só na Ficha da mesa (não na peça): avisa só a ficha. */
+  private changed(userId: number, characterId: number) {
+    return this.sheetSync.characterSaved(characterId, userId, { tokens: false })
   }
 
   /** Recurso que a habilidade gasta, conferido contra a ficha do sistema do personagem (400 se não existir). */

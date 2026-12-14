@@ -4,10 +4,16 @@
     lugar da ficha do PDF vem a ficha de NPC do sistema (Atributos e Perícias rolam o teste).
   -->
   <div class="space-y-4">
-    <div v-if="pdf" class="flex flex-wrap items-center gap-2">
-      <BaseBadge tone="info">{{ IMPORTANCE_INFO[npc.importance].label }}</BaseBadge>
-      <BaseBadge :tone="RELATION_INFO[npc.relation].tone">Relação: {{ RELATION_INFO[npc.relation].label }}</BaseBadge>
-      <span v-if="npc.location" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="map-pin" :size="14" /> {{ npc.location }}</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Categoria (só o Mestre vê a ficha de NPC) -->
+      <span class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold" :class="category.badge" data-testid="npc-category-badge">
+        <span class="size-2 rounded-full" :class="category.dot" aria-hidden="true" />{{ category.label }}
+      </span>
+      <template v-if="pdf">
+        <BaseBadge tone="info">{{ IMPORTANCE_INFO[npc.importance].label }}</BaseBadge>
+        <BaseBadge :tone="RELATION_INFO[npc.relation].tone">Relação: {{ RELATION_INFO[npc.relation].label }}</BaseBadge>
+      </template>
+      <span v-if="pdf && npc.location" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="map-pin" :size="14" /> {{ npc.location }}</span>
     </div>
 
     <!-- Números do NPC (a Vida aparece na barra da peça) -->
@@ -118,14 +124,14 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import SheetListRows from '@/components/system/SheetListRows.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { formulaIn } from '@/domain/bestiary'
-import { IMPORTANCE_INFO, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
+import { CATEGORY_INFO, IMPORTANCE_INFO, npcCategory, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
 import { displayValue, isRollable, sheetContext, sheetSections } from '@/domain/system-sheet'
 import type { Npc, NpcSheet } from '@/types/npc.types'
 import type { SavedSheetField } from '@/types/system.types'
 
 const props = defineProps<{
   /** A ficha de NPC; com os dados do NPC, mostra também ocupação, personalidade e os números. */
-  npc: NpcSheet & Partial<Pick<Npc, 'occupation' | 'personality' | 'movement' | 'dexterity' | 'system' | 'systemSheet'>>
+  npc: NpcSheet & Partial<Pick<Npc, 'occupation' | 'personality' | 'movement' | 'dexterity' | 'system' | 'systemSheet' | 'category'>>
   /** Fora do RPG Maker: os campos da ficha de NPC do sistema. */
   fields?: SavedSheetField[]
   /** Na mesa: ataques com fórmula rolam o dano. */
@@ -143,6 +149,8 @@ defineEmits<{
 
 /** RPG Maker: a ficha de NPC do PDF. */
 const pdf = computed(() => usesPdfSheet(props.npc.system))
+/** Vilão, Aliado ou Neutro (a ficha da mesa pode vir sem ela: vale Neutro). */
+const category = computed(() => CATEGORY_INFO[npcCategory(props.npc)])
 
 const values = computed(() => props.npc.systemSheet ?? {})
 /** Calculados e Rolagens da ficha de NPC (sem os atributos da ficha base). */

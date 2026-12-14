@@ -71,6 +71,14 @@
   --color-shard: var(--c-shard);
   --color-lumen: var(--c-lumen);
 
+  /* Categorias dos NPCs (escolha do autor em 2026-12-14): Vilão vermelho, Aliado azul, Neutro âmbar.
+     Seguem as cores de perigo, informação e Brasa de cada tema (e dos cartões `.frame` das madeiras). */
+  --color-npc-villain: var(--c-danger);
+  --color-npc-ally: var(--c-info);
+  --color-npc-neutral: var(--c-ember);
+  /* Cor do menu da página (domain/sections.ts): `text-section`, `bg-section/12`… Sem menu, o destaque. */
+  --color-section: var(--c-section, var(--c-accent));
+
   /* Barras e abas que flutuam sobre o tabuleiro da Mesa (cor própria, para não sumirem no fundo) */
   --color-hud: var(--c-hud);
   --color-hud-hover: var(--c-hud-hover);
@@ -177,7 +185,6 @@ html.vtt .frame {
   /* Borda do menu lateral e o logo (branco) escurecido para aparecer no menu claro */
   --wood-edge: #d3dbe6;
   --wood-logo: invert(0.82);
-  --wood-on-active: #1d5bd0;
 
   --f-display: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
   --f-decorative: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
@@ -274,7 +281,6 @@ html.vtt.dark .frame {
   --wood-active: #16294a;
   --wood-edge: #243146;
   --wood-logo: none;
-  --wood-on-active: #5b9cff;
 }
 
 /*
@@ -345,6 +351,23 @@ html.vtt.dark .frame {
 
   h1, h2 {
     text-wrap: balance;
+  }
+
+  /*
+   * Mão em tudo o que responde ao clique (pedido do autor em 2026-12-14: o Tailwind v4 deixa o
+   * cursor comum nos botões). Quem precisa de outro cursor (arrastar, redimensionar, a
+   * ferramenta da Mesa) usa a classe `cursor-*`, que vence esta regra.
+   */
+  button:not(:disabled),
+  :is([role='button'], [role='tab'], [role='menuitem'], [role='option'], [role='switch']):not([aria-disabled='true']),
+  select:not(:disabled),
+  summary,
+  input:is([type='checkbox'], [type='radio'], [type='file'], [type='color'], [type='range']):not(:disabled),
+  label:has(> input:is([type='checkbox'], [type='radio']):not(:disabled)) {
+    cursor: pointer;
+  }
+  :is(button, select, input):disabled {
+    cursor: not-allowed;
   }
 
   ::selection {
@@ -734,6 +757,128 @@ html.vtt.dark .frame {
 }
 
 /*
+ * Cor de cada menu (pedido do autor em 2026-12-14: "um estilo único para cada aba"; ícones e
+ * nomes em domain/sections.ts): Personagens azul, Mesas verde, Mundos turquesa, Sistemas roxo,
+ * Classes dourado, NPCs laranja e Bestiário vermelho; Tutorial e Configurações neutros.
+ * Servem a ícones, bordas, faixas e selos (≥ 4,5:1 sobre o cartão de cada tema). Nas madeiras,
+ * o cartão (.frame) e o menu de madeira clara (.wood) invertem o fundo, então a cor também.
+ */
+:root {
+  --c-sec-characters: #1d5bd0;
+  --c-sec-tables: #15803d;
+  --c-sec-worlds: #0f766e;
+  --c-sec-systems: #6d4fd8;
+  --c-sec-classes: #a16207;
+  --c-sec-npcs: #c2410c;
+  --c-sec-bestiary: #c0262d;
+}
+.dark {
+  --c-sec-characters: #5b9cff;
+  --c-sec-tables: #5cc98a;
+  --c-sec-worlds: #4fd1c5;
+  --c-sec-systems: #a78bfa;
+  --c-sec-classes: #f5b942;
+  --c-sec-npcs: #fb923c;
+  --c-sec-bestiary: #f87171;
+}
+.dark.roxo {
+  --c-sec-characters: #a2c2e6;
+  --c-sec-tables: #a8d0ad;
+  --c-sec-worlds: #9fd0d8;
+  --c-sec-systems: #c8b4f0;
+  --c-sec-classes: #e3c394;
+  --c-sec-npcs: #eeb58f;
+  --c-sec-bestiary: #eea7b8;
+}
+/* Sobre a madeira escura */
+.dark.madeira,
+.madeira-clara .frame,
+.madeira-clara .wood {
+  --c-sec-characters: #acc8dd;
+  --c-sec-tables: #bcd6a6;
+  --c-sec-worlds: #a6d4cb;
+  --c-sec-systems: #c3b7d8;
+  --c-sec-classes: #e6c87e;
+  --c-sec-npcs: #f0b48a;
+  --c-sec-bestiary: #f2a99e;
+}
+/* Sobre a madeira clara */
+.dark.madeira .frame,
+.madeira-clara {
+  --c-sec-characters: #2c4f69;
+  --c-sec-tables: #345026;
+  --c-sec-worlds: #1b4f48;
+  --c-sec-systems: #54497a;
+  --c-sec-classes: #5e450e;
+  --c-sec-npcs: #7a3b12;
+  --c-sec-bestiary: #8a2a20;
+}
+/* A cor da página (`data-section` no <main>, no título e em cada item do menu), refeita no
+   cartão e no menu, que podem ter a cor invertida */
+[data-section='characters'],
+[data-section='characters'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-characters);
+}
+[data-section='tables'],
+[data-section='tables'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-tables);
+}
+[data-section='worlds'],
+[data-section='worlds'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-worlds);
+}
+[data-section='systems'],
+[data-section='systems'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-systems);
+}
+[data-section='classes'],
+[data-section='classes'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-classes);
+}
+[data-section='npcs'],
+[data-section='npcs'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-npcs);
+}
+[data-section='bestiary'],
+[data-section='bestiary'] :is(.frame, .wood) {
+  --c-section: var(--c-sec-bestiary);
+}
+[data-section='tutorial'],
+[data-section='tutorial'] :is(.frame, .wood),
+[data-section='settings'],
+[data-section='settings'] :is(.frame, .wood) {
+  --c-section: var(--c-fg-muted);
+}
+.wood :is([data-section='tutorial'], [data-section='settings']) {
+  --c-section: var(--wood-fg-muted);
+}
+
+/*
+ * Fundo animado de brasas (pedido do autor em 2026-12-14; components/ui/EmberBackground.vue):
+ * a cor (r g b) e a força de cada tema. Fraco de propósito: fica atrás do conteúdo.
+ */
+:root {
+  --c-embers: 194 65 12;
+  --embers-opacity: 0.45;
+}
+.dark {
+  --c-embers: 251 146 60;
+  --embers-opacity: 0.6;
+}
+.dark.roxo {
+  --c-embers: 238 181 143;
+  --embers-opacity: 0.5;
+}
+.dark.madeira {
+  --c-embers: 245 170 80;
+  --embers-opacity: 0.6;
+}
+.madeira-clara {
+  --c-embers: 150 62 18;
+  --embers-opacity: 0.45;
+}
+
+/*
  * Tema MADEIRA (pedido do autor em 2026-12-06 e mantido por ele): as mesmas cores servem para
  *  - a página toda, nos temas `madeira` (escura, junto com `.dark`) e `madeira-clara`;
  * Contraste: escura, texto ≈ 9,4:1 (secundário ≈ 7,4:1; apagado ≈ 5,4:1);
@@ -866,7 +1011,6 @@ html.vtt.dark .frame {
 .madeira-clara {
   --wood-edge: rgb(0 0 0 / 0.35);
   --wood-logo: none;
-  --wood-on-active: var(--wood-fg);
   --f-display: 'Cinzel', ui-serif, Georgia, serif;
   --f-decorative: 'Cinzel Decorative', 'Cinzel', ui-serif, Georgia, serif;
 }

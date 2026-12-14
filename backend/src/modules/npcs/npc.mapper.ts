@@ -26,6 +26,8 @@ export function toNpc(row: NpcRow) {
     maxHp: row.maxHp,
     movement: row.movement,
     dexterity: row.dexterity,
+    /** Vilão, Aliado ou Neutro. */
+    category: row.category,
     /** Mundo do NPC (opcional). */
     world: row.world,
     /** Sistema do NPC (`official` = o RPG Maker, com a ficha de NPC do PDF). */

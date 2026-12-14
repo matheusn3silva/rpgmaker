@@ -8,6 +8,7 @@ import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { hasPart, readBaseParts, readLifeField } from '../systems/domain/base-parts'
 import { TableEvents } from '../tables/realtime/table-events'
+import { TableSheetSync } from '../tables/table-sheet-sync.service'
 import { sheetWorldId } from '../worlds/world-access'
 import { ClassPolicy } from '../classes/domain/class-rules'
 import { masterIdsOf } from '../classes/class-access'
@@ -31,6 +32,7 @@ export class CharactersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tableEvents: TableEvents,
+    private readonly sheetSync: TableSheetSync,
   ) {}
 
   async list(userId: number, page: number, limit: number, filter: CharacterListFilter = {}) {
@@ -154,6 +156,8 @@ export class CharactersService {
         ),
       ]),
     )
+    // Nome, Grau, classe e máximos aparecem nas peças; o resto, na Ficha da mesa
+    await this.sheetSync.characterSaved(id, userId, { tokens: true })
   }
 
   async remove(userId: number, id: number): Promise<void> {
@@ -171,6 +175,7 @@ export class CharactersService {
       data: { photoUrl },
       select: { photoUrl: true },
     })
+    await this.sheetSync.characterSaved(id, userId, { tokens: true })
     return character.photoUrl!
   }
 

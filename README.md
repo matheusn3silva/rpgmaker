@@ -42,10 +42,10 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história). Mesas, fichas e criaturas podem ser de um mundo (a mesa de um mundo só aceita as fichas e criaturas dele), e quem joga numa mesa do mundo lê o livro
 - **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha, em seções, com fórmulas, rolagens e listas e com prévia ao vivo, e a escolha de quais partes da ficha do RPG Maker usar)
 - **Classes:** as três oficiais do RPG Maker e as criadas pelos usuários (privadas ou públicas, com cópia), para o RPG Maker (com o atributo da Centelha) ou para qualquer sistema (nome, descrição e habilidades)
-- **NPCs** do Mestre, com menu próprio e a ficha de NPC do sistema (no RPG Maker, Secundário ou Importante: segredos, relação, ganchos…; nos outros, os campos que o dono do sistema montou), colocados na mesa pela aba Peças
-- **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
+- **NPCs** do Mestre, com menu próprio, uma galeria de cartões na cor da categoria (Vilão, Aliado ou Neutro) e a ficha de NPC do sistema (no RPG Maker, Secundário ou Importante: segredos, relação, ganchos…; nos outros, os campos que o dono do sistema montou), colocados na mesa pela aba Peças
+- **Bestiário** do Mestre: criaturas salvas numa galeria de cartões com imagem, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
-- Temas claro e escuro (o visual moderno da Mesa, em azul-marinho, no app todo), roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
+- Temas claro e escuro (o visual moderno da Mesa, em azul-marinho, no app todo), roxo e madeira (clara e escura), com uma cor e um ícone para cada menu e um fundo animado de brasas subindo (desligável); tutorial animado; feito primeiro para o celular
 
 ---
 

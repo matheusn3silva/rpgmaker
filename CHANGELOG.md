@@ -6,6 +6,37 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## 2.2.0 — 14/12/2026
+
+NPCs com categoria (Vilão, Aliado ou Neutro) e NPCs e Bestiário em cartões, uma cor e um ícone para cada menu, a mãozinha em todos os botões, o fundo animado e a ficha atualizando a mesa na hora.
+
+**Fundo animado de brasas**
+- Atrás das telas do app, brasas sobem devagar, como numa fogueira. Ficam atrás dos cartões e não atrapalham a leitura. A Mesa não tem, para não disputar a atenção com o mapa.
+- A cor acompanha o tema: laranja no Escuro, mais suave no Claro e no Roxo, dourada na madeira.
+- Para ligar ou desligar, use **Configurações → Tema → Fundo animado**. A escolha vale só para o aparelho em que você mudou.
+- Se o seu aparelho pede menos movimento (acessibilidade), o fundo animado começa desligado; você pode ligar mesmo assim. Quando a aba do navegador fica escondida, as brasas param, para não gastar bateria.
+
+**Cada menu com a sua cor**
+- Cada menu tem agora uma cor e um ícone próprios: **Personagens** azul, **Mesas** verde, **Mundos** turquesa, **Sistemas** roxo, **Classes** dourado, **NPCs** laranja e **Bestiário** vermelho (Tutorial e Configurações ficam em cinza).
+- A cor aparece no ícone grande ao lado do título de cada página, nos ícones do menu lateral (o menu aberto ganha um fundo e um risco nessa cor) e nos detalhes dos cartões: o ícone dos cartões de Mesas, Mundos e Sistemas, a faixa de cima das Classes, o selo do Grau dos personagens, a borda ao passar o mouse e os títulos das seções.
+- As cores acompanham o tema: mais vivas no Escuro, mais suaves no Roxo e nas madeiras.
+
+**Mãozinha nos botões**
+- Todos os botões do app mostram a mãozinha ao passar o mouse, como o **Finalizar ação** da batalha e os de **Excluir**. Os botões desligados mostram o sinal de "não pode".
+
+**NPCs e Bestiário em cartões, como os personagens**
+- A lista de **NPCs** virou uma galeria de cartões, no estilo de **Meus personagens**: a imagem grande em cima (sem imagem, a máscara), o nome, a ocupação e uma linha da motivação ou das notas. No pé ficam a Vida e, em ícones, quantas peças dele estão nas mesas e o mundo.
+- **Categoria do NPC:** no formulário, escolha **Vilão**, **Aliado** ou **Neutro**. O cartão ganha a cor da categoria, no selo, na borda e numa faixa: **vermelho** para o vilão, **azul** para o aliado e **âmbar** para o neutro. Os NPCs que você já tinha começam como Neutro. Só você vê a categoria; os jogadores não.
+- A busca dos NPCs também acha pela categoria: escreva "vilão" e aparecem os vilões.
+- O **Bestiário** também virou uma galeria de cartões, com a foto mais baixa que a dos personagens. O tipo (Monstro, Mini-chefe ou Chefão) fica no selo, e no pé aparecem a Vitalidade, a Defesa e os Pulsos.
+- Nas três listas: 4 cartões por linha no computador, 3 no tablet e 2 no celular.
+
+**Ficha atualizada na hora na mesa**
+- Quando alguém salva a ficha na tela do personagem (nome, Grau, atributos, Vida, foto ou habilidades), a mesa aberta muda na hora para todos: a peça no mapa e a **Ficha** aberta mostram a novidade sem precisar recarregar a página.
+- Vale também para você: se a mesa estiver aberta em outra aba ou no celular, ela atualiza sozinha quando você salva a ficha.
+
+---
+
 ## 2.1.0 — 14/12/2026
 
 Classes e NPCs com menus próprios, fichas montadas pela tela, a Mesa com visual novo (com tudo da peça na Ficha e dados 3D), o visual moderno no app todo e os personagens em cartões.

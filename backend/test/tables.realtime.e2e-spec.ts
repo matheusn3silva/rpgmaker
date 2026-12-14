@@ -118,6 +118,26 @@ describe('tempo real da Mesa (/tables)', () => {
     expect((await removed).ids).toEqual([tokenId])
   })
 
+  it('ficha salva na tela do personagem: a mesa recebe a peça nova e o aviso para recarregar a Ficha', async () => {
+    const { master, player, tableId, tokenId } = await setup()
+    const masterSocket = connect(master)
+    await next(masterSocket, 'connect')
+    await watch(masterSocket, tableId)
+    const { characterId } = await prisma.tableToken.findUniqueOrThrow({ where: { id: tokenId } })
+    const rpgClass = await ensureClass(prisma)
+
+    const sheet = next<{ characterId: number; fromEditor?: boolean }>(masterSocket, 'sheet:changed')
+    const updated = next<{ token: { id: number; name: string; character: { level: number } } }>(masterSocket, 'token:updated')
+    await http().put(`/characters/${characterId}`).set('Cookie', player).send({ name: 'Iris Vex', race: 'Humana', classId: rpgClass.id, level: 3 }).expect(200)
+    expect(await sheet).toMatchObject({ characterId, fromEditor: true })
+    expect((await updated).token).toMatchObject({ id: tokenId, name: 'Iris Vex', character: { level: 3 } })
+
+    // As habilidades só aparecem na Ficha: chega o aviso dela
+    const skillSheet = next(masterSocket, 'sheet:changed')
+    await http().post(`/characters/${characterId}/skills`).set('Cookie', player).send({ name: 'Golpe', description: 'Um golpe' }).expect(201)
+    expect(await skillSheet).toMatchObject({ characterId, fromEditor: true })
+  })
+
   it('conteúdos: o aviso contents:changed não leva o conteúdo (cada um busca o seu)', async () => {
     const { master, player, tableId } = await setup()
     const playerSocket = connect(player)
