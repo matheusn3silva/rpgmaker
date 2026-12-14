@@ -150,9 +150,19 @@ test('planSkillChanges separa novas, existentes e removidas', () => {
 
 describe('tipo da habilidade', () => {
   test('a habilidade salva traz o tipo para o formulário e o envia de volta', () => {
-    const draft = skillDraftFrom({ id: 7, name: 'Salto', type: 'ATIVA_MOVIMENTO', description: 'Pula', sparkCost: 1, emberCost: 0, upgradeDescription: null })
+    const draft = skillDraftFrom({ id: 7, name: 'Salto', type: 'ATIVA_MOVIMENTO', description: 'Pula', sparkCost: 1, emberCost: 0, upgradeDescription: null, resourceField: null, resourceCost: 0 })
     expect(draft).toMatchObject({ id: 7, type: 'ATIVA_MOVIMENTO', upgradeDescription: '' })
     expect(toSkillPayload(draft)).toMatchObject({ type: 'ATIVA_MOVIMENTO', name: 'Salto' })
+  })
+
+  test('Recurso da habilidade: só vai com os Recursos do sistema carregados, e só um deles', () => {
+    const draft = skillDraftFrom({ id: 8, name: 'Raio', type: 'ATIVA_ACAO', description: 'Dano 1d6', sparkCost: 0, emberCost: 0, upgradeDescription: null, resourceField: 'mana', resourceCost: 2 })
+    expect(draft).toMatchObject({ resourceField: 'mana', resourceCost: 2 })
+    // Sem a lista (campos do sistema não carregados): o servidor mantém o atual
+    expect(toSkillPayload(draft)).not.toHaveProperty('resourceField')
+    expect(toSkillPayload(draft, [{ id: 'mana', label: 'Mana' }])).toMatchObject({ resourceField: 'mana', resourceCost: 2 })
+    // Outro sistema, sem esse Recurso: a habilidade fica sem custo
+    expect(toSkillPayload(draft, [])).toMatchObject({ resourceField: null, resourceCost: 0 })
   })
 })
 

@@ -33,6 +33,8 @@ export interface RPGClass {
 
 export interface RPGClassWithSkills extends RPGClass {
     skills: ClassSkill[]
+    /** Recursos da ficha do sistema que as habilidades podem gastar (vazio no RPG Maker). */
+    resources: { id: string; label: string }[]
     canEdit: boolean
 }
 
@@ -54,6 +56,9 @@ export interface ClassSkill {
     sparkCost: number
     upgradeDescription: string | null
     emberCost: number
+    /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
+    resourceField: string | null
+    resourceCost: number
 }
 
 export interface CharacterSkill {
@@ -64,6 +69,9 @@ export interface CharacterSkill {
     sparkCost: number
     upgradeDescription: string | null
     emberCost: number
+    /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
+    resourceField: string | null
+    resourceCost: number
 }
 
 export interface SkillDraft {
@@ -75,6 +83,9 @@ export interface SkillDraft {
     sparkCost: number
     emberCost: number
     upgradeDescription: string
+    /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
+    resourceField: string | null
+    resourceCost: number
 }
 
 export interface CharacterAttributes {

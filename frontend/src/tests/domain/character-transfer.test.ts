@@ -55,7 +55,7 @@ const IRIS: Character = {
     { id: 2, value: 0, proficiencyId: 11, proficiency: PROFICIENCIES[1]! },
   ],
   skills: [
-    { id: 99, name: 'Passo Sombrio', type: 'ATIVA_ACAO', description: 'Some.', sparkCost: 2, upgradeDescription: null, emberCost: 1 },
+    { id: 99, name: 'Passo Sombrio', type: 'ATIVA_ACAO', description: 'Some.', sparkCost: 2, upgradeDescription: null, emberCost: 1, resourceField: null, resourceCost: 0 },
   ],
   sparkFormula: '(DES + POD) / 2',
 }

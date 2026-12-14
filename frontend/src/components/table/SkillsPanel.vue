@@ -12,9 +12,15 @@
         <strong class="text-fg">Usar</strong> gasta a Centelha. Habilidades não falham: se a descrição tiver dano (ex.: 1d8),
         ele é rolado direto. <strong class="text-ember">Aprimorar</strong> gasta também a Brasa e usa o dano do aprimoramento.
       </p>
-      <p v-else class="mb-3 text-sm text-fg-muted" data-testid="skills-no-spark">
-        Habilidades não falham: <strong class="text-fg">Usar</strong> registra o uso no chat e, se a descrição tiver dano (ex.: 1d8), ele é rolado direto.
-      </p>
+      <template v-else>
+        <p v-if="usedResources.length" class="mb-1 flex flex-wrap gap-x-4 text-sm text-fg-muted" data-testid="skills-resources">
+          <span v-for="r in usedResources" :key="r.id">{{ r.label }}: <strong class="text-fg tabular-nums">{{ r.value.current }} / {{ r.value.max }}</strong></span>
+        </p>
+        <p class="mb-3 text-sm text-fg-muted" data-testid="skills-no-spark">
+          Habilidades não falham: <strong class="text-fg">Usar</strong> gasta o Recurso da habilidade (se ela tiver um), registra o uso no chat
+          e, se a descrição tiver dano (ex.: 1d8), ele é rolado direto.
+        </p>
+      </template>
 
       <!-- Habilidades (da classe e do personagem) -->
       <ul v-if="sheet.skills.length" class="space-y-2">
@@ -25,14 +31,15 @@
               <p class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                 <BaseBadge :tone="skillType(s.type).tone">{{ skillType(s.type).label }}</BaseBadge>
                 <span v-if="s.sparkCost && token.spark !== null" class="font-semibold text-spark">{{ s.sparkCost }} Centelha</span>
+                <span v-else-if="token.spark === null && costOf(s)" class="font-semibold text-accent">{{ resourceCostLabel(costOf(s)!) }}</span>
                 <span v-if="s.origin === 'class'" class="text-fg-muted">da classe</span>
               </p>
             </div>
             <div v-if="s.type !== 'PASSIVA'" class="flex shrink-0 flex-col items-end gap-1">
               <BaseButton
                 size="sm"
-                :disabled="busy || skillUseProblem(s, token) !== null"
-                :title="skillUseProblem(s, token) ?? (token.spark !== null ? 'Usar: gasta a Centelha e rola o dano, se houver' : 'Usar: rola o dano, se houver')"
+                :disabled="busy || skillUseProblem(s, token, false, sheet) !== null"
+                :title="skillUseProblem(s, token, false, sheet) ?? useTitle(s)"
                 @click="$emit('use-skill', s, false)"
               >
                 Usar
@@ -93,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -104,11 +111,13 @@ import SheetPicker from './SheetPicker.vue'
 import { looksLikeRoll } from '@/domain/dice'
 import { canUpgrade, skillUseProblem } from '@/domain/skill-use'
 import { skillType } from '@/domain/labels'
+import { resourceCostLabel, skillResourceCost, skillResources } from '@/domain/skill-resource'
+import { resourceValue } from '@/domain/system-sheet'
 import { useToast } from '@/composables/useToast'
 import type { SheetSkill, TableSheet } from '@/types/play.types'
 import type { BoardToken } from '@/types/table.types'
 
-defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
+const props = defineProps<{ options: BoardToken[]; token: BoardToken | null; sheet: TableSheet | null; loading: boolean; busy: boolean }>()
 const emit = defineEmits<{
   close: []
   'use-skill': [skill: SheetSkill, upgrade: boolean]
@@ -123,6 +132,24 @@ const toast = useToast()
 const open = reactive(new Set<string>())
 const macroName = ref<string | number>('')
 const macroFormula = ref<string | number>('')
+
+/** Fora do RPG Maker: os Recursos da ficha que as habilidades podem gastar. */
+const resources = computed(() =>
+  props.sheet?.systemSheet ? skillResources(props.sheet.systemSheet.fields, props.sheet.baseParts ?? [], props.sheet.systemSheet.lifeField) : [],
+)
+const costOf = (s: SheetSkill) => skillResourceCost(s, resources.value)
+/** Recursos gastos por alguma habilidade, com o valor atual da ficha. */
+const usedResources = computed(() =>
+  resources.value
+    .filter((r) => props.sheet?.skills.some((s) => costOf(s)?.id === r.id))
+    .map((r) => ({ ...r, value: resourceValue(props.sheet?.systemSheet?.values ?? {}, r.id) })),
+)
+
+function useTitle(s: SheetSkill) {
+  if (props.token?.spark !== null) return 'Usar: gasta a Centelha e rola o dano, se houver'
+  const cost = costOf(s)
+  return cost ? `Usar: gasta ${resourceCostLabel(cost)} e rola o dano, se houver` : 'Usar: rola o dano, se houver'
+}
 
 const key = (s: SheetSkill) => `${s.origin}-${s.id}`
 function toggle(s: SheetSkill) {

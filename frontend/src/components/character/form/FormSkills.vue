@@ -6,7 +6,7 @@
       </slot>
     </p>
 
-    <SkillCard v-for="skill in skills" :key="skill.tempId" :skill="skill" :show-costs="showCosts">
+    <SkillCard v-for="skill in skills" :key="skill.tempId" :skill="skill" :show-costs="showCosts" :resources="resources">
       <template #actions>
         <BaseButton variant="ghost" size="sm" @click="$emit('edit', skill)">
           <AppIcon name="edit" :size="14" /> Editar
@@ -33,9 +33,10 @@
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import SkillCard from '../SkillCard.vue'
+import type { SkillResourceOption } from '@/domain/skill-resource'
 import type { SkillDraft } from '@/types/character.types'
 
-/** `showCosts`: o sistema tem Centelha e Brasa (só o RPG Maker). */
-withDefaults(defineProps<{ skills: SkillDraft[]; showCosts?: boolean }>(), { showCosts: true })
+/** `showCosts`: o sistema tem Centelha e Brasa (só o RPG Maker). `resources`: Recursos da ficha que as habilidades gastam (nos outros). */
+withDefaults(defineProps<{ skills: SkillDraft[]; showCosts?: boolean; resources?: SkillResourceOption[] }>(), { showCosts: true, resources: () => [] })
 defineEmits<{ create: []; edit: [skill: SkillDraft]; remove: [skill: SkillDraft] }>()
 </script>

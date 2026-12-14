@@ -285,7 +285,8 @@ export function fromCharacterFile(
     history: c.history,
   }
 
-  const skills: SkillDraft[] = c.skills.map((s) => ({ ...s, tempId: crypto.randomUUID() }))
+  // O arquivo não leva o Recurso das habilidades (nem a ficha do sistema): elas vêm sem custo de Recurso
+  const skills: SkillDraft[] = c.skills.map((s) => ({ ...s, resourceField: null, resourceCost: 0, tempId: crypto.randomUUID() }))
 
   return { form, proficiencyValues, skills, warnings }
 }

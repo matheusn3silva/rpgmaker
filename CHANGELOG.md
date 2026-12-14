@@ -8,6 +8,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Habilidades que gastam Mana, Energia…**
+- Fora do RPG Maker, as habilidades não usam Centelha nem Brasa. Agora cada habilidade pode gastar um **Recurso** da ficha do sistema, como Mana ou Energia.
+- Ao criar ou editar a habilidade (na ficha ou na classe), escolha em **Recurso gasto** e diga o **Custo**. Os Recursos são os que o dono do sistema criou na **Ficha do sistema** (a Vida da peça não entra).
+- Na mesa, **Usar** gasta o Recurso na hora e o chat mostra quanto saiu (por exemplo, "−3 Mana"). Se não houver o bastante, o app avisa e não usa. O painel **Habilidades** mostra quanto ainda resta.
+
 **Distâncias das habilidades em casas**
 - As habilidades do Shard agora falam em casas do tabuleiro (1 casa = 1,5 m): **Passo Ágil** move 1 casa a mais por turno, e **Reflexo das Sombras** move 1 casa (2 casas no aprimoramento).
 

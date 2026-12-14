@@ -54,7 +54,7 @@ const CAVALEIRO = cls({
 })
 
 function skill(over: Partial<SkillDraft> = {}): SkillDraft {
-  return { tempId: 't1', type: 'ATIVA_ACAO', name: 'Golpe', description: 'Bate', sparkCost: 2, emberCost: 1, upgradeDescription: 'Bate mais', ...over }
+  return { tempId: 't1', type: 'ATIVA_ACAO', name: 'Golpe', description: 'Bate', sparkCost: 2, emberCost: 1, upgradeDescription: 'Bate mais', resourceField: null, resourceCost: 0, ...over }
 }
 
 describe('listas de classes', () => {
@@ -123,7 +123,8 @@ describe('formulário da classe', () => {
     const detail: RPGClassWithSkills = {
       ...CACADOR,
       canEdit: true,
-      skills: [{ id: 5, name: 'Rastro', type: 'PASSIVA', description: 'Segue', sparkCost: 0, upgradeDescription: null, emberCost: 0 }],
+      skills: [{ id: 5, name: 'Rastro', type: 'PASSIVA', description: 'Segue', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 }],
+      resources: [],
     }
     expect(classToForm(detail)).toEqual({
       systemId: 1,
@@ -131,7 +132,7 @@ describe('formulário da classe', () => {
       description: 'Força bruta',
       sparkAttribute: 'dexterity',
       isPublic: false,
-      skills: [{ tempId: 's5', id: 5, type: 'PASSIVA', name: 'Rastro', description: 'Segue', sparkCost: 0, emberCost: 0, upgradeDescription: '' }],
+      skills: [{ tempId: 's5', id: 5, type: 'PASSIVA', name: 'Rastro', description: 'Segue', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0 }],
     })
   })
 
@@ -161,8 +162,8 @@ describe('formulário da classe', () => {
       sparkAttribute: 'dexterity',
       isPublic: false,
       skills: [
-        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 2, upgradeDescription: 'Bate mais', emberCost: 1 },
-        { name: 'Faro', type: 'PASSIVA', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0 },
+        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 2, upgradeDescription: 'Bate mais', emberCost: 1, resourceField: null, resourceCost: 0 },
+        { name: 'Faro', type: 'PASSIVA', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 },
       ],
     })
   })
@@ -170,7 +171,24 @@ describe('formulário da classe', () => {
   it('payload de outro sistema: sem Centelha, sem custos e sem aprimoramento', () => {
     const payload = classPayload({ ...valid({ systemId: 7, skills: [skill()] }) }, false, true)
     expect(payload).not.toHaveProperty('sparkAttribute')
-    expect(payload.skills).toEqual([{ name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0 }])
+    expect(payload.skills).toEqual([{ name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 }])
+  })
+
+  it('payload de outro sistema: a habilidade gasta um Recurso da ficha (só um que exista; a passiva não gasta)', () => {
+    const mana = [{ id: 'mana', label: 'Mana' }]
+    const skills = [
+      skill({ resourceField: 'mana', resourceCost: 3 }),
+      skill({ tempId: 't2', name: 'Aura', type: 'PASSIVA', resourceField: 'mana', resourceCost: 3 }),
+      skill({ tempId: 't3', name: 'Velha', resourceField: 'energia', resourceCost: 1 }),
+    ]
+    const payload = classPayload(valid({ systemId: 7, skills }), false, true, mana)
+    expect(payload.skills.map((s) => [s.name, s.resourceField, s.resourceCost])).toEqual([
+      ['Golpe', 'mana', 3],
+      ['Aura', null, 0],
+      ['Velha', null, 0],
+    ])
+    // No RPG Maker, a habilidade usa Centelha
+    expect(classPayload(valid({ skills }), true, true, mana).skills[0]).toMatchObject({ sparkCost: 2, resourceField: null, resourceCost: 0 })
   })
 
   it('na edição o sistema não vai (não muda depois de criada)', () => {

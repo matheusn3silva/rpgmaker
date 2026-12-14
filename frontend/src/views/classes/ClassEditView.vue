@@ -60,7 +60,7 @@
 
       <BaseCard class="space-y-3">
         <SectionTitle>Habilidades da classe</SectionTitle>
-        <FormSkills :skills="form.skills" :show-costs="usesSpark" @create="openSkill(null)" @edit="openSkill" @remove="removeSkill">
+        <FormSkills :skills="form.skills" :show-costs="usesSpark" :resources="resources" @create="openSkill(null)" @edit="openSkill" @remove="removeSkill">
           <template #intro>
             Toda ficha desta classe tem estas habilidades: ativas (ação, movimento, reação ou ação bônus) ou passivas. Até {{ CLASS_LIMITS.skills }}.
           </template>
@@ -81,6 +81,7 @@
       v-if="showSkillModal"
       :editing-skill="editingSkill"
       :show-costs="usesSpark"
+      :resources="resources"
       description="Habilidade de todas as fichas desta classe."
       @save="saveSkill"
       @close="showSkillModal = false"
@@ -119,6 +120,7 @@ import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { CLASS_LIMITS, classPayload, classToForm, emptyClassForm, validateClassForm, type ClassForm, type ClassFormErrors } from '@/domain/classes'
 import { officialSystemId, systemOptions } from '@/domain/systems'
+import { skillResources, type SkillResourceOption } from '@/domain/skill-resource'
 import { SPARK_ATTRIBUTE_LABELS, SPARK_ATTRIBUTE_NAMES, SPARK_ATTRIBUTES, sparkFormulaLabel } from '@/utils/spark'
 import type { SkillDraft } from '@/types/character.types'
 import type { SystemSummary } from '@/types/system.types'
@@ -153,6 +155,9 @@ const systemName = computed(() => savedSystem.value?.name ?? systems.value.find(
 const usesSpark = computed(() =>
   isNew.value ? !!systems.value.find((s) => s.id === form.value.systemId)?.official : (savedSystem.value?.usesSpark ?? false),
 )
+
+/** Fora do RPG Maker: os Recursos da ficha do sistema que as habilidades podem gastar (Mana, Energia…). */
+const resources = ref<SkillResourceOption[]>([])
 
 const name = computed({
   get: () => form.value.name,
@@ -202,6 +207,7 @@ watch(
       }
       form.value = classToForm(data)
       savedSystem.value = { name: data.system.name, usesSpark: data.usesSpark }
+      resources.value = data.resources ?? []
     } catch (err) {
       loadError.value = err instanceof Error ? err.message : 'Não foi possível abrir a classe.'
     } finally {
@@ -209,6 +215,22 @@ watch(
     }
   },
   { immediate: true },
+)
+
+// Criando: os Recursos vêm da ficha do sistema escolhido (o RPG Maker usa Centelha e Brasa)
+watch(
+  () => [isNew.value, form.value.systemId, usesSpark.value] as const,
+  async ([creating, systemId, spark]) => {
+    if (!creating) return
+    resources.value = []
+    if (!systemId || spark) return
+    try {
+      const { data } = await systemsApi.get(systemId)
+      if (form.value.systemId === systemId) resources.value = skillResources(data.sheetFields, data.baseParts ?? [], data.lifeField)
+    } catch {
+      // Sem a ficha do sistema, as habilidades ficam sem Recurso
+    }
+  },
 )
 
 async function save() {
@@ -219,7 +241,7 @@ async function save() {
   }
   saving.value = true
   try {
-    const payload = classPayload(form.value, usesSpark.value, isNew.value)
+    const payload = classPayload(form.value, usesSpark.value, isNew.value, resources.value)
     if (isNew.value) await classesApi.create(payload)
     else await classesApi.update(classId.value, payload)
     toast.success(isNew.value ? 'Classe criada!' : 'Classe salva.')

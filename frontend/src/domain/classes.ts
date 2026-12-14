@@ -7,6 +7,7 @@
 import type { ClassInput, RPGClass, RPGClassWithSkills, SkillDraft, SparkAttribute } from '@/types/character.types'
 import { DEFAULT_SKILL_TYPE } from './labels'
 import { isSparkAttribute } from '@/utils/spark'
+import { skillResourcePayload, type SkillResourceOption } from './skill-resource'
 
 export const CLASS_LIMITS = {
   name: 50,
@@ -105,6 +106,8 @@ export function classToForm(c: RPGClassWithSkills): ClassForm {
       sparkCost: s.sparkCost,
       emberCost: s.emberCost,
       upgradeDescription: s.upgradeDescription ?? '',
+      resourceField: s.resourceField ?? null,
+      resourceCost: s.resourceCost ?? 0,
     })),
   }
 }
@@ -129,10 +132,11 @@ export function validateClassForm(form: ClassForm, usesSpark: boolean): ClassFor
 const cost = (value: unknown) => Math.min(Math.max(Math.trunc(Number(value) || 0), 0), CLASS_LIMITS.cost)
 
 /**
- * Corpo do POST/PATCH /classes. Sem Centelha (outros sistemas), as habilidades vão sem custo
- * e sem aprimoramento; a passiva nunca tem custo. Na edição, o sistema não vai (não muda).
+ * Corpo do POST/PATCH /classes. Sem Centelha (outros sistemas), as habilidades vão sem custo de
+ * Centelha e sem aprimoramento, mas podem gastar um dos `resources` (Recursos da ficha do sistema);
+ * a passiva nunca tem custo. Na edição, o sistema não vai (não muda).
  */
-export function classPayload(form: ClassForm, usesSpark: boolean, creating: boolean): ClassInput {
+export function classPayload(form: ClassForm, usesSpark: boolean, creating: boolean, resources: readonly SkillResourceOption[] = []): ClassInput {
   return {
     ...(creating && { systemId: form.systemId }),
     name: form.name.trim(),
@@ -149,6 +153,7 @@ export function classPayload(form: ClassForm, usesSpark: boolean, creating: bool
         sparkCost: withCost ? cost(s.sparkCost) : 0,
         upgradeDescription: upgrade || null,
         emberCost: upgrade ? cost(s.emberCost) : 0,
+        ...skillResourcePayload(s, usesSpark ? [] : resources),
       }
     }),
   }

@@ -40,7 +40,9 @@ describe('normalizeClassSkills', () => {
   it('RPG Maker: guarda custos e aprimoramento (limpos)', () => {
     expect(normalizeClassSkills([skill], true)).toEqual({
       ok: true,
-      value: [{ name: 'Golpe', type: 'ATIVA_ACAO', description: 'Dano 1d8', sparkCost: 2, upgradeDescription: 'Dano 2d8', emberCost: 1 }],
+      value: [
+        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Dano 1d8', sparkCost: 2, upgradeDescription: 'Dano 2d8', emberCost: 1, resourceField: null, resourceCost: 0 },
+      ],
     })
   })
 
@@ -48,7 +50,31 @@ describe('normalizeClassSkills', () => {
     const result = normalizeClassSkills([{ ...skill, type: 'ATIVA_BONUS' }], false)
     expect(result).toEqual({
       ok: true,
-      value: [{ name: 'Golpe', type: 'ATIVA_BONUS', description: 'Dano 1d8', sparkCost: 0, upgradeDescription: null, emberCost: 0 }],
+      value: [
+        { name: 'Golpe', type: 'ATIVA_BONUS', description: 'Dano 1d8', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 },
+      ],
+    })
+  })
+
+  it('outros sistemas: a habilidade pode gastar um Recurso da ficha do sistema', () => {
+    const mana = [{ id: 'mana', label: 'Mana', type: 'RECURSO' as const }]
+    expect(normalizeClassSkills([{ ...skill, resourceField: 'mana', resourceCost: 3 }], false, mana)).toMatchObject({
+      ok: true,
+      value: [{ sparkCost: 0, resourceField: 'mana', resourceCost: 3 }],
+    })
+    // A passiva não gasta nada; no RPG Maker (Centelha), o Recurso é ignorado
+    expect(normalizeClassSkills([{ ...skill, type: 'PASSIVA', resourceField: 'mana', resourceCost: 3 }], false, mana)).toMatchObject({
+      ok: true,
+      value: [{ resourceField: null, resourceCost: 0 }],
+    })
+    expect(normalizeClassSkills([{ ...skill, resourceField: 'mana', resourceCost: 3 }], true, mana)).toMatchObject({
+      ok: true,
+      value: [{ sparkCost: 2, resourceField: null, resourceCost: 0 }],
+    })
+    // Recurso que não está na ficha do sistema
+    expect(normalizeClassSkills([{ ...skill, resourceField: 'energia', resourceCost: 1 }], false, mana)).toEqual({
+      ok: false,
+      error: 'Golpe: Escolha um Recurso da ficha do sistema',
     })
   })
 

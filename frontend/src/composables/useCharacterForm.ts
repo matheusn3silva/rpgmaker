@@ -23,6 +23,7 @@ import { fromCharacterFile } from '@/domain/character-transfer'
 import { takePendingImport } from './useCharacterImport'
 import { calculateSpark } from '@/utils/spark'
 import { classesOfSystem } from '@/domain/classes'
+import { skillResources } from '@/domain/skill-resource'
 import type { CharacterSystem, Proficiency, RPGClass, SkillDraft, SparkAttribute } from '@/types/character.types'
 
 export type SkillInput = Omit<SkillDraft, 'tempId'>
@@ -63,7 +64,9 @@ export function useCharacterForm(
   const sheetFieldsOf = ref(0)
   /** Partes da ficha base do RPG Maker que o sistema escolhido usa (até carregar: todas). */
   const baseParts = ref<BasePart[]>([...ALL_BASE_PARTS])
-  const fieldsCache = new Map<number, { fields: SavedSheetField[]; parts: BasePart[] }>()
+  /** Sem os Atributos: o Recurso que é a Vida da peça (as habilidades não o gastam). */
+  const lifeField = ref<string | null>(null)
+  const fieldsCache = new Map<number, { fields: SavedSheetField[]; parts: BasePart[]; lifeField: string | null }>()
 
   /** Mundos que a ficha pode ter (os seus e os das mesas onde joga). */
   const worlds = ref<WorldSummary[]>([])
@@ -78,6 +81,8 @@ export function useCharacterForm(
   const systemClasses = computed(() => classesOfSystem(classes.value, form.value.systemId))
   /** O sistema tem Centelha e Brasa (o Arquétipo; só o RPG Maker). */
   const usesSpark = computed(() => hasPart(baseParts.value, 'ARQUETIPO'))
+  /** Fora do RPG Maker: os Recursos da ficha do sistema que as habilidades podem gastar. */
+  const skillResourceOptions = computed(() => skillResources(sheetFields.value, baseParts.value, lifeField.value))
   /** Atributo da Centelha da classe escolhida (só no RPG Maker). */
   const sparkAttribute = computed<SparkAttribute | null>(() => {
     if (!usesSpark.value || !form.value.classId) return null
@@ -121,7 +126,11 @@ export function useCharacterForm(
         currentWorld.value = character.world ?? null
         sheetValues.value = { ...character.systemSheet }
         if (character.system?.sheetFields) {
-          fieldsCache.set(character.system.id, { fields: character.system.sheetFields, parts: character.system.baseParts ?? [...ALL_BASE_PARTS] })
+          fieldsCache.set(character.system.id, {
+            fields: character.system.sheetFields,
+            parts: character.system.baseParts ?? [...ALL_BASE_PARTS],
+            lifeField: character.system.lifeField ?? null,
+          })
         }
       } else {
         // "Importar personagem" na lista: preenche o formulário com o arquivo lido
@@ -161,11 +170,11 @@ export function useCharacterForm(
   async function loadSheetFields(systemId: number) {
     if (!systemId) return
     // O oficial não tem campos próprios e usa a ficha inteira: nem precisa perguntar
-    let shape = systems.value.some((s) => s.id === systemId && s.official) ? { fields: [], parts: [...ALL_BASE_PARTS] } : fieldsCache.get(systemId)
+    let shape = systems.value.some((s) => s.id === systemId && s.official) ? { fields: [], parts: [...ALL_BASE_PARTS], lifeField: null } : fieldsCache.get(systemId)
     if (!shape) {
       try {
         const { data } = await systemsApi.get(systemId)
-        shape = { fields: data.sheetFields ?? [], parts: data.baseParts ?? [...ALL_BASE_PARTS] }
+        shape = { fields: data.sheetFields ?? [], parts: data.baseParts ?? [...ALL_BASE_PARTS], lifeField: data.lifeField ?? null }
         fieldsCache.set(systemId, shape)
       } catch {
         return
@@ -175,6 +184,7 @@ export function useCharacterForm(
     if (form.value.systemId !== systemId) return
     sheetFields.value = shape.fields
     baseParts.value = shape.parts
+    lifeField.value = shape.lifeField
     sheetFieldsOf.value = systemId
   }
 
@@ -204,9 +214,11 @@ export function useCharacterForm(
 
   async function persistSkills(id: number) {
     const plan = planSkillChanges(skills.value, removedSkillIds.value)
+    // Sem os campos do sistema carregados, o Recurso das habilidades não vai (o servidor mantém o atual)
+    const resources = sheetFieldsOf.value === form.value.systemId ? skillResourceOptions.value : undefined
     await Promise.all([
-      ...plan.create.map((s) => charactersApi.createSkill(id, toSkillPayload(s))),
-      ...plan.update.map((s) => charactersApi.updateSkill(id, s.id, toSkillPayload(s))),
+      ...plan.create.map((s) => charactersApi.createSkill(id, toSkillPayload(s, resources))),
+      ...plan.update.map((s) => charactersApi.updateSkill(id, s.id, toSkillPayload(s, resources))),
       ...plan.remove.map((skillId) => charactersApi.deleteSkill(id, skillId)),
     ])
   }
@@ -247,6 +259,7 @@ export function useCharacterForm(
     importWarnings,
     classes,
     systemClasses,
+    skillResourceOptions,
     currentClass,
     usesSpark,
     sparkAttribute,

@@ -71,6 +71,7 @@
           :class-id="character.classId"
           :hide-own="!uses('HABILIDADES')"
           :show-costs="uses('ARQUETIPO')"
+          :resources="skillResourceOptions"
           :character-skills="character.skills ?? []"
         />
         <TabSystemSheet
@@ -109,6 +110,7 @@ import { downloadJson } from '@/utils/download'
 import { sparkFormulaLabel } from '@/utils/spark'
 import { useCharacterStore } from '@/stores/character.store'
 import { hasPart, partsOf } from '@/domain/system-sheet'
+import { skillResources } from '@/domain/skill-resource'
 import type { BasePart } from '@/types/system.types'
 
 type TabId = 'general' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
@@ -130,6 +132,10 @@ const character = computed(() => store.currentCharacter)
 const archetype = computed(() => (character.value?.archetype ? ARCHETYPES[character.value.archetype] : null))
 /** Partes da ficha base que o sistema da ficha usa. */
 const uses = (part: BasePart) => hasPart(partsOf(character.value?.system), part)
+/** Fora do RPG Maker: os Recursos da ficha que as habilidades gastam (para mostrar o custo). */
+const skillResourceOptions = computed(() =>
+  skillResources(character.value?.system?.sheetFields, partsOf(character.value?.system), character.value?.system?.lifeField),
+)
 /** Aba de cada parte da ficha base (a de Habilidades também mostra as da classe, em qualquer sistema). */
 const TAB_PARTS: Partial<Record<TabId, () => boolean>> = {
   attributes: () => uses('ATRIBUTOS'),

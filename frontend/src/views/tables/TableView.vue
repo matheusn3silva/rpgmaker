@@ -1699,12 +1699,14 @@ async function updateSheetResource(fieldId: string, current: number) {
 async function useSkill(skill: SheetSkill, upgrade = false) {
   const token = sheetToken.value
   if (!token) return
-  const problem = skillUseProblem(skill, token, upgrade)
+  const problem = skillUseProblem(skill, token, upgrade, sheet.value)
   if (problem) {
     toast.error(`${problem}.`)
     return
   }
-  await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin, ...(upgrade ? { upgrade: true } : {}) })
+  const used = await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin, ...(upgrade ? { upgrade: true } : {}) })
+  // Fora do RPG Maker, a habilidade pode ter gastado um Recurso da ficha: a ficha aberta se atualiza
+  if (used && token.spark === null && skill.resourceField && skill.resourceCost > 0) void loadSheet()
 }
 
 async function addMacro(input: { name: string; formula: string }) {
