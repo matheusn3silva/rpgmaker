@@ -5,10 +5,11 @@
     alfinete para fixar ou tirar da barra. O aberto fica azul, com um risco embaixo.
     `aside`: menus que, no computador, ficam no canto direito da barra de cima (chat,
     jogadores, mesa); no celular eles continuam aqui. `corner`: os que ficam no canto em
-    todas as telas (o chat) e nunca aparecem aqui. No celular a fileira rola para o lado.
+    todas as telas (o chat) e nunca aparecem aqui. No celular a fileira ocupa a largura toda,
+    com os ícones espalhados, e rola para o lado (sem a barra de rolagem) se não couber.
   -->
   <nav ref="root" class="tips-down relative flex min-w-0 items-center gap-1" aria-label="Painéis da mesa">
-    <div class="flex min-w-0 items-center gap-1 max-sm:overflow-x-auto max-sm:py-1.5" data-testid="panel-bar">
+    <div class="flex min-w-0 items-center gap-1 max-sm:flex-1 max-sm:justify-between max-sm:overflow-x-auto max-sm:py-1.5 max-sm:scrollbar-none" data-testid="panel-bar">
       <button
         v-for="p in split.bar"
         :key="p.value"

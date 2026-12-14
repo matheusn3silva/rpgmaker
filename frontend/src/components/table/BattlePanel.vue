@@ -14,8 +14,9 @@
             <li v-for="token in tokens" :key="token.id">
               <label class="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-raised">
                 <input v-model="chosen" type="checkbox" :value="token.id" class="size-4 accent-[var(--c-accent)]" />
+                <span class="size-2.5 shrink-0 rounded-full" :style="{ backgroundColor: colorOf(token) }" aria-hidden="true" />
                 <span class="min-w-0 flex-1 truncate text-fg" :class="token.dead && 'text-fg-muted line-through'">{{ token.name }}</span>
-                <span class="text-xs text-fg-muted">{{ token.character ? 'Personagem' : 'Criatura' }}</span>
+                <span class="text-xs font-semibold" :style="{ color: colorOf(token) }">{{ whoOf(token) }}</span>
               </label>
             </li>
           </ul>
@@ -48,13 +49,16 @@
       </p>
 
       <!-- A fila: cada peça num cartão; a da vez fica azul. O nome ganha a linha toda e o
-           resultado da iniciativa vai embaixo dele, para não cortar nomes compridos. -->
+           resultado da iniciativa vai embaixo dele, para não cortar nomes compridos. A faixa da
+           esquerda e a etiqueta têm a cor da peça: a do jogador dono (a do chat), vermelho nas
+           criaturas e laranja nos NPCs (pedido do autor, 2026-12-14). -->
       <ol class="space-y-1.5" aria-label="Ordem dos turnos">
         <li
           v-for="c in list"
           :key="c.token.id"
-          class="vtt-card flex items-center gap-2.5 px-2.5 py-2"
+          class="vtt-card flex items-center gap-2.5 border-l-4 px-2.5 py-2"
           :class="c.current && 'border-accent bg-accent-soft'"
+          :style="{ borderLeftColor: colorOf(c.token) }"
           :aria-current="c.current ? 'step' : undefined"
           data-testid="combatant"
         >
@@ -75,6 +79,7 @@
               {{ c.token.name }}<span v-if="c.token.dead" class="no-underline"> (morto)</span>
             </button>
             <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+              <span class="max-w-full truncate text-xs font-semibold" :style="{ color: colorOf(c.token) }" data-testid="combatant-who">{{ whoOf(c.token) }}</span>
               <span v-if="c.current" class="rounded-full bg-accent-bg px-2 py-px text-[0.7rem] font-bold text-on-accent">Na vez</span>
 
               <!-- Iniciativa: o resultado do teste, ou o botão de rolar (quem controla a peça) -->
@@ -158,9 +163,10 @@ import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import TableDrawer from './TableDrawer.vue'
-import { combatants, defaultCombatants, outsideBattle, rollLabel } from '@/domain/battle'
+import { COMBATANT_KIND_LABELS, combatantColor, combatantKind, combatants, defaultCombatants, outsideBattle, rollLabel } from '@/domain/battle'
+import { chatColors } from '@/domain/chat-colors'
 import type { TestRule } from '@/domain/test-rules'
-import type { BoardCombat, BoardToken } from '@/types/table.types'
+import type { BoardCombat, BoardToken, TableMember } from '@/types/table.types'
 
 const props = defineProps<{
   combat: BoardCombat | null
@@ -172,6 +178,8 @@ const props = defineProps<{
   myId?: number
   /** Regra de teste do sistema da mesa (para mostrar o resultado da iniciativa). */
   testRule: TestRule
+  /** Membros da mesa: a cor e o nome de quem é dono de cada personagem. */
+  members?: TableMember[]
   busy?: boolean
 }>()
 const emit = defineEmits<{
@@ -195,6 +203,15 @@ const iconButton =
   'focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 
 const list = computed(() => (props.combat ? combatants(props.combat, props.tokens) : []))
+
+const colors = computed(() => chatColors(props.members ?? []))
+const colorOf = (token: BoardToken) => combatantColor(token, colors.value)
+/** Etiqueta da peça: o nome do dono no personagem; "NPC" ou "Criatura" nos outros. */
+function whoOf(token: BoardToken): string {
+  const kind = combatantKind(token)
+  if (kind !== 'character') return COMBATANT_KIND_LABELS[kind]
+  return props.members?.find((m) => m.userId === token.ownerId)?.name ?? COMBATANT_KIND_LABELS.character
+}
 const outside = computed(() => (props.combat ? outsideBattle(props.combat, props.tokens) : []))
 
 /** Escolha para começar: as peças vivas (atualiza se o tabuleiro muda). */

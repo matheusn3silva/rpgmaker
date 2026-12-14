@@ -43,20 +43,6 @@ export function memberCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'membro' : 'membros'}`
 }
 
-/**
- * Quem está com a mesa aberta agora, para as bolinhas da barra de cima: os membros
- * online na ordem da mesa (o Mestre primeiro), até `max`; o resto vira "+N".
- */
-export function onlinePresence<M extends { userId: number; role: TableRole }>(
-  members: readonly M[],
-  online: readonly number[],
-  max = 4,
-): { shown: M[]; extra: number; total: number } {
-  const ids = new Set(online)
-  const here = members.filter((m) => ids.has(m.userId)).sort((a, b) => Number(b.role === 'MESTRE') - Number(a.role === 'MESTRE'))
-  return { shown: here.slice(0, max), extra: Math.max(0, here.length - max), total: here.length }
-}
-
 /** Inicial do nome para a bolinha (ignora espaços; sem nome, "?"). */
 export function initialOf(name: string): string {
   return name.trim().charAt(0).toLocaleUpperCase('pt-BR') || '?'

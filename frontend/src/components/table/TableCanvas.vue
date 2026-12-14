@@ -117,12 +117,10 @@
         </span>
 
         <!-- Efeitos: uma bolinha por efeito (verde = bom, vermelha = ruim), até 3 e o resto em número -->
-        <span v-if="token.effects.length" class="pointer-events-none absolute -top-0.5 -right-0.5 flex items-center gap-0.5" data-testid="token-effects">
-          <!-- Os mesmos ícones da aba Combate, pequenos, num fundo sólido para aparecer sobre o mapa -->
-          <span v-for="effect in token.effects.slice(0, 3)" :key="effect.id" class="rounded-full bg-surface shadow">
-            <EffectBadge :effect="effect" size="xs" />
-          </span>
-          <span v-if="token.effects.length > 3" class="rounded-full border border-line bg-surface px-1 text-[11px] leading-4 font-bold text-fg">
+        <span v-if="token.effects.length" class="pointer-events-none absolute -top-1 -right-1 flex items-center gap-0.5" data-testid="token-effects">
+          <!-- Os mesmos ícones da aba Combate, pequenos e sólidos, para aparecer sobre o mapa -->
+          <EffectBadge v-for="effect in token.effects.slice(0, 3)" :key="effect.id" :effect="effect" size="xs" />
+          <span v-if="token.effects.length > 3" class="rounded-full bg-surface px-1 text-[11px] leading-5 font-bold text-fg shadow-md ring-2 ring-surface">
             +{{ token.effects.length - 3 }}
           </span>
         </span>

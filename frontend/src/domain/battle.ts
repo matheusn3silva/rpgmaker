@@ -9,10 +9,32 @@
  * depois do último); peça morta fica na fila, mas a vez pula por ela; efeitos por turno agem no
  * início do turno do alvo.
  */
+import { chatColorOf, type ChatColor } from '@/domain/chat-colors'
 import type { TestOutcome, TestRule } from '@/domain/test-rules'
 import type { BoardCombat, BoardToken, InitiativeRoll } from '@/types/table.types'
 
 export const COMBAT_LIMITS = { entries: 60 } as const
+
+/** Tipo da peça na batalha: personagem (de um jogador ou do Mestre), NPC ou criatura. */
+export type CombatantKind = 'character' | 'npc' | 'creature'
+
+export function combatantKind(token: Pick<BoardToken, 'character' | 'npc'>): CombatantKind {
+  if (token.character) return 'character'
+  return token.npc ? 'npc' : 'creature'
+}
+
+export const COMBATANT_KIND_LABELS: Record<CombatantKind, string> = { character: 'Personagem', npc: 'NPC', creature: 'Criatura' }
+
+/**
+ * Cor da peça na fila da batalha (pedido do autor em 2026-12-14): o personagem na cor de quem
+ * é dono dele (a mesma do chat; o Mestre, dourado), a criatura em vermelho e o NPC em laranja.
+ */
+export function combatantColor(token: Pick<BoardToken, 'character' | 'npc' | 'ownerId'>, colors: Map<number, ChatColor>): string {
+  const kind = combatantKind(token)
+  if (kind === 'creature') return 'var(--c-danger)'
+  if (kind === 'npc') return 'var(--c-ember)'
+  return chatColorOf(colors, token.ownerId)
+}
 
 export interface Combatant {
   token: BoardToken

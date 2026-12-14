@@ -132,7 +132,7 @@
     <!-- ── Bestiário: "Colocar" e a criatura aparece no tabuleiro ── -->
     <g v-else-if="topic === 'bestiary'" class="scene" style="--d: 7s">
       <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
-      <text x="26" y="36" font-weight="700" class="fill-fg">Do bestiário</text>
+      <text x="26" y="36" font-weight="700" class="fill-fg">Bestiário</text>
       <g v-for="(c, i) in [{ n: 'Lobo', k: 'Monstro', hp: 14 }, { n: 'Aranha', k: 'Mini-chefe', hp: 30 }, { n: 'Rei Cinzento', k: 'Chefão', hp: 80 }]" :key="c.n">
         <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
         <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-danger" />

@@ -18,6 +18,51 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesa com Peças em abas, cores na fila da batalha, Visão em barra (só com névoa) e ajustes do celular  (branch `feat/mesa-ajustes-pecas-visao`)
+- **Onde:**
+  - `components/table/TokenCard.vue`: sem a linha de combate (`token-combat-row`, o emit `combat` e o `EffectList`); prop `fogOn`, e a Visão só com ela.
+  - `views/tables/TableView.vue`: o cartão com `relative z-10`; sai o `openCombat` e entra um `watch(selectedToken)` que troca a Ficha na aba Combate; `fog-on`; `members` no `BattlePanel`; saem a bandeja (`diceOpen`, `rollTray`, `tumbleUntil`) e as props de presença da `TableTopBar`.
+  - `components/table/EffectBadge.vue`: `xs` sólido (`bg-danger`/`bg-success`, `ring-surface`); `TableCanvas.vue` sem o fundo extra.
+  - `components/table/TableTopBar.vue`: sem as bolinhas (`topbar-players`; props `members`/`online`); título `max-sm:hidden` e ponto de "conectando" no menu. `domain/table.ts`: sai `onlinePresence`.
+  - `components/table/TablePanelBar.vue`: no celular, `flex-1 justify-between` + `scrollbar-none` (utilitário novo em `assets/main.css`).
+  - `components/table/BoardToolbar.vue`: sem Dados (`DiceTray`, model `dice`, prop `rolling`, emit `roll-dice`); a linha principal é `flex-nowrap` no celular, com `justify-center-safe`, rolagem sem barra e botões de 32 px (`rowButton`). `components/table/DiceTray.vue` apagado.
+  - `domain/dice-tray.ts`: saem `DICE_TRAY`, `clampDiceCount`, `trayFormula` e `pendingFaces`. `domain/dice.ts`: `CHAT_DICE = [4, 6, 8, 10, 12, 20]` (sai `ROLL_DICE`).
+  - `components/table/TokenVisionPicker.vue`: barra `range` 0–60 + número, com `draft` local até a visão salva chegar. `domain/fog.ts`: sai `VISION_CHOICES`.
+  - `components/table/PiecesPanel.vue`: abas com `PanelTabs` (`piecesTabs`/`PiecesTab` em `domain/table-panels.ts`; a última aba fica num `ref` do módulo); Criatura avulsa (`pieces-loose-creature`) embaixo de todas.
+  - `components/table/BattlePanel.vue`: faixa `border-l-4` e etiqueta (`combatant-who`) na cor de `combatantColor` (`domain/battle.ts`, com `combatantKind` e `COMBATANT_KIND_LABELS`); a lista "Quem entra" mostra NPC como NPC.
+  - `domain/tutorial.ts` e `components/tutorial/TutorialAnimation.vue` (Peças, Combate, Batalha, Cenas, Paredes, Chat, Jogadores, Tabuleiro); `README.md`, `CLAUDE.md`, `docs/dev/FRONTEND.md`.
+- **O quê:**
+  - o combate sai de vez do cartão da peça, que passa a ficar acima da barra da batalha;
+  - os ícones de efeito no mapa ficam sólidos;
+  - Peças vira abas;
+  - a fila da batalha ganha as cores;
+  - os dados saem da barra de ferramentas (no chat, d4 a d20);
+  - a Visão vira barra e só aparece com névoa;
+  - a barra de cima perde as bolinhas de presença e, no celular, o nome;
+  - a barra de ferramentas não quebra a linha no celular.
+- **Por quê:** pedidos do autor em 2026-12-14, com imagens:
+  - "pedi para tirar essa aba" (o combate no cartão) e "ficou por cima" (a barra da batalha sobre o cartão);
+  - "o ícone dos efeitos está estranho";
+  - "remova o ícone da parte de jogadores";
+  - "coloque abas um do lado do outro com ícones… mantenha apenas as criaturas avulsas em todas as abas";
+  - "coloque as cores dos jogadores, para monstros vermelho e para NPC laranja";
+  - "remova dados" da barra e "todos os dados de 20 para baixo";
+  - "a parte de visão… deve aparecer apenas quando a névoa tiver ligada… uma barra";
+  - "no celular… remova o nome da mesa" e "ajuste para não quebrar".
+  - Nas perguntas, ele escolheu a aba própria "Na mesa" e a barra deitada.
+- **Impacto:**
+  - Só frontend, sem migration nem mudança de API.
+  - Removidos: a bandeja de dados (a rolagem livre segue pelo chat e pela fórmula), `onlinePresence`, `VISION_CHOICES` e os helpers da bandeja.
+  - Testes:
+    - `token-card.test.ts`: cartão sem combate; barra da Visão, prévia, salvar, 0 = só a peça, número, sem névoa;
+    - `pieces-panel.test.ts`: abas, conteúdo por aba, Criatura avulsa em todas, Na mesa;
+    - `battle-panel.test.ts` e `battle.test.ts`: cores;
+    - `table-top-bar.test.ts`: sem presença, título escondido no celular, ponto de conexão;
+    - `board-toolbar.test.ts`: sem Dados, uma linha no celular;
+    - `chat-panel.test.ts`: d4 a d20;
+    - `table-panels.test.ts`: `piecesTabs`;
+    - `fog.test.ts`, `dice-tray.test.ts` e `table.test.ts`: sem os helpers removidos.
+
 ### feat: Combate na Ficha (aba `combat`), efeitos com ícones e dano/cura/efeitos para qualquer membro  (branch `feat/mesa-combate-na-ficha`)
 - **Onde:**
   - **Backend:** `tables/domain/table-policy.ts` (`canAffectToken`: Mestre ou Jogador); `table-access.service.ts` (`affectableToken`: membro que vê a cena da peça, 404 fora dela); `table-combat.service.ts` (`hit`, `addEffect` e `removeEffect` passam por `affect`, que devolve `tokenForViewer`; `setDeath` continua só do Mestre; o escudo continua no `PATCH …/tokens/:tokenId`, de quem controla); `domain/token-effects.ts` (`EFFECT_ICONS`, `TokenEffect.icon`, `normalizeEffect` guarda só ícone da lista, senão `null`); `dto/combat-input.dto.ts` (`AddEffectDto.icon` opcional, `IsIn(EFFECT_ICONS)`);

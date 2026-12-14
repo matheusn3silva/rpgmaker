@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   battleStatus,
   canEndTurn,
+  combatantColor,
+  combatantKind,
   combatants,
   currentCombatant,
   defaultCombatants,
@@ -112,5 +114,28 @@ describe('batalha (tela)', () => {
     expect(myTurnStarted(before, null, tokens, 7)).toBeNull()
     expect(myTurnStarted(null, mine, tokens, 7)).toBe(iris)
     expect(myTurnStarted(null, rolling, tokens, 7)).toBeNull()
+  })
+})
+
+describe('cor de cada peça na fila (pedido do autor, 2026-12-14)', () => {
+  const colors = new Map([
+    [1, 'var(--chat-master)'],
+    [7, 'var(--chat-1)'],
+  ])
+  const piece = (over: Partial<BoardToken>) => ({ ownerId: 1, character: null, npc: null, ...over }) as BoardToken
+
+  it('personagem na cor do jogador dono (a do chat); o do Mestre, dourado', () => {
+    const character = { id: 3 } as BoardToken['character']
+    expect(combatantKind(piece({ character }))).toBe('character')
+    expect(combatantColor(piece({ character, ownerId: 7 }), colors)).toBe('var(--chat-1)')
+    expect(combatantColor(piece({ character, ownerId: 1 }), colors)).toBe('var(--chat-master)')
+  })
+
+  it('criatura vermelha e NPC laranja', () => {
+    expect(combatantKind(piece({}))).toBe('creature')
+    expect(combatantColor(piece({}), colors)).toBe('var(--c-danger)')
+    const npc = { id: 2, imageUrl: null } as BoardToken['npc']
+    expect(combatantKind(piece({ npc }))).toBe('npc')
+    expect(combatantColor(piece({ npc }), colors)).toBe('var(--c-ember)')
   })
 })

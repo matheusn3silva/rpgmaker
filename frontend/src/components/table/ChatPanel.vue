@@ -138,7 +138,7 @@
 
         <!-- Dados (dá para minimizar) -->
         <div v-show="diceOpen" :id="diceId" class="mt-2" data-testid="dice-buttons">
-          <!-- Uma linha só (sem o d6, pedido do autor: ele continua na bandeja Dados e pela fórmula) -->
+          <!-- Uma linha só, do d4 ao d20 (o d100 continua pela fórmula e pelas rolagens do sistema) -->
           <div class="grid grid-cols-6 gap-1.5" role="group" aria-label="Dados">
             <button
               v-for="d in CHAT_DICE"

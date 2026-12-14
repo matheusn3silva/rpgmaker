@@ -18,7 +18,6 @@ function setup(tool: BoardTool, extra: Record<string, unknown> = {}) {
       mapBusy: false,
       fogEnabled: true,
       wallCount: 2,
-      rolling: false,
       'onUpdate:tool': () => undefined,
       ...extra,
     },
@@ -31,7 +30,16 @@ const mainTools = (wrapper: ReturnType<typeof setup>) =>
 describe('BoardToolbar — ferramentas agrupadas', () => {
   test('a barra não tem mais Borracha nem Paredes soltas', () => {
     const labels = mainTools(setup('move'))
-    expect(labels).toEqual(['Mover', 'Desenhar', 'Régua', 'Mapa', 'Névoa', 'Dados'])
+    expect(labels).toEqual(['Mover', 'Desenhar', 'Régua', 'Mapa', 'Névoa'])
+  })
+
+  test('sem Dados na barra (os dados ficam no chat) e, no celular, uma linha só', () => {
+    const wrapper = setup('move')
+    expect(wrapper.find('button[aria-label="Dados"]').exists()).toBe(false)
+    const bar = wrapper.get('[data-testid="board-toolbar"]')
+    expect(bar.classes()).not.toContain('flex-wrap')
+    expect(bar.classes()).toContain('max-sm:overflow-x-auto')
+    expect(bar.classes()).toContain('sm:flex-wrap')
   })
 
   test('a Borracha fica nas opções de Desenhar (e Desenhar continua aceso com ela)', async () => {
@@ -60,7 +68,7 @@ describe('BoardToolbar — ferramentas agrupadas', () => {
 
   test('o jogador não vê Mapa, Névoa nem Limpar tudo', () => {
     const wrapper = setup('draw', { isMaster: false })
-    expect(mainTools(wrapper)).toEqual(['Mover', 'Desenhar', 'Régua', 'Dados'])
+    expect(mainTools(wrapper)).toEqual(['Mover', 'Desenhar', 'Régua'])
     expect(wrapper.find('button[aria-label="Limpar desenhos"]').exists()).toBe(false)
   })
 })

@@ -8,6 +8,17 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa: Peças em abas, cores na Batalha e ajustes no celular**
+- **Cartão da peça sem combate:** a linha com os efeitos e o botão Combate saiu do cartão. Dano, cura, escudo e efeitos ficam só na **Ficha**, na aba **Combate** (atalho **X**). Com essa aba aberta, tocar noutra peça do mapa troca a Ficha para ela.
+- **O cartão da peça não fica mais por baixo da barra da batalha** quando é arrastado para perto dela.
+- **Ícones dos efeitos no mapa mais limpos:** uma bolinha sólida (verde para bom, vermelha para ruim) com um contorno, que aparece bem em cima da peça e do mapa.
+- **Peças em abas:** **Personagens**, **NPCs**, **Bestiário** e **Na mesa** (a lista de todas as peças da cena), lado a lado, cada uma com o seu ícone. NPCs e Bestiário são só do Mestre. A **Criatura avulsa** fica embaixo de todas as abas.
+- **Batalha com cores:** na fila, cada personagem tem a cor do jogador dono (a mesma do chat), com o nome dele; as criaturas ficam em **vermelho** e os NPCs em **laranja**.
+- **Dados só no chat:** a ferramenta **Dados** saiu da barra de baixo do mapa. No chat, os botões vão do **d4 ao d20** (o d6 voltou). O d100 e vários dados de uma vez continuam pela fórmula (`1d100`, `3d6`) e pelas rolagens prontas do sistema.
+- **Visão das peças:** só aparece no cartão com a **névoa ligada** (sem névoa, todos veem tudo). No lugar dos botões prontos, uma **barra de arrastar** de "Só a peça" até 60 casas, com o número ao lado para digitar. Enquanto arrasta, o círculo da visão aparece no mapa; ao soltar, fica salvo.
+- **Barra de cima:** as bolinhas de quem está online saíram (elas ficam na **Mesa**, aba **Jogadores**). No celular, o nome da mesa saiu para os menus caberem, e os ícones se espalham pela barra.
+- **Barra de ferramentas no celular numa linha só**, sem o botão da mira cair para baixo.
+
 **Mesa: Combate na Ficha e efeitos com ícones**
 - **Combate agora é uma aba da Ficha**, depois do Inventário: dano, cura, escudo e efeitos. No cartão da peça, o botão **Combate** abre a Ficha nessa aba (atalho **X**).
 - **Todos podem dar dano, cura e efeitos em qualquer peça**, até nos monstros e NPCs, sem esperar o Mestre. A Vida dos monstros continua escondida dos jogadores. O escudo continua com o dono da peça e o Mestre.
