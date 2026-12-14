@@ -12,6 +12,7 @@ import { sheetWorldId } from '../worlds/world-access'
 import { ClassPolicy } from '../classes/domain/class-rules'
 import { masterIdsOf } from '../classes/class-access'
 import { readSparkAttribute, sparkFormulaLabel, type SparkAttribute } from './domain/spark-calculator'
+import { characterListWhere, type CharacterListFilter } from './domain/list-filter'
 
 const DETAIL_INCLUDE = {
   attributes: true,
@@ -32,13 +33,8 @@ export class CharactersService {
     private readonly tableEvents: TableEvents,
   ) {}
 
-  async list(userId: number, page: number, limit: number, filter: { systemId?: number; worldId?: number } = {}) {
-    const where = {
-      userId,
-      ...(filter.systemId && { systemId: filter.systemId }),
-      // 0 = só as fichas sem mundo
-      ...(filter.worldId !== undefined && { worldId: filter.worldId || null }),
-    }
+  async list(userId: number, page: number, limit: number, filter: CharacterListFilter = {}) {
+    const where = characterListWhere(userId, filter)
 
     const [total, characters] = await Promise.all([
       this.prisma.character.count({ where }),
