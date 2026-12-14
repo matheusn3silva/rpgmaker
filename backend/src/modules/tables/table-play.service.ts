@@ -8,6 +8,8 @@ import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
 import { skillUseError, skillUseFormula } from './domain/skill-use'
+import { normalizeSkillTargeting, targetsMessage } from './domain/skill-targeting'
+import { TableCombatService } from './table-combat.service'
 import { resourceShortage, skillResourceFields, skillResourceUse } from '../systems/domain/skill-resource'
 import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-input.dto'
 import { sheetStatusChange, sheetStatusKeys } from './domain/sheet-status'
@@ -99,6 +101,7 @@ export class TablePlayService {
     private readonly prisma: PrismaService,
     private readonly access: TableAccess,
     private readonly events: TableEvents,
+    private readonly combat: TableCombatService,
   ) {}
 
   // ── Chat ──────────────────────────────────────────────────
@@ -214,6 +217,8 @@ export class TablePlayService {
    * se aprimorada); nos outros sistemas não há Centelha nem Brasa (nem aprimoramento). Rola o dano
    * escrito na descrição. Não há teste: habilidades não têm chance de erro.
    * Tudo numa mensagem só no chat; o dano (se houver) é a própria rolagem da mensagem.
+   * Com alvos (`targeting` + `targetTokenIds`), o dano ou a cura rolados e o efeito da habilidade
+   * vão para cada peça escolhida (`domain/skill-targeting.ts`, `TableCombatService.applySkill`).
    */
   private async useSkill(userId: number, tableId: number, dto: RollDto) {
     if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
@@ -250,6 +255,11 @@ export class TablePlayService {
     const resourceValue = resourceUse ? readResource(values[resourceUse.field.id] ?? null) : null
     const shortage = resourceUse ? resourceShortage(resourceUse.field.label, resourceUse.cost, resourceValue) : null
     if (shortage) throw new BadRequestException(shortage)
+    // Alvos: conferidos antes de gastar qualquer coisa
+    const targeting = normalizeSkillTargeting(skill.targeting, skill.type)
+    const targetIds = dto.targetTokenIds ?? []
+    if (targetIds.length && !targeting) throw new BadRequestException('Esta habilidade não tem alvos')
+    if (targetIds.length) await this.combat.checkSkillTargets(userId, tableId, token.sceneId, targetIds)
 
     // Gasta a Centelha (e a Brasa, se aprimorada)
     const emberCost = upgrade ? skill.emberCost : 0
@@ -274,6 +284,10 @@ export class TablePlayService {
     const damageFormula = skillUseFormula(skill, upgrade)
     const parsedDamage = damageFormula ? parseFormula(damageFormula) : null
     const damage = parsedDamage?.ok ? rollTerms(parsedDamage.formula, parsedDamage.terms) : NO_ROLL
+    const targets =
+      targeting && targetIds.length
+        ? await this.combat.applySkill(userId, tableId, targetIds, { roll: targeting.roll, amount: damage.total, effect: targeting.effect })
+        : null
 
     const skillInfo = {
       name: skill.name,
@@ -281,13 +295,21 @@ export class TablePlayService {
       damageFormula,
       ...(upgrade ? { upgraded: true, emberCost } : {}),
       ...(resourceUse ? { resource: { label: resourceUse.field.label, cost: resourceUse.cost } } : {}),
+      // O que o dado fez nos alvos e o efeito posto (só o nome e o ícone: os números ficam na peça)
+      ...(targets && targeting
+        ? {
+            targetRoll: targeting.roll,
+            targets,
+            effect: targeting.effect && { name: targeting.effect.name, kind: targeting.effect.kind, icon: targeting.effect.icon },
+          }
+        : {}),
     }
     const roll = { ...damage, skill: skillInfo }
     return this.publish(tableId, {
       tableId,
       authorId: userId,
       characterName: board.name,
-      text: `Usou ${skill.name}${upgrade ? ' (aprimorada)' : ''}`.slice(0, 500),
+      text: `Usou ${skill.name}${upgrade ? ' (aprimorada)' : ''}${targets ? `. ${targetsMessage(targets)}` : ''}`.slice(0, 500),
       roll: roll as unknown as Prisma.InputJsonValue,
     })
   }
@@ -487,6 +509,7 @@ function pickSkill(s: {
   emberCost: number
   resourceField: string | null
   resourceCost: number
+  targeting: Prisma.JsonValue
 }) {
   return {
     id: s.id,
@@ -499,5 +522,7 @@ function pickSkill(s: {
     /** Fora do RPG Maker: o Recurso da ficha que a habilidade gasta (id do campo) e quanto. */
     resourceField: s.resourceField,
     resourceCost: s.resourceCost,
+    /** Alvos e efeito: ao usar, a mesa pede as peças afetadas (`null` = sem alvos). */
+    targeting: normalizeSkillTargeting(s.targeting, s.type),
   }
 }

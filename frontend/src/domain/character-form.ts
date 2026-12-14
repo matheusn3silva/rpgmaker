@@ -7,6 +7,7 @@ import { ATTRIBUTES, DEFAULT_SKILL_TYPE } from './labels'
 import { ALL_BASE_PARTS, hasPart } from './system-sheet'
 import { statusFrom, type EditableStatus } from './editable-status'
 import { skillResourcePayload, type SkillResourceOption } from './skill-resource'
+import { readSkillTargeting, targetingPayload } from './skill-targeting'
 import type { BasePart } from '@/types/system.types'
 
 /** Limites do backend (CharacterInputDto), repetidos aqui para avisar antes de salvar. */
@@ -159,6 +160,7 @@ export function skillDraftFrom(skill: CharacterSkill): SkillDraft {
     upgradeDescription: skill.upgradeDescription ?? '',
     resourceField: skill.resourceField ?? null,
     resourceCost: skill.resourceCost ?? 0,
+    targeting: readSkillTargeting(skill.targeting, skill.type),
   }
 }
 
@@ -174,6 +176,7 @@ export function toSkillPayload(skill: SkillDraft, resources?: readonly SkillReso
     sparkCost: skill.sparkCost,
     emberCost: skill.emberCost,
     upgradeDescription: skill.upgradeDescription,
+    targeting: targetingPayload(skill.targeting, skill.type),
     ...(resources && skillResourcePayload(skill, resources)),
   }
 }

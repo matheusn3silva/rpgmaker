@@ -18,6 +18,7 @@ import { Trim } from '../../../common/transformers/trim'
 import { SKILL_TYPES, type SkillTypeKey } from '../../characters/domain/skill-types'
 import { SPARK_ATTRIBUTES, type SparkAttribute } from '../../characters/domain/spark-calculator'
 import { SKILL_RESOURCE_COST_MAX } from '../../systems/domain/skill-resource'
+import { SkillTargetingDto } from '../../tables/dto/skill-targeting.dto'
 import { CLASS_LIMITS } from '../domain/class-rules'
 
 const SKILL_REQUIRED = 'Cada habilidade precisa de nome e descrição'
@@ -82,6 +83,13 @@ export class ClassSkillDto {
   @Min(0, { message: RESOURCE_COST_MESSAGE })
   @Max(SKILL_RESOURCE_COST_MAX, { message: RESOURCE_COST_MESSAGE })
   resourceCost?: number
+
+  /** Alvos e efeito na mesa (`null` = sem alvos: só a rolagem no chat). */
+  @ApiPropertyOptional({ type: SkillTargetingDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SkillTargetingDto)
+  targeting?: SkillTargetingDto | null
 }
 
 export class CreateClassDto {

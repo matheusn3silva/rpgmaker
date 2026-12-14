@@ -92,6 +92,20 @@ export function effectError(input: EffectInput): string | null {
   return null
 }
 
+/**
+ * O formulário guarda o que os campos devolvem (às vezes texto): números de verdade, para
+ * validar e enviar. Duração vazia = até alguém tirar.
+ */
+export function effectFromForm(form: EffectInput): EffectInput {
+  return {
+    ...form,
+    maxHp: Number(form.maxHp) || 0,
+    maxSpark: Number(form.maxSpark) || 0,
+    perTurn: Number(form.perTurn) || 0,
+    turns: form.turns === null ? null : Number(form.turns),
+  }
+}
+
 /** Pronto para enviar: nome aparado, sem Centelha nas criaturas (o ícone vai junto). */
 export function effectPayload(input: EffectInput, hasSpark: boolean): EffectInput {
   return { ...input, name: input.name.trim(), maxSpark: hasSpark ? input.maxSpark : 0 }

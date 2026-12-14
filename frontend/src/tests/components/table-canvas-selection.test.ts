@@ -85,6 +85,30 @@ function click(wrapper: ReturnType<typeof setup>, id: number, at: { x: number; y
 
 const lastModel = (wrapper: ReturnType<typeof setup>, name: string) => wrapper.emitted(name)?.slice(-1)[0]?.[0]
 
+describe('TableCanvas: modo de mirar (habilidade com alvos)', () => {
+  test('tocar numa peça avisa o alvo, sem escolher nem arrastar; a peça escolhida ganha a mira', async () => {
+    const wrapper = setup([token(1, 0, 0), token(2, 2, 0, 2)], { aimTargets: [] })
+    click(wrapper, 2, { x: 2.5, y: 0.5 })
+    click(wrapper, 1, { x: 0.5, y: 0.5 })
+    expect(wrapper.emitted('aim')).toEqual([[2], [1]])
+    expect(wrapper.emitted('update:selected')).toBeUndefined()
+    expect(wrapper.find('[data-testid="token-target"]').exists()).toBe(false)
+    await wrapper.setProps({ aimTargets: [2] } as never)
+    expect(wrapper.get('[data-token-id="2"]').find('[data-testid="token-target"]').exists()).toBe(true)
+    expect(wrapper.get('[data-token-id="1"]').find('[data-testid="token-target"]').exists()).toBe(false)
+    // Arrastar a sua peça não a move enquanto mira
+    const el = wrapper.get('[data-token-id="1"]').element
+    pointer(el, 'pointerdown', { x: 0.5, y: 0.5 })
+    pointer(el, 'pointermove', { x: 0.5, y: 3.5 })
+    pointer(el, 'pointerup', { x: 0.5, y: 3.5 })
+    expect(wrapper.emitted('move')).toBeUndefined()
+    // Enter na peça também escolhe o alvo
+    await wrapper.get('[data-token-id="1"]').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('aim')!.slice(-1)[0]).toEqual([1])
+    wrapper.unmount()
+  })
+})
+
 describe('TableCanvas: várias peças, como no Windows', () => {
   test('Ctrl + clique junta peças na seleção; clique simples volta a uma só', async () => {
     const wrapper = setup([token(1, 0, 0), token(2, 2, 0)])

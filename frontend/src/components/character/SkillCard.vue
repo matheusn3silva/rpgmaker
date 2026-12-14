@@ -20,6 +20,12 @@
       Gasta <strong class="text-accent">{{ resourceCostLabel(resourceCost) }}</strong> ao usar
     </p>
 
+    <!-- Alvos na mesa: o que o dado faz nas peças escolhidas e o efeito posto nelas -->
+    <p v-if="targeting" class="mt-2 flex items-start gap-1 text-xs text-fg-faint" data-testid="skill-targeting-summary">
+      <AppIcon name="target" :size="12" class="mt-0.5 shrink-0 text-accent" />
+      <span>{{ targetingSummary(targeting) }}</span>
+    </p>
+
     <div v-if="showCosts && skill.upgradeDescription" class="mt-3 rounded-md border border-line bg-surface p-3">
       <p class="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-fg-faint">
         <AppIcon name="flame" :size="12" class="text-ember" />
@@ -41,6 +47,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { skillType } from '@/domain/labels'
 import { resourceCostLabel, skillResourceCost, type SkillResourceOption } from '@/domain/skill-resource'
+import { readSkillTargeting, targetingSummary } from '@/domain/skill-targeting'
 
 /**
  * Serve para habilidades de classe e para as criadas pelo jogador (com o tipo escolhido).
@@ -58,6 +65,8 @@ const props = withDefaults(
       upgradeDescription?: string | null
       resourceField?: string | null
       resourceCost?: number
+      /** Alvos e efeito na mesa. */
+      targeting?: unknown
     }
     showCosts?: boolean
     /** Recursos da ficha do sistema (fora do RPG Maker), para mostrar o que a habilidade gasta. */
@@ -68,4 +77,5 @@ const props = withDefaults(
 
 const type = computed(() => skillType(props.skill.type ?? 'ATIVA_ACAO'))
 const resourceCost = computed(() => (props.showCosts ? null : skillResourceCost(props.skill, props.resources)))
+const targeting = computed(() => readSkillTargeting(props.skill.targeting, props.skill.type))
 </script>

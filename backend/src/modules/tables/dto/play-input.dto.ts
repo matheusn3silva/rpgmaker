@@ -1,8 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { DICE_LIMITS } from '../domain/dice'
+import { SKILL_TARGETS_MAX } from '../domain/skill-targeting'
 import { TEST_MODES, type TestMode } from '../../systems/domain/test-rules'
 import { ATTRIBUTE_KEYS, type AttributeKey } from '../../characters/domain/attributes'
 import { MAX_STATUS_VALUE } from '../../characters/domain/derived-stats'
@@ -143,6 +144,15 @@ export class RollDto {
   @ValidateIf((dto: RollDto) => dto.skillId !== undefined && dto.upgrade !== undefined)
   @IsBoolean({ message: 'Aprimoramento inválido' })
   upgrade?: boolean
+
+  /** Habilidade com alvos: as peças afetadas (dano/cura rolados e o efeito da habilidade em cada uma). */
+  @ApiPropertyOptional({ type: [Number] })
+  @ValidateIf((dto: RollDto) => dto.skillId !== undefined && dto.targetTokenIds !== undefined)
+  @IsArray({ message: 'Alvos inválidos' })
+  @ArrayMaxSize(SKILL_TARGETS_MAX, { message: `Escolha até ${SKILL_TARGETS_MAX} peças de uma vez` })
+  @IsInt({ each: true, message: 'Alvo inválido' })
+  @Min(1, { each: true, message: 'Alvo inválido' })
+  targetTokenIds?: number[]
 }
 
 export class UpdateInventoryDto {

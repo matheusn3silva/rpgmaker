@@ -73,6 +73,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
       'Se o sistema tiver campos próprios, a ficha ganha a aba **Ficha do sistema** para preenchê-los.',
       'Fora do RPG Maker, a habilidade não gasta Centelha: ela pode gastar um **Recurso** da ficha do sistema (como Mana). Escolha em **Recurso gasto** e diga o **Custo**.',
+      'Em **Alvos na mesa**, ligue **Escolher alvos ao usar** para a habilidade afetar peças: escolha o que **o dado da habilidade** faz nelas (**Tira Vida**, **Devolve Vida** ou **Só aparece no chat**) e, se quiser, ligue **Pôr um efeito nos alvos** (como **Atordoado** com **Perde a vez**).',
       'A classe pode ser uma das oficiais (Ashen, Shard e Lumen) ou uma criada no menu **Classes**. Cada sistema tem as suas.',
     ],
     master: 'NPCs não ficam aqui: eles têm o menu próprio, **NPCs**, com a ficha de NPC.',
@@ -157,7 +158,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Classes** no menu. As **Oficiais do RPG Maker** são Ashen, Shard e Lumen: toque em **Ver** para ler as habilidades.',
       'Para criar a sua, toque em **Nova classe** e escolha o **Sistema de RPG**. A classe só aparece nas fichas desse sistema (e ele não muda depois).',
       'Dê um nome e uma descrição. No RPG Maker, escolha o **Atributo da Centelha**: **CON**, **DES** ou **INT** (a Centelha é esse atributo mais o POD, dividido por 2).',
-      'Em **Habilidades da classe**, toque em **Criar nova habilidade**. Toda ficha da classe ganha essas habilidades.',
+      'Em **Habilidades da classe**, toque em **Criar nova habilidade**. Toda ficha da classe ganha essas habilidades. Em **Alvos na mesa**, a habilidade pode já vir com o dano ou a cura nos alvos e um efeito pronto.',
       'Marque **Pública** para que todos possam usar e copiar a sua classe. Toque em **Criar classe**.',
       'Na ficha, escolha a classe em **Dados gerais**, no campo **Classe**.',
     ],
@@ -454,6 +455,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque em **Usar**: a Centelha é gasta. Habilidades não falham, então não há teste.',
       'Se a descrição tiver um dado de dano (como `Dano 1d8`), o dano é rolado na hora. Tudo aparece no chat.',
       'Se a habilidade tiver aprimoramento, toque em **Aprimorar**: além da Centelha, gasta a **Brasa** do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado).',
+      'Habilidade com **alvos** (o ícone de mira embaixo do nome): ao tocar em **Usar**, a Ficha se recolhe no celular e o mapa pede as peças. Toque nas peças afetadas (elas ganham uma mira vermelha; toque de novo para tirar) e em **Usar** na barra de baixo. O dano ou a cura rolados e o efeito vão para todas de uma vez; **Cancelar** (ou Esc) desiste sem gastar nada.',
       'Em **Rolagens prontas**, dê um nome e uma fórmula (como `Espada` e `1d20+3`). Depois é só tocar para rolar.',
     ],
     tips: [
@@ -461,6 +463,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Anular uma habilidade (com outra habilidade ou a resistência do alvo) fica com o Mestre.',
       'Para o app achar o dano, escreva na descrição da habilidade algo como `Dano 1d8+2`.',
       'Fora do RPG Maker, as habilidades não gastam Centelha nem Brasa: **Usar** gasta o Recurso da ficha que a habilidade escolheu (como Mana), se houver, e rola o dano.',
+      'Nos alvos, o escudo absorve o dano primeiro; peças mortas ficam de fora. O chat diz quem foi atingido, sem mostrar a Vida das criaturas.',
     ],
   },
   {

@@ -1,5 +1,6 @@
 import type { TableWorld } from '@/types/world.types'
 import type { SkillType } from '@/domain/labels'
+import type { SkillTargeting } from '@/domain/skill-targeting'
 import type { BasePart, SavedSheetField, SheetValues } from '@/types/system.types'
 /** As 3 classes oficiais do RPG Maker. */
 export type Archetype = 'ASHEN' | 'SHARD' | 'LUMEN'
@@ -59,6 +60,8 @@ export interface ClassSkill {
     /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
     resourceField: string | null
     resourceCost: number
+    /** Alvos e efeito na mesa (`null` = sem alvos: só a rolagem no chat). */
+    targeting: SkillTargeting | null
 }
 
 export interface CharacterSkill {
@@ -72,6 +75,8 @@ export interface CharacterSkill {
     /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
     resourceField: string | null
     resourceCost: number
+    /** Alvos e efeito na mesa (`null` = sem alvos: só a rolagem no chat). */
+    targeting: SkillTargeting | null
 }
 
 export interface SkillDraft {
@@ -86,6 +91,8 @@ export interface SkillDraft {
     /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
     resourceField: string | null
     resourceCost: number
+    /** Alvos e efeito na mesa (`null` = sem alvos: só a rolagem no chat). */
+    targeting: SkillTargeting | null
 }
 
 export interface CharacterAttributes {
