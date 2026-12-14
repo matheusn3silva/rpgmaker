@@ -70,6 +70,7 @@
             v-model:values="state.sheetValues.value"
             :fields="state.sheetFields.value"
             :system-name="systemName"
+            :base="state.form.value"
           />
           <FormHistory v-else-if="activeTab === 'history'" v-model="state.form.value.history" />
         </BaseCard>

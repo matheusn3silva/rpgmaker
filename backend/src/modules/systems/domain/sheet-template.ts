@@ -11,12 +11,32 @@
  *  - ESCOLHA: uma opção de uma lista que o dono escreve (ex.: Alinhamento);
  *  - MARCAS: N bolinhas (ex.: testes contra a morte, exaustão), marcadas na mesa;
  *  - SECAO: não guarda valor; é o título que separa a ficha em partes (os campos abaixo
- *    dele ficam na seção). Sem seções, a ficha agrupa os campos pelo tipo.
+ *    dele ficam na seção). Sem seções, a ficha agrupa os campos pelo tipo;
+ *  - CALCULADO e ROLAGEM: não guardam valor; têm uma fórmula com outros campos
+ *    (`sheet-formula.ts`): o Calculado mostra a conta, a Rolagem rola os dados na mesa.
  * Espelhada em frontend/src/domain/system-sheet.ts.
  */
 
-export const SHEET_FIELD_TYPES = ['ATRIBUTO', 'PERICIA', 'RECURSO', 'NUMERO', 'TEXTO', 'MARCADOR', 'ESCOLHA', 'MARCAS', 'SECAO'] as const
+export const SHEET_FIELD_TYPES = [
+  'ATRIBUTO',
+  'PERICIA',
+  'RECURSO',
+  'NUMERO',
+  'TEXTO',
+  'MARCADOR',
+  'ESCOLHA',
+  'MARCAS',
+  'SECAO',
+  'CALCULADO',
+  'ROLAGEM',
+] as const
 export type SheetFieldType = (typeof SHEET_FIELD_TYPES)[number]
+
+/** Campos com fórmula (`SheetField.formula`). */
+export const FORMULA_TYPES: readonly SheetFieldType[] = ['CALCULADO', 'ROLAGEM']
+
+/** Campos que a ficha não guarda: a Seção e os de fórmula (o valor sai na hora). */
+export const hasStoredValue = (type: SheetFieldType) => type !== 'SECAO' && !FORMULA_TYPES.includes(type)
 
 export interface SheetField {
   /** Identificador estável: renomear o campo não perde os valores das fichas. */
@@ -32,6 +52,8 @@ export interface SheetField {
   options?: string[]
   /** Só em MARCAS: quantas bolinhas. */
   marks?: number
+  /** Só em CALCULADO e ROLAGEM: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
+  formula?: string
 }
 
 export interface ResourceValue {
@@ -54,6 +76,8 @@ export const SHEET_LIMITS = {
   option: 40,
   /** Marcas: de 1 a 10 bolinhas (padrão 3). */
   marks: 10,
+  /** Fórmula de um Calculado ou de uma Rolagem. */
+  formula: 100,
 } as const
 
 export const DEFAULT_MARKS = 3
@@ -76,7 +100,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string }
  * um id que já está em uso na lista.
  */
 export function normalizeSheetFields(
-  input: { id?: string | null; label: string; type: string; attribute?: string | null; options?: unknown; marks?: unknown }[],
+  input: { id?: string | null; label: string; type: string; attribute?: string | null; options?: unknown; marks?: unknown; formula?: unknown }[],
 ): Result<SheetField[]> {
   if (input.length > SHEET_LIMITS.fields) return { ok: false, error: `A ficha pode ter até ${SHEET_LIMITS.fields} campos` }
   const taken = new Set(input.map((f) => f.id).filter((id): id is string => typeof id === 'string' && ID_PATTERN.test(id)))
@@ -107,6 +131,11 @@ export function normalizeSheetFields(
       }
       field.marks = marks as number
     }
+    if (FORMULA_TYPES.includes(field.type)) {
+      const formula = normalizeFormula(raw.formula)
+      if (!formula.ok) return { ok: false, error: `${label}: ${formula.error}` }
+      field.formula = formula.value
+    }
     fields.push(field)
   }
   // Atributo da perícia: só um ATRIBUTO da lista (pelo id enviado, que pode ter sido trocado)
@@ -117,6 +146,14 @@ export function normalizeSheetFields(
     if (target >= 0 && fields[target]!.type === 'ATRIBUTO') field.attribute = fields[target]!.id
   })
   return { ok: true, value: fields }
+}
+
+/** Fórmula de um Calculado ou de uma Rolagem como vai ser guardada (espaços simples); a conta em si é conferida em `sheet-formula.ts`. */
+function normalizeFormula(input: unknown): Result<string> {
+  const formula = typeof input === 'string' ? input.trim().replace(/\s+/g, ' ') : ''
+  if (!formula) return { ok: false, error: 'escreva a fórmula' }
+  if (formula.length > SHEET_LIMITS.formula) return { ok: false, error: `fórmula com até ${SHEET_LIMITS.formula} caracteres` }
+  return { ok: true, value: formula }
 }
 
 /** Opções de uma Escolha: sem espaços nas pontas, sem vazias nem repetidas; pelo menos uma. */
@@ -141,13 +178,14 @@ export function readSheetFields(json: unknown): SheetField[] {
       (SHEET_FIELD_TYPES as readonly string[]).includes((f as SheetField).type),
   )
   const attributes = new Set(fields.filter((f) => f.type === 'ATRIBUTO').map((f) => f.id))
-  return fields.map(({ id, label, type, attribute, options, marks }) => ({
+  return fields.map(({ id, label, type, attribute, options, marks, formula }) => ({
     id,
     label,
     type,
     ...(type === 'PERICIA' && typeof attribute === 'string' && attributes.has(attribute) ? { attribute } : {}),
     ...(type === 'ESCOLHA' ? { options: Array.isArray(options) ? options.filter((o): o is string => typeof o === 'string') : [] } : {}),
     ...(type === 'MARCAS' ? { marks: Number.isInteger(marks) ? clamp(marks!, 1, SHEET_LIMITS.marks) : DEFAULT_MARKS } : {}),
+    ...(FORMULA_TYPES.includes(type) ? { formula: typeof formula === 'string' ? formula : '' } : {}),
   }))
 }
 
@@ -172,7 +210,7 @@ export function normalizeSheetValues(fields: SheetField[], input: Record<string,
   const values: SheetValues = {}
   for (const field of fields) {
     const raw = input[field.id]
-    if (raw === undefined || raw === null || raw === '' || field.type === 'SECAO') continue
+    if (raw === undefined || raw === null || raw === '' || !hasStoredValue(field.type)) continue
     if (field.type === 'TEXTO') {
       if (typeof raw !== 'string') return { ok: false, error: `${field.label}: digite um texto` }
       const text = raw.trim()
@@ -208,7 +246,7 @@ export function readSheetValues(fields: SheetField[], json: unknown): SheetValue
   const values: SheetValues = {}
   for (const field of fields) {
     const raw = stored[field.id]
-    if (field.type === 'SECAO') continue
+    if (!hasStoredValue(field.type)) continue
     if (field.type === 'TEXTO') {
       if (typeof raw === 'string' && raw) values[field.id] = raw
     } else if (field.type === 'RECURSO') {

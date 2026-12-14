@@ -9,7 +9,7 @@
           <InfoField v-if="field.type === 'TEXTO'" class="col-span-full" :label="field.label" :value="textValue(values, field.id) || null" />
           <div v-else class="flex items-center justify-between gap-2 rounded-md border border-line bg-raised px-3 py-1.5">
             <dt class="truncate text-sm text-fg">{{ field.label }}</dt>
-            <dd class="font-semibold text-fg tabular-nums">{{ displayValue(field, values) }}</dd>
+            <dd class="font-semibold text-fg tabular-nums" :title="field.formula">{{ displayValue(field, values, context) }}</dd>
           </div>
         </template>
       </dl>
@@ -21,10 +21,14 @@
 import { computed } from 'vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import InfoField from './InfoField.vue'
-import { displayValue, sheetSections, textValue } from '@/domain/system-sheet'
+import { displayValue, sheetContext, sheetSections, textValue } from '@/domain/system-sheet'
+import type { BaseAttributes } from '@/domain/sheet-formula'
 import type { SavedSheetField, SheetValues } from '@/types/system.types'
 
-const props = defineProps<{ fields: SavedSheetField[]; values: SheetValues; systemName: string }>()
+/** `base`: atributos da ficha base, para as fórmulas com {FOR}… */
+const props = defineProps<{ fields: SavedSheetField[]; values: SheetValues; systemName: string; base?: BaseAttributes | null }>()
+/** Calculados e Rolagens com os valores da ficha. */
+const context = computed(() => sheetContext(props.fields, props.values, props.base))
 /** Com seções, a ordem do dono; sem seções, os grupos por tipo. */
 const sections = computed(() => sheetSections(props.fields))
 </script>

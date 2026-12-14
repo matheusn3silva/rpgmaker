@@ -95,6 +95,7 @@
             v-model="form.sheetFields"
             :error="errors.sheetFields"
             :remove-note="isNew ? '' : 'Remover um campo esconde o valor dele em todas as fichas do sistema.'"
+            :base-attributes="form.baseParts.includes('ATRIBUTOS')"
             preview
           >
             <ul class="space-y-0.5 text-xs text-fg-muted">

@@ -29,20 +29,23 @@
         <ul class="grid grid-cols-1 gap-1" :class="!compact && 'sm:grid-cols-2'">
           <li v-for="field in section.fields" :key="field.id" :class="!compact && field.type === 'TEXTO' && 'sm:col-span-2'">
             <button
-              v-if="rollable && isRollable(field.type)"
+              v-if="rollable && (isRollable(field.type) || field.type === 'ROLAGEM')"
               type="button"
               class="flex w-full items-center gap-2 rounded-md border border-line px-2.5 py-1.5 text-left text-sm hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
               :disabled="busy"
-              :title="`Teste de ${field.label}`"
+              :title="field.type === 'ROLAGEM' ? `Rolar ${field.label}` : `Teste de ${field.label}`"
+              :data-testid="`npc-field-${field.id}`"
               @click="$emit('roll-field', field.id)"
             >
               <AppIcon name="dice" :size="15" class="shrink-0 text-accent" />
               <span class="min-w-0 flex-1 truncate text-fg">{{ field.label }}</span>
-              <strong class="text-fg tabular-nums">{{ displayValue(field, values) }}</strong>
+              <strong class="text-fg tabular-nums">{{ displayValue(field, values, context) }}</strong>
             </button>
             <div v-else class="flex items-start gap-2 rounded-md border border-line px-2.5 py-1.5 text-sm">
               <span class="min-w-0 flex-1 text-fg">{{ field.label }}</span>
-              <strong class="text-right break-words whitespace-pre-line text-fg" :class="field.type !== 'TEXTO' && 'tabular-nums'">{{ displayValue(field, values) }}</strong>
+              <strong class="text-right break-words whitespace-pre-line text-fg" :class="field.type !== 'TEXTO' && 'tabular-nums'" :title="field.formula">{{
+                displayValue(field, values, context)
+              }}</strong>
             </div>
           </li>
         </ul>
@@ -106,7 +109,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { formulaIn } from '@/domain/bestiary'
 import { IMPORTANCE_INFO, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
-import { displayValue, isRollable, sheetSections } from '@/domain/system-sheet'
+import { displayValue, isRollable, sheetContext, sheetSections } from '@/domain/system-sheet'
 import type { Npc, NpcSheet } from '@/types/npc.types'
 import type { SavedSheetField } from '@/types/system.types'
 
@@ -127,6 +130,8 @@ defineEmits<{ attack: [attack: NpcSheet['attacks'][number]]; 'roll-field': [fiel
 const pdf = computed(() => usesPdfSheet(props.npc.system))
 
 const values = computed(() => props.npc.systemSheet ?? {})
+/** Calculados e Rolagens da ficha de NPC (sem os atributos da ficha base). */
+const context = computed(() => sheetContext(props.fields ?? [], values.value))
 /** Com seções, a ordem do dono; sem seções, os grupos por tipo. */
 const systemSections = computed(() => (pdf.value ? [] : sheetSections(props.fields ?? [])))
 

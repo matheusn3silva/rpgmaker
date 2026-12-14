@@ -79,6 +79,7 @@
           :fields="character.system.sheetFields"
           :values="character.systemSheet ?? {}"
           :system-name="character.system.name"
+          :base="character.attributes"
         />
         <TabHistory v-else-if="activeTab === 'history'" :character="character" />
       </BaseCard>

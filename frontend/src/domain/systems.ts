@@ -4,6 +4,7 @@
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
 import { ALL_BASE_PARTS, userBaseParts, cleanOptions, fieldAttribute, marksOf, sheetFieldsError, validInitiativeField, validLifeField } from './system-sheet'
+import { isFormulaType } from './sheet-formula'
 import type { QuickRoll, SheetField, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
@@ -147,7 +148,8 @@ export function validateSystemForm(form: SystemInput): SystemFormErrors {
       }
     }
   }
-  const fieldsError = sheetFieldsError(form.sheetFields)
+  // Na ficha de personagem, as fórmulas podem usar {FOR}, {DES}… quando o sistema usa os Atributos
+  const fieldsError = sheetFieldsError(form.sheetFields, { baseAttributes: form.baseParts.includes('ATRIBUTOS') })
   if (fieldsError) errors.sheetFields = fieldsError
   const npcError = sheetFieldsError(form.npcFields)
   if (npcError) errors.npcFields = npcError
@@ -165,6 +167,7 @@ function fieldsPayload(fields: SheetField[]): SheetField[] {
       ...(attribute && { attribute }),
       ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
       ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
+      ...(isFormulaType(f.type) && { formula: (f.formula ?? '').trim().replace(/\s+/g, ' ') }),
     }
   })
 }

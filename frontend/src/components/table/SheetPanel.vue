@@ -144,6 +144,21 @@
                 <span class="text-sm font-bold text-fg tabular-nums">{{ numberValue(systemValues, field.id) }}</span>
               </button>
 
+              <!-- Rolagem: os dados com os valores da ficha (sem teste: vantagem e desvantagem não valem) -->
+              <button
+                v-else-if="field.type === 'ROLAGEM'"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-50"
+                :disabled="rolling"
+                :title="`Rolar ${field.label}: ${systemContext.rolls[field.id] ?? ''}`"
+                :data-testid="`sheet-roll-${field.id}`"
+                @click="$emit('roll-field', field.id, 'NORMAL')"
+              >
+                <AppIcon name="dice" :size="14" class="shrink-0 text-accent" />
+                <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+                <code class="shrink-0 text-xs text-fg-muted">{{ systemContext.rolls[field.id] }}</code>
+              </button>
+
               <ResourceBar
                 v-else-if="field.type === 'RECURSO'"
                 class="col-span-full my-1"
@@ -195,10 +210,12 @@
                 <p class="text-sm break-words whitespace-pre-line text-fg-muted">{{ textValue(systemValues, field.id) || '—' }}</p>
               </div>
 
-              <!-- Número e Escolha: só consulta -->
+              <!-- Número, Calculado e Escolha: só consulta -->
               <div v-else class="flex items-center gap-2 rounded-md border border-line bg-raised px-2 py-1.5">
                 <span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{{ field.label }}</span>
-                <span class="max-w-[60%] truncate text-sm font-bold text-fg tabular-nums">{{ displayValue(field, systemValues) }}</span>
+                <span class="max-w-[60%] truncate text-sm font-bold text-fg tabular-nums" :title="field.formula">{{
+                  displayValue(field, systemValues, systemContext)
+                }}</span>
               </div>
             </template>
           </div>
@@ -235,6 +252,7 @@ import {
   marksValue,
   numberValue,
   resourceValue,
+  sheetContext,
   sheetSections,
   textValue,
 } from '@/domain/system-sheet'
@@ -308,6 +326,8 @@ const attributeName = (field: SavedSheetField) => fieldAttributeShort(props.shee
 /** Fichas antigas (sem `baseParts`) usam a ficha completa. */
 const usesProficiencies = computed(() => hasPart(props.sheet?.baseParts ?? ALL_BASE_PARTS, 'PERICIAS'))
 const systemValues = computed(() => props.sheet?.systemSheet?.values ?? {})
+/** Calculados e Rolagens da ficha do sistema ({FOR}… vêm dos atributos da ficha base). */
+const systemContext = computed(() => sheetContext(props.sheet?.systemSheet?.fields ?? [], systemValues.value, props.sheet?.attributes))
 
 const showAll = ref(false)
 const allProficiencies = ref<Proficiency[]>([])
