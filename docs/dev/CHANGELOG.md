@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: botão "Ver animação" nos dados da mesa com "reduzir movimento"  (branch `feat/dados-ver-animacao`)
+- **Onde:** `frontend/src/components/table/DiceRollOverlay.vue` (a raiz vira um contêiner `pointer-events-none` com o cartão, que fecha ao toque, e embaixo o aviso com o botão; props `still`/`motion` e evento `motion`; com `motion`, `animate-dice-roll`/`animate-dice-land` sem o `motion-safe:`), `views/tables/TableView.vue` (troca o `matchMedia` fixo por `useReducedMotion`; `land(show, wait)` concentra o "rola e para"; `showDiceMotion` libera a animação e rola de novo o resultado na tela), `composables/useReducedMotion.ts` (comentários); `docs/dev/FRONTEND.md`, `CLAUDE.md`.
+- **O quê:** com "reduzir movimento" no aparelho, os dados da mesa continuam parados por padrão, com o aviso "Animação reduzida pelo seu aparelho" e o botão **Ver animação**. A escolha é a mesma do tutorial (vale para a sessão).
+- **Por quê:** pedido do autor depois do PR do tutorial ("faça o mesmo botão para os dados da mesa").
+- **Impacto:** só frontend. O `aria-label` e o toque para fechar o cartão não mudam. Testes: `tests/components/dice-roll-overlay.test.ts` (aviso e botão, o botão não fecha o cartão, classes com e sem `motion`; o `z-35` agora fica no contêiner).
+
 ### feat: botão "Ver animação" no tutorial com "reduzir movimento"  (branch `feat/tutorial-ver-animacao`)
 - **Onde:** `frontend/src/composables/useReducedMotion.ts` (novo: `matchMedia('(prefers-reduced-motion: reduce)')` reativo, que para de ouvir ao desmontar; a escolha "Ver animação" fica num `ref` do módulo, `setMotionAllowed`), `components/tutorial/TutorialTopicView.vue` (aviso + botão no `<figcaption>`; o Pausar só aparece com a cena animando), `components/tutorial/TutorialAnimation.vue` (prop `motion` → classe `motion` no SVG; o `@media (prefers-reduced-motion: reduce)` vale só para `.tut:not(.motion)`); `docs/dev/FRONTEND.md`, `CLAUDE.md`.
 - **O quê:** com "reduzir movimento" ligado no aparelho, o tutorial continua parado por padrão, mas mostra "Animação reduzida pelo seu aparelho" e o botão **Ver animação**, que anima as cenas mesmo assim (em todos os temas, até recarregar a página). O botão Pausar some enquanto a cena está parada.

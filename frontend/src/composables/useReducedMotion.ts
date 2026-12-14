@@ -3,9 +3,9 @@ import { computed, onScopeDispose, readonly, ref } from 'vue'
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 
 /**
- * "Ver animação" vale para a sessão toda: depois do toque, todos os temas do
- * tutorial animam (cada tema monta o componente de novo). Recarregar a página
- * volta a respeitar o aparelho.
+ * "Ver animação" vale para a sessão toda: depois do toque (no tutorial ou nos
+ * dados da mesa), todos os temas do tutorial animam e os dados rolam. Recarregar
+ * a página volta a respeitar o aparelho.
  */
 const motionAllowed = ref(false)
 
@@ -17,7 +17,8 @@ export function setMotionAllowed(value: boolean) {
 /**
  * O aparelho pede "reduzir movimento" (Windows: Efeitos de animação desligado;
  * Android: Remover animações; iPhone: Reduzir movimento). Por padrão o tutorial
- * respeita e mostra a cena parada; a pessoa pode pedir a animação mesmo assim.
+ * e os dados da mesa respeitam e aparecem parados; a pessoa pode pedir a animação
+ * mesmo assim.
  */
 export function useReducedMotion() {
   // Sem matchMedia (navegador muito antigo, testes): trata como sem pedido

@@ -284,7 +284,7 @@
           />
 
           <!-- Dados rolando no meio da mesa (de qualquer pessoa) -->
-          <DiceRollOverlay v-if="diceShow" :show="diceShow" @close="hideDice" />
+          <DiceRollOverlay v-if="diceShow" :show="diceShow" :still="diceStill" :motion="motionAllowed" @close="hideDice" @motion="showDiceMotion" />
 
           <!-- Rolagens que chegam com o chat fechado -->
           <ol v-if="!chatOpen && popups.length" class="absolute right-3 z-35 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
@@ -574,6 +574,7 @@ import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
 import { MASTER_ONLY_PANELS, PANEL_LABELS, pinnedStorageKey, readPinned, TABLE_PANEL_IDS, type PanelRole, type TablePanelId } from '@/domain/table-panels'
 import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
 import { useFogVision } from '@/composables/useFogVision'
+import { useReducedMotion } from '@/composables/useReducedMotion'
 import type { Segment } from '@/domain/vision'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShortcutsStore } from '@/stores/shortcuts.store'
@@ -1569,7 +1570,8 @@ let diceKey = 0
 /** Até quando os dados da bandeja ficam rolando, no mínimo (mesmo que o servidor responda antes). */
 let tumbleUntil = 0
 let diceTimer = 0
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+/** Aparelho com "reduzir movimento": os dados param na hora, até a pessoa tocar em "Ver animação". */
+const { still: diceStill, motionAllowed, allowMotion } = useReducedMotion()
 
 function hideDice() {
   clearTimeout(diceTimer)
@@ -1580,7 +1582,7 @@ onBeforeUnmount(() => clearTimeout(diceTimer))
 /** Bandeja: os dados já começam a rolar enquanto o servidor sorteia. */
 async function rollTray(count: number, sides: number) {
   clearTimeout(diceTimer)
-  tumbleUntil = Date.now() + (reduceMotion.matches ? 0 : TUMBLE_MS)
+  tumbleUntil = Date.now() + (diceStill.value ? 0 : TUMBLE_MS)
   diceShow.value = { key: ++diceKey, title: 'Você', label: trayFormula(count, sides), faces: pendingFaces(count, sides), total: null, outcome: null, damage: null, rolling: true }
   if (!(await roll({ formula: trayFormula(count, sides) })) && diceShow.value?.rolling) hideDice()
 }
@@ -1591,8 +1593,8 @@ function animateRoll(message: ChatMessage) {
   const faces = rollFaces(message.roll)
   if (!faces.length) return
   const alreadyRolling = diceShow.value?.rolling === true
-  const wait = reduceMotion.matches ? 0 : alreadyRolling ? Math.max(0, tumbleUntil - Date.now()) : TUMBLE_MS * 0.7
-  const show: DiceShow = {
+  const wait = diceStill.value ? 0 : alreadyRolling ? Math.max(0, tumbleUntil - Date.now()) : TUMBLE_MS * 0.7
+  land({
     key: alreadyRolling ? diceShow.value!.key : ++diceKey,
     title: message.characterName ?? message.authorName,
     label: message.text,
@@ -1602,13 +1604,24 @@ function animateRoll(message: ChatMessage) {
     outcome: message.roll.test?.outcome ?? null,
     damage: message.roll.damage?.total ?? null,
     rolling: true,
-  }
+  }, wait)
+}
+
+/** Dados rolando por `wait` ms; depois param no resultado e somem sozinhos. */
+function land(show: DiceShow, wait: number) {
   diceShow.value = show
   clearTimeout(diceTimer)
   diceTimer = window.setTimeout(() => {
     diceShow.value = { ...show, rolling: false }
     diceTimer = window.setTimeout(hideDice, RESULT_MS)
   }, wait)
+}
+
+/** "Ver animação": vale para a sessão (também no tutorial) e já rola de novo o resultado na tela. */
+function showDiceMotion() {
+  allowMotion()
+  const current = diceShow.value
+  if (current && !current.rolling) land({ ...current, key: ++diceKey, rolling: true }, TUMBLE_MS * 0.7)
 }
 
 // ── Ficha, habilidades e inventário ─────────────────────────
