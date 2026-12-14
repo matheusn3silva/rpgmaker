@@ -45,11 +45,11 @@
         <SectionTitle>Ficha base do RPG Maker</SectionTitle>
         <p class="text-sm text-fg-muted">
           Quais partes da ficha do RPG Maker as fichas deste sistema usam. Desligue tudo para usar só os campos próprios (abaixo). Nome, foto, raça, história e
-          inventário sempre aparecem.
+          inventário sempre aparecem. Centelha e Brasa são só do RPG Maker: as classes deste sistema você cria no menu <strong class="text-fg">Classes</strong>.
         </p>
         <div class="grid gap-2 sm:grid-cols-2" role="group" aria-label="Partes da ficha base" data-testid="base-parts">
           <label
-            v-for="p in BASE_PARTS"
+            v-for="p in USER_BASE_PARTS"
             :key="p.part"
             class="flex cursor-pointer items-start gap-3 rounded-md border border-line bg-raised px-3 py-2.5"
             :data-testid="`base-part-${p.part}`"
@@ -235,7 +235,7 @@ import {
 import { testRuleInfo, testRuleOptions } from '@/domain/test-rules'
 import {
   BASE_PART_NEEDS,
-  BASE_PARTS,
+  USER_BASE_PARTS,
   basePartLabel,
   initiativeFieldOptions,
   lifeFieldOptions,

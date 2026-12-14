@@ -5,14 +5,14 @@ const prisma = new PrismaClient()
 /**
  * Arquétipos e habilidades oficiais do RPG Maker (PDFs Ashen, Shard e Lumen).
  * O seed roda a cada deploy e ATUALIZA estes textos e custos no banco: para mudar uma regra
- * oficial, mude aqui. A Centelha de cada arquétipo é calculada no código
- * (characters/domain/spark-calculator.ts); `sparkFormula` é só o texto.
+ * oficial, mude aqui. São do sistema RPG Maker, sem dono; `sparkAttribute` é o atributo que entra
+ * na Centelha com o POD (characters/domain/spark-calculator.ts).
  */
 const CLASSES = [
   {
     archetype: 'ASHEN',
     name: 'Ashen',
-    sparkFormula: 'CON+POD/2',
+    sparkAttribute: 'constitution',
     description:
       'A essência é corpo, resistência, sobrevivência. "Aqueles que canalizaram a dor e a perda para o corpo. ' +
       'Num mundo onde a luz se apagou, eles escolheram endurecer — transformando o sofrimento em força bruta, ' +
@@ -40,7 +40,7 @@ const CLASSES = [
   {
     archetype: 'SHARD',
     name: 'Shard',
-    sparkFormula: 'DES+POD/2',
+    sparkAttribute: 'dexterity',
     description:
       'A essência é velocidade, instinto, precisão. "Aqueles que transformaram a perda em movimento. Num mundo de ' +
       'trevas, aprenderam que a melhor defesa é nunca estar onde o golpe cai — rápidos demais para serem ' +
@@ -70,7 +70,7 @@ const CLASSES = [
   {
     archetype: 'LUMEN',
     name: 'Lumen',
-    sparkFormula: 'INT+POD/2',
+    sparkAttribute: 'intelligence',
     description:
       'A essência é percepção, manipulação da Brasa, sobrenatural. "Aqueles que aprenderam a enxergar o que o mundo ' +
       'não pode mais ver. Num mundo de trevas absolutas, o Lumen volta seus olhos para dentro — para a Brasa que ' +
@@ -104,7 +104,10 @@ const CLASSES = [
 
 async function main() {
   // ── 3 Arquétipos e as 6 habilidades fixas ────────────
-  for (const { skills, ...data } of CLASSES) {
+  // O sistema RPG Maker é criado pela migration de Sistemas de RPG
+  const official = await prisma.rpgSystem.findUniqueOrThrow({ where: { key: 'RPGMAKER' }, select: { id: true } })
+  for (const { skills, ...fields } of CLASSES) {
+    const data = { ...fields, systemId: official.id, ownerId: null }
     const rpgClass = await prisma.rPGClass.upsert({
       where: { archetype: data.archetype },
       update: data,

@@ -60,18 +60,39 @@ model User {
   rpgSystems       RpgSystem[]
   creatures        Creature[]
   npcs             Npc[]
+  classes          RPGClass[]
   worlds           World[]
 }
 
+/// Classe de personagem. As 3 oficiais do RPG Maker (Ashen, Shard e Lumen) vêm com o app (sem dono);
+/// as outras são criadas pelos usuários, para o RPG Maker ou para outro sistema (decisão de 2026-12-12).
 model RPGClass {
-  id           Int           @id @default(autoincrement())
-  name         String        @db.VarChar(50)
-  description  String
-  archetype    ArchetypeType @unique
-  sparkFormula String        @db.VarChar(50)
+  id             Int            @id @default(autoincrement())
+  name           String         @db.VarChar(50)
+  description    String         @default("")
+  /// Só as 3 oficiais do RPG Maker; null = classe criada por um usuário.
+  archetype      ArchetypeType? @unique
+  /// RPG Maker: atributo que entra na Centelha com o POD (constitution, dexterity ou intelligence).
+  /// null nos outros sistemas, que não têm Centelha (classes/domain/class-rules.ts).
+  sparkAttribute String?        @db.VarChar(20)
+  /// Pública: aparece para todos em "Da comunidade" (e pode ser usada e copiada).
+  isPublic       Boolean        @default(false)
+
+  /// Sistema da classe: ela só aparece nas fichas dele.
+  systemId Int
+  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Cascade)
+  /// Dono; null = oficial (vem com o app, ninguém edita).
+  ownerId  Int?
+  owner    User?     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   skills     Skill[]
   characters Character[]
+
+  @@index([ownerId])
+  @@index([systemId])
 }
 
 model Skill {
@@ -85,7 +106,7 @@ model Skill {
   emberCost          Int     @default(0)
 
   classId Int
-  class   RPGClass @relation(fields: [classId], references: [id])
+  class   RPGClass @relation(fields: [classId], references: [id], onDelete: Cascade)
 
   @@unique([classId, name])
 }
@@ -246,7 +267,8 @@ model RpgSystem {
   /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
   sheetFields     Json     @default("[]")
   /// Partes da ficha base do RPG Maker que o sistema usa (systems/domain/base-parts.ts).
-  baseParts       String[] @default(["ARQUETIPO", "ATRIBUTOS", "PERICIAS", "HABILIDADES"])
+  /// O ARQUETIPO (Ashen/Shard/Lumen, Centelha e Brasa) é só do RPG Maker; os outros sistemas têm classes próprias.
+  baseParts       String[] @default(["ATRIBUTOS", "PERICIAS", "HABILIDADES"])
   /// Sem os Atributos: id do campo Recurso que vira a Vida da peça na mesa (null = sem Vida).
   lifeField       String?  @db.VarChar(20)
   /// Atributo do sistema (campo ATRIBUTO) usado no teste de iniciativa. null = a DES da ficha
@@ -263,6 +285,7 @@ model RpgSystem {
 
   tables     GameTable[]
   characters Character[]
+  classes    RPGClass[]
 
   @@index([ownerId])
   @@index([isPublic])

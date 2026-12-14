@@ -36,9 +36,14 @@
         <li v-for="(info, key) in ARCHETYPES" :key="key" class="rounded-md border border-line bg-raised px-3 py-2">
           <p class="font-display font-bold" :class="info.colorClass">{{ info.label }}</p>
           <p class="text-sm text-fg-muted">Foco: {{ info.focus }}</p>
-          <p class="text-sm text-fg-muted">Centelha = {{ SPARK_FORMULA_LABEL[key] }}</p>
+          <p class="text-sm text-fg-muted">Centelha = {{ sparkFormulaLabel(ARCHETYPE_SPARK_ATTRIBUTE[key]) }}</p>
         </li>
       </ul>
+      <p class="mt-2 text-sm text-fg-muted" data-testid="user-classes-rule">
+        Além delas, cada jogador ou Mestre pode criar as próprias classes no menu <strong class="text-fg">Classes</strong>, com
+        descrição e habilidades. A Centelha de uma classe criada usa um dos três atributos das classes oficiais:
+        <strong class="text-fg">(CON, DES ou INT + POD) ÷ 2</strong>.
+      </p>
     </section>
 
     <section>
@@ -142,7 +147,7 @@ import SectionTitle from '@/components/ui/SectionTitle.vue'
 import { ATTRIBUTE_ARRAY, ATTRIBUTE_ARRAY_TOTAL, damageTableRows, SOUL_PER_POWER, sizeTableRows } from '@/domain/derived-stats'
 import { ARCHETYPES, ATTRIBUTES } from '@/domain/labels'
 import { successThresholds } from '@/domain/test-rules'
-import { SPARK_FORMULA_LABEL } from '@/utils/spark'
+import { ARCHETYPE_SPARK_ATTRIBUTE, sparkFormulaLabel } from '@/utils/spark'
 
 const STATUS = [
   { label: 'Vida', rule: '(CON + TAM) ÷ 2' },

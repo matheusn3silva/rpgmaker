@@ -25,5 +25,11 @@ describe('usar habilidade (com e sem Brasa)', () => {
 
   it('passiva nunca é usada', () => {
     expect(skillUseProblem({ ...skill, type: 'PASSIVA' }, { spark: 9, embers: 9 })).toMatch(/passivas/)
+    expect(skillUseProblem({ ...skill, type: 'PASSIVA' }, { spark: null, embers: null })).toMatch(/passivas/)
+  })
+
+  it('sem Centelha (outro sistema): usa sem custo e não aprimora', () => {
+    expect(skillUseProblem({ ...skill, sparkCost: 50 }, { spark: null, embers: null })).toBeNull()
+    expect(skillUseProblem(skill, { spark: null, embers: null }, true)).toBe('Este sistema não tem aprimoramento com Brasa')
   })
 })

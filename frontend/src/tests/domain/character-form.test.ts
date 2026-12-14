@@ -115,6 +115,11 @@ describe('toCharacterPayload', () => {
     ])
   })
 
+  test('classe em qualquer sistema; 0 = sem classe', () => {
+    expect(toCharacterPayload({ ...emptyForm(), classId: 7 }, {}).classId).toBe(7)
+    expect(toCharacterPayload({ ...emptyForm(), classId: 0 }, {}).classId).toBeNull()
+  })
+
   test('a ficha de personagem não tem tipo nem ficha de NPC (NPCs ficam no menu NPCs)', () => {
     expect(emptyForm()).not.toHaveProperty('kind')
     expect(toCharacterPayload(emptyForm(), {})).not.toHaveProperty('npc')

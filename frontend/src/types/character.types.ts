@@ -1,16 +1,49 @@
 import type { TableWorld } from '@/types/world.types'
 import type { SkillType } from '@/domain/labels'
 import type { BasePart, SavedSheetField, SheetValues } from '@/types/system.types'
+/** As 3 classes oficiais do RPG Maker. */
+export type Archetype = 'ASHEN' | 'SHARD' | 'LUMEN'
+/** Atributo que entra na Centelha com o POD (RPG Maker). */
+export type SparkAttribute = 'constitution' | 'dexterity' | 'intelligence'
+
+/**
+ * Classe de personagem: as 3 oficiais do RPG Maker (Ashen, Shard e Lumen) ou uma criada por um
+ * usuário, para o RPG Maker ou para outro sistema (`GET /classes`).
+ */
 export interface RPGClass {
-    id: number,
-    name: string,
-    description: string,
-    archetype: 'ASHEN' | 'SHARD' | 'LUMEN',
-    sparkFormula: string
+    id: number
+    name: string
+    description: string
+    /** Só nas 3 oficiais. */
+    archetype: Archetype | null
+    /** RPG Maker: atributo da Centelha; `null` nos outros sistemas. */
+    sparkAttribute: SparkAttribute | null
+    sparkFormula: string | null
+    /** O sistema tem Centelha e Brasa (só o RPG Maker): as habilidades têm custo e aprimoramento. */
+    usesSpark: boolean
+    isPublic: boolean
+    official: boolean
+    isMine: boolean
+    ownerName: string | null
+    system: { id: number; name: string; key: string | null }
+    skillCount: number
+    /** Em quantas fichas a classe está (só para o dono). */
+    characterCount: number | null
 }
 
 export interface RPGClassWithSkills extends RPGClass {
     skills: ClassSkill[]
+    canEdit: boolean
+}
+
+/** Corpo do POST/PATCH /classes. Na edição, `skills` substitui a lista inteira. */
+export interface ClassInput {
+    systemId?: number
+    name: string
+    description: string
+    sparkAttribute?: SparkAttribute
+    isPublic: boolean
+    skills: Omit<ClassSkill, 'id'>[]
 }
 
 export interface ClassSkill {
@@ -108,7 +141,7 @@ export interface CharacterSummary {
     /** `null` quando o sistema da ficha não usa o Arquétipo. */
     classId: number | null
     class_name: string | null
-    archetype: 'ASHEN' | 'SHARD' | 'LUMEN' | null
+    archetype: Archetype | null
     /** Sistema de RPG da ficha (a mesa só aceita fichas do sistema dela). */
     system?: CharacterSystem
     /** Mundo da ficha (só entra nas mesas desse mundo ou sem mundo). */
@@ -133,6 +166,8 @@ export interface Character extends CharacterSummary {
     status: CharacterStatus | null
     proficiencies: CharacterProficiency[]
     skills: CharacterSkill[]
+    /** RPG Maker: atributo da Centelha da classe (`null` sem classe ou em outro sistema). */
+    sparkAttribute?: SparkAttribute | null
     sparkFormula: string | null
     /** Valores da ficha própria do sistema (`{}` quando o sistema não tem campos). */
     systemSheet?: SheetValues

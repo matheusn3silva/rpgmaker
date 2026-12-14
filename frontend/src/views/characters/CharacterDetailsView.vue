@@ -20,9 +20,9 @@
                 <h1 class="font-display text-2xl font-bold text-fg break-words sm:text-3xl">{{ character.name }}</h1>
                 <p class="mt-1 text-sm text-fg-muted">
                   {{ character.race }}
-                  <template v-if="archetype">
-                    · <span class="font-semibold" :class="archetype.colorClass">{{ character.class_name }}</span>
-                    <span class="text-fg-faint"> ({{ archetype.focus }})</span>
+                  <template v-if="character.class_name">
+                    · <span class="font-semibold" :class="archetype?.colorClass ?? 'text-accent'">{{ character.class_name }}</span>
+                    <span v-if="archetype" class="text-fg-faint"> ({{ archetype.focus }})</span>
                   </template>
                 </p>
               </div>
@@ -46,7 +46,7 @@
                   :value="character.status.spark"
                   icon="sparkles"
                   color-class="text-spark"
-                  :hint="character.archetype ? SPARK_FORMULA_LABEL[character.archetype] : undefined"
+                  :hint="character.sparkAttribute ? sparkFormulaLabel(character.sparkAttribute) : undefined"
                 />
                 <ResourceStat label="Brasa" :value="character.status.embers" icon="flame" color-class="text-ember" />
               </template>
@@ -68,8 +68,9 @@
         <TabSkills
           v-else-if="activeTab === 'skills'"
           :character-id="character.id"
-          :class-id="uses('ARQUETIPO') ? character.classId : null"
+          :class-id="character.classId"
           :hide-own="!uses('HABILIDADES')"
+          :show-costs="uses('ARQUETIPO')"
           :character-skills="character.skills ?? []"
         />
         <TabSystemSheet
@@ -105,7 +106,7 @@ import TabSystemSheet from '@/components/character/tabs/TabSystemSheet.vue'
 import { ARCHETYPES, gradeLabel } from '@/domain/labels'
 import { characterFileName, toCharacterFile } from '@/domain/character-transfer'
 import { downloadJson } from '@/utils/download'
-import { SPARK_FORMULA_LABEL } from '@/utils/spark'
+import { sparkFormulaLabel } from '@/utils/spark'
 import { useCharacterStore } from '@/stores/character.store'
 import { hasPart, partsOf } from '@/domain/system-sheet'
 import type { BasePart } from '@/types/system.types'
@@ -125,15 +126,15 @@ const store = useCharacterStore()
 const activeTab = ref<TabId>('general')
 
 const character = computed(() => store.currentCharacter)
-/** Sem arquétipo quando o sistema da ficha não usa essa parte. */
+/** Só as 3 classes oficiais têm arquétipo (cor e foco). */
 const archetype = computed(() => (character.value?.archetype ? ARCHETYPES[character.value.archetype] : null))
 /** Partes da ficha base que o sistema da ficha usa. */
 const uses = (part: BasePart) => hasPart(partsOf(character.value?.system), part)
-/** Aba de cada parte da ficha base (a de Habilidades também mostra as de classe). */
+/** Aba de cada parte da ficha base (a de Habilidades também mostra as da classe, em qualquer sistema). */
 const TAB_PARTS: Partial<Record<TabId, () => boolean>> = {
   attributes: () => uses('ATRIBUTOS'),
   proficiencies: () => uses('PERICIAS'),
-  skills: () => uses('ARQUETIPO') || uses('HABILIDADES'),
+  skills: () => !!character.value?.classId || uses('HABILIDADES'),
 }
 /** A aba "Ficha do sistema" só aparece se o sistema tiver campos próprios. */
 const tabs = computed(() =>

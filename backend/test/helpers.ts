@@ -62,18 +62,26 @@ export async function loginAs(app: INestApplication, prisma: PrismaService, emai
   return res.headers['set-cookie'] as unknown as string[]
 }
 
-/** Garante uma classe por arquétipo (upsert — `archetype` é único). */
 /** Id do sistema oficial (criado pela migration de Sistemas de RPG; o clearDatabase não apaga). */
 export async function officialSystemId(prisma: PrismaService): Promise<number> {
   return (await prisma.rpgSystem.findUniqueOrThrow({ where: { key: 'RPGMAKER' }, select: { id: true } })).id
 }
 
+const SPARK_ATTRIBUTE = { ASHEN: 'constitution', SHARD: 'dexterity', LUMEN: 'intelligence' } as const
+
+/** Garante uma classe oficial por arquétipo (upsert — `archetype` é único), do sistema RPG Maker. */
 export async function ensureClass(prisma: PrismaService, archetype: 'ASHEN' | 'SHARD' | 'LUMEN' = 'ASHEN') {
   const name = archetype.charAt(0) + archetype.slice(1).toLowerCase()
   return prisma.rPGClass.upsert({
     where: { archetype },
     update: {},
-    create: { name, description: 'Classe de teste', archetype, sparkFormula: 'X+POD/2' },
+    create: {
+      name,
+      description: 'Classe de teste',
+      archetype,
+      sparkAttribute: SPARK_ATTRIBUTE[archetype],
+      systemId: await officialSystemId(prisma),
+    },
   })
 }
 

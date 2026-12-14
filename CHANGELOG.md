@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Classes criadas por vocês**
+- Novo menu **Classes**, ao lado de Sistemas. Lá estão as três oficiais do RPG Maker (**Ashen**, **Shard** e **Lumen**) e as classes que você cria.
+- Para criar, toque em **Nova classe** e escolha o sistema. No RPG Maker, a classe escolhe o atributo da **Centelha**: **CON**, **DES** ou **INT** (com o POD, dividido por 2, como nas oficiais).
+- Nos outros sistemas, a classe (como Cavaleiro, Mago ou Arqueiro) tem nome, descrição e habilidades. Centelha e Brasa são só do RPG Maker, então as habilidades dessas classes não têm esses custos.
+- Toda ficha da classe ganha as habilidades dela. Na ficha, a classe fica em **Dados gerais**: no RPG Maker ela é obrigatória; nos outros sistemas, opcional.
+- Marque **Pública** para que todos usem e copiem a sua classe. Uma classe privada aparece também para os jogadores das suas mesas. **Fazer uma cópia** cria uma classe sua a partir de qualquer outra, inclusive das oficiais.
+- O **Arquétipo** (Ashen, Shard e Lumen, com Centelha e Brasa) agora é só do RPG Maker. Os sistemas criados por vocês deixaram de oferecer essa parte, e as fichas deles que tinham um arquétipo ficaram sem classe e sem Centelha e Brasa. As **Habilidades** desses sistemas continuam, agora sem precisar do Arquétipo.
+
 **NPCs com menu próprio**
 - Os NPCs ganharam o menu **NPCs**, ao lado do Bestiário. Só o Mestre cria e vê a ficha deles.
 - A ficha é a ficha de NPC do sistema: nome, imagem, ocupação, personalidade, **Vida**, **Movimento** e **DES** (para a iniciativa), mais localização, aparência, motivação, segredo, relação com os jogadores e notas. O **NPC Importante** tem também vários segredos, papel na história, histórico, conexões, ganchos e arco. O combate (Defesa e ataques) é opcional.

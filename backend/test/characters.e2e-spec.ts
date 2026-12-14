@@ -106,7 +106,7 @@ describe('POST /characters', () => {
       .set('Cookie', cookie)
       .send({ name: 'X', race: 'Y', classId: 99999 })
     expect(badClass.status).toBe(400)
-    expect(badClass.body.message).toBe('Classe inválida')
+    expect(badClass.body.message).toBe('Escolha uma classe do sistema da ficha')
 
     const badProf = await http()
       .post('/characters')
@@ -417,11 +417,11 @@ describe('fichas por sistema de RPG', () => {
     const b = await createCharacter(cookie, { name: 'Tomé', systemId: mine })
 
     expect((await http().get(`/characters/${a}`).set('Cookie', cookie)).body.system).toEqual({ id: official, name: 'RPG Maker', key: 'RPGMAKER', sheetFields: [], baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
-    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, sheetFields: [], baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
+    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, sheetFields: [], baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
 
     const only = await http().get(`/characters?systemId=${mine}`).set('Cookie', cookie).expect(200)
     expect(only.body.data.map((c: { name: string }) => c.name)).toEqual(['Tomé'])
-    expect(only.body.data[0].system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] })
+    expect(only.body.data[0].system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] })
   })
 
   it('não usa o sistema privado de outra pessoa; manter o mesmo na edição sempre vale', async () => {

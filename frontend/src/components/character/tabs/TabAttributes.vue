@@ -26,7 +26,6 @@ import { computed } from 'vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import { damageBonus, damageBonusLabel } from '@/domain/derived-stats'
 import { ATTRIBUTES } from '@/domain/labels'
-import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '@/utils/spark'
 import type { Character, CharacterAttributes } from '@/types/character.types'
 import AttributeBar from './AttributeBar.vue'
 
@@ -34,9 +33,9 @@ const props = defineProps<{ character: Character }>()
 
 const combat = computed(() => damageBonus(props.character.attributes ?? { strength: 0, size: 0 }))
 
-/** Destaca os atributos que formam a Centelha do arquétipo (atributo principal + Poder). */
+/** Destaca os atributos que formam a Centelha da classe (o atributo dela + Poder; só no RPG Maker). */
 function isPrimary(key: keyof CharacterAttributes) {
-  const archetype = props.character.archetype
-  return key === 'power' || (!!archetype && key === ARCHETYPE_PRIMARY_ATTRIBUTE[archetype])
+  const attribute = props.character.sparkAttribute
+  return !!attribute && (key === 'power' || key === attribute)
 }
 </script>

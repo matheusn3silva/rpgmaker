@@ -19,6 +19,6 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import CharacterAvatar from '../CharacterAvatar.vue'
 import type { Archetype } from '@/domain/labels'
 
-defineProps<{ src: string | null; name: string; archetype?: Archetype; error?: string }>()
+defineProps<{ src: string | null; name: string; archetype?: Archetype | null; error?: string }>()
 defineEmits<{ select: [event: Event] }>()
 </script>

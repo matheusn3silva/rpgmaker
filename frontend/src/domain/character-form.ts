@@ -106,8 +106,8 @@ export function proficiencyValuesFrom(character: Pick<Character, 'proficiencies'
 export type FormErrors = Partial<Record<'name' | 'race' | 'classId' | 'personality' | 'occupation', string>>
 
 /**
- * Mesmas regras do backend, com mensagens por campo. O arquétipo só é obrigatório
- * quando o sistema da ficha usa o Arquétipo (`parts`, de domain/system-sheet.ts).
+ * Mesmas regras do backend, com mensagens por campo. A classe só é obrigatória no RPG Maker
+ * (o sistema com o Arquétipo; `parts`, de domain/system-sheet.ts); nos outros, é opcional.
  */
 export function validateForm(form: CharacterForm, parts: readonly BasePart[] = ALL_BASE_PARTS): FormErrors {
   const errors: FormErrors = {}
@@ -126,14 +126,14 @@ export function validateForm(form: CharacterForm, parts: readonly BasePart[] = A
  * ausente e o backend grava null (é assim que se "apaga" personalidade/ocupação).
  * Todas as perícias do catálogo são enviadas (0 nas não preenchidas).
  */
-export function toCharacterPayload(form: CharacterForm, proficiencyValues: Record<number, number>, parts: readonly BasePart[] = ALL_BASE_PARTS) {
+export function toCharacterPayload(form: CharacterForm, proficiencyValues: Record<number, number>) {
   const { status, ...rest } = form
   return {
     ...rest,
     // Ficha nova: sem os status (o servidor calcula). Depois: os valores editados.
     ...(status ? statusFrom(status) : {}),
-    // Sistema sem Arquétipo: a ficha fica sem classe (o servidor também descarta)
-    classId: hasPart(parts, 'ARQUETIPO') ? form.classId : null,
+    // Qualquer sistema pode ter classe (as dele); 0 = sem classe
+    classId: form.classId || null,
     personality: form.personality.trim() || undefined,
     occupation: form.occupation.trim() || undefined,
     history: form.history.trim() ? form.history : undefined,

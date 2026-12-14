@@ -74,7 +74,7 @@
           <span
             v-else-if="token.character"
             class="font-display font-bold"
-            :class="token.character.class ? LETTER[token.character.class.archetype] : 'text-fg-muted'"
+            :class="token.character.class?.archetype ? LETTER[token.character.class.archetype] : 'text-fg-muted'"
             :style="{ fontSize: `${26 * token.size}px` }"
           >
             {{ token.name.charAt(0) }}
@@ -504,7 +504,7 @@ function tokenStyle(token: BoardToken) {
 function ringClass(token: BoardToken) {
   if (!token.character) return 'border-danger'
   // Sem arquétipo (sistema que não usa essa parte): aro neutro
-  return token.character.class ? RING[token.character.class.archetype] : 'border-line-strong'
+  return token.character.class?.archetype ? RING[token.character.class.archetype] : 'border-line-strong'
 }
 
 function showHp(token: BoardToken) {

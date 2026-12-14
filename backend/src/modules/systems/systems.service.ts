@@ -8,9 +8,9 @@ import {
   normalizeBaseParts,
   normalizeInitiativeField,
   normalizeLifeField,
-  readBaseParts,
   readInitiativeField,
   readLifeField,
+  userBaseParts,
   type BasePart,
 } from './domain/base-parts'
 import type { CreateSystemDto, UpdateSystemDto } from './dto/system-input.dto'
@@ -117,7 +117,8 @@ export class SystemsService {
         testRule: source.testRule,
         quickRolls: source.quickRolls ?? [],
         sheetFields: source.sheetFields ?? [],
-        baseParts: readBaseParts(source.baseParts),
+        // A cópia do RPG Maker fica sem o Arquétipo (só o oficial tem); as classes oficiais não vão junto
+        baseParts: userBaseParts(source.baseParts),
         lifeField: source.lifeField,
         initiativeField: source.initiativeField,
         isPublic: false,
@@ -169,7 +170,7 @@ export class SystemsService {
       if (!result.ok) throw new BadRequestException(result.error)
       fields = result.value
     }
-    let parts: BasePart[] = current ? readBaseParts(current.baseParts) : readBaseParts(undefined)
+    let parts: BasePart[] = current ? userBaseParts(current.baseParts) : userBaseParts()
     if (dto.baseParts) {
       const result = normalizeBaseParts(dto.baseParts)
       if (!result.ok) throw new BadRequestException(result.error)

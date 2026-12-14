@@ -93,7 +93,7 @@ describe('calculatedStatus', () => {
   it('junta Vida, Centelha, Brasa, Alma e Movimento', () => {
     const a = { ...base, strength: 16, constitution: 14, size: 12, power: 13 }
     // Ashen: Centelha = (CON 14 + POD 13) / 2 = 13; Brasa = 13 / 2 = 6
-    expect(calculatedStatus('ASHEN', a)).toEqual({ vitality: 13, spark: 13, embers: 6, soul: 156, movement: 8 })
+    expect(calculatedStatus('constitution', a)).toEqual({ vitality: 13, spark: 13, embers: 6, soul: 156, movement: 8 })
   })
 
   it('sem arquétipo: sem Centelha e sem Brasa', () => {

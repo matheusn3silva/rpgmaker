@@ -115,6 +115,7 @@ const NAV: { label: string; icon: IconName; to?: string }[] = [
   { label: 'Mesas', icon: 'board', to: '/tables' },
   { label: 'Mundos', icon: 'globe', to: '/worlds' },
   { label: 'Sistemas', icon: 'library', to: '/systems' },
+  { label: 'Classes', icon: 'swords', to: '/classes' },
   { label: 'NPCs', icon: 'mask', to: '/npcs' },
   { label: 'Bestiário', icon: 'skull', to: '/bestiary' },
   { label: 'Tutorial', icon: 'book', to: '/tutorial' },

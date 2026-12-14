@@ -146,8 +146,9 @@ export class TablePlayService {
   }
 
   /**
-   * Usar habilidade (`domain/skill-use.ts`): gasta a Centelha da peça (e a Brasa, se aprimorada)
-   * e rola o dano escrito na descrição. Não há teste: habilidades não têm chance de erro.
+   * Usar habilidade (`domain/skill-use.ts`): no RPG Maker, gasta a Centelha da peça (e a Brasa,
+   * se aprimorada); nos outros sistemas não há Centelha nem Brasa (nem aprimoramento). Rola o dano
+   * escrito na descrição. Não há teste: habilidades não têm chance de erro.
    * Tudo numa mensagem só no chat; o dano (se houver) é a própria rolagem da mensagem.
    */
   private async useSkill(userId: number, tableId: number, dto: RollDto) {
@@ -159,12 +160,15 @@ export class TablePlayService {
       select: { classId: true },
     })
     const { parts } = await this.systemSheet(token.characterId)
-    requirePart(parts, dto.skillOrigin === 'class' ? 'ARQUETIPO' : 'HABILIDADES')
-    // A Centelha que as habilidades gastam vem do arquétipo: ficha sem arquétipo não usa
-    if (character.classId === null) throw new BadRequestException('Escolha o arquétipo da ficha para usar habilidades')
+    if (dto.skillOrigin !== 'class') requirePart(parts, 'HABILIDADES')
+    const usesSpark = hasPart(parts, 'ARQUETIPO')
+    // No RPG Maker, a Centelha que as habilidades gastam vem da classe: ficha sem classe não usa
+    if (character.classId === null && (usesSpark || dto.skillOrigin === 'class')) {
+      throw new BadRequestException('Escolha a classe da ficha para usar habilidades')
+    }
     const skill =
       dto.skillOrigin === 'class'
-        ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId } })
+        ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId ?? undefined } })
         : await this.prisma.characterSkill.findFirst({ where: { id: dto.skillId, characterId: token.characterId } })
     if (!skill) throw new NotFoundException('Habilidade não encontrada')
 
@@ -172,15 +176,18 @@ export class TablePlayService {
     const spark = board.spark ?? 0
     const embers = board.embers ?? 0
     const upgrade = dto.upgrade === true
-    const problem = skillUseError(skill, spark, upgrade, embers)
+    if (upgrade && !usesSpark) throw new BadRequestException('Este sistema não tem aprimoramento com Brasa')
+    // Sem Centelha (outros sistemas), a habilidade não custa nada
+    const sparkCost = usesSpark ? skill.sparkCost : 0
+    const problem = skillUseError({ ...skill, sparkCost }, spark, upgrade, embers)
     if (problem) throw new BadRequestException(problem)
 
     // Gasta a Centelha (e a Brasa, se aprimorada)
     const emberCost = upgrade ? skill.emberCost : 0
-    if (skill.sparkCost > 0 || emberCost > 0) {
+    if (sparkCost > 0 || emberCost > 0) {
       const updated = await this.prisma.tableToken.update({
         where: { id: token.id },
-        data: { spark: spark - skill.sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
+        data: { spark: spark - sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
         include: TOKEN_INCLUDE,
       })
       this.events.tokenUpdated(tableId, toBoardToken(updated), userId, await this.access.audienceOf(tableId, updated.sceneId))
@@ -191,7 +198,7 @@ export class TablePlayService {
     const parsedDamage = damageFormula ? parseFormula(damageFormula) : null
     const damage = parsedDamage?.ok ? rollTerms(parsedDamage.formula, parsedDamage.terms) : NO_ROLL
 
-    const skillInfo = { name: skill.name, sparkCost: skill.sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
+    const skillInfo = { name: skill.name, sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
     const roll = { ...damage, skill: skillInfo }
     return this.publish(tableId, {
       tableId,
@@ -238,8 +245,9 @@ export class TablePlayService {
       photoUrl: character.photoUrl,
       /** Partes da ficha base do RPG Maker que o sistema usa. */
       baseParts: parts,
-      className: has('ARQUETIPO') ? (character.class?.name ?? null) : null,
-      archetype: has('ARQUETIPO') ? (character.class?.archetype ?? null) : null,
+      /** Classe (qualquer sistema); `archetype` só nas 3 oficiais do RPG Maker. */
+      className: character.class?.name ?? null,
+      archetype: character.class?.archetype ?? null,
       attributes: withAttributes ? attributes : null,
       /** Dano Extra (FOR + TAM), calculado na hora. */
       derived: withAttributes ? damageBonus(character.attributes!) : null,
@@ -260,7 +268,7 @@ export class TablePlayService {
         value: p.value,
       })),
       skills: [
-        ...(has('ARQUETIPO') ? (character.class?.skills ?? []) : []).map((s) => ({ ...pickSkill(s), origin: 'class' as const })),
+        ...(character.class?.skills ?? []).map((s) => ({ ...pickSkill(s), origin: 'class' as const })),
         ...(has('HABILIDADES') ? character.skills : []).map((s) => ({ ...pickSkill(s), origin: 'character' as const })),
       ],
       macros: character.macros.map((m) => ({ id: m.id, name: m.name, formula: m.formula })),

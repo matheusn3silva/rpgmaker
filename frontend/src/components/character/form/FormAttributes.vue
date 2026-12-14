@@ -55,17 +55,19 @@
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <CalculatedStat label="Vida" formula="(CON + TAM) ÷ 2" :value="preview.vitality" tone="text-vitality" />
         <CalculatedStat
+          v-if="usesSpark"
           label="Centelha"
-          :formula="selectedClass ? SPARK_FORMULA_LABEL[selectedClass.archetype] : ''"
+          :formula="sparkAttribute ? sparkFormulaLabel(sparkAttribute) : ''"
           :value="sparkPreview"
           tone="text-spark"
           empty="Escolha uma classe"
           data-testid="spark-preview"
         />
         <CalculatedStat
+          v-if="usesSpark"
           label="Brasa"
-          :formula="selectedClass ? 'POD ÷ 2' : ''"
-          :value="selectedClass ? preview.embers : null"
+          :formula="sparkAttribute ? 'POD ÷ 2' : ''"
+          :value="sparkAttribute ? preview.embers : null"
           tone="text-ember"
           empty="Escolha uma classe"
           data-testid="embers-preview"
@@ -97,14 +99,25 @@ import {
   sizeHint,
   soul,
 } from '@/domain/derived-stats'
-import { ARCHETYPE_PRIMARY_ATTRIBUTE, SPARK_FORMULA_LABEL } from '@/utils/spark'
+import { sparkFormulaLabel } from '@/utils/spark'
 import { calculatedStatus, EDITABLE_STATUS_KEYS, MAX_STATUS_VALUE, needsArchetype, STATUS_LABELS } from '@/domain/editable-status'
 import type { CharacterForm } from '@/domain/character-form'
-import type { CharacterAttributes, RPGClass } from '@/types/character.types'
+import type { CharacterAttributes, SparkAttribute } from '@/types/character.types'
 
 const form = defineModel<CharacterForm>('form', { required: true })
 
-const props = defineProps<{ selectedClass: RPGClass | null; sparkPreview: number | null }>()
+const props = withDefaults(
+  defineProps<{
+    /** Atributo da Centelha da classe escolhida (`null` sem classe ou fora do RPG Maker). */
+    sparkAttribute: SparkAttribute | null
+    sparkPreview: number | null
+    /** O sistema da ficha tem Centelha e Brasa (só o RPG Maker). */
+    usesSpark?: boolean
+  }>(),
+  { usesSpark: true },
+)
+
+const sparkAttribute = computed(() => (props.usesSpark ? props.sparkAttribute : null))
 
 /** Soma dos atributos, para comparar com a distribuição sugerida. */
 const total = computed(() => ATTRIBUTES.reduce((sum, { key }) => sum + (Number(form.value[key]) || 0), 0))
@@ -119,10 +132,10 @@ const preview = computed(() => ({
 }))
 
 /** O cálculo pelos atributos (sugestão depois da criação). */
-const calculated = computed(() => calculatedStatus(props.selectedClass?.archetype ?? null, form.value))
+const calculated = computed(() => calculatedStatus(sparkAttribute.value, form.value))
 
-/** Centelha e Brasa só aparecem com uma classe. */
-const editableKeys = computed(() => EDITABLE_STATUS_KEYS.filter((key) => props.selectedClass || !needsArchetype(key)))
+/** Centelha e Brasa só aparecem com uma classe que tenha Centelha (RPG Maker). */
+const editableKeys = computed(() => EDITABLE_STATUS_KEYS.filter((key) => sparkAttribute.value || !needsArchetype(key)))
 
 function useCalculation() {
   form.value.status = { ...calculated.value }
@@ -130,7 +143,7 @@ function useCalculation() {
 
 /** Destaca os campos que entram no cálculo da Centelha. */
 function isSparkAttribute(key: keyof CharacterAttributes) {
-  if (!props.selectedClass) return false
-  return key === 'power' || key === ARCHETYPE_PRIMARY_ATTRIBUTE[props.selectedClass.archetype]
+  if (!sparkAttribute.value) return false
+  return key === 'power' || key === sparkAttribute.value
 }
 </script>
