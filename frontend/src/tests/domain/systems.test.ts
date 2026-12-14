@@ -86,10 +86,13 @@ describe('formulário', () => {
       sheetFields: [{ id: 'san', label: 'Sanidade', type: 'RECURSO' }],
       baseParts: ['PERICIAS'],
       lifeField: 'san',
+      initiativeField: 'agi',
       canEdit: true,
       canUse: true,
     }
     const form = systemToForm(detail)
+    expect(form.initiativeField).toBe('agi')
+    expect(systemToForm({ ...detail, initiativeField: undefined }).initiativeField).toBeNull()
     expect(form).toMatchObject({ name: 'Zumbis', rules: 'R', quickRolls: [{ name: 'A', formula: '1d6' }] })
     form.quickRolls[0]!.name = 'B'
     expect(detail.quickRolls[0]!.name).toBe('A')
@@ -123,7 +126,8 @@ describe('formulário', () => {
       quickRolls: [{ name: ' Queda ', formula: '1d6 + 1' }, { name: '', formula: '' }],
     })
     expect(payload).toMatchObject({ name: 'Meu', description: 'd', quickRolls: [{ name: 'Queda', formula: '1d6+1' }] })
-    expect(payload).toMatchObject({ baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
+    // O sistema novo usa a ficha base sem o Arquétipo (Ashen, Shard e Lumen são só do RPG Maker)
+    expect(payload).toMatchObject({ baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
   })
 
   it('payload: a Vida na mesa só vai sem os Atributos e se ainda for um Recurso', () => {
@@ -132,6 +136,14 @@ describe('formulário', () => {
     expect(systemPayload({ ...form, baseParts: [] }).lifeField).toBe('pv')
     expect(systemPayload({ ...form, baseParts: ['ATRIBUTOS'] }).lifeField).toBeNull()
     expect(systemPayload({ ...form, baseParts: [], sheetFields: [] }).lifeField).toBeNull()
+  })
+
+  it('payload: o atributo da iniciativa só vai se ainda for um Atributo da ficha', () => {
+    const fields = [{ id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' as const }]
+    const form = { ...emptySystemForm(), name: 'd20', sheetFields: fields, initiativeField: 'agi' }
+    expect(emptySystemForm().initiativeField).toBeNull()
+    expect(systemPayload(form).initiativeField).toBe('agi')
+    expect(systemPayload({ ...form, sheetFields: [] }).initiativeField).toBeNull()
   })
 })
 

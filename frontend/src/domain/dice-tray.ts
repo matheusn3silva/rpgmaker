@@ -1,12 +1,10 @@
 /**
- * Bandeja de dados da Mesa e animação das rolagens (regras puras).
+ * Animação das rolagens da Mesa (regras puras). A bandeja de dados da barra de ferramentas
+ * saiu em 2026-12-14 (pedido do autor): os dados ficam no chat e na fórmula.
  * Quem sorteia é sempre o servidor: a animação só "gira" números aleatórios
  * até o resultado chegar e então mostra os dados de verdade.
  */
 import type { RollResult } from '@/types/play.types'
-import { ROLL_DICE } from './dice'
-
-export const DICE_TRAY = { minCount: 1, maxCount: 20, sides: ROLL_DICE } as const
 
 /** Quantos dados aparecem na animação (o resto vira "+N"). */
 export const MAX_ANIMATED_DICE = 12
@@ -24,18 +22,6 @@ export interface DieFace {
 }
 
 export type DieShape = 'd4' | 'd6' | 'd8' | 'd10' | 'd12' | 'd20' | 'round'
-
-/** Quantidade digitada → inteiro entre 1 e 20. */
-export function clampDiceCount(value: unknown): number {
-  const n = Math.round(Number(value))
-  if (!Number.isFinite(n)) return DICE_TRAY.minCount
-  return Math.min(Math.max(n, DICE_TRAY.minCount), DICE_TRAY.maxCount)
-}
-
-/** `3` dados de `6` lados → `3d6`. */
-export function trayFormula(count: number, sides: number): string {
-  return `${clampDiceCount(count)}d${sides}`
-}
 
 /** Linhas de uma rolagem repetida que cabem na animação (o resto fica no chat). */
 export const MAX_ANIMATED_LINES = 6
@@ -66,18 +52,17 @@ export function rollLines(roll: RollResult): RollLine[] | null {
   return roll.repeat?.length ? roll.repeat.map((r) => ({ faces: termFaces(r), total: r.total })) : null
 }
 
-/** Dados "em branco" enquanto o servidor sorteia (a bandeja já sabe quantos e de quantos lados). */
-export function pendingFaces(count: number, sides: number): DieFace[] {
-  return Array.from({ length: clampDiceCount(count) }, () => ({ sides, value: sides, kept: true }))
-}
-
 /** Número aleatório só para a animação (nunca é o resultado). */
 export function randomFace(sides: number, random: () => number = Math.random): number {
   return 1 + Math.floor(random() * sides)
 }
 
-/** Formato do dado desenhado (d100 e dados fora do comum ficam redondos). */
+/**
+ * Formato do dado desenhado. Dados maiores que o d20 (d22, d100…) usam o desenho do d20
+ * (pedido do autor em 2026-12-14); os menores fora do comum (d3, d7…) ficam redondos.
+ */
 export function dieShape(sides: number): DieShape {
+  if (sides > 20) return 'd20'
   const shapes: Record<number, DieShape> = { 4: 'd4', 6: 'd6', 8: 'd8', 10: 'd10', 12: 'd12', 20: 'd20' }
   return shapes[sides] ?? 'round'
 }

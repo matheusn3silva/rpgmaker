@@ -37,6 +37,7 @@ const token = (id: number, x: number, y: number, ownerId = 1): BoardToken => ({
   maxEmbers: null,
   character: null,
   creature: null,
+  npc: null,
   pulses: null,
   emberPulses: null,
   shield: 0,

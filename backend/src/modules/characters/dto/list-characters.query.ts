@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer'
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator'
-import { CHARACTER_KINDS, type CharacterKind } from '../domain/npc-sheet'
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { CHARACTER_SEARCH_MAX } from '../domain/list-filter'
 
 export class ListCharactersQuery {
   @IsOptional()
@@ -17,11 +17,6 @@ export class ListCharactersQuery {
   @Max(50, { message: 'O limite máximo é 50 por página' })
   limit: number = 6
 
-  /** Só personagens ou só NPCs (sem o filtro, todos). */
-  @IsOptional()
-  @IsIn(CHARACTER_KINDS as unknown as string[], { message: 'Tipo inválido' })
-  kind?: CharacterKind
-
   /** Só as fichas de um sistema de RPG. */
   @IsOptional()
   @Type(() => Number)
@@ -35,4 +30,10 @@ export class ListCharactersQuery {
   @IsInt({ message: 'Mundo inválido' })
   @Min(0, { message: 'Mundo inválido' })
   worldId?: number
+
+  /** Parte do nome (sem diferenciar maiúsculas). */
+  @IsOptional()
+  @IsString({ message: 'Busca inválida' })
+  @MaxLength(CHARACTER_SEARCH_MAX, { message: `A busca pode ter até ${CHARACTER_SEARCH_MAX} letras` })
+  search?: string
 }

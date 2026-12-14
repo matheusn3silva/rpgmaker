@@ -3,16 +3,30 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { TOKEN_INCLUDE, toBoardToken } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
-import { parseFormula, parseRepeatFormula, rollRepeated, rollTerms } from './domain/dice'
+import { parseFormula, parseRepeatFormula, rollRepeated, rollTerms, type RollResult } from './domain/dice'
 import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule } from '../systems/domain/test-rules'
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
-import { damageApplies, skillTestAttribute, skillUseError, skillUseFormula } from './domain/skill-use'
-import type { CreateMacroDto, RollDto } from './dto/play-input.dto'
+import { skillUseError, skillUseFormula } from './domain/skill-use'
+import { resourceShortage, skillResourceFields, skillResourceUse } from '../systems/domain/skill-resource'
+import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-input.dto'
+import { sheetStatusChange, sheetStatusKeys } from './domain/sheet-status'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
-import { npcOf } from '../characters/domain/npc-sheet'
-import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
+import {
+  isRollable,
+  listRollCell,
+  numericValue,
+  readResource,
+  readSheetFields,
+  readSheetValues,
+  TABLE_EDITABLE_TYPES,
+  tableFieldValue,
+  type SheetField,
+  type SheetValues,
+} from '../systems/domain/sheet-template'
+import { npcRollableField, readNpcSystemSheet } from '../npcs/domain/npc-system-sheet'
+import { listRollFormula, sheetRollFormula, type BaseAttributes } from '../systems/domain/sheet-formula'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
 import { DEAD_TOKEN } from './domain/token-death'
 import { BASE_PART_LABELS, hasPart, readBaseParts, readLifeField, type BasePart } from '../systems/domain/base-parts'
@@ -33,8 +47,47 @@ function modeFor(token: { effects: Prisma.JsonValue }, requested: TestMode = 'NO
   return { mode: testModeWithEffects(requested, effects), ...(names.length ? { effects: names } : {}) }
 }
 
+/** Teste de um Atributo ou Perícia da ficha do sistema (de personagem ou de NPC). */
+function sheetFieldTest(field: SheetField | null, values: SheetValues, mode: Pick<TestRequest, 'mode' | 'effects'>): TestRequest {
+  if (!field) throw new NotFoundException('Campo da ficha não encontrado')
+  return {
+    kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO',
+    name: field.label,
+    value: numericValue(values, field.id),
+    ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
+    ...mode,
+  }
+}
+
+/** Campos da ficha que rolam dados (sem teste): a Rolagem e as linhas da Lista. */
+const rollsDice = (field: SheetField) => field.type === 'ROLAGEM' || field.type === 'LISTA'
+
+/**
+ * Dados de um campo da ficha, com os valores dos campos no lugar: a fórmula da ROLAGEM ou a
+ * coluna Rolagem da linha pedida da LISTA (`listRow`, `listColumn`), com o nome para o chat.
+ */
+function sheetDiceRoll(
+  field: SheetField,
+  fields: SheetField[],
+  values: SheetValues,
+  dto: Pick<RollDto, 'listRow' | 'listColumn'>,
+  base?: BaseAttributes,
+): { formula: string; label: string } {
+  if (field.type === 'LISTA') {
+    const cell = listRollCell(field, values, dto.listRow, dto.listColumn)
+    if (!cell) throw new NotFoundException('Rolagem da lista não encontrada')
+    return { formula: listRollFormula(cell.formula, fields, values, base), label: cell.label }
+  }
+  const formula = sheetRollFormula(field, fields, values, base)
+  if (!formula) throw new BadRequestException('Esta rolagem da ficha está sem fórmula')
+  return { formula, label: field.label }
+}
+
 /** Mensagens por página do chat. */
 export const MESSAGES_PAGE = 50
+
+/** Habilidade sem dano escrito: a mensagem registra o uso, sem dados. */
+const NO_ROLL: RollResult = { formula: '', terms: [], total: 0 }
 
 /**
  * O "jogo" na mesa: chat, rolagens (sempre calculadas aqui) e a ficha dos
@@ -82,7 +135,22 @@ export class TablePlayService {
     if (dto.tokenId !== undefined) {
       const token = await this.access.controllableToken(userId, tableId, dto.tokenId)
       characterName = toBoardToken(token).name
-      if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
+      if (token.npcId && dto.sheetField !== undefined) {
+        // NPC fora do RPG Maker: Atributos e Perícias da ficha de NPC do sistema rolam o teste
+        if (token.dead) throw new BadRequestException(DEAD_TOKEN)
+        const npc = await this.prisma.npc.findUnique({
+          where: { id: token.npcId },
+          select: { systemSheet: true, system: { select: { npcFields: true } } },
+        })
+        const sheet = readNpcSystemSheet(npc?.system.npcFields, npc?.systemSheet)
+        const field = sheet.fields.find((f) => f.id === dto.sheetField)
+        if (field && rollsDice(field)) {
+          // Rolagem da ficha de NPC (1d20 + {Ataque}) ou de uma linha da Lista: rola os dados no chat, sem teste
+          ;({ formula, label } = sheetDiceRoll(field, sheet.fields, sheet.values, dto))
+        } else {
+          test = sheetFieldTest(npcRollableField(sheet, dto.sheetField), sheet.values, modeFor(token, dto.mode))
+        }
+      } else if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
         if (token.dead) throw new BadRequestException(DEAD_TOKEN)
         const mode = modeFor(token, dto.mode)
@@ -103,13 +171,12 @@ export class TablePlayService {
         } else if (dto.sheetField !== undefined) {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
-          if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
-          test = {
-            kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO',
-            name: field.label,
-            value: numericValue(values, field.id),
-            ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
-            ...mode,
+          if (field && rollsDice(field)) {
+            // Rolagem da ficha do sistema (1d20 + {FOR}) ou de uma linha da Lista: {FOR}… usam os atributos da ficha base
+            const base = hasPart(parts, 'ATRIBUTOS') ? await this.prisma.characterAttributes.findUnique({ where: { characterId: token.characterId } }) : null
+            ;({ formula, label } = sheetDiceRoll(field, fields, values, dto, base ?? undefined))
+          } else {
+            test = sheetFieldTest(field && isRollable(field.type) ? field : null, values, mode)
           }
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
@@ -143,9 +210,10 @@ export class TablePlayService {
   }
 
   /**
-   * Usar habilidade (`domain/skill-use.ts`): gasta a Centelha da peça,
-   * testa o atributo do arquétipo pela regra do sistema e, se der certo, rola o dano escrito
-   * na descrição. Tudo numa mensagem só no chat.
+   * Usar habilidade (`domain/skill-use.ts`): no RPG Maker, gasta a Centelha da peça (e a Brasa,
+   * se aprimorada); nos outros sistemas não há Centelha nem Brasa (nem aprimoramento). Rola o dano
+   * escrito na descrição. Não há teste: habilidades não têm chance de erro.
+   * Tudo numa mensagem só no chat; o dano (se houver) é a própria rolagem da mensagem.
    */
   private async useSkill(userId: number, tableId: number, dto: RollDto) {
     if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
@@ -153,15 +221,18 @@ export class TablePlayService {
     if (token.dead) throw new BadRequestException(DEAD_TOKEN)
     const character = await this.prisma.character.findUniqueOrThrow({
       where: { id: token.characterId },
-      select: { classId: true, class: { select: { archetype: true } }, attributes: true },
+      select: { classId: true },
     })
-    const { parts } = await this.systemSheet(token.characterId)
-    requirePart(parts, dto.skillOrigin === 'class' ? 'ARQUETIPO' : 'HABILIDADES')
-    // O teste da habilidade usa o atributo do arquétipo (ficha que ficou sem arquétipo não usa)
-    if (!character.class || character.classId === null) throw new BadRequestException('Escolha o arquétipo da ficha para usar habilidades')
+    const { parts, fields, values, stored, lifeField } = await this.systemSheet(token.characterId)
+    if (dto.skillOrigin !== 'class') requirePart(parts, 'HABILIDADES')
+    const usesSpark = hasPart(parts, 'ARQUETIPO')
+    // No RPG Maker, a Centelha que as habilidades gastam vem da classe: ficha sem classe não usa
+    if (character.classId === null && (usesSpark || dto.skillOrigin === 'class')) {
+      throw new BadRequestException('Escolha a classe da ficha para usar habilidades')
+    }
     const skill =
       dto.skillOrigin === 'class'
-        ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId } })
+        ? await this.prisma.skill.findFirst({ where: { id: dto.skillId, classId: character.classId ?? undefined } })
         : await this.prisma.characterSkill.findFirst({ where: { id: dto.skillId, characterId: token.characterId } })
     if (!skill) throw new NotFoundException('Habilidade não encontrada')
 
@@ -169,38 +240,49 @@ export class TablePlayService {
     const spark = board.spark ?? 0
     const embers = board.embers ?? 0
     const upgrade = dto.upgrade === true
-    const problem = skillUseError(skill, spark, upgrade, embers)
+    if (upgrade && !usesSpark) throw new BadRequestException('Este sistema não tem aprimoramento com Brasa')
+    // Sem Centelha (outros sistemas), a habilidade não custa nada
+    const sparkCost = usesSpark ? skill.sparkCost : 0
+    const problem = skillUseError({ ...skill, sparkCost }, spark, upgrade, embers)
     if (problem) throw new BadRequestException(problem)
+    // Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (Mana, Energia…)
+    const resourceUse = usesSpark ? null : skillResourceUse(skill, skillResourceFields(fields, lifeField))
+    const resourceValue = resourceUse ? readResource(values[resourceUse.field.id] ?? null) : null
+    const shortage = resourceUse ? resourceShortage(resourceUse.field.label, resourceUse.cost, resourceValue) : null
+    if (shortage) throw new BadRequestException(shortage)
 
-    // A Centelha (e a Brasa, se aprimorada) é gasta mesmo se a habilidade falhar
+    // Gasta a Centelha (e a Brasa, se aprimorada)
     const emberCost = upgrade ? skill.emberCost : 0
-    if (skill.sparkCost > 0 || emberCost > 0) {
+    if (sparkCost > 0 || emberCost > 0) {
       const updated = await this.prisma.tableToken.update({
         where: { id: token.id },
-        data: { spark: spark - skill.sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
+        data: { spark: spark - sparkCost, ...(emberCost > 0 ? { embers: embers - emberCost } : {}) },
         include: TOKEN_INCLUDE,
       })
       this.events.tokenUpdated(tableId, toBoardToken(updated), userId, await this.access.audienceOf(tableId, updated.sceneId))
     }
-
-    const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { system: { select: { testRule: true } } } })
-    const rule = table.system.testRule as TestRule
-    const key = skillTestAttribute(character.class.archetype)
-    const test: TestRequest = { kind: 'ATRIBUTO', name: ATTRIBUTE_LABELS[key], value: character.attributes?.[key] ?? 0, ...modeFor(token, dto.mode) }
-    const parsed = parseFormula(testFormula(rule, test.mode, test.value, test))
-    if (!parsed.ok) throw new BadRequestException(parsed.error)
-    const result = rollTerms(parsed.formula, parsed.terms)
-    const outcome = testResult(rule, test, result)
-
-    const damageFormula = skillUseFormula(skill, upgrade)
-    let damage: ReturnType<typeof rollTerms> | null = null
-    if (damageFormula && damageApplies(outcome.outcome)) {
-      const parsedDamage = parseFormula(damageFormula)
-      if (parsedDamage.ok) damage = rollTerms(parsedDamage.formula, parsedDamage.terms)
+    if (resourceUse && resourceValue) {
+      const spent = { max: resourceValue.max, current: resourceValue.current - resourceUse.cost }
+      await this.prisma.character.update({
+        where: { id: token.characterId },
+        data: { systemSheet: { ...stored, [resourceUse.field.id]: spent } as Prisma.InputJsonValue },
+      })
+      this.events.sheetChanged(tableId, token.characterId, userId)
     }
 
-    const skillInfo = { name: skill.name, sparkCost: skill.sparkCost, damageFormula, ...(upgrade ? { upgraded: true, emberCost } : {}) }
-    const roll = { ...result, test: outcome, skill: skillInfo, damage }
+    // Sem teste: o dano escrito (se houver) é rolado direto. Sem dano, a mensagem só registra o uso.
+    const damageFormula = skillUseFormula(skill, upgrade)
+    const parsedDamage = damageFormula ? parseFormula(damageFormula) : null
+    const damage = parsedDamage?.ok ? rollTerms(parsedDamage.formula, parsedDamage.terms) : NO_ROLL
+
+    const skillInfo = {
+      name: skill.name,
+      sparkCost,
+      damageFormula,
+      ...(upgrade ? { upgraded: true, emberCost } : {}),
+      ...(resourceUse ? { resource: { label: resourceUse.field.label, cost: resourceUse.cost } } : {}),
+    }
+    const roll = { ...damage, skill: skillInfo }
     return this.publish(tableId, {
       tableId,
       authorId: userId,
@@ -242,24 +324,23 @@ export class TablePlayService {
       tokenId: token.id,
       characterId: character.id,
       name: character.name,
-      kind: character.kind,
-      /** Ficha de NPC (segredos, notas…): esta rota só responde ao dono e ao Mestre. */
-      npc: npcOf(character.kind, character.npc),
       level: character.level,
       photoUrl: character.photoUrl,
       /** Partes da ficha base do RPG Maker que o sistema usa. */
       baseParts: parts,
-      className: has('ARQUETIPO') ? (character.class?.name ?? null) : null,
-      archetype: has('ARQUETIPO') ? (character.class?.archetype ?? null) : null,
+      /** Classe (qualquer sistema); `archetype` só nas 3 oficiais do RPG Maker. */
+      className: character.class?.name ?? null,
+      archetype: character.class?.archetype ?? null,
       attributes: withAttributes ? attributes : null,
-      /** Dano Extra e Corpo (FOR + TAM), calculados na hora. */
+      /** Dano Extra (FOR + TAM), calculado na hora. */
       derived: withAttributes ? damageBonus(character.attributes!) : null,
       status: character.status && (has('ATRIBUTOS') || has('ARQUETIPO'))
         ? {
-            /** Brasa só com o Arquétipo; Alma, Iniciativa e Movimento só com os Atributos. */
+            /** Máximos (editáveis por dono e Mestre). Centelha e Brasa só com o Arquétipo; o resto só com os Atributos. */
+            vitality: has('ATRIBUTOS') ? character.status.vitality : null,
+            spark: has('ARQUETIPO') ? character.status.spark : null,
             embers: has('ARQUETIPO') ? character.status.embers : null,
             soul: has('ATRIBUTOS') ? character.status.soul : null,
-            initiative: has('ATRIBUTOS') ? character.status.initiative : null,
             movement: has('ATRIBUTOS') ? character.status.movement : null,
           }
         : null,
@@ -270,7 +351,7 @@ export class TablePlayService {
         value: p.value,
       })),
       skills: [
-        ...(has('ARQUETIPO') ? (character.class?.skills ?? []) : []).map((s) => ({ ...pickSkill(s), origin: 'class' as const })),
+        ...(character.class?.skills ?? []).map((s) => ({ ...pickSkill(s), origin: 'class' as const })),
         ...(has('HABILIDADES') ? character.skills : []).map((s) => ({ ...pickSkill(s), origin: 'character' as const })),
       ],
       macros: character.macros.map((m) => ({ id: m.id, name: m.name, formula: m.formula })),
@@ -283,14 +364,44 @@ export class TablePlayService {
     }
   }
 
+  /**
+   * Muda os máximos da ficha (Vida, Centelha, Brasa, Alma, Movimento): o dono ou o Mestre, na mesa.
+   * As peças desse personagem nesta mesa recebem os máximos novos na hora.
+   */
+  async updateSheetStatus(userId: number, tableId: number, tokenId: number, dto: UpdateSheetStatusDto) {
+    const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
+    const character = await this.prisma.character.findUniqueOrThrow({
+      where: { id: token.characterId },
+      select: { classId: true, system: { select: { baseParts: true } } },
+    })
+    const parts = readBaseParts(character.system.baseParts)
+    const allowed = sheetStatusKeys(hasPart(parts, 'ATRIBUTOS'), hasPart(parts, 'ARQUETIPO') && character.classId !== null)
+    const change = sheetStatusChange(dto, allowed)
+    if (!change) throw new BadRequestException('Nada para mudar nesta ficha')
+
+    const status = await this.prisma.characterStatus.upsert({
+      where: { characterId: token.characterId },
+      update: change,
+      create: { characterId: token.characterId, ...change },
+      select: { vitality: true, spark: true, embers: true, soul: true, movement: true },
+    })
+    this.events.sheetChanged(tableId, token.characterId, userId)
+    const rows = await this.prisma.tableToken.findMany({ where: { tableId, characterId: token.characterId }, include: TOKEN_INCLUDE })
+    for (const row of rows) this.events.tokenUpdated(tableId, toBoardToken(row), userId, await this.access.audienceOf(tableId, row.sceneId))
+    return status
+  }
+
   /** Muda o valor atual de um recurso da ficha própria do sistema (entre 0 e o máximo). */
+  /**
+   * Campo da ficha do sistema que a mesa muda com toques (dono ou Mestre): o atual de um
+   * Recurso, quantas Marcas ou o Marcador (`current` 1 = marcado, 0 = não).
+   */
   async updateSheetResource(userId: number, tableId: number, tokenId: number, fieldId: string, current: number) {
     const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
     const { fields, values, stored } = await this.systemSheet(token.characterId)
-    const field = fields.find((f) => f.id === fieldId && f.type === 'RECURSO')
-    if (!field) throw new NotFoundException('Recurso não encontrado na ficha')
-    const resource = readResource(values[field.id] ?? { max: 0 })
-    const updated = readResource({ max: resource?.max ?? 0, current })!
+    const field = fields.find((f) => f.id === fieldId && TABLE_EDITABLE_TYPES.includes(f.type))
+    if (!field) throw new NotFoundException('Campo não encontrado na ficha')
+    const updated = tableFieldValue(field, values, current)!
     await this.prisma.character.update({
       where: { id: token.characterId },
       data: { systemSheet: { ...stored, [field.id]: updated } as Prisma.InputJsonValue },
@@ -366,7 +477,17 @@ function testResult(
   }
 }
 
-function pickSkill(s: { id: number; name: string; type: string; description: string; sparkCost: number; upgradeDescription: string | null; emberCost: number }) {
+function pickSkill(s: {
+  id: number
+  name: string
+  type: string
+  description: string
+  sparkCost: number
+  upgradeDescription: string | null
+  emberCost: number
+  resourceField: string | null
+  resourceCost: number
+}) {
   return {
     id: s.id,
     name: s.name,
@@ -375,5 +496,8 @@ function pickSkill(s: { id: number; name: string; type: string; description: str
     sparkCost: s.sparkCost,
     upgradeDescription: s.upgradeDescription,
     emberCost: s.emberCost,
+    /** Fora do RPG Maker: o Recurso da ficha que a habilidade gasta (id do campo) e quanto. */
+    resourceField: s.resourceField,
+    resourceCost: s.resourceCost,
   }
 }

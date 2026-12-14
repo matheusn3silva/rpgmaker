@@ -1,10 +1,12 @@
 <template>
   <div class="space-y-3">
     <p class="text-xs text-fg-faint">
-      Habilidades ativas exclusivas deste personagem. Elas aparecem na ficha junto às habilidades da classe.
+      <slot name="intro">
+        Habilidades exclusivas deste personagem: ativas (ação, movimento, reação ou ação bônus) ou passivas. Elas aparecem na ficha junto às habilidades da classe.
+      </slot>
     </p>
 
-    <SkillCard v-for="skill in skills" :key="skill.tempId" :skill="skill">
+    <SkillCard v-for="skill in skills" :key="skill.tempId" :skill="skill" :show-costs="showCosts" :resources="resources">
       <template #actions>
         <BaseButton variant="ghost" size="sm" @click="$emit('edit', skill)">
           <AppIcon name="edit" :size="14" /> Editar
@@ -31,8 +33,10 @@
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import SkillCard from '../SkillCard.vue'
+import type { SkillResourceOption } from '@/domain/skill-resource'
 import type { SkillDraft } from '@/types/character.types'
 
-defineProps<{ skills: SkillDraft[] }>()
+/** `showCosts`: o sistema tem Centelha e Brasa (só o RPG Maker). `resources`: Recursos da ficha que as habilidades gastam (nos outros). */
+withDefaults(defineProps<{ skills: SkillDraft[]; showCosts?: boolean; resources?: SkillResourceOption[] }>(), { showCosts: true, resources: () => [] })
 defineEmits<{ create: []; edit: [skill: SkillDraft]; remove: [skill: SkillDraft] }>()
 </script>

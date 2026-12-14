@@ -7,13 +7,25 @@ import {
   parseCharacterFile,
   toCharacterFile,
 } from '@/domain/character-transfer'
-import { emptyNpc } from '@/domain/npc'
 import type { Character, Proficiency, RPGClass } from '@/types/character.types'
 
-const CLASSES: RPGClass[] = [
-  { id: 1, name: 'Ashen', archetype: 'ASHEN', description: '', sparkFormula: '' },
-  { id: 2, name: 'Shard', archetype: 'SHARD', description: '', sparkFormula: '' },
-]
+const official = (id: number, name: string, archetype: 'ASHEN' | 'SHARD', sparkAttribute: 'constitution' | 'dexterity'): RPGClass => ({
+  id,
+  name,
+  archetype,
+  description: '',
+  sparkAttribute,
+  sparkFormula: '',
+  usesSpark: true,
+  isPublic: false,
+  official: true,
+  isMine: false,
+  ownerName: null,
+  system: { id: 1, name: 'RPG Maker', key: 'RPGMAKER' },
+  skillCount: 0,
+  characterCount: null,
+})
+const CLASSES: RPGClass[] = [official(1, 'Ashen', 'ASHEN', 'constitution'), official(2, 'Shard', 'SHARD', 'dexterity')]
 const PROFICIENCIES: Proficiency[] = [
   { id: 10, name: 'Furtividade', category: 'COMBATE' },
   { id: 11, name: 'Percepção (Visual)', category: 'INVESTIGACAO' },
@@ -22,8 +34,6 @@ const PROFICIENCIES: Proficiency[] = [
 const IRIS: Character = {
   id: 7,
   name: 'Íris Vex',
-  kind: 'PERSONAGEM',
-  npc: null,
   race: 'Meio-sombra',
   level: 2,
   classId: 2,
@@ -39,13 +49,13 @@ const IRIS: Character = {
   height: 1.63,
   weight: 54,
   attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, size: 12, power: 12 },
-  status: { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 },
+  status: { vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 },
   proficiencies: [
     { id: 1, value: 15, proficiencyId: 10, proficiency: PROFICIENCIES[0]! },
     { id: 2, value: 0, proficiencyId: 11, proficiency: PROFICIENCIES[1]! },
   ],
   skills: [
-    { id: 99, name: 'Passo Sombrio', type: 'ATIVA_ACAO', description: 'Some.', sparkCost: 2, upgradeDescription: null, emberCost: 1 },
+    { id: 99, name: 'Passo Sombrio', type: 'ATIVA_ACAO', description: 'Some.', sparkCost: 2, upgradeDescription: null, emberCost: 1, resourceField: null, resourceCost: 0 },
   ],
   sparkFormula: '(DES + POD) / 2',
 }
@@ -71,6 +81,7 @@ describe('toCharacterFile (exportar)', () => {
     expect(file.character.className).toBe('Shard')
     expect(file.character.proficiencies).toEqual([{ name: 'Furtividade', value: 15 }])
     expect(file.character.skills[0]).toEqual({
+      type: 'ATIVA_ACAO',
       name: 'Passo Sombrio',
       description: 'Some.',
       sparkCost: 2,
@@ -98,17 +109,18 @@ describe('parseCharacterFile (importar)', () => {
     expect(result).toEqual({ ok: true, file })
   })
 
-  test('NPC: leva o tipo e a ficha de NPC; arquivos antigos abrem como Personagem', () => {
-    const tome = { ...IRIS, kind: 'NPC' as const, npc: { ...emptyNpc('IMPORTANTE'), secrets: ['Trai o grupo'], relation: 'HOSTIL' as const } }
-    const back = parseCharacterFile(JSON.stringify(toCharacterFile(tome)))
-    expect(back.ok && back.file.character).toMatchObject({ kind: 'NPC', npc: { importance: 'IMPORTANTE', secrets: ['Trai o grupo'], relation: 'HOSTIL' } })
-    expect(back.ok && fromCharacterFile(back.file, CLASSES, PROFICIENCIES).form).toMatchObject({ kind: 'NPC', npc: { relation: 'HOSTIL' } })
+  test('v6: sem tipo nem ficha de NPC; arquivos v3–v5 de NPC abrem como personagem (a ficha de NPC é ignorada)', () => {
+    const file = toCharacterFile(IRIS)
+    expect(file.character).not.toHaveProperty('kind')
+    expect(file.character).not.toHaveProperty('npc')
 
-    const v2 = parseCharacterFile(JSON.stringify({ format: CHARACTER_FILE_FORMAT, version: 2, character: { name: 'Velha', kind: 'NPC' } }))
-    expect(v2.ok && v2.file.character).toMatchObject({ kind: 'NPC', npc: emptyNpc() })
-    const v1 = parseCharacterFile(JSON.stringify({ format: CHARACTER_FILE_FORMAT, version: 1, character: { name: 'Antiga' } }))
-    expect(v1.ok && v1.file.character).toMatchObject({ kind: 'PERSONAGEM', npc: null })
-    expect(v1.ok && fromCharacterFile(v1.file, CLASSES, PROFICIENCIES).form.kind).toBe('PERSONAGEM')
+    const oldNpc = { ...file, version: 5, character: { ...file.character, kind: 'NPC', npc: { secrets: ['Trai o grupo'] } } }
+    const back = parseCharacterFile(JSON.stringify(oldNpc))
+    expect(back.ok && back.file.character).not.toHaveProperty('npc')
+    expect(back.ok && back.file.character.name).toBe('Íris Vex')
+    const form = back.ok && fromCharacterFile(back.file, CLASSES, PROFICIENCIES).form
+    expect(form).not.toHaveProperty('kind')
+    expect(form).not.toHaveProperty('npc')
   })
 
   test('recusa JSON inválido, outro formato, versão mais nova e personagem sem nome', () => {
@@ -135,7 +147,7 @@ describe('parseCharacterFile (importar)', () => {
         attributes: { strength: 14.7, power: 'muito' },
         status: null,
         proficiencies: [{ name: 'Furtividade', value: 3 }, { value: 9 }, 'lixo'],
-        skills: [{ name: 'Golpe' }, { description: 'sem nome' }],
+        skills: [{ name: 'Golpe' }, { description: 'sem nome' }, { name: 'Salto', type: 'ATIVA_MOVIMENTO' }, { name: 'Voo', type: 'LIVRE' }],
       },
     }
     const result = parseCharacterFile(JSON.stringify(raw))
@@ -148,9 +160,14 @@ describe('parseCharacterFile (importar)', () => {
     expect(c.attributes.strength).toBe(14)
     expect(c.attributes.power).toBe(10)
     expect(c.attributes.size).toBe(10) // arquivo v1, sem TAM
-    expect(c.status.embers).toBe(1)
+    expect(c.status.embers).toBe(0) // a Brasa é calculada pelo servidor (POD ÷ 2)
     expect(c.proficiencies).toEqual([{ name: 'Furtividade', value: 3 }])
-    expect(c.skills).toEqual([{ name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' }])
+    // Sem tipo (arquivo v1–v3) ou com tipo desconhecido: Ativa (ação)
+    expect(c.skills).toEqual([
+      { type: 'ATIVA_ACAO', name: 'Golpe', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+      { type: 'ATIVA_MOVIMENTO', name: 'Salto', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+      { type: 'ATIVA_ACAO', name: 'Voo', description: '', sparkCost: 0, emberCost: 0, upgradeDescription: '' },
+    ])
   })
 })
 
@@ -169,6 +186,7 @@ describe('fromCharacterFile (preencher o formulário)', () => {
     expect(data.proficiencyValues).toEqual({ 10: 15, 11: 8 })
     expect(data.skills).toHaveLength(1)
     expect(data.skills[0]!.id).toBeUndefined() // habilidade nova, não edita a do personagem original
+    expect(data.skills[0]!.type).toBe('ATIVA_ACAO')
     expect(data.warnings).toEqual([])
   })
 
@@ -192,5 +210,28 @@ describe('fromCharacterFile (preencher o formulário)', () => {
     expect(data.warnings).toHaveLength(2)
     expect(data.warnings[0]).toContain('Necromante')
     expect(data.warnings[1]).toContain('Alquimia')
+  })
+})
+
+describe('status na importação', () => {
+  test('arquivo v5 em diante: Vida, Centelha, Brasa, Alma e Movimento vêm como estão', () => {
+    const file = toCharacterFile(IRIS)
+    expect(file.version).toBeGreaterThanOrEqual(5)
+    const data = fromCharacterFile(file, CLASSES, PROFICIENCIES)
+    expect(data.form.status).toEqual({ vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 })
+  })
+
+  test('a Iniciativa saiu da ficha: não é exportada e, em arquivos antigos, é ignorada', () => {
+    const file = toCharacterFile(IRIS)
+    expect(file.character.status).not.toHaveProperty('initiative')
+    const old = { ...file, character: { ...file.character, status: { ...file.character.status, initiative: 7 } } }
+    const read = parseCharacterFile(JSON.stringify(old))
+    expect(read.ok && read.file.character.status).toEqual({ vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 })
+    expect(fromCharacterFile(old, CLASSES, PROFICIENCIES).form).not.toHaveProperty('initiative')
+  })
+
+  test('arquivo antigo (v4 ou menos): o servidor calcula pelos atributos', () => {
+    const file = { ...toCharacterFile(IRIS), version: 4 }
+    expect(fromCharacterFile(file, CLASSES, PROFICIENCIES).form.status).toBeNull()
   })
 })

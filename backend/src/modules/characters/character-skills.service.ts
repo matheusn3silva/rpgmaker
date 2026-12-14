@@ -1,9 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
+import { normalizeSkillResource, systemSkillResources } from '../systems/domain/skill-resource'
 import { CharactersService } from './characters.service'
+import { DEFAULT_SKILL_TYPE } from './domain/skill-types'
 import type { CreateSkillDto, UpdateSkillDto } from './dto/skill-input.dto'
 
-/** Habilidades próprias do personagem (CharacterSkill), sempre do tipo Ação. */
+/**
+ * Habilidades próprias do personagem (CharacterSkill): o jogador escolhe o tipo. No RPG Maker
+ * elas custam Centelha (e Brasa ao aprimorar); nos outros sistemas, podem gastar um Recurso da
+ * ficha do sistema (Mana, Energia…).
+ */
 @Injectable()
 export class CharacterSkillsService {
   constructor(
@@ -13,27 +19,44 @@ export class CharacterSkillsService {
 
   async create(userId: number, characterId: number, dto: CreateSkillDto) {
     await this.characters.assertOwnership(userId, characterId)
+    const type = dto.type ?? DEFAULT_SKILL_TYPE
 
     return this.prisma.characterSkill.create({
       data: {
         characterId,
-        type: 'ATIVA_ACAO',
+        type,
         name: dto.name,
         description: dto.description,
         sparkCost: dto.sparkCost ?? 0,
         emberCost: dto.emberCost ?? 0,
         upgradeDescription: dto.upgradeDescription || null,
+        ...(await this.resourceOf(characterId, { ...dto, type })),
       },
     })
   }
 
   async update(userId: number, characterId: number, skillId: number, dto: UpdateSkillDto) {
     await this.characters.assertOwnership(userId, characterId)
-    await this.assertSkillBelongsToCharacter(skillId, characterId)
+    const current = await this.prisma.characterSkill.findFirst({
+      where: { id: skillId, characterId },
+      select: { type: true, resourceField: true, resourceCost: true },
+    })
+    // Proteção contra IDOR: ser dono do personagem da URL não basta, a habilidade também precisa ser dele
+    if (!current) throw new NotFoundException('Habilidade não encontrada')
+    // O Recurso é conferido de novo se ele, o custo ou o tipo mudarem (a passiva não gasta nada)
+    const resourceChanged = dto.resourceField !== undefined || dto.resourceCost !== undefined || dto.type !== undefined
+    const resource = resourceChanged
+      ? await this.resourceOf(characterId, {
+          type: dto.type ?? current.type,
+          resourceField: dto.resourceField !== undefined ? dto.resourceField : current.resourceField,
+          resourceCost: dto.resourceCost ?? current.resourceCost,
+        })
+      : {}
 
     return this.prisma.characterSkill.update({
       where: { id: skillId },
       data: {
+        type: dto.type,
         name: dto.name,
         description: dto.description,
         sparkCost: dto.sparkCost,
@@ -41,6 +64,7 @@ export class CharacterSkillsService {
         ...(dto.upgradeDescription !== undefined
           ? { upgradeDescription: dto.upgradeDescription || null }
           : {}),
+        ...resource,
       },
     })
   }
@@ -49,6 +73,17 @@ export class CharacterSkillsService {
     await this.characters.assertOwnership(userId, characterId)
     await this.assertSkillBelongsToCharacter(skillId, characterId)
     await this.prisma.characterSkill.delete({ where: { id: skillId } })
+  }
+
+  /** Recurso que a habilidade gasta, conferido contra a ficha do sistema do personagem (400 se não existir). */
+  private async resourceOf(characterId: number, input: { type: string; resourceField?: string | null; resourceCost?: number | null }) {
+    const { system } = await this.prisma.character.findUniqueOrThrow({
+      where: { id: characterId },
+      select: { system: { select: { baseParts: true, sheetFields: true, lifeField: true } } },
+    })
+    const result = normalizeSkillResource(input, systemSkillResources(system))
+    if (!result.ok) throw new BadRequestException(result.error)
+    return result.value
   }
 
   /**

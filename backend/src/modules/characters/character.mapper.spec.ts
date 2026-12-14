@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client'
 import { CharacterMapper, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 
@@ -18,19 +17,7 @@ describe('CharacterMapper', () => {
       coins: 0,
       height: 0,
       weight: 0,
-      kind: 'PERSONAGEM',
-      npc: Prisma.DbNull,
     })
-  })
-
-  it('NPC: guarda a ficha de NPC normalizada; Personagem nunca guarda', () => {
-    const npc = { importance: 'SECUNDARIO' as const, secrets: [' Deve dinheiro ', 'outro'] }
-    expect(CharacterMapper.toCharacterData({ ...minimal, kind: 'NPC', npc }).npc).toMatchObject({
-      importance: 'SECUNDARIO',
-      secrets: ['Deve dinheiro'],
-      relation: 'DESCONHECIDA',
-    })
-    expect(CharacterMapper.toCharacterData({ ...minimal, npc }).npc).toBe(Prisma.DbNull)
   })
 
   it('usa 10 para atributos não informados', () => {
@@ -41,13 +28,22 @@ describe('CharacterMapper', () => {
     expect(Object.keys(attributes)).toHaveLength(8)
   })
 
-  it('monta o status: Brasa e Iniciativa digitadas, o resto calculado', () => {
-    const status = CharacterMapper.toStatus(
-      { ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11, embers: 3, initiative: 2 },
-      'SHARD',
-    )
-    // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
-    expect(status).toEqual({ embers: 3, initiative: 2, vitality: 12, spark: 14, soul: 144, movement: 8 })
+  it('monta o status calculado (a iniciativa não fica na ficha)', () => {
+    const status = CharacterMapper.toStatus({ ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11 }, 'dexterity')
+    // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Brasa 12/2 = 6 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
+    expect(status).toEqual({ vitality: 12, spark: 14, embers: 6, soul: 144, movement: 8 })
+  })
+
+  it('sem valores enviados, calcula (criação); com valores, eles valem (edição ou importação)', () => {
+    expect(CharacterMapper.toStatus({ ...minimal, power: 15 } as CharacterInputDto, 'intelligence').embers).toBe(7)
+    const sent = { ...minimal, power: 15, embers: 40, vitality: 25 } as CharacterInputDto
+    expect(CharacterMapper.toStatus(sent, 'intelligence')).toMatchObject({ embers: 40, vitality: 25 })
+  })
+
+  it('na edição, o que não veio fica com o valor salvo (mudar atributos não recalcula)', () => {
+    const saved = { vitality: 30, spark: 20, embers: 9, soul: 200, movement: 9 }
+    const dto = { ...minimal, power: 2, constitution: 2, spark: 21 } as CharacterInputDto
+    expect(CharacterMapper.toStatus(dto, 'constitution', saved)).toMatchObject({ vitality: 30, spark: 21, embers: 9, soul: 200, movement: 9 })
   })
 
   it('remove perícias duplicadas mantendo o último valor', () => {
@@ -83,7 +79,7 @@ describe('toCharacterSummary', () => {
   }
 
   it('inclui os recursos para o card da lista', () => {
-    const status = { vitality: 20, spark: 14, embers: 1, soul: 0, initiative: 3, movement: 2 }
+    const status = { vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 }
     const summary = toCharacterSummary({ ...base, status } as never)
     expect(summary).toMatchObject({ class_name: 'Shard', archetype: 'SHARD', status })
   })

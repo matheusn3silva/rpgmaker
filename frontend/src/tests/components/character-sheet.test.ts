@@ -26,11 +26,14 @@ describe('SkillModal', () => {
         editingSkill: {
           tempId: 't',
           id: 5,
+          type: 'ATIVA_REACAO',
           name: 'Golpe',
           description: 'Dano',
           sparkCost: 2,
           emberCost: 1,
           upgradeDescription: '',
+          resourceField: null,
+          resourceCost: 0,
         },
       },
       global: { stubs },
@@ -38,7 +41,49 @@ describe('SkillModal', () => {
 
     expect(wrapper.text()).toContain('Editar habilidade')
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ id: 5, name: 'Golpe', sparkCost: 2 })
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ id: 5, type: 'ATIVA_REACAO', name: 'Golpe', sparkCost: 2 })
+  })
+
+  test('oferece os 5 tipos e começa em Ativa (ação)', () => {
+    const wrapper = mount(SkillModal, { global: { stubs } })
+    const options = wrapper.findAll('[data-testid="skill-type"] option').map((o) => o.text())
+    expect(options).toEqual(['Ativa (ação)', 'Ativa (movimento)', 'Ativa (reação)', 'Ativa (ação bônus)', 'Passiva'])
+    expect((wrapper.get('[data-testid="skill-type"] select').element as HTMLSelectElement).value).toBe('ATIVA_ACAO')
+  })
+
+  test('passiva esconde os custos e salva sem Centelha, Brasa nem aprimoramento', async () => {
+    const wrapper = mount(SkillModal, {
+      props: { editingSkill: { tempId: 't', type: 'ATIVA_ACAO', name: 'Pele', description: 'Dura', sparkCost: 3, emberCost: 2, upgradeDescription: 'Mais', resourceField: null, resourceCost: 0 } },
+      global: { stubs },
+    })
+    await wrapper.get('[data-testid="skill-type"] select').setValue('PASSIVA')
+    expect(wrapper.find('[data-testid="passive-hint"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('Custo de Centelha')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ type: 'PASSIVA', sparkCost: 0, emberCost: 0, upgradeDescription: '' })
+  })
+
+  test('fora do RPG Maker: escolhe o Recurso gasto e o custo (sem Centelha nem Brasa)', async () => {
+    const wrapper = mount(SkillModal, {
+      props: { showCosts: false, resources: [{ id: 'mana', label: 'Mana' }] },
+      global: { stubs },
+    })
+    expect(wrapper.text()).not.toContain('Custo de Centelha')
+    const options = wrapper.findAll('[data-testid="skill-resource"] option').map((o) => o.text())
+    expect(options).toEqual(['Nenhum', 'Mana'])
+    // O custo só aparece depois de escolher o Recurso
+    expect(wrapper.find('[data-testid="skill-resource-cost"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="skill-resource"] select').setValue('mana')
+    await wrapper.get('[data-testid="skill-resource-cost"] input').setValue('4')
+    await wrapper.get('input').setValue('Raio')
+    await wrapper.get('textarea').setValue('Dano 1d6')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ name: 'Raio', sparkCost: 0, resourceField: 'mana', resourceCost: 4 })
+  })
+
+  test('sem Recursos no sistema, não oferece a escolha', () => {
+    const wrapper = mount(SkillModal, { props: { showCosts: false }, global: { stubs } })
+    expect(wrapper.find('[data-testid="skill-resource"]').exists()).toBe(false)
   })
 })
 
@@ -62,6 +107,18 @@ describe('SkillCard', () => {
     })
     expect(wrapper.text()).toContain('Ação')
     expect(wrapper.text()).toContain('Sem custo de Centelha')
+  })
+
+  test('fora do RPG Maker: mostra o Recurso que a habilidade gasta', () => {
+    const wrapper = mount(SkillCard, {
+      props: {
+        skill: { name: 'Raio', description: 'Dano 1d6', sparkCost: 0, emberCost: 0, upgradeDescription: null, resourceField: 'mana', resourceCost: 4 },
+        showCosts: false,
+        resources: [{ id: 'mana', label: 'Mana' }],
+      },
+    })
+    expect(wrapper.get('[data-testid="skill-resource-cost"]').text()).toBe('Gasta 4 Mana ao usar')
+    expect(wrapper.text()).not.toContain('Centelha')
   })
 })
 

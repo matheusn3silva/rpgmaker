@@ -148,6 +148,42 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/npcs',
+      name: 'npcs',
+      component: () => import('@/views/npcs/NpcListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/npcs/new',
+      name: 'npc-new',
+      component: () => import('@/views/npcs/NpcEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/npcs/:id',
+      name: 'npc-edit',
+      component: () => import('@/views/npcs/NpcEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/classes',
+      name: 'classes',
+      component: () => import('@/views/classes/ClassListView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/classes/new',
+      name: 'class-new',
+      component: () => import('@/views/classes/ClassEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/classes/:id',
+      name: 'class-edit',
+      component: () => import('@/views/classes/ClassEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/tutorial',
       name: 'tutorial',
       component: () => import('@/views/TutorialView.vue'),

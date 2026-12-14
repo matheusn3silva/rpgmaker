@@ -6,11 +6,11 @@
 import type { CharacterAttributes, ProficiencyCategory, RPGClass } from '@/types/character.types'
 import type { BadgeTone } from '@/components/ui/BaseBadge.vue'
 
-export type Archetype = RPGClass['archetype']
-export type SkillType = 'PASSIVA' | 'ATIVA_ACAO' | 'ATIVA_BONUS' | 'ATIVA_REACAO'
+export type Archetype = NonNullable<RPGClass['archetype']>
+export type SkillType = 'PASSIVA' | 'ATIVA_ACAO' | 'ATIVA_MOVIMENTO' | 'ATIVA_BONUS' | 'ATIVA_REACAO'
 
 export const ARCHETYPES: Record<Archetype, { label: string; focus: string; colorClass: string }> = {
-  ASHEN: { label: 'Ashen', focus: 'Força', colorClass: 'text-ashen' },
+  ASHEN: { label: 'Ashen', focus: 'Resistência', colorClass: 'text-ashen' },
   SHARD: { label: 'Shard', focus: 'Velocidade', colorClass: 'text-shard' },
   LUMEN: { label: 'Lumen', focus: 'Magia', colorClass: 'text-lumen' },
 }
@@ -44,15 +44,28 @@ export function groupByCategory<T>(
   })).filter((group) => group.items.length > 0)
 }
 
-export const SKILL_TYPES: Record<SkillType, { label: string; tone: BadgeTone }> = {
-  PASSIVA: { label: 'Passiva', tone: 'info' },
-  ATIVA_ACAO: { label: 'Ação', tone: 'accent' },
-  ATIVA_BONUS: { label: 'Bônus', tone: 'success' },
-  ATIVA_REACAO: { label: 'Reação', tone: 'danger' },
+/** `label` = etiqueta curta (cartões); `option` = nome na escolha do tipo (pedido do autor em 2026-12-12). */
+export const SKILL_TYPES: Record<SkillType, { label: string; option: string; tone: BadgeTone }> = {
+  ATIVA_ACAO: { label: 'Ação', option: 'Ativa (ação)', tone: 'accent' },
+  ATIVA_MOVIMENTO: { label: 'Movimento', option: 'Ativa (movimento)', tone: 'neutral' },
+  ATIVA_REACAO: { label: 'Reação', option: 'Ativa (reação)', tone: 'danger' },
+  ATIVA_BONUS: { label: 'Ação bônus', option: 'Ativa (ação bônus)', tone: 'success' },
+  PASSIVA: { label: 'Passiva', option: 'Passiva', tone: 'info' },
+}
+
+/** Opções do tipo da habilidade, na ordem da tela. */
+export const SKILL_TYPE_OPTIONS = (Object.keys(SKILL_TYPES) as SkillType[]).map((value) => ({ value, label: SKILL_TYPES[value].option }))
+
+/** Tipo de uma habilidade nova (era o único antes de 2026-12-12). */
+export const DEFAULT_SKILL_TYPE: SkillType = 'ATIVA_ACAO'
+
+export function isSkillType(value: unknown): value is SkillType {
+  return typeof value === 'string' && value in SKILL_TYPES
 }
 
 export function skillType(type: string): { label: string; tone: BadgeTone } {
-  return SKILL_TYPES[type as SkillType] ?? { label: type, tone: 'neutral' }
+  const known = SKILL_TYPES[type as SkillType]
+  return known ? { label: known.label, tone: known.tone } : { label: type, tone: 'neutral' }
 }
 
 export const ATTRIBUTES: { key: keyof CharacterAttributes; label: string; abbr: string }[] = [

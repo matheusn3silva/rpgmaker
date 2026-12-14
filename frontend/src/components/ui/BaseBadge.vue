@@ -8,7 +8,8 @@
 </template>
 
 <script setup lang="ts">
-export type BadgeTone = 'neutral' | 'accent' | 'info' | 'success' | 'danger'
+/** `master` (dourado) é só da Mesa: o token `--c-master` vem da paleta `html.vtt`. */
+export type BadgeTone = 'neutral' | 'accent' | 'info' | 'success' | 'danger' | 'master'
 
 withDefaults(defineProps<{ tone?: BadgeTone }>(), { tone: 'neutral' })
 
@@ -18,5 +19,6 @@ const TONES: Record<BadgeTone, string> = {
   info: 'bg-info-soft text-info',
   success: 'bg-success-soft text-success',
   danger: 'bg-danger-soft text-danger',
+  master: 'bg-master/15 font-semibold text-master',
 }
 </script>

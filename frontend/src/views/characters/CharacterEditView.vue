@@ -9,7 +9,7 @@
       </RouterLink>
 
       <h1 class="mb-6 font-display text-2xl font-bold text-fg">
-        {{ isEditing ? `Editar ${noun}` : state.imported.value ? 'Importar personagem' : `Novo ${noun}` }}
+        {{ isEditing ? 'Editar personagem' : state.imported.value ? 'Importar personagem' : 'Novo personagem' }}
       </h1>
 
       <!-- Veio de um arquivo: nada foi salvo ainda -->
@@ -31,13 +31,14 @@
             v-if="activeTab === 'general'"
             v-model:form="state.form.value"
             :errors="state.errors.value"
-            :classes="state.classes.value"
+            :classes="state.systemClasses.value"
+            :current-class="state.form.value.systemId === state.currentSystem.value?.id ? state.currentClass.value : null"
             :systems="state.systems.value"
             :current-system="state.currentSystem.value"
             :worlds="state.worlds.value"
             :current-world="state.currentWorld.value"
             :selected-class="state.selectedClass.value"
-            :hide-class="!hasPart(state.baseParts.value, 'ARQUETIPO')"
+            :require-class="uses('ARQUETIPO')"
             :photo-src="photo.previewUrl.value || state.existingPhotoUrl.value"
             :photo-error="photo.error.value"
             @select-photo="photo.handleFileSelect"
@@ -46,8 +47,9 @@
           <FormAttributes
             v-else-if="activeTab === 'attributes'"
             v-model:form="state.form.value"
-            :selected-class="state.selectedClass.value"
+            :spark-attribute="state.sparkAttribute.value"
             :spark-preview="state.sparkPreview.value"
+            :uses-spark="uses('ARQUETIPO')"
           />
           <FormProficiencies
             v-else-if="activeTab === 'proficiencies'"
@@ -57,6 +59,8 @@
           <FormSkills
             v-else-if="activeTab === 'skills'"
             :skills="state.skills.value"
+            :show-costs="uses('ARQUETIPO')"
+            :resources="state.skillResourceOptions.value"
             @create="openSkillModal(null)"
             @edit="openSkillModal"
             @remove="state.removeSkill"
@@ -66,9 +70,9 @@
             v-model:values="state.sheetValues.value"
             :fields="state.sheetFields.value"
             :system-name="systemName"
+            :base="state.form.value"
           />
           <FormHistory v-else-if="activeTab === 'history'" v-model="state.form.value.history" />
-          <FormNpc v-else-if="activeTab === 'npc'" v-model="state.form.value.npc" />
         </BaseCard>
       </template>
     </div>
@@ -91,7 +95,7 @@
           <template v-if="state.submitting.value">Salvando...</template>
           <!-- Rótulo curto no celular para caber numa linha -->
           <template v-else-if="isEditing">Salvar<span class="hidden sm:inline">&nbsp;alterações</span></template>
-          <template v-else>Criar<span class="hidden sm:inline">&nbsp;{{ noun }}</span></template>
+          <template v-else>Criar<span class="hidden sm:inline">&nbsp;personagem</span></template>
         </BaseButton>
       </div>
     </div>
@@ -101,7 +105,14 @@
       :rpg-class="state.selectedClass.value"
       @close="showClassModal = false"
     />
-    <SkillModal v-if="showSkillModal" :editing-skill="editingSkill" @save="handleSaveSkill" @close="showSkillModal = false" />
+    <SkillModal
+      v-if="showSkillModal"
+      :editing-skill="editingSkill"
+      :show-costs="uses('ARQUETIPO')"
+      :resources="state.skillResourceOptions.value"
+      @save="handleSaveSkill"
+      @close="showSkillModal = false"
+    />
   </AppLayout>
 </template>
 
@@ -122,7 +133,6 @@ import FormGeneral from '@/components/character/form/FormGeneral.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
 import FormProficiencies from '@/components/character/form/FormProficiencies.vue'
 import FormSkills from '@/components/character/form/FormSkills.vue'
-import FormNpc from '@/components/character/form/FormNpc.vue'
 import FormSystemSheet from '@/components/character/form/FormSystemSheet.vue'
 import { useCharacterForm, type SkillInput } from '@/composables/useCharacterForm'
 import { usePhotoUpload } from '@/composables/usePhotoUpload'
@@ -131,8 +141,8 @@ import type { SkillDraft } from '@/types/character.types'
 import type { BasePart } from '@/types/system.types'
 import { hasPart } from '@/domain/system-sheet'
 
-type TabId = 'general' | 'npc' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
-const TAB_IDS: TabId[] = ['general', 'npc', 'attributes', 'proficiencies', 'skills', 'system', 'history']
+type TabId = 'general' | 'attributes' | 'proficiencies' | 'skills' | 'system' | 'history'
+const TAB_IDS: TabId[] = ['general', 'attributes', 'proficiencies', 'skills', 'system', 'history']
 
 const route = useRoute()
 const router = useRouter()
@@ -141,15 +151,11 @@ const toast = useToast()
 const characterId = route.params.id ? Number(route.params.id) : null
 const isEditing = characterId !== null
 
-// "Novo NPC" na lista abre /characters/new?kind=NPC
 const state = useCharacterForm(
   characterId,
-  route.query.kind === 'NPC' ? 'NPC' : 'PERSONAGEM',
   Number(route.query.systemId) || 0,
   Number(route.query.worldId) || 0,
 )
-const isNpc = computed(() => state.form.value.kind === 'NPC')
-const noun = computed(() => (isNpc.value ? 'NPC' : 'personagem'))
 const photo = usePhotoUpload()
 
 // Abre direto numa aba com ?tab=skills (links "Criar habilidade" da ficha)
@@ -163,7 +169,6 @@ const uses = (part: BasePart) => hasPart(state.baseParts.value, part)
 
 const tabs = computed(() => [
   { id: 'general' as const, label: 'Dados gerais', badge: hasErrors.value },
-  ...(isNpc.value ? [{ id: 'npc' as const, label: 'Ficha de NPC' }] : []),
   ...(uses('ATRIBUTOS') ? [{ id: 'attributes' as const, label: 'Atributos e status' }] : []),
   ...(uses('PERICIAS') ? [{ id: 'proficiencies' as const, label: 'Perícias' }] : []),
   ...(uses('HABILIDADES')
@@ -217,7 +222,7 @@ async function handleSubmit() {
       return
     }
 
-    toast.success(isNpc.value ? (isEditing ? 'NPC atualizado!' : 'NPC criado!') : isEditing ? 'Personagem atualizado!' : 'Personagem criado!')
+    toast.success(isEditing ? 'Personagem atualizado!' : 'Personagem criado!')
     router.push(`/characters/${id}`)
   } catch (err) {
     toast.error((err as Error).message || 'Erro ao salvar personagem.')

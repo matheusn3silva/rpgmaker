@@ -22,7 +22,7 @@ describe('conteúdo do tutorial', () => {
   it('a ordem segue a lista lateral: primeiro o app, depois a mesa', () => {
     const groups = TUTORIAL_TOPICS.map((t) => t.group)
     expect(groups.lastIndexOf('app')).toBeLessThan(groups.indexOf('mesa'))
-    expect(topicsOf('app').map((t) => t.id)).toEqual(['characters', 'tables', 'worlds', 'systems', 'bestiary', 'account'])
+    expect(topicsOf('app').map((t) => t.id)).toEqual(['characters', 'tables', 'worlds', 'systems', 'classes', 'bestiary', 'npcs', 'account'])
   })
 
   it('negrito e código bem fechados em todos os textos', () => {
@@ -53,6 +53,7 @@ describe('topicForPanel', () => {
     expect(topicForPanel('pieces')).toBe('pieces')
     expect(topicForPanel('chat')).toBe('chat')
     expect(topicForPanel('table')).toBe('table-settings')
+    expect(topicForPanel('combat')).toBe('combat')
   })
 
   it('sem painel: o tema da ferramenta (desenho, mapa); senão, o tabuleiro', () => {

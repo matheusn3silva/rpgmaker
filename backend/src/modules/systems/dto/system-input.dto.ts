@@ -1,6 +1,6 @@
 import { ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator'
 import { BASE_PARTS } from '../domain/base-parts'
 import { Trim } from '../../../common/transformers/trim'
 import { SYSTEM_LIMITS } from '../domain/system-policy'
@@ -44,6 +44,37 @@ export class SheetFieldDto {
   @IsString({ message: 'Atributo da perícia inválido' })
   @MaxLength(20, { message: 'Atributo da perícia inválido' })
   attribute?: string | null
+
+  /** Escolha: as opções (o servidor tira as vazias e as repetidas). */
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray({ message: 'Escreva as opções da escolha' })
+  @ArrayMaxSize(SHEET_LIMITS.options, { message: `Até ${SHEET_LIMITS.options} opções em cada escolha` })
+  @IsString({ each: true, message: 'Escreva as opções da escolha' })
+  @MaxLength(SHEET_LIMITS.option, { each: true, message: `Opções com até ${SHEET_LIMITS.option} caracteres` })
+  options?: string[]
+
+  /** Marcas: quantas bolinhas (padrão 3). */
+  @ApiPropertyOptional({ minimum: 1, maximum: SHEET_LIMITS.marks })
+  @IsOptional()
+  @IsInt({ message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
+  @Min(1, { message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
+  @Max(SHEET_LIMITS.marks, { message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
+  marks?: number
+
+  /** Calculado e Rolagem: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
+  @ApiPropertyOptional({ maxLength: SHEET_LIMITS.formula })
+  @IsOptional()
+  @IsString({ message: 'Escreva a fórmula' })
+  @MaxLength(SHEET_LIMITS.formula, { message: `Fórmulas com até ${SHEET_LIMITS.formula} caracteres` })
+  formula?: string
+
+  /** Lista: as colunas `{ id?, label, type: TEXTO | NUMERO | ROLAGEM }` (o domínio confere cada uma). */
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  @IsOptional()
+  @IsArray({ message: 'Crie as colunas da lista' })
+  @ArrayMaxSize(SHEET_LIMITS.columns, { message: `Até ${SHEET_LIMITS.columns} colunas em cada lista` })
+  columns?: { id?: string; label: string; type: string }[]
 }
 
 export class CreateSystemDto {
@@ -89,6 +120,15 @@ export class CreateSystemDto {
   @Type(() => SheetFieldDto)
   sheetFields?: SheetFieldDto[]
 
+  /** Ficha de NPC do sistema (os mesmos tipos de campo). O RPG Maker usa a ficha de NPC do PDF. */
+  @ApiPropertyOptional({ type: [SheetFieldDto] })
+  @IsOptional()
+  @IsArray({ message: 'Campos da ficha de NPC inválidos' })
+  @ArrayMaxSize(SHEET_LIMITS.fields, { message: `A ficha de NPC pode ter até ${SHEET_LIMITS.fields} campos` })
+  @ValidateNested({ each: true })
+  @Type(() => SheetFieldDto)
+  npcFields?: SheetFieldDto[]
+
   /** Partes da ficha base do RPG Maker que o sistema usa (vazio = só os campos próprios). */
   @ApiPropertyOptional({ enum: BASE_PARTS, isArray: true })
   @IsOptional()
@@ -103,6 +143,13 @@ export class CreateSystemDto {
   @IsString({ message: 'Escolha um campo para a Vida na mesa' })
   @MaxLength(20, { message: 'Escolha um campo para a Vida na mesa' })
   lifeField?: string | null
+
+  /** Atributo do sistema usado no teste de iniciativa (`null` = a DES da ficha base, ou 1d20 sem os Atributos). */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString({ message: 'Escolha um atributo para a iniciativa' })
+  @MaxLength(20, { message: 'Escolha um atributo para a iniciativa' })
+  initiativeField?: string | null
 
   /** Público: aparece para todos e pode ser usado em qualquer mesa. */
   @ApiPropertyOptional()

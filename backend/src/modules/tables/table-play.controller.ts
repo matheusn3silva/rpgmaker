@@ -3,7 +3,7 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
-import { CreateMacroDto, ListMessagesQuery, RollDto, SendMessageDto, UpdateInventoryDto, UpdateSheetResourceDto } from './dto/play-input.dto'
+import { CreateMacroDto, ListMessagesQuery, RollDto, SendMessageDto, UpdateInventoryDto, UpdateSheetResourceDto, UpdateSheetStatusDto } from './dto/play-input.dto'
 import { TablePlayService } from './table-play.service'
 
 /** Chat, rolagens e ficha dos personagens dentro da mesa. */
@@ -50,7 +50,18 @@ export class TablePlayController {
     return this.play.updateInventory(user.id, id, tokenId, dto.inventory)
   }
 
-  /** Recurso da ficha própria do sistema (dono ou Mestre). */
+  /** Máximos da ficha: Vida, Centelha, Brasa, Alma e Movimento (dono ou Mestre). */
+  @Put('tokens/:tokenId/sheet-status')
+  updateSheetStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIdPipe) id: number,
+    @Param('tokenId', ParseIdPipe) tokenId: number,
+    @Body() dto: UpdateSheetStatusDto,
+  ) {
+    return this.play.updateSheetStatus(user.id, id, tokenId, dto)
+  }
+
+  /** Recurso, Marcas ou Marcador da ficha própria do sistema (dono ou Mestre). */
   @Put('tokens/:tokenId/sheet-resource')
   updateSheetResource(
     @CurrentUser() user: AuthenticatedUser,

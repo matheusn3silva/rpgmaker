@@ -157,13 +157,16 @@ export function visionLabel(vision: number | null, metersPerCell: number): strin
 /** Limites do raio de visão (igual ao servidor). */
 export const TOKEN_VISION = { min: 1, max: 60 } as const
 
+/** Marcas da barra da Visão (---°---°---°---°---): a cada 12 casas, sem as pontas. */
+export const VISION_MARKS: readonly number[] = Array.from({ length: 4 }, (_, i) => ((i + 1) * TOKEN_VISION.max) / 5)
+
 /**
- * Botões − e + da visão: de 1 em 1 até 10 casas, depois de 5 em 5.
- * Sem visão → 1 casa; abaixo de 1 → sem visão.
+ * Raio da barra da Visão (em cima da barra de ferramentas): vazio ou 0 = só a peça
+ * (`null`); inteiro de 1 a 60 = esse raio; qualquer outra coisa = `undefined` (não muda nada).
  */
-export function stepVision(vision: number | null, direction: 1 | -1): number | null {
-  const current = vision ?? 0
-  const step = current > 10 || (current === 10 && direction === 1) ? 5 : 1
-  const next = current + direction * step
-  return next < TOKEN_VISION.min ? null : Math.min(next, TOKEN_VISION.max)
+export function typedVision(value: unknown): number | null | undefined {
+  const text = String(value ?? '').trim()
+  if (text === '' || Number(text) === 0) return null
+  const n = Number(text)
+  return Number.isInteger(n) && n >= TOKEN_VISION.min && n <= TOKEN_VISION.max ? n : undefined
 }

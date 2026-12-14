@@ -45,6 +45,11 @@ export class StorageService {
     return this.upload(`creatures/${userId}/${creatureId}/image`, file, 'Erro ao enviar a imagem')
   }
 
+  /** Imagem de um NPC do Mestre (aparece na peça). */
+  uploadNpcImage(userId: number, npcId: number, file: UploadedImage): Promise<string> {
+    return this.upload(`npcs/${userId}/${npcId}/image`, file, 'Erro ao enviar a imagem')
+  }
+
   /** Imagem de fundo (mapa) do tabuleiro de uma mesa. */
   /** Mapa de fundo de uma cena (cada cena tem o seu arquivo). */
   uploadSceneBackground(tableId: number, sceneId: number, file: UploadedImage): Promise<string> {

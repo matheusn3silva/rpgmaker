@@ -6,7 +6,186 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão (em revisão)
+## 2.1.0 — 14/12/2026
+
+Classes e NPCs com menus próprios, fichas montadas pela tela, a Mesa com visual novo (com tudo da peça na Ficha e dados 3D), o visual moderno no app todo e os personagens em cartões.
+
+**Meus personagens em cartões com retrato**
+- A lista de personagens virou uma galeria: cada personagem é um cartão com o **retrato grande** em cima (sem foto, a inicial grande na cor da classe), o **Grau** num selo, o nome, a raça e a classe e uma linha da história. No pé, Vida, Centelha, Brasa e Movimento e, em ícones, o sistema e o mundo da ficha.
+- **Editar** e **Excluir** ficam nos botões redondos do canto do retrato; o resto do cartão abre a ficha.
+- **Buscar:** escreva parte do nome e a lista mostra só quem combina, olhando todas as páginas.
+- Agora são **12 personagens por página** (antes, 6): **4 por linha** no computador, 3 no tablet e 2 no celular. Em telas grandes, os cartões param de crescer num tamanho máximo, e a lista fica no meio da tela. No celular, os filtros de sistema e de mundo ficam lado a lado.
+
+**Mesa: tudo da peça na Ficha, Visão em cima das ferramentas e Ctrl+C / Ctrl+V**
+- **O cartão solto da peça saiu.** Tudo o que ele tinha agora fica na **Ficha** (o painel da esquerda):
+  - em cima, a Vida, a Centelha e a Brasa;
+  - embaixo delas, os botões da peça: tamanho (**−** e **+**), **Centralizar**, **Duplicar**, a ficha completa e **Tirar da mesa**;
+  - na aba **Combate**, o **Morreu?** / **Reviver** do Mestre.
+- **O Mestre abre criaturas e NPCs na Ficha:** a aba **Ficha** mostra os ataques e as habilidades da criatura do bestiário (ou a ficha do NPC), e a aba **Combate**, o dano, a cura e os efeitos.
+- **Dois toques numa peça abrem a Ficha dela.** Um toque só escolhe a peça; com a Ficha aberta, um toque noutra peça troca a Ficha para ela. No teclado, **Enter** escolhe a peça e, de novo, abre a Ficha.
+- **Ctrl+C e Ctrl+V duplicam as peças escolhidas** (no computador). A cópia vai para a casa livre mais perto da original, como no botão **Duplicar**.
+- **Visão:** com a névoa ligada, escolha uma peça e a barra da **Visão** aparece em cima da barra de ferramentas, com uma marca a cada 12 casas.
+- **Batalha no canto de cima, à direita do mapa:** a barra com a rodada, de quem é a vez e o **Finalizar ação** saiu de baixo.
+- **Telas mais limpas:** as explicações dos painéis (Ficha, Batalha, Cenas, Campanha, Mesa, Jogadores e Peças) foram para o **(i)**, no alto de cada painel. Saíram da tela o texto de como funciona a rodada e o "Toque num atributo ou perícia para fazer um teste".
+- **Dados no chat:** os maiores que o d20 (como o d100 ou um d22) usam o desenho do d20.
+
+**Visual moderno no app todo (temas Claro e Escuro)**
+- Os temas **Claro** e **Escuro** agora têm o mesmo visual da Mesa no app todo: azul-marinho (ou cinza-azulado no claro), botões e destaques em azul, menu lateral liso (sem madeira), fundo sem a grade e títulos na mesma letra do texto, mais fácil de ler.
+- O **Roxo**, a **Madeira escura** e a **Madeira clara** continuam exatamente como eram.
+- Em **Configurações → Tema**, as miniaturas do Claro e do Escuro mostram as cores novas.
+
+**Mesa: dados 3D e dados desenhados no chat**
+- **Dados 3D:** toda rolagem (sua ou de outra pessoa) aparece com dados de verdade girando no meio do mapa. Eles quicam, giram cada vez mais devagar e param mostrando o número sorteado; o total aparece embaixo. Vale para o **d4, d6, d8, d10, d12 e d20**. O **d100** vira dois d10 (um das dezenas, de 00 a 90, e um das unidades). Na vantagem, o dado que não conta fica cinza.
+- O resultado continua vindo do servidor: o dado 3D só mostra o número que saiu, igual para todos da mesa.
+- **Dá para desligar:** em **Configurações**, aba nova **Mesa**, chave **Dados 3D** (vale só para o aparelho em que você mudou). Desligados, os dados aparecem desenhados, como antes. Quem usa "reduzir movimento" no aparelho começa com os Dados 3D desligados e pode ligar.
+- **Dados desenhados no chat:** cada dado tem o seu formato: o triângulo do d4, o cubo do d6, o losango do d8, a pipa do d10, o pentágono do d12 e o d20. Com vários dados (como `3d6`), aparece um dado com "×3" no canto.
+
+**Mesa: Peças em abas, cores na Batalha e ajustes no celular**
+- **Cartão da peça sem combate:** a linha com os efeitos e o botão Combate saiu do cartão. Dano, cura, escudo e efeitos ficam só na **Ficha**, na aba **Combate** (atalho **X**). Com essa aba aberta, tocar noutra peça do mapa troca a Ficha para ela.
+- **O cartão da peça não fica mais por baixo da barra da batalha** quando é arrastado para perto dela.
+- **Ícones dos efeitos no mapa mais limpos:** uma bolinha sólida (verde para bom, vermelha para ruim) com um contorno, que aparece bem em cima da peça e do mapa.
+- **Peças em abas:** **Personagens**, **NPCs**, **Bestiário** e **Na mesa** (a lista de todas as peças da cena), lado a lado, cada uma com o seu ícone. NPCs e Bestiário são só do Mestre. A **Criatura avulsa** fica embaixo de todas as abas.
+- **Batalha com cores:** na fila, cada personagem tem a cor do jogador dono (a mesma do chat), com o nome dele; as criaturas ficam em **vermelho** e os NPCs em **laranja**.
+- **Dados só no chat:** a ferramenta **Dados** saiu da barra de baixo do mapa. No chat, os botões vão do **d4 ao d20** (o d6 voltou). O d100 e vários dados de uma vez continuam pela fórmula (`1d100`, `3d6`) e pelas rolagens prontas do sistema.
+- **Visão das peças:** só aparece no cartão com a **névoa ligada** (sem névoa, todos veem tudo). No lugar dos botões prontos, uma **barra de arrastar** de "Só a peça" até 60 casas, com o número ao lado para digitar. Enquanto arrasta, o círculo da visão aparece no mapa; ao soltar, fica salvo.
+- **Barra de cima:** as bolinhas de quem está online saíram (elas ficam na **Mesa**, aba **Jogadores**). No celular, o nome da mesa saiu para os menus caberem, e os ícones se espalham pela barra.
+- **Barra de ferramentas no celular numa linha só**, sem o botão da mira cair para baixo.
+
+**Mesa: Combate na Ficha e efeitos com ícones**
+- **Combate agora é uma aba da Ficha**, depois do Inventário: dano, cura, escudo e efeitos. No cartão da peça, o botão **Combate** abre a Ficha nessa aba (atalho **X**).
+- **Todos podem dar dano, cura e efeitos em qualquer peça**, até nos monstros e NPCs, sem esperar o Mestre. A Vida dos monstros continua escondida dos jogadores. O escudo continua com o dono da peça e o Mestre.
+- **Criaturas, NPCs e os personagens dos outros** também aparecem na Ficha (em "Outras peças"), só com a aba Combate.
+- **Efeitos com ícones:** cada efeito é uma bolinha com um desenho (verde = bom, vermelho = ruim). Pare o mouse em cima para ver o nome e os turnos ("Sangrando - 3 turnos"); o dano ou a cura por turno aparece num selo no canto. Toque no ícone para ver tudo e **Tirar**. No mapa, os mesmos ícones ficam no canto da peça.
+- **Efeitos prontos sem números:** são 18 ícones (Envenenado, Sangrando, Queimando, Congelado, Atordoado, Cego, Abençoado, Regenerando…). Eles trazem só o nome e o tipo; a duração e o dano ou cura por turno ficam com quem põe o efeito.
+- **Vida máx. e Centelha máx.** (que mudam o máximo enquanto o efeito dura) e a Vantagem/Desvantagem nos testes foram para **Mais opções**, fechado. Para tirar Vida na hora, use **Dano**.
+
+**Mesa: chat, Jogadores dentro da Mesa e a Visão das peças**
+- **Dicas do chat num botão:** a linha "Dica: 2d6+3 rola…" embaixo do chat saiu. As dicas de rolagem agora ficam no **(i)**, no canto de cima do chat: toque para abrir e fechar.
+- **Rolagem no chat:** aparece o **d20 desenhado**, o número grande ao lado e o resultado do teste (**Sucesso Bom**, **Fracasso**…). A fórmula ("2d20kh1") saiu: com **Vantagem** ou **Desvantagem**, isso aparece ao lado de "Resultado". O dado que não valeu fica pequeno, ao lado.
+- **Jogadores agora fica dentro da Mesa:** o menu **Mesa** (a engrenagem) tem duas abas, **Jogadores** e **Mesa**. As bolinhas de quem está online e o atalho **J** abrem a Mesa direto na aba Jogadores.
+- **Visão das peças mais clara:** no cartão da peça, o Mestre escolhe a visão num toque: **Só a peça**, 2, 4, 6, 8, 12 ou 20 casas (com os metros ao parar o mouse), ou digita outro valor em **Outro** (até 60). Ao passar o mouse num botão, o círculo da visão aparece no mapa antes de escolher.
+- **Tamanho com animação:** ao aumentar ou diminuir uma peça, ela cresce ou encolhe com um leve pulo, em vez de mudar de repente.
+
+**Mesa com visual novo (parte 3: como na imagem de referência)**
+- **Cores novas:** a Mesa ficou azul-marinho, com destaques em azul vivo, nos temas escuros (e numa versão clara, no mesmo estilo, nos temas claros). A Vida é vermelha, a Centelha azul, a Brasa laranja e o Mestre continua dourado.
+- **Habilidades e Inventário agora ficam dentro da Ficha**, em abas: **Atributos**, **Habilidades** e **Inventário**. Eles saíram da barra de cima e de **Mais**. Os atalhos **H** e **I** continuam: abrem a Ficha direto na aba.
+- **Ficha:** no alto, o retrato maior, o nome, a classe e o Grau, o **Movimento** e as barras de Vida, Centelha e Brasa, cada uma com o seu ícone. Os atributos mostram o nome inteiro (Força, Destreza…). A Alma, o Dano Extra e o **Editar máximos** ficam na aba Atributos.
+- **Chat:** cada mensagem tem uma bolinha com a inicial da pessoa, na cor dela (o Mestre tem uma coroa dourada), o nome colorido, a hora e o texto num balão. Nas rolagens aparece o dado desenhado com o número e o **Resultado** grande, em azul, com o selo do teste ao lado (**Bom**, **Fracasso**…).
+- **Embaixo do chat:** o campo **Mensagem…** com o botão azul de enviar, os dados (d4 a d100), as rolagens rápidas e o **Rolar como** (em nome de quem rolar). **Esconder dados** guarda os botões dos dados.
+- **Barra de ferramentas do mapa:** no computador, cada ferramenta mostra o nome embaixo do ícone (Mover, Desenhar, Régua, Mapa, Névoa, Dados). A escolhida e o menu aberto lá em cima ficam com um fundo azul suave.
+
+**Mesa com visual novo (parte 2: dentro dos painéis)**
+- **Chat mais limpo:** nos testes, o chat mostra só o dado e o resultado (**Fracasso**, **Bom**, **Extremo**…), num selo colorido. A linha com o valor e a tabela ("Iniciativa (DES) 11 · Normal 10+ · Bom 16+ · Extremo 19+") saiu. Para ver quanto precisa tirar, pare o mouse (ou segure o dedo) num atributo ou numa perícia da Ficha.
+- **Ficha:** o personagem, a Vida, a Centelha e a Brasa ficam num cartão no alto. Cada recurso tem a sua cor e o seu ícone: Vida em vermelho suave (vermelho forte quando está por um fio), Centelha em azul e Brasa em âmbar. A Alma aparece em lilás e o Movimento em cinza. Atributos e perícias viraram cartões que acendem em azul ao passar o mouse.
+- **Batalha:** cada peça da fila fica num cartão com o número da ordem. O nome ganha a linha toda (nada de nome cortado), e o resultado da iniciativa vai embaixo dele. A peça da vez fica azul.
+- **Jogadores:** cada pessoa aparece com a inicial na cor dela no chat; o Mestre tem um selo dourado. O código do convite ficou em destaque.
+- **Habilidades, Peças, Campanha, Cenas, Mesa e o cartão da peça:** cartões com borda discreta, títulos de seção iguais em todos os painéis e botões de − e + no mesmo estilo. No cartão da peça, Tamanho e Visão ficam juntos num cartão.
+
+**Mesa com visual novo (parte 1: a estrutura)**
+- A Mesa ganhou um visual moderno, limpo e sem madeira: grafite com detalhes em azul nos temas escuros e uma versão clara nos temas claros. O dourado ficou para o Mestre.
+- **Barra de cima:** o nome da mesa, o seu papel e o "Ao vivo" à esquerda; no meio, os menus só com ícones (pare o mouse em cima para ver o nome e o atalho; o aberto fica azul); à direita, quem está com a mesa aberta agora (as bolinhas com as iniciais abrem **Jogadores**), o chat e a engrenagem da Mesa.
+- **Painéis ao lado do mapa:** Peças, Ficha, Batalha e os outros abrem à esquerda, e o chat fica à direita. O mapa ocupa o meio e se ajusta sozinho, sem nada por cima dele.
+- **Largura ajustável:** no computador, arraste a borda de dentro de um painel para deixá-lo mais largo ou mais estreito. O app lembra a largura; um duplo clique na borda (ou o botão de voltar, no alto do painel) volta ao tamanho de sempre.
+- **Chat e Dados:** o chat ganhou duas abas: **Chat**, com a conversa, e **Dados**, só com as rolagens. Trocar de aba não perde onde você estava.
+- **Barra de ferramentas:** embaixo, só com ícones, com a dica ao passar o mouse e a ferramenta escolhida em azul.
+- **No celular**, os painéis continuam subindo de baixo, e o chat agora fica sempre no canto direito da barra de cima.
+- A opção **Madeira da mesa** saiu de Configurações: a Mesa tem esse visual único. O resto do app continua com o tema que você escolheu.
+- As janelas da Mesa não se arrastam mais pela tela: agora ficam encaixadas nas laterais. O cartão da peça continua podendo ser arrastado.
+
+**Dados da mesa: botão Ver animação**
+- Se o seu aparelho pede menos movimento, os dados da mesa continuam aparecendo parados, já com o resultado. Agora, embaixo deles, aparece o aviso **Animação reduzida pelo seu aparelho** com o botão **Ver animação**.
+- Um toque e os dados rolam de novo na tela. Daí em diante, todas as rolagens rolam até você recarregar a página.
+- A escolha vale também para o tutorial: tocou em Ver animação num, o outro anima também.
+
+**Tutorial: botão Ver animação**
+- Se o seu aparelho pede menos movimento (no Windows, "Efeitos de animação" desligado; no Android, "Remover animações"; no iPhone, "Reduzir movimento"), o tutorial continua mostrando as cenas paradas, mas agora avisa: **Animação reduzida pelo seu aparelho**.
+- Ao lado do aviso fica o botão **Ver animação**: um toque e as cenas animam, em todos os temas do tutorial, até você recarregar a página.
+- O botão **Pausar** não aparece mais quando a cena já está parada.
+
+**Listas na ficha do sistema**
+- Quem cria um sistema ganhou o campo **Lista**: linhas repetidas com as colunas que você quiser. Exemplos: Armas (Nome, Dano, Alcance) e Magias (Nome, Custo, Efeito).
+- Cada coluna é **Texto**, **Número** ou **Rolagem**. Na coluna Rolagem, cada linha tem os seus dados, como `1d8 + 2` ou `1d8 + {FOR}`.
+- Na ficha, toque em **Adicionar linha** para pôr um item e no lixo para tirar (até 30 linhas).
+- Na mesa, cada linha mostra um botão para cada rolagem: um toque rola no chat com o nome do item ("Espada · Dano").
+- Vale também para a ficha de NPC.
+
+**Campos com fórmula na ficha do sistema**
+- Dois tipos de campo novos para quem cria um sistema (na ficha e na ficha de NPC):
+  - **Calculado**: uma conta com outros campos, que a ficha faz sozinha. Exemplos: Modificador = `({FOR} - 10) / 2` e Defesa = `10 + {AGI}`. O resultado arredonda para baixo, como o modificador do D&D;
+  - **Rolagem**: dados com campos, como Ataque = `1d20 + {FOR}`. Na mesa, um toque rola no chat com os valores da ficha.
+- Os campos entram entre chaves, pelo nome (`{Agilidade}`) ou pela sigla entre parênteses no nome (`Força (FOR)` → `{FOR}`). Se o sistema usa os Atributos do RPG Maker, `{FOR}`, `{DES}` e os outros também valem.
+- Ao editar, o app mostra quais campos você pode usar e avisa se a fórmula estiver errada. A prévia já mostra a conta pronta.
+
+**Seções e prévia na ficha do sistema**
+- Quem cria um sistema agora pode dividir a ficha em **seções** com nome, como Combate, Magias ou Equipamento: toque em **Adicionar seção** e ponha os campos abaixo dela, na ordem que quiser. Sem seções, a ficha continua agrupada pelo tipo (Atributos, Perícias, Recursos…).
+- Para mudar a ordem, arraste os campos pela alça (no celular também) ou use as setas.
+- Ao lado da lista de campos aparece a **prévia** da ficha, que muda enquanto você edita (no celular, na aba **Prévia**). Dá para preencher a prévia para testar: nada dela é salvo.
+- As seções valem para a ficha do sistema e para a ficha de NPC, e aparecem na ficha do personagem, na mesa e na página do sistema.
+
+**Novos tipos de campo na ficha do sistema**
+- Quem cria um sistema ganhou três tipos de campo novos para a ficha (e para a ficha de NPC):
+  - **Marcador**: sim ou não, como Inspiração ou uma condição;
+  - **Escolha**: uma opção de uma lista que você escreve, como Alinhamento ou Raça;
+  - **Marcas**: de 1 a 10 bolinhas, como os testes contra a morte ou os níveis de exaustão.
+- Na ficha, o Marcador é uma caixinha, a Escolha é uma lista e as Marcas são bolinhas para tocar.
+- Na mesa, o dono da ficha e o Mestre marcam o Marcador e as Marcas com um toque, na aba **Ficha**.
+
+**Ficha de NPC em cada sistema**
+- Cada NPC agora é de um **sistema**. Escolha em **Sistema**, na tela do NPC (o padrão é o RPG Maker). A mesa só aceita NPCs do sistema dela.
+- No RPG Maker, nada muda: o NPC continua com a ficha de NPC do livro (Secundário ou Importante).
+- Nos outros sistemas, quem criou o sistema monta a **Ficha de NPC** na tela dele, com os mesmos tipos de campo da ficha do sistema (Atributo, Perícia, Recurso, Número e Texto). Dá para começar com os campos da ficha do sistema num toque. O D&D 5ª edição e o Chamado de Cthulhu já vêm com a ficha de NPC pronta.
+- Na mesa, tocando na peça do NPC, o Mestre vê a ficha de NPC do sistema: os **Atributos** e as **Perícias** rolam o teste, e a iniciativa usa o atributo da ficha de NPC, quando ele está preenchido.
+- A lista de NPCs mostra o sistema de cada um e ganhou o filtro por sistema. Os NPCs que já existiam ficaram no RPG Maker.
+
+**Habilidades que gastam Mana, Energia…**
+- Fora do RPG Maker, as habilidades não usam Centelha nem Brasa. Agora cada habilidade pode gastar um **Recurso** da ficha do sistema, como Mana ou Energia.
+- Ao criar ou editar a habilidade (na ficha ou na classe), escolha em **Recurso gasto** e diga o **Custo**. Os Recursos são os que o dono do sistema criou na **Ficha do sistema** (a Vida da peça não entra).
+- Na mesa, **Usar** gasta o Recurso na hora e o chat mostra quanto saiu (por exemplo, "−3 Mana"). Se não houver o bastante, o app avisa e não usa. O painel **Habilidades** mostra quanto ainda resta.
+
+**Distâncias das habilidades em casas**
+- As habilidades do Shard agora falam em casas do tabuleiro (1 casa = 1,5 m): **Passo Ágil** move 1 casa a mais por turno, e **Reflexo das Sombras** move 1 casa (2 casas no aprimoramento).
+
+**Classes criadas por vocês**
+- Novo menu **Classes**, ao lado de Sistemas. Lá estão as três oficiais do RPG Maker (**Ashen**, **Shard** e **Lumen**) e as classes que você cria.
+- Para criar, toque em **Nova classe** e escolha o sistema. No RPG Maker, a classe escolhe o atributo da **Centelha**: **CON**, **DES** ou **INT** (com o POD, dividido por 2, como nas oficiais).
+- Nos outros sistemas, a classe (como Cavaleiro, Mago ou Arqueiro) tem nome, descrição e habilidades. Centelha e Brasa são só do RPG Maker, então as habilidades dessas classes não têm esses custos.
+- Toda ficha da classe ganha as habilidades dela. Na ficha, a classe fica em **Dados gerais**: no RPG Maker ela é obrigatória; nos outros sistemas, opcional.
+- Marque **Pública** para que todos usem e copiem a sua classe. Uma classe privada aparece também para os jogadores das suas mesas. **Fazer uma cópia** cria uma classe sua a partir de qualquer outra, inclusive das oficiais.
+- O **Arquétipo** (Ashen, Shard e Lumen, com Centelha e Brasa) agora é só do RPG Maker. Os sistemas criados por vocês deixaram de oferecer essa parte, e as fichas deles que tinham um arquétipo ficaram sem classe e sem Centelha e Brasa. As **Habilidades** desses sistemas continuam, agora sem precisar do Arquétipo.
+
+**NPCs com menu próprio**
+- Os NPCs ganharam o menu **NPCs**, ao lado do Bestiário. Só o Mestre cria e vê a ficha deles.
+- A ficha é a ficha de NPC do sistema: nome, imagem, ocupação, personalidade, **Vida**, **Movimento** e **DES** (para a iniciativa), mais localização, aparência, motivação, segredo, relação com os jogadores e notas. O **NPC Importante** tem também vários segredos, papel na história, histórico, conexões, ganchos e arco. O combate (Defesa e ataques) é opcional.
+- Na mesa, o Mestre coloca o NPC pela aba **Peças**, em **NPCs**. Tocando na peça, ele vê a **Ficha de NPC** e rola o dano dos ataques. Os jogadores veem só a peça, sem a ficha e sem a Vida.
+- A tela de **Personagens** agora é só dos personagens de jogador: saíram o filtro de tipo e o botão **Novo NPC**. Um NPC não vira personagem, nem o contrário.
+- Os NPCs que você já tinha mudaram sozinhos para o menu novo, com foto, Vida, Movimento, DES e a ficha de NPC. A história deles foi para as **Notas do Mestre**. Os atributos, perícias e habilidades deles saíram, porque a ficha de NPC não usa.
+
+**Iniciativa por teste**
+- A iniciativa agora é um **teste de DES**. No painel **Batalha**, o Mestre marca quem entra e toca em **Rolar iniciativa**.
+- Para os jogadores, o pedido aparece sozinho: a barra da batalha mostra **Rolar iniciativa** e o app avisa. O resultado vai para o chat.
+- O Mestre rola a iniciativa das criaturas, na barra ou no botão **Rolar** de cada uma na fila. As criaturas do bestiário ganharam o campo **DES** (padrão 10).
+- Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**. No empate, o maior dado vai antes. Quem não está com a mesa aberta não trava a batalha: o app rola por ele. Se alguém demorar, o Mestre toca em **Definir a ordem agora**.
+- O campo **Iniciativa** saiu da ficha, porque não é mais digitado.
+- Nos sistemas criados por vocês, **Iniciativa na mesa** escolhe o atributo do teste (padrão: a DES). Em D&D e Call of Cthulhu, é a Destreza.
+
+**Status que evoluem com o personagem**
+- Na criação da ficha, **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** continuam saindo dos atributos.
+- Depois de salvar, esses valores passam a ser seus: em **Editar → Atributos e status**, mude à mão quando o personagem evoluir. Mudar os atributos depois não recalcula nada. O botão **Usar o cálculo dos atributos** volta para o cálculo, se você quiser.
+- Na mesa, a **Ficha** tem **Editar máximos**: o dono e o Mestre mudam a Vida, a Centelha e a Brasa máximas, a Alma e o Movimento. A peça muda na hora para todos.
+- A ficha exportada leva esses valores, e eles voltam iguais ao importar.
+
+**Tipos de habilidade**
+- Ao criar uma habilidade do personagem, escolha o **Tipo**: **Ativa (ação)**, **Ativa (movimento)**, **Ativa (reação)**, **Ativa (ação bônus)** ou **Passiva**. Antes, toda habilidade criada era de ação.
+- A **Passiva** vale o tempo todo: não gasta Centelha nem Brasa e não tem o botão **Usar** na mesa.
+- O tipo aparece no cartão da habilidade e vai junto ao **exportar** a ficha.
+
+**Regras novas do RPG Maker**
+- **Habilidades não falham mais.** Ao tocar em **Usar**, a Centelha é gasta e, se a descrição tiver um dado de dano, ele é rolado na hora, sem teste. Só outra habilidade ou a resistência do alvo podem anular uma habilidade, e quem decide é o Mestre.
+- A **Brasa** agora é calculada sozinha: **Poder ÷ 2**, arredondado para baixo. Ela aparece com a Vida e a Centelha no formulário da ficha e não é mais digitada. As fichas que já existem foram atualizadas.
+- O **Ashen** agora usa a **Constituição** no lugar da Força: Centelha = (CON + POD) ÷ 2. A Centelha das fichas de Ashen foi recalculada.
+- Novos textos das classes e das habilidades, como nos documentos do sistema. As reações (**Instinto de Ferro**, **Reflexo das Sombras** e **Expulsão**) custam 2 de Centelha e 2 de Brasa. A **Chama Interior** dá +3 de dano no ataque básico.
+- O livro do RPG Maker explica o **Poder** e os **gastos de Centelha**, inclusive o gasto mínimo de 1 Centelha por uso.
+- O **Corpo** saiu da ficha e do livro, porque nenhuma regra o usava. O **Dano Extra** continua.
 
 **Temas de madeira**
 - Os temas **Madeira escura** e **Madeira clara** deixaram de ser um teste: agora fazem parte do app.
@@ -364,12 +543,6 @@ A maior atualização até agora: Mesas com tabuleiro, Sistemas de RPG, bestiár
 - As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.
 - Na mudança, cada um precisa **entrar de novo** uma vez. Contas, fichas e mesas continuam as mesmas.
 - No começo, o app vai rodar num computador do Mestre. Se ele estiver desligado, o site fica fora do ar até ser ligado de novo.
-
----
-
-## Em breve
-- **Fichas montadas pela tela:** escolher e arrumar os campos da ficha sem precisar de um sistema novo.
-- **Mundos separados:** cada campanha com o seu próprio mundo.
 
 ---
 

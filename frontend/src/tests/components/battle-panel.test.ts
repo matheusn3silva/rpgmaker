@@ -1,56 +1,115 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import BattlePanel from '@/components/table/BattlePanel.vue'
-import type { BoardCombat, BoardToken } from '@/types/table.types'
+import BattleBar from '@/components/table/BattleBar.vue'
+import type { BoardCombat, BoardToken, TableMember } from '@/types/table.types'
 
 const token = (id: number, name: string, over: Partial<BoardToken> = {}) => ({ id, name, ownerId: 1, dead: false, character: null, ...over }) as BoardToken
-const tokens = [token(1, 'Iris'), token(2, 'Lobo'), token(3, 'Corvo', { dead: true })]
+/** Iris é do jogador 7; Lobo e Corvo, do Mestre (1). */
+const tokens = [token(1, 'Iris', { ownerId: 7 }), token(2, 'Lobo'), token(3, 'Corvo', { dead: true })]
+const members: TableMember[] = [
+  { userId: 1, name: 'Ana', role: 'MESTRE', isMe: true },
+  { userId: 7, name: 'Bruno', role: 'JOGADOR', isMe: false },
+]
 const combat: BoardCombat = {
   round: 1,
   turn: 0,
+  rolling: false,
   currentTokenId: 1,
   entries: [
-    { tokenId: 1, initiative: 12 },
-    { tokenId: 2, initiative: 0 },
+    { tokenId: 1, rolled: true, roll: { natural: 17, total: 17, outcome: 'BOM' } },
+    { tokenId: 2, rolled: true, roll: { natural: 12, total: 12, outcome: 'NORMAL' } },
+  ],
+}
+const rolling: BoardCombat = {
+  round: 0,
+  turn: 0,
+  rolling: true,
+  currentTokenId: null,
+  entries: [
+    { tokenId: 1, rolled: false, roll: null },
+    { tokenId: 2, rolled: true, roll: { natural: 9, total: 9, outcome: 'FRACASSO' } },
   ],
 }
 
-function mountPanel(props: Partial<{ combat: BoardCombat | null; isMaster: boolean; canEnd: boolean }> = {}) {
+function mountPanel(props: Partial<{ combat: BoardCombat | null; isMaster: boolean; canEnd: boolean; myId: number; tokens: BoardToken[] }> = {}) {
   return mount(BattlePanel, {
-    props: { combat, tokens, isMaster: true, canEnd: true, ...props },
+    props: { combat, tokens, isMaster: true, canEnd: true, myId: 1, testRule: 'D20_TABELA' as const, members, ...props },
     global: { stubs: { Teleport: true } },
   })
 }
 
+describe('BattlePanel — cores da fila', () => {
+  test('personagem na cor do jogador com o nome dele; criatura vermelha; NPC laranja', () => {
+    const iris = token(1, 'Iris', { ownerId: 7, character: { id: 9 } as BoardToken['character'] })
+    const rhys = token(2, 'Capitão Rhys', { npc: { id: 3, imageUrl: null } as BoardToken['npc'] })
+    const wrapper = mountPanel({ tokens: [iris, rhys] })
+    const rows = wrapper.findAll('[data-testid="combatant"]')
+    expect(rows.map((r) => r.get('[data-testid="combatant-who"]').text())).toEqual(['Bruno', 'NPC'])
+    expect(rows.map((r) => r.attributes('style'))).toEqual([
+      expect.stringContaining('var(--chat-1)'),
+      expect.stringContaining('var(--c-ember)'),
+    ])
+    const lobo = mountPanel({ tokens: [token(1, 'Lobo')] }).get('[data-testid="combatant"]')
+    expect(lobo.get('[data-testid="combatant-who"]').text()).toBe('Criatura')
+    expect(lobo.attributes('style')).toContain('var(--c-danger)')
+  })
+})
+
 describe('BattlePanel', () => {
-  test('sem batalha: o Mestre marca quem entra (as vivas) e começa', async () => {
+  test('sem batalha: o Mestre marca quem entra (as vivas) e pede a iniciativa', async () => {
     const wrapper = mountPanel({ combat: null })
     const boxes = wrapper.findAll('input[type="checkbox"]')
     expect(boxes.map((b) => (b.element as HTMLInputElement).checked)).toEqual([true, true, false])
-    await wrapper.findAll('button').find((b) => b.text().includes('Começar batalha'))!.trigger('click')
+    // A explicação fica no (i) do cabeçalho (interface limpa, pedido do autor em 2026-12-14)
+    expect(wrapper.text()).not.toContain('A iniciativa é um teste')
+    expect(wrapper.text()).not.toContain('a próxima rodada começa sozinha')
+    await wrapper.get('[data-testid="panel-tips-toggle"]').trigger('click')
+    expect(wrapper.get('[data-testid="panel-tips"]').text()).toContain('A iniciativa é um teste')
+    await wrapper.findAll('button').find((b) => b.text().includes('Rolar iniciativa'))!.trigger('click')
     expect(wrapper.emitted('start')).toEqual([[[1, 2]]])
   })
 
   test('sem batalha, o jogador só lê o aviso', () => {
-    const wrapper = mountPanel({ combat: null, isMaster: false })
+    const wrapper = mountPanel({ combat: null, isMaster: false, myId: 7 })
     expect(wrapper.text()).toContain('Nenhuma batalha agora')
     expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
   })
 
-  test('mostra a rodada, a fila e quem está na vez', () => {
+  test('mostra a rodada, a fila com o resultado da iniciativa e quem está na vez', () => {
     const wrapper = mountPanel()
     expect(wrapper.find('[data-testid="battle-round"]').text()).toBe('Rodada 1')
     const rows = wrapper.findAll('[data-testid="combatant"]')
     expect(rows.map((r) => r.text().includes('Na vez'))).toEqual([true, false])
     expect(rows[0]!.attributes('aria-current')).toBe('step')
+    expect(wrapper.findAll('[data-testid="initiative-result"]').map((r) => r.text())).toEqual(['Bom · 17', 'Normal · 12'])
+    expect(wrapper.find('input[type="number"]').exists()).toBe(false)
   })
 
-  test('o Mestre muda a Iniciativa, reordena, põe e tira peças', async () => {
-    const wrapper = mountPanel()
-    const input = wrapper.find('input[aria-label="Iniciativa de Lobo"]')
-    await input.setValue('15')
-    expect(wrapper.emitted('initiative')).toEqual([[2, 15]])
+  test('rolando: o Mestre rola por qualquer peça ou define a ordem agora; não dá para reordenar', async () => {
+    const wrapper = mountPanel({ combat: rolling, canEnd: false })
+    expect(wrapper.find('[data-testid="battle-round"]').text()).toBe('Rolando a iniciativa')
+    expect(wrapper.text()).not.toContain('Passar rodada')
+    expect(wrapper.find('button[aria-label="Subir Lobo na fila"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="roll-initiative"]').trigger('click')
+    expect(wrapper.emitted('roll')).toEqual([[[1]]])
+    await wrapper.find('[data-testid="finish-initiative"]').trigger('click')
+    expect(wrapper.emitted('finish')).toHaveLength(1)
+  })
 
+  test('rolando: o jogador rola só a sua; a dos outros aparece "Esperando…"', async () => {
+    const mine = mountPanel({ combat: rolling, isMaster: false, canEnd: false, myId: 7 })
+    expect(mine.find('[data-testid="finish-initiative"]').exists()).toBe(false)
+    await mine.find('[data-testid="roll-initiative"]').trigger('click')
+    expect(mine.emitted('roll')).toEqual([[[1]]])
+
+    const other = mountPanel({ combat: rolling, isMaster: false, canEnd: false, myId: 8 })
+    expect(other.find('[data-testid="roll-initiative"]').exists()).toBe(false)
+    expect(other.text()).toContain('Esperando…')
+  })
+
+  test('o Mestre reordena, põe e tira peças', async () => {
+    const wrapper = mountPanel()
     await wrapper.find('button[aria-label="Subir Lobo na fila"]').trigger('click')
     expect(wrapper.emitted('move')).toEqual([[2, 0]])
     expect(wrapper.find('button[aria-label="Subir Iris na fila"]').attributes('disabled')).toBeDefined()
@@ -76,9 +135,28 @@ describe('BattlePanel', () => {
   })
 
   test('o jogador fora da vez não vê os controles', () => {
-    const wrapper = mountPanel({ isMaster: false, canEnd: false })
+    const wrapper = mountPanel({ isMaster: false, canEnd: false, myId: 7 })
     expect(wrapper.text()).not.toContain('Finalizar ação')
     expect(wrapper.text()).not.toContain('Passar rodada')
-    expect(wrapper.find('input[aria-label="Iniciativa de Lobo"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Subir Lobo na fila"]').exists()).toBe(false)
+  })
+})
+
+describe('BattleBar', () => {
+  test('o pedido de rolagem aparece sozinho para quem tem peça para rolar', async () => {
+    const bar = mount(BattleBar, { props: { combat: rolling, tokens, canEnd: false, myId: 7 } })
+    expect(bar.text()).toContain('Iniciativa: 1 de 2 rolaram')
+    await bar.find('[data-testid="bar-roll-initiative"]').trigger('click')
+    expect(bar.emitted('roll')).toEqual([[[1]]])
+
+    const master = mount(BattleBar, { props: { combat: rolling, tokens, canEnd: false, myId: 1 } })
+    expect(master.find('[data-testid="bar-roll-initiative"]').exists()).toBe(false) // o Lobo já rolou
+  })
+
+  test('com a batalha andando, mostra a vez e o Finalizar ação', () => {
+    const bar = mount(BattleBar, { props: { combat, tokens, canEnd: true, myId: 7 } })
+    expect(bar.text()).toContain('Rodada 1 · Vez de Iris')
+    expect(bar.text()).toContain('Finalizar ação')
+    expect(bar.find('[data-testid="bar-roll-initiative"]').exists()).toBe(false)
   })
 })

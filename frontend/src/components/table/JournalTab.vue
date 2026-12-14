@@ -1,7 +1,5 @@
 <template>
   <div>
-    <p class="mb-3 text-sm text-fg-muted">O diário da mesa: o que aconteceu em cada sessão. Todos leem e todos podem escrever.</p>
-
     <form v-if="form" class="mb-4 space-y-2 rounded-lg border border-line p-3" @submit.prevent="save">
       <BaseInput v-model="form.title" label="Título" required :maxlength="JOURNAL_LIMITS.title" placeholder="Sessão 3: a cripta" />
       <BaseTextarea
@@ -25,7 +23,7 @@
     <p v-else-if="!entries.length" class="text-sm text-fg-muted">Nada escrito ainda. Que tal resumir a última sessão?</p>
 
     <ol class="space-y-3">
-      <li v-for="e in entries" :key="e.id" class="rounded-lg border border-line p-3" :data-testid="`journal-${e.id}`">
+      <li v-for="e in entries" :key="e.id" class="vtt-card p-3" :data-testid="`journal-${e.id}`">
         <div class="flex items-start gap-2">
           <div class="min-w-0 flex-1">
             <h3 class="font-display font-bold break-words text-fg">{{ e.title }}</h3>
@@ -94,7 +92,7 @@ const emit = defineEmits<{
 }>()
 
 const iconButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
+  'flex size-8 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 
 const form = ref<{ id: number | null; title: string | number; body: string | null } | null>(null)
 const confirmingDelete = ref<number | null>(null)

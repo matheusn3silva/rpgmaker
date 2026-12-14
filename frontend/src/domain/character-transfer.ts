@@ -9,24 +9,34 @@
  * personagem" para o jogador conferir e salvar (as regras de validação do
  * formulário e do backend continuam valendo).
  */
-import type { Character, CharacterKind, NpcSheet, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
+import type { Character, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 import { emptyForm, type CharacterForm } from './character-form'
-import { emptyNpc, npcFromUnknown } from './npc'
-import { ARCHETYPES, ATTRIBUTES, type Archetype } from './labels'
+import { statusFrom } from './editable-status'
+import { ARCHETYPES, ATTRIBUTES, DEFAULT_SKILL_TYPE, isSkillType, type Archetype, type SkillType } from './labels'
 
 export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
 /**
  * v2: atributo Tamanho (TAM). Arquivos v1 continuam abrindo (TAM fica 10).
  * v3: Tipo (Personagem ou NPC) e ficha de NPC. Arquivos v1 e v2 abrem como Personagem.
- * Vida, Centelha, Alma e Movimento vão no arquivo só como informação: ao salvar, o servidor recalcula.
+ * v4: tipo de cada habilidade (Ativa: ação, movimento, reação, ação bônus; Passiva). Arquivos antigos: Ativa (ação).
+ * v5: Vida, Centelha, Brasa, Alma e Movimento são importados como estão no arquivo (desde 2026-12-12 eles
+ *     são editados à mão depois da criação). Nos arquivos v1–v4 eram só informação: o servidor recalcula.
+ *     A Iniciativa saiu da ficha (2026-12-12; é um teste de DES na mesa): deixou de ser exportada e,
+ *     nos arquivos que a trazem, é ignorada (o formato continua o mesmo, por isso a versão não muda).
+ * v6: sem Tipo e sem ficha de NPC (2026-12-12: NPCs são fichas próprias do Mestre, no menu NPCs, e não
+ *     viram personagem). Nos arquivos v3–v5, o tipo e a ficha de NPC são ignorados: abre como personagem.
  */
-export const CHARACTER_FILE_VERSION = 3
+export const CHARACTER_FILE_VERSION = 6
+
+/** Primeira versão em que os status do arquivo valem na importação. */
+const STATUS_KEPT_FROM = 5
 /** Um personagem com história longa ainda fica bem abaixo disso. */
 export const MAX_CHARACTER_FILE_BYTES = 512 * 1024
 
 const MAX_SKILLS = 50
 
 export interface PortableSkill {
+  type: SkillType
   name: string
   description: string
   sparkCost: number
@@ -36,9 +46,6 @@ export interface PortableSkill {
 
 export interface PortableCharacter {
   name: string
-  kind: CharacterKind
-  /** Só em NPCs. */
-  npc: NpcSheet | null
   race: string
   archetype: Archetype | null
   className: string
@@ -51,8 +58,11 @@ export interface PortableCharacter {
   coins: number
   history: string
   attributes: Record<(typeof ATTRIBUTES)[number]['key'], number>
-  /** Só Brasa e Iniciativa são usadas na importação; o resto o servidor recalcula. */
-  status: { vitality: number; spark: number; embers: number; soul: number; initiative: number; movement: number }
+  /**
+   * A partir da v5, Vida, Centelha, Brasa, Alma e Movimento são importados como estão.
+   * A Iniciativa saiu da ficha (é um teste de DES na mesa): arquivos que a trazem são lidos sem ela.
+   */
+  status: { vitality: number; spark: number; embers: number; soul: number; movement: number }
   proficiencies: { name: string; value: number }[]
   skills: PortableSkill[]
 }
@@ -78,8 +88,6 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
     exportedAt: now.toISOString(),
     character: {
       name: character.name,
-      kind: character.kind ?? 'PERSONAGEM',
-      npc: character.kind === 'NPC' ? (character.npc ?? emptyNpc()) : null,
       race: character.race,
       archetype: character.archetype ?? null,
       className: character.class_name ?? '',
@@ -95,9 +103,8 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
       status: {
         vitality: character.status?.vitality ?? 0,
         spark: character.status?.spark ?? 0,
-        embers: character.status?.embers ?? base.embers,
+        embers: character.status?.embers ?? 0,
         soul: character.status?.soul ?? 0,
-        initiative: character.status?.initiative ?? base.initiative,
         movement: character.status?.movement ?? 0,
       },
       // Só as perícias com pontos (as demais voltam como 0 na importação)
@@ -105,6 +112,7 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
         .filter((p) => p.value > 0)
         .map((p) => ({ name: p.proficiency.name, value: p.value })),
       skills: (character.skills ?? []).map((s) => ({
+        type: s.type ?? DEFAULT_SKILL_TYPE,
         name: s.name,
         description: s.description,
         sparkCost: s.sparkCost ?? 0,
@@ -166,7 +174,6 @@ export function parseCharacterFile(raw: string): ParseResult {
   const attrs = isObject(c.attributes) ? c.attributes : {}
   const status = isObject(c.status) ? c.status : {}
   const archetype = typeof c.archetype === 'string' && c.archetype in ARCHETYPES ? (c.archetype as Archetype) : null
-  const kind: CharacterKind = c.kind === 'NPC' ? 'NPC' : 'PERSONAGEM'
 
   return {
     ok: true,
@@ -176,8 +183,6 @@ export function parseCharacterFile(raw: string): ParseResult {
       exportedAt: text(data.exportedAt),
       character: {
         name,
-        kind,
-        npc: kind === 'NPC' ? npcFromUnknown(c.npc) : null,
         race: text(c.race).trim(),
         archetype,
         className: text(c.className).trim(),
@@ -195,9 +200,8 @@ export function parseCharacterFile(raw: string): ParseResult {
         status: {
           vitality: count(status.vitality, 0),
           spark: count(status.spark, 0),
-          embers: count(status.embers, base.embers),
+          embers: count(status.embers, 0),
           soul: count(status.soul, 0),
-          initiative: count(status.initiative, base.initiative),
           movement: count(status.movement, 0),
         },
         proficiencies: (Array.isArray(c.proficiencies) ? c.proficiencies : [])
@@ -207,6 +211,7 @@ export function parseCharacterFile(raw: string): ParseResult {
         skills: (Array.isArray(c.skills) ? c.skills : [])
           .filter(isObject)
           .map((s) => ({
+            type: isSkillType(s.type) ? s.type : DEFAULT_SKILL_TYPE,
             name: text(s.name).trim(),
             description: text(s.description),
             sparkCost: count(s.sparkCost, 0),
@@ -263,8 +268,7 @@ export function fromCharacterFile(
   if (unknown.length) warnings.push(`Perícias que não existem aqui e foram ignoradas: ${unknown.join(', ')}.`)
 
   const form: CharacterForm = {
-    ...emptyForm(c.kind),
-    npc: c.npc ? structuredClone(c.npc) : emptyNpc(),
+    ...emptyForm(),
     name: c.name,
     race: c.race,
     classId: rpgClass?.id ?? 0,
@@ -276,12 +280,13 @@ export function fromCharacterFile(
     weight: c.weight,
     coins: c.coins,
     ...c.attributes,
-    embers: c.status.embers,
-    initiative: c.status.initiative,
+    // Arquivos antigos: o servidor calcula pelos atributos (como na época)
+    status: file.version >= STATUS_KEPT_FROM ? statusFrom(c.status) : null,
     history: c.history,
   }
 
-  const skills: SkillDraft[] = c.skills.map((s) => ({ ...s, tempId: crypto.randomUUID() }))
+  // O arquivo não leva o Recurso das habilidades (nem a ficha do sistema): elas vêm sem custo de Recurso
+  const skills: SkillDraft[] = c.skills.map((s) => ({ ...s, resourceField: null, resourceCost: 0, tempId: crypto.randomUUID() }))
 
   return { form, proficiencyValues, skills, warnings }
 }

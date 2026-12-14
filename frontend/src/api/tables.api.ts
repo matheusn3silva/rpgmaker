@@ -1,4 +1,5 @@
 import api from './axios.instance'
+import type { EditableStatus } from '@/domain/editable-status'
 import type {
   BackgroundInput,
   Board,
@@ -21,7 +22,7 @@ import type {
 import type { TokenMove } from '@/domain/selection'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
-import type { ResourceValue } from '@/types/system.types'
+import type { SheetValue } from '@/types/system.types'
 
 export const tablesApi = {
   list() {
@@ -182,9 +183,19 @@ export const tablesApi = {
 
   // ── Batalha (fila de iniciativa e rodadas); `params.sceneId` = cena em preparo (Mestre) ──
 
-  /** (Mestre) Começa a batalha (sem `tokenIds`: todas as peças vivas da cena). */
+  /** (Mestre) Começa a rolagem de iniciativa (sem `tokenIds`: todas as peças vivas da cena). */
   startCombat(id: number, tokenIds: number[] | undefined, params: { sceneId?: number } = {}) {
     return api.post<BoardCombat>(`/tables/${id}/combat`, { tokenIds }, { params })
+  },
+
+  /** Rola a iniciativa destas peças (as que quem pede controla). */
+  rollInitiative(id: number, tokenIds: number[], params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/initiative`, { tokenIds }, { params })
+  },
+
+  /** (Mestre) Não espera mais ninguém: o servidor rola pelas peças que faltam e a batalha começa. */
+  finishInitiative(id: number, params: { sceneId?: number } = {}) {
+    return api.post<BoardCombat>(`/tables/${id}/combat/initiative/finish`, {}, { params })
   },
 
   /** (Mestre) Termina a batalha. */
@@ -202,13 +213,13 @@ export const tablesApi = {
     return api.post<BoardCombat>(`/tables/${id}/combat/next-round`, { round }, { params })
   },
 
-  /** (Mestre) Põe uma peça na batalha. */
+  /** (Mestre) Põe uma peça na batalha (ela rola a iniciativa para entrar na fila). */
   addCombatant(id: number, tokenId: number, params: { sceneId?: number } = {}) {
     return api.post<BoardCombat>(`/tables/${id}/combat/entries`, { tokenId }, { params })
   },
 
-  /** (Mestre) Muda a Iniciativa ou a posição de uma peça na fila. */
-  updateCombatant(id: number, tokenId: number, input: { initiative?: number; position?: number }, params: { sceneId?: number } = {}) {
+  /** (Mestre) Muda a posição de uma peça na fila. */
+  updateCombatant(id: number, tokenId: number, input: { position: number }, params: { sceneId?: number } = {}) {
     return api.patch<BoardCombat>(`/tables/${id}/combat/entries/${tokenId}`, input, { params })
   },
 
@@ -254,9 +265,14 @@ export const tablePlayApi = {
     return api.put<{ inventory: string }>(`/tables/${id}/tokens/${tokenId}/inventory`, { inventory })
   },
 
-  /** Valor atual de um recurso da ficha do sistema (ex.: Sanidade). */
+  /** Máximos da ficha: Vida, Centelha, Brasa, Alma e Movimento (dono ou Mestre). */
+  updateSheetStatus(id: number, tokenId: number, change: Partial<EditableStatus>) {
+    return api.put<EditableStatus>(`/tables/${id}/tokens/${tokenId}/sheet-status`, change)
+  },
+
+  /** Campo da ficha do sistema mudado na mesa: o atual de um Recurso (ex.: Sanidade), quantas Marcas ou o Marcador (1/0). */
   updateSheetResource(id: number, tokenId: number, field: string, current: number) {
-    return api.put<{ field: string; value: ResourceValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
+    return api.put<{ field: string; value: SheetValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
   },
 
   addMacro(id: number, tokenId: number, input: { name: string; formula: string }) {

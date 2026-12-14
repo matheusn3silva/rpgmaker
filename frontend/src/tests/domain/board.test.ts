@@ -10,6 +10,7 @@ import {
   fitTokens,
   hpTone,
   isOccupied,
+  keepOnScreen,
   overlaps,
   tokenSize,
   TOKEN_SIZE,
@@ -102,8 +103,9 @@ describe('peças', () => {
   })
 
   it('Vida: quem controla vê sempre; os outros só a de personagens de jogador', () => {
-    const pc = { maxHp: 10, character: { kind: 'PERSONAGEM' as const } } as Parameters<typeof hpVisible>[0]
-    const npc = { maxHp: 10, character: { kind: 'NPC' as const } } as Parameters<typeof hpVisible>[0]
+    const pc = { maxHp: 10, character: { id: 1 } } as Parameters<typeof hpVisible>[0]
+    // NPC do Mestre: peça sem ficha de personagem, como as criaturas
+    const npc = { maxHp: 10, character: null }
     const creature = { maxHp: 10, character: null }
     expect(hpVisible(pc, false)).toBe(true)
     expect(hpVisible(npc, false)).toBe(false)
@@ -208,5 +210,22 @@ describe('alça de tamanho da peça', () => {
     expect(resizeHandlePx(40)).toBe(12)
     expect(resizeHandlePx(56)).toBe(17)
     expect(resizeHandlePx(300)).toBe(18)
+  })
+})
+
+describe('mapa que muda de lugar na tela', () => {
+  it('o painel da esquerda abriu (o mapa andou para a direita): o que estava à vista fica parado', () => {
+    const camera: Camera = { x: 2, y: -1, scale: 50 }
+    const moved = keepOnScreen(camera, 320, 0)
+    expect(moved).toEqual({ x: 2 + 320 / 50, y: -1, scale: 50 })
+    // A casa que estava a 400 px do canto da tela continua no mesmo lugar da tela
+    const before = worldToScreen(camera, 10, 0).x
+    const after = worldToScreen(moved, 10, 0).x + 320
+    expect(after).toBeCloseTo(before)
+  })
+
+  it('fechou (andou de volta): volta à câmera de antes', () => {
+    const camera: Camera = { x: 0, y: 0, scale: 40 }
+    expect(keepOnScreen(keepOnScreen(camera, 300, 0), -300, 0)).toEqual(camera)
   })
 })

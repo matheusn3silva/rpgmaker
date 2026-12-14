@@ -2,12 +2,13 @@
   <!--
     Cenas animadas do tutorial, desenhadas à mão em SVG + CSS (sem imagens externas).
     Usam as cores do tema (claro/escuro). O estado "parado" de cada elemento é o
-    final da cena: com "reduzir movimento" ligado, a cena aparece pronta e sem cursor.
+    final da cena: com "reduzir movimento" ligado, a cena aparece pronta e sem cursor,
+    a não ser que a pessoa peça a animação (`motion`, botão "Ver animação").
   -->
   <svg
     viewBox="0 0 320 180"
     class="tut block h-auto w-full rounded-lg border border-line bg-raised"
-    :class="{ paused }"
+    :class="{ paused, motion }"
     role="img"
     :aria-label="label"
     font-size="11"
@@ -106,10 +107,32 @@
       </g>
     </g>
 
+    <!-- ── Classes: a oficial, uma classe nova com o atributo da Centelha, e deixar pública ── -->
+    <g v-else-if="topic === 'classes'" class="scene" style="--d: 7s">
+      <g v-for="(card, i) in CLASS_CARDS" :key="card.name" :class="card.anim">
+        <rect :x="20 + i * 150" y="18" width="130" height="80" rx="8" stroke-width="1.5" class="fill-surface" :class="i === 0 ? 'stroke-accent' : 'stroke-line-strong'" />
+        <circle :cx="42 + i * 150" cy="44" r="11" stroke-width="3" class="fill-raised" :class="card.ring" />
+        <text :x="60 + i * 150" y="42" font-weight="700" class="fill-fg">{{ card.name }}</text>
+        <text :x="60 + i * 150" y="56" font-size="9.5" class="fill-fg-muted">{{ card.badge }}</text>
+        <g :class="i === 1 ? 'sy-chip' : ''">
+          <rect :x="32 + i * 150" y="68" width="84" height="18" rx="9" class="fill-accent-soft" />
+          <text :x="74 + i * 150" y="80.5" text-anchor="middle" font-size="9.5" font-weight="700" class="fill-accent">{{ card.spark }}</text>
+        </g>
+      </g>
+      <rect x="20" y="114" width="280" height="48" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="34" y="135" font-weight="700" class="fill-fg">Pública</text>
+      <text x="34" y="150" font-size="9.5" class="fill-fg-muted">Todos poderão usar e copiar</text>
+      <rect x="250" y="129" width="36" height="18" rx="9" class="sy-track" />
+      <circle cx="259" cy="138" r="6.5" class="sy-knob fill-surface" />
+      <g transform="translate(262 142)">
+        <g class="cursor sy-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
     <!-- ── Bestiário: "Colocar" e a criatura aparece no tabuleiro ── -->
     <g v-else-if="topic === 'bestiary'" class="scene" style="--d: 7s">
       <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
-      <text x="26" y="36" font-weight="700" class="fill-fg">Do bestiário</text>
+      <text x="26" y="36" font-weight="700" class="fill-fg">Bestiário</text>
       <g v-for="(c, i) in [{ n: 'Lobo', k: 'Monstro', hp: 14 }, { n: 'Aranha', k: 'Mini-chefe', hp: 30 }, { n: 'Rei Cinzento', k: 'Chefão', hp: 80 }]" :key="c.n">
         <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
         <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-danger" />
@@ -126,6 +149,32 @@
       <g class="bs-token2">
         <circle cx="262" cy="112" r="15" stroke-width="4" class="fill-raised stroke-danger" />
         <text x="262" y="116" text-anchor="middle" font-size="11" font-weight="700" class="fill-danger">L2</text>
+      </g>
+      <g transform="translate(134 66)">
+        <g class="cursor bs-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
+      </g>
+    </g>
+
+    <!-- ── NPCs: "Colocar" e o NPC aparece no tabuleiro (mesmo ritmo do bestiário) ── -->
+    <g v-else-if="topic === 'npcs'" class="scene" style="--d: 7s">
+      <rect x="14" y="16" width="150" height="148" rx="8" stroke-width="1.5" class="fill-surface stroke-line-strong" />
+      <text x="26" y="36" font-weight="700" class="fill-fg">NPCs</text>
+      <g v-for="(c, i) in [{ n: 'Capitão Rhys', k: 'Importante', hp: 18 }, { n: 'Dona Mara', k: 'Secundário', hp: 9 }, { n: 'Velho Tomé', k: 'Secundário', hp: 7 }]" :key="c.n">
+        <rect x="24" :y="46 + i * 38" width="130" height="32" rx="6" class="fill-raised stroke-line" />
+        <circle cx="40" :cy="62 + i * 38" r="9" stroke-width="2.5" class="fill-surface stroke-accent" />
+        <text x="54" :y="60 + i * 38" font-size="10" font-weight="700" class="fill-fg">{{ c.n }}</text>
+        <text x="54" :y="72 + i * 38" font-size="9" class="fill-fg-muted">{{ c.k }} · {{ c.hp }}</text>
+        <rect x="112" :y="53 + i * 38" width="36" height="18" rx="5" :class="i === 0 ? 'bs-button' : 'fill-accent-bg'" />
+        <text x="130" :y="65.5 + i * 38" text-anchor="middle" font-size="9" font-weight="700" class="fill-on-accent">+</text>
+      </g>
+      <rect x="176" y="16" width="130" height="148" rx="8" :fill="`url(#${gridId})`" class="stroke-line-strong" />
+      <g class="bs-token1">
+        <circle cx="226" cy="76" r="15" stroke-width="4" class="fill-raised stroke-accent" />
+        <text x="226" y="80" text-anchor="middle" font-size="11" font-weight="700" class="fill-accent">R</text>
+      </g>
+      <g class="bs-token2">
+        <circle cx="262" cy="112" r="15" stroke-width="4" class="fill-raised stroke-accent" />
+        <text x="262" y="116" text-anchor="middle" font-size="11" font-weight="700" class="fill-accent">R2</text>
       </g>
       <g transform="translate(134 66)">
         <g class="cursor bs-cursor"><path :d="CURSOR" class="fill-fg stroke-surface" /></g>
@@ -579,7 +628,8 @@
 import { useId } from 'vue'
 import type { TutorialTopicId } from '@/domain/tutorial'
 
-defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean }>()
+/** `motion`: anima mesmo com "reduzir movimento" ligado (a pessoa tocou em "Ver animação"). */
+defineProps<{ topic: TutorialTopicId; label: string; paused?: boolean; motion?: boolean }>()
 
 /** Ids únicos por instância (o padrão da grade é referenciado por `url(#id)`). */
 const gridId = `tut-grid-${useId().replace(/[^\w-]/g, '')}`
@@ -592,6 +642,11 @@ const CURSOR = 'M0 0v14l3.6-3.4 2.6 6 2.3-1-2.6-5.8H11z'
 const SYSTEM_CARDS = [
   { name: 'RPG Maker', badge: 'Oficial', rule: 'd20 · tabela', spine: 'fill-accent-bg', anim: '' },
   { name: 'Horror', badge: 'Meu sistema', rule: 'd100', spine: 'fill-soul', anim: 'sy-new' },
+]
+
+const CLASS_CARDS = [
+  { name: 'Ashen', badge: 'Oficial', spark: 'CON + POD', ring: 'stroke-danger', anim: '' },
+  { name: 'Caçador', badge: 'Minha classe', spark: 'DES + POD', ring: 'stroke-shard', anim: 'sy-new' },
 ]
 
 const CHARACTER_BARS = [
@@ -1088,19 +1143,19 @@ const PLAYERS = [
   94%, 100% { transform: translate(0, 0); opacity: 0; }
 }
 
-/* Reduzir movimento: cena parada no estado final, sem cursores */
+/* Reduzir movimento: cena parada no estado final, sem cursores (menos com "Ver animação") */
 @media (prefers-reduced-motion: reduce) {
-  .tut *,
-  .tut .scene {
+  .tut:not(.motion) *,
+  .tut:not(.motion) .scene {
     animation: none !important;
   }
-  .tut .cursor,
-  .tut .bt-round2 {
+  .tut:not(.motion) .cursor,
+  .tut:not(.motion) .bt-round2 {
     display: none;
   }
   /* Sem animação, as mesas do mundo aparecem paradas */
-  .tut .wd-table0,
-  .tut .wd-table1 {
+  .tut:not(.motion) .wd-table0,
+  .tut:not(.motion) .wd-table1 {
     opacity: 1;
   }
 }

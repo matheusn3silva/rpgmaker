@@ -1,45 +1,91 @@
 import type { TableWorld } from '@/types/world.types'
+import type { SkillType } from '@/domain/labels'
 import type { BasePart, SavedSheetField, SheetValues } from '@/types/system.types'
+/** As 3 classes oficiais do RPG Maker. */
+export type Archetype = 'ASHEN' | 'SHARD' | 'LUMEN'
+/** Atributo que entra na Centelha com o POD (RPG Maker). */
+export type SparkAttribute = 'constitution' | 'dexterity' | 'intelligence'
+
+/**
+ * Classe de personagem: as 3 oficiais do RPG Maker (Ashen, Shard e Lumen) ou uma criada por um
+ * usuário, para o RPG Maker ou para outro sistema (`GET /classes`).
+ */
 export interface RPGClass {
-    id: number,
-    name: string,
-    description: string,
-    archetype: 'ASHEN' | 'SHARD' | 'LUMEN',
-    sparkFormula: string
+    id: number
+    name: string
+    description: string
+    /** Só nas 3 oficiais. */
+    archetype: Archetype | null
+    /** RPG Maker: atributo da Centelha; `null` nos outros sistemas. */
+    sparkAttribute: SparkAttribute | null
+    sparkFormula: string | null
+    /** O sistema tem Centelha e Brasa (só o RPG Maker): as habilidades têm custo e aprimoramento. */
+    usesSpark: boolean
+    isPublic: boolean
+    official: boolean
+    isMine: boolean
+    ownerName: string | null
+    system: { id: number; name: string; key: string | null }
+    skillCount: number
+    /** Em quantas fichas a classe está (só para o dono). */
+    characterCount: number | null
 }
 
 export interface RPGClassWithSkills extends RPGClass {
     skills: ClassSkill[]
+    /** Recursos da ficha do sistema que as habilidades podem gastar (vazio no RPG Maker). */
+    resources: { id: string; label: string }[]
+    canEdit: boolean
+}
+
+/** Corpo do POST/PATCH /classes. Na edição, `skills` substitui a lista inteira. */
+export interface ClassInput {
+    systemId?: number
+    name: string
+    description: string
+    sparkAttribute?: SparkAttribute
+    isPublic: boolean
+    skills: Omit<ClassSkill, 'id'>[]
 }
 
 export interface ClassSkill {
     id: number
     name: string
-    type: 'PASSIVA' | 'ATIVA_ACAO' | 'ATIVA_BONUS' | 'ATIVA_REACAO',
+    type: SkillType,
     description: string
     sparkCost: number
     upgradeDescription: string | null
     emberCost: number
+    /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
+    resourceField: string | null
+    resourceCost: number
 }
 
 export interface CharacterSkill {
     id: number
     name: string
-    type: 'ATIVA_ACAO'
+    type: SkillType
     description: string
     sparkCost: number
     upgradeDescription: string | null
     emberCost: number
+    /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
+    resourceField: string | null
+    resourceCost: number
 }
 
 export interface SkillDraft {
     tempId: string
     id?: number
+    type: SkillType
     name: string
     description: string
     sparkCost: number
     emberCost: number
     upgradeDescription: string
+    /** Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta (id do campo) e quanto. */
+    resourceField: string | null
+    resourceCost: number
 }
 
 export interface CharacterAttributes {
@@ -59,7 +105,6 @@ export interface CharacterStatus {
     spark: number
     embers: number
     soul: number
-    initiative: number
     movement: number
 }
 
@@ -84,31 +129,6 @@ export interface CharacterProficiency {
     proficiency: Proficiency
 }
 
-/** Personagem de jogador ou NPC (do Mestre). */
-export type CharacterKind = 'PERSONAGEM' | 'NPC'
-export type NpcImportance = 'SECUNDARIO' | 'IMPORTANTE'
-export type NpcRelation = 'DESCONHECIDA' | 'NEUTRO' | 'ALIADO' | 'DESCONFIADO' | 'HOSTIL'
-
-/** Ficha de NPC (fichas do sistema: NPC Secundário e NPC Importante). Regras em domain/npc.ts. */
-export interface NpcSheet {
-    importance: NpcImportance
-    location: string
-    appearance: string
-    motivation: string
-    /** Secundário: 1 (o "Segredo"). Importante: até 5. */
-    secrets: string[]
-    relation: NpcRelation
-    storyRole: string
-    background: string
-    connections: { name: string; nature: string }[]
-    hooks: { character: string; hook: string }[]
-    arc: string
-    notes: string
-    /** Combate opcional. */
-    defense: number | null
-    attacks: { name: string; damage: string; effect: string }[]
-}
-
 /** Sistema de RPG da ficha (`key` só no oficial). */
 export interface CharacterSystem {
     id: number
@@ -126,14 +146,13 @@ export interface CharacterSystem {
 export interface CharacterSummary {
     id: number
     name: string
-    kind: CharacterKind
     occupation?: string | null
     race: string
     level: number
     /** `null` quando o sistema da ficha não usa o Arquétipo. */
     classId: number | null
     class_name: string | null
-    archetype: 'ASHEN' | 'SHARD' | 'LUMEN' | null
+    archetype: Archetype | null
     /** Sistema de RPG da ficha (a mesa só aceita fichas do sistema dela). */
     system?: CharacterSystem
     /** Mundo da ficha (só entra nas mesas desse mundo ou sem mundo). */
@@ -158,9 +177,9 @@ export interface Character extends CharacterSummary {
     status: CharacterStatus | null
     proficiencies: CharacterProficiency[]
     skills: CharacterSkill[]
+    /** RPG Maker: atributo da Centelha da classe (`null` sem classe ou em outro sistema). */
+    sparkAttribute?: SparkAttribute | null
     sparkFormula: string | null
-    /** Só em NPCs. */
-    npc: NpcSheet | null
     /** Valores da ficha própria do sistema (`{}` quando o sistema não tem campos). */
     systemSheet?: SheetValues
 }

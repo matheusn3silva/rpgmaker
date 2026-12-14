@@ -25,7 +25,20 @@ import { systemsApi } from '@/api/systems.api'
 
 const OFFICIAL = { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true, isMine: false }
 
-const LUMEN = { id: 3, name: 'Lumen', archetype: 'LUMEN', description: '', sparkFormula: '' }
+// Classe oficial do RPG Maker: cada classe é de um sistema e tem o atributo da Centelha
+const LUMEN = {
+  id: 3,
+  name: 'Lumen',
+  archetype: 'LUMEN',
+  description: '',
+  sparkAttribute: 'intelligence',
+  sparkFormula: '(INT + POD) ÷ 2',
+  usesSpark: true,
+  official: true,
+  isMine: false,
+  isPublic: true,
+  system: { id: 1, name: 'RPG Maker', key: 'RPGMAKER' },
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -49,7 +62,7 @@ describe('useCharacterForm — sistema de RPG', () => {
 
   test('vindo da mesa com o sistema privado do Mestre: busca o sistema e o deixa no formulário', async () => {
     vi.mocked(systemsApi.get).mockResolvedValue({ data: { id: 9, key: null, name: 'Caseiro do Mestre' } } as never)
-    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    const state = useCharacterForm(null, 9)
     await state.load()
     expect(state.form.value.systemId).toBe(9)
     expect(state.currentSystem.value).toEqual({ id: 9, key: null, name: 'Caseiro do Mestre' })
@@ -57,7 +70,7 @@ describe('useCharacterForm — sistema de RPG', () => {
 
   test('sistema que não pode ver: volta para o oficial', async () => {
     vi.mocked(systemsApi.get).mockRejectedValue(new Error('404'))
-    const state = useCharacterForm(null, 'PERSONAGEM', 9)
+    const state = useCharacterForm(null, 9)
     await state.load()
     expect(state.form.value.systemId).toBe(1)
   })
@@ -88,7 +101,7 @@ describe('useCharacterForm — ficha do sistema', () => {
 
   test('salva os valores limpos junto com a ficha', async () => {
     vi.mocked(systemsApi.get).mockResolvedValue({ data: { ...HORROR, sheetFields: FIELDS } } as never)
-    const state = useCharacterForm(null, 'PERSONAGEM', 5)
+    const state = useCharacterForm(null, 5)
     await state.load()
     Object.assign(state.form.value, { name: 'Iris', race: 'Humana', classId: 3 })
     state.sheetValues.value = { for: 60, san: { current: 70, max: 50 }, sumiu: 1 }
@@ -103,7 +116,8 @@ describe('useCharacterForm — ficha do sistema', () => {
     vi.mocked(charactersApi.getById).mockResolvedValue({
       data: {
         id: 7, name: 'Iris', race: 'Humana', classId: 3, kind: 'PERSONAGEM', skills: [], proficiencies: [],
-        system: { ...HORROR, sheetFields: FIELDS }, systemSheet: { for: 40 },
+        // Sistema de usuário: sem o Arquétipo (só do RPG Maker), a classe é opcional
+        system: { ...HORROR, sheetFields: FIELDS, baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] }, systemSheet: { for: 40 },
       },
     } as never)
     const state = useCharacterForm(7)
@@ -161,7 +175,7 @@ describe('useCharacterForm — novo personagem', () => {
     const state = useCharacterForm(null)
     await state.load()
     Object.assign(state.form.value, { name: 'Iris', race: 'Meio-sombra', classId: 3 })
-    state.saveSkill({ name: 'Sombra', description: 'Some', sparkCost: 1, emberCost: 0, upgradeDescription: '' })
+    state.saveSkill({ type: 'ATIVA_ACAO', name: 'Sombra', description: 'Some', sparkCost: 1, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0 })
 
     const id = await state.save(uploadPhoto)
 
@@ -210,7 +224,7 @@ describe('useCharacterForm — edição', () => {
 
     const [existing] = state.skills.value
     state.saveSkill({ ...existing!, name: 'Sussurro Astral' }, existing!.tempId)
-    state.saveSkill({ name: 'Nova', description: 'x', sparkCost: 0, emberCost: 0, upgradeDescription: '' })
+    state.saveSkill({ type: 'PASSIVA', name: 'Nova', description: 'x', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0 })
     state.removeSkill(state.skills.value[1]!) // remove a nova (sem id): não chama a API
 
     const id = await state.save()

@@ -3,19 +3,23 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
-import { npcOf, type CharacterKind } from './domain/npc-sheet'
+import { calculatedStatus } from './domain/derived-stats'
 import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { hasPart, readBaseParts, readLifeField } from '../systems/domain/base-parts'
 import { TableEvents } from '../tables/realtime/table-events'
 import { sheetWorldId } from '../worlds/world-access'
+import { ClassPolicy } from '../classes/domain/class-rules'
+import { masterIdsOf } from '../classes/class-access'
+import { readSparkAttribute, sparkFormulaLabel, type SparkAttribute } from './domain/spark-calculator'
+import { characterListWhere, type CharacterListFilter } from './domain/list-filter'
 
 const DETAIL_INCLUDE = {
   attributes: true,
   status: true,
   skills: true,
   proficiencies: { include: { proficiency: true } },
-  class: { select: { name: true, archetype: true, sparkFormula: true } },
+  class: { select: { name: true, archetype: true, sparkAttribute: true } },
   system: { select: { id: true, name: true, key: true, sheetFields: true, baseParts: true, lifeField: true } },
   world: { select: { id: true, name: true } },
 } satisfies Prisma.CharacterInclude
@@ -29,14 +33,8 @@ export class CharactersService {
     private readonly tableEvents: TableEvents,
   ) {}
 
-  async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number; worldId?: number } = {}) {
-    const where = {
-      userId,
-      ...(filter.kind && { kind: filter.kind }),
-      ...(filter.systemId && { systemId: filter.systemId }),
-      // 0 = só as fichas sem mundo
-      ...(filter.worldId !== undefined && { worldId: filter.worldId || null }),
-    }
+  async list(userId: number, page: number, limit: number, filter: CharacterListFilter = {}) {
+    const where = characterListWhere(userId, filter)
 
     const [total, characters] = await Promise.all([
       this.prisma.character.count({ where }),
@@ -65,6 +63,7 @@ export class CharactersService {
 
     const sheetFields = readSheetFields(character.system.sheetFields)
     const baseParts = readBaseParts(character.system.baseParts)
+    const sparkAttribute = hasPart(baseParts, 'ARQUETIPO') ? readSparkAttribute(character.class?.sparkAttribute) : null
     // Campos "achatados" da classe mantidos por compatibilidade com o frontend
     return {
       ...character,
@@ -72,16 +71,17 @@ export class CharactersService {
       system: { ...character.system, sheetFields, baseParts, lifeField: readLifeField(sheetFields, baseParts, character.system.lifeField) },
       /** Valores só dos campos que o sistema tem hoje. */
       systemSheet: readSheetValues(sheetFields, character.systemSheet),
-      npc: npcOf(character.kind, character.npc),
       class_name: character.class?.name ?? null,
       archetype: character.class?.archetype ?? null,
-      sparkFormula: character.class?.sparkFormula ?? null,
+      /** RPG Maker: atributo da Centelha da classe (CON, DES ou INT). */
+      sparkAttribute,
+      sparkFormula: sparkAttribute ? sparkFormulaLabel(sparkAttribute) : null,
     }
   }
 
   async create(userId: number, input: CharacterInputDto): Promise<{ id: number }> {
     const systemId = await usableSystemId(this.prisma, userId, input.systemId, { forSheet: true })
-    const { dto, archetype } = await this.withArchetype(systemId, input)
+    const { dto, sparkAttribute } = await this.withClass(userId, systemId, input)
     const systemSheet = await systemSheetData(this.prisma, systemId, dto.systemSheet ?? {})
     const worldId = (await sheetWorldId(this.prisma, userId, input.worldId)) ?? null
 
@@ -95,7 +95,7 @@ export class CharactersService {
           worldId,
           ...CharacterMapper.toCharacterData(dto),
           attributes: { create: CharacterMapper.toAttributes(dto) },
-          status: { create: CharacterMapper.toStatus(dto, archetype) },
+          status: { create: CharacterMapper.toStatus(dto, sparkAttribute) },
           proficiencies: {
             createMany: { data: CharacterMapper.uniqueProficiencies(dto.proficiencies) },
           },
@@ -108,20 +108,29 @@ export class CharactersService {
   }
 
   async update(userId: number, id: number, input: CharacterInputDto): Promise<void> {
-    const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true, worldId: true } })
+    const current = await this.prisma.character.findFirst({
+      where: { id, userId },
+      select: { systemId: true, worldId: true, classId: true, status: { select: { vitality: true, spark: true, embers: true, soul: true, movement: true } } },
+    })
     if (!current) throw new NotFoundException(CHARACTER_NOT_FOUND)
     // Trocar de sistema exige um que o usuário possa usar; manter o mesmo sempre vale (mesmo que tenha virado privado)
     const systemId =
       input.systemId === undefined || input.systemId === current.systemId
         ? current.systemId
         : await usableSystemId(this.prisma, userId, input.systemId, { forSheet: true })
-    const { dto, archetype } = await this.withArchetype(systemId, input)
+    const { dto, sparkAttribute } = await this.withClass(userId, systemId, input, current.classId)
     // Manter o mundo sempre vale; trocar exige um seu ou o de uma mesa onde joga
     const worldId = await sheetWorldId(this.prisma, userId, input.worldId, current.worldId)
 
     const systemSheet = dto.systemSheet === undefined ? undefined : await systemSheetData(this.prisma, systemId, dto.systemSheet)
     const attributes = CharacterMapper.toAttributes(dto)
-    const status = CharacterMapper.toStatus(dto, archetype)
+    // Depois da criação, mudar os atributos não recalcula os status: o que não veio continua como está.
+    // Só a Centelha e a Brasa de quem ganhou uma classe agora (antes não tinha) saem do cálculo.
+    const calculated = calculatedStatus(sparkAttribute, attributes)
+    const base = current.status
+      ? { ...current.status, ...(current.classId === null && sparkAttribute ? { spark: calculated.spark, embers: calculated.embers } : {}) }
+      : calculated
+    const status = CharacterMapper.toStatus(dto, sparkAttribute, base)
 
     await this.withFriendlyErrors(() =>
       this.prisma.$transaction([
@@ -175,23 +184,37 @@ export class CharactersService {
   }
 
   /**
-   * Arquétipo da ficha conforme o sistema: obrigatório se o sistema usa o Arquétipo;
-   * senão a ficha fica sem classe (e sem Centelha).
+   * Classe da ficha: do sistema dela e que o usuário pode usar (oficial, sua, pública ou de um
+   * Mestre de uma mesa onde joga); manter a atual sempre pode. No RPG Maker (o Arquétipo) a
+   * classe é obrigatória e dá o atributo da Centelha; nos outros sistemas é opcional, não há
+   * Centelha nem Brasa, e uma classe de outro sistema é descartada (como antes, quando esses
+   * sistemas não guardavam classe).
    */
-  private async withArchetype(systemId: number, dto: CharacterInputDto) {
+  private async withClass(
+    userId: number,
+    systemId: number,
+    dto: CharacterInputDto,
+    currentClassId: number | null = null,
+  ): Promise<{ dto: CharacterInputDto; sparkAttribute: SparkAttribute | null }> {
     const system = await this.prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { baseParts: true } })
-    if (!hasPart(readBaseParts(system.baseParts), 'ARQUETIPO')) return { dto: { ...dto, classId: null }, archetype: null }
-    if (!dto.classId) throw new BadRequestException('Escolha o arquétipo')
-    return { dto, archetype: await this.getArchetypeOrThrow(dto.classId) }
-  }
-
-  private async getArchetypeOrThrow(classId: number) {
+    const usesSpark = hasPart(readBaseParts(system.baseParts), 'ARQUETIPO')
+    if (!dto.classId) {
+      if (usesSpark) throw new BadRequestException('Escolha a classe')
+      return { dto: { ...dto, classId: null }, sparkAttribute: null }
+    }
     const rpgClass = await this.prisma.rPGClass.findUnique({
-      where: { id: classId },
-      select: { archetype: true },
+      where: { id: dto.classId },
+      select: { systemId: true, ownerId: true, isPublic: true, sparkAttribute: true },
     })
-    if (!rpgClass) throw new BadRequestException('Classe inválida')
-    return rpgClass.archetype
+    if (!rpgClass || rpgClass.systemId !== systemId) {
+      if (!usesSpark) return { dto: { ...dto, classId: null }, sparkAttribute: null }
+      throw new BadRequestException('Escolha uma classe do sistema da ficha')
+    }
+    const keeping = dto.classId === currentClassId
+    if (!keeping && !ClassPolicy.canUse(rpgClass, userId) && !ClassPolicy.canUse(rpgClass, userId, await masterIdsOf(this.prisma, userId))) {
+      throw new BadRequestException('Escolha uma classe que você possa usar')
+    }
+    return { dto, sparkAttribute: usesSpark ? readSparkAttribute(rpgClass.sparkAttribute) : null }
   }
 
   /** Converte erro de chave estrangeira (ex.: perícia inexistente) em 400 em vez de 500. */

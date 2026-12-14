@@ -1,12 +1,10 @@
 <template>
   <div class="space-y-6">
-  <ChoiceCards v-model="form.kind" legend="Tipo" name="character-kind" :options="KIND_OPTIONS" />
-
   <div class="flex flex-col gap-6 sm:flex-row">
     <PhotoPicker
       :src="photoSrc"
       :name="form.name"
-      :archetype="selectedClass?.archetype"
+      :archetype="selectedClass?.archetype ?? null"
       :error="photoError"
       class="sm:w-40 shrink-0"
       @select="$emit('selectPhoto', $event)"
@@ -46,14 +44,16 @@
         required
       />
       <BaseSelect
-        v-if="!hideClass"
+        v-if="showClass"
         v-model="form.classId"
         label="Classe"
-        placeholder="Selecione uma classe"
+        :placeholder="requireClass ? 'Selecione uma classe' : undefined"
         :placeholder-value="0"
         :options="classOptions"
         :error="errors.classId"
-        required
+        :hint="requireClass ? 'As oficiais (Ashen, Shard e Lumen) e as criadas no menu Classes.' : 'Opcional. As classes deste sistema são criadas no menu Classes.'"
+        :required="requireClass"
+        data-testid="class-select"
       >
         <template v-if="selectedClass" #aside>
           <button type="button" class="text-xs text-accent hover:underline" @click="$emit('showClass')">
@@ -90,12 +90,11 @@
 import { computed } from 'vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
-import ChoiceCards from '@/components/ui/ChoiceCards.vue'
-import { CHARACTER_KINDS, KIND_LABELS } from '@/domain/npc'
 import { LIMITS, type CharacterForm, type FormErrors } from '@/domain/character-form'
 import type { CharacterSystem, RPGClass } from '@/types/character.types'
 import type { SystemSummary } from '@/types/system.types'
 import { systemOptions } from '@/domain/systems'
+import { classSelectOptions } from '@/domain/classes'
 import { sheetWorldOptions } from '@/domain/worlds'
 import type { TableWorld, WorldSummary } from '@/types/world.types'
 import PhotoPicker from './PhotoPicker.vue'
@@ -104,15 +103,18 @@ const form = defineModel<CharacterForm>('form', { required: true })
 
 const props = defineProps<{
   errors: FormErrors
+  /** Classes do sistema escolhido. */
   classes: RPGClass[]
   selectedClass: RPGClass | null
+  /** Classe salva da ficha (fica no select mesmo se não estiver mais na lista). */
+  currentClass?: { id: number; name: string } | null
+  /** Classe obrigatória (RPG Maker); nos outros sistemas é opcional e só aparece se houver classes. */
+  requireClass?: boolean
   photoSrc: string | null
   photoError?: string
   /** Sistemas que dá para escolher e o salvo na ficha. */
   systems: SystemSummary[]
   currentSystem?: CharacterSystem | null
-  /** O sistema não usa o Arquétipo (partes da ficha base). */
-  hideClass?: boolean
   /** Mundos que dá para escolher e o salvo na ficha. */
   worlds?: WorldSummary[]
   currentWorld?: TableWorld | null
@@ -120,14 +122,10 @@ const props = defineProps<{
 
 defineEmits<{ showClass: []; selectPhoto: [event: Event] }>()
 
-const KIND_OPTIONS = CHARACTER_KINDS.map((k) => ({
-  value: k,
-  label: KIND_LABELS[k].label,
-  hint: k === 'NPC' ? `${KIND_LABELS.NPC.hint} Ganha a aba "Ficha de NPC".` : KIND_LABELS[k].hint,
-}))
-
 const systemOptionList = computed(() => systemOptions(props.systems, props.currentSystem))
 const worldOptionList = computed(() => sheetWorldOptions(props.worlds ?? [], props.currentWorld))
 
-const classOptions = computed(() => props.classes.map((c) => ({ value: c.id, label: c.name })))
+const classOptions = computed(() => classSelectOptions(props.classes, { required: !!props.requireClass, current: props.currentClass }))
+/** No RPG Maker sempre; nos outros sistemas, só quando há alguma classe para escolher. */
+const showClass = computed(() => !!props.requireClass || classOptions.value.length > 1)
 </script>

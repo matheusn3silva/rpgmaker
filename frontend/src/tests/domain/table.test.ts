@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatInviteCode, inviteLink, memberCountLabel, parseInviteInput, TABLE_ROLES } from '@/domain/table'
+import { formatInviteCode, initialOf, inviteLink, memberCountLabel, parseInviteInput, TABLE_ROLES } from '@/domain/table'
 
 describe('formatInviteCode', () => {
   it('separa o código de 8 em dois blocos', () => {
@@ -55,5 +55,13 @@ describe('rótulos', () => {
   it('pluraliza o número de membros', () => {
     expect(memberCountLabel(1)).toBe('1 membro')
     expect(memberCountLabel(4)).toBe('4 membros')
+  })
+})
+
+describe('bolinha com a inicial (chat e Jogadores)', () => {
+  it('inicial do nome', () => {
+    expect(initialOf('  ana')).toBe('A')
+    expect(initialOf('Érico')).toBe('É')
+    expect(initialOf('')).toBe('?')
   })
 })

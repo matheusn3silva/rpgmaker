@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer'
 import {
   IsArray,
-  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -14,9 +13,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { MAX_STATUS_VALUE } from '../domain/derived-stats'
 import { Trim } from '../../../common/transformers/trim'
-import { CHARACTER_KINDS, type CharacterKind } from '../domain/npc-sheet'
-import { NpcSheetDto } from './npc-input.dto'
 
 /** Mesma mensagem da API antiga (o frontend e os testes dependem dela). */
 export const REQUIRED_FIELDS_MESSAGE = 'Nome, raça e classe são obrigatórios'
@@ -53,10 +51,10 @@ export class CharacterInputDto {
   @MaxLength(30, { message: 'A raça deve ter no máximo 30 caracteres' })
   race: string
 
-  /** Arquétipo: obrigatório só quando o sistema da ficha usa o Arquétipo (senão é ignorado). */
+  /** Classe: obrigatória no RPG Maker (o Arquétipo); opcional nos outros sistemas. Precisa ser do sistema da ficha. */
   @IsOptional()
-  @IsInt({ message: 'Escolha o arquétipo' })
-  @Min(1, { message: 'Escolha o arquétipo' })
+  @IsInt({ message: 'Escolha a classe' })
+  @Min(1, { message: 'Escolha a classe' })
   classId?: number | null
 
   /** Grau do personagem (começa em 0) */
@@ -132,12 +130,23 @@ export class CharacterInputDto {
   @IsOptional() @IsInt({ message: 'Atributo inválido' }) @Min(0, { message: 'Atributo inválido' })
   power?: number
 
-  // ── Status digitados ─────────────────────────────────
-  @IsOptional() @IsInt({ message: 'Status inválido' })
+  // ── Status ───────────────────────────────────────────────────────────
+  // Vida, Centelha, Brasa, Alma e Movimento: o app calcula na criação; depois, o jogador edita.
+  // Sem eles: na criação, o cálculo; na edição, o valor salvo continua.
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  vitality?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  spark?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
   embers?: number
 
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  initiative?: number
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  soul?: number
+
+  @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })
+  movement?: number
 
   /** Sistema de RPG da ficha. Sem ele: na criação, o oficial; na edição, continua o mesmo. */
   @IsOptional()
@@ -159,18 +168,6 @@ export class CharacterInputDto {
   @IsOptional()
   @IsObject({ message: 'Ficha do sistema inválida' })
   systemSheet?: Record<string, unknown>
-
-  // ── Tipo: Personagem ou NPC ──────────────────────────
-  /** Padrão: PERSONAGEM. */
-  @IsOptional()
-  @IsIn(CHARACTER_KINDS as unknown as string[], { message: 'Tipo inválido: use Personagem ou NPC' })
-  kind?: CharacterKind
-
-  /** Ficha de NPC; ignorada quando o tipo é Personagem. */
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => NpcSheetDto)
-  npc?: NpcSheetDto | null
 
   // ── Perícias ─────────────────────────────────────────
   @IsOptional()

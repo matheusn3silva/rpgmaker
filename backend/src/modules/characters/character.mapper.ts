@@ -1,12 +1,7 @@
-import { Prisma, type ArchetypeType } from '@prisma/client'
-import {
-  ATTRIBUTE_KEYS,
-  AttributeValues,
-  DEFAULT_ATTRIBUTE_VALUE,
-  DEFAULT_STATUS,
-} from './domain/attributes'
-import { calculatedStatus } from './domain/derived-stats'
-import { normalizeNpc } from './domain/npc-sheet'
+import type { Prisma } from '@prisma/client'
+import { ATTRIBUTE_KEYS, AttributeValues, DEFAULT_ATTRIBUTE_VALUE } from './domain/attributes'
+import { calculatedStatus, resolveStatus, type EditableStatus } from './domain/derived-stats'
+import type { SparkAttribute } from './domain/spark-calculator'
 import { readBaseParts } from '../systems/domain/base-parts'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
 
@@ -33,15 +28,7 @@ export class CharacterMapper {
       coins: dto.coins ?? 0,
       height: dto.height ?? 0,
       weight: dto.weight ?? 0,
-      kind: dto.kind ?? 'PERSONAGEM',
-      npc: CharacterMapper.toNpcData(dto),
     }
-  }
-
-  /** Ficha de NPC normalizada; Personagem não guarda ficha (null no banco). */
-  static toNpcData(dto: CharacterInputDto): Prisma.InputJsonValue | typeof Prisma.DbNull {
-    const npc = normalizeNpc(dto.kind ?? 'PERSONAGEM', dto.npc)
-    return npc ? (npc as unknown as Prisma.InputJsonValue) : Prisma.DbNull
   }
 
   static toAttributes(dto: CharacterInputDto): AttributeValues {
@@ -50,13 +37,13 @@ export class CharacterMapper {
     ) as unknown as AttributeValues
   }
 
-  /** Brasa e Iniciativa são digitadas; Vida, Centelha, Alma e Movimento saem dos atributos. */
-  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null) {
-    return {
-      embers: dto.embers ?? DEFAULT_STATUS.embers,
-      initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
-      ...calculatedStatus(archetype, CharacterMapper.toAttributes(dto)),
-    }
+  /**
+   * Vida, Centelha, Brasa, Alma e Movimento: o que veio no pedido ou `base` (na criação, o
+   * cálculo pelos atributos; na edição, o valor salvo). Ver `resolveStatus`. A iniciativa não
+   * fica na ficha: é um teste de DES na mesa.
+   */
+  static toStatus(dto: CharacterInputDto, sparkAttribute: SparkAttribute | null, base?: EditableStatus) {
+    return resolveStatus(dto, base ?? calculatedStatus(sparkAttribute, CharacterMapper.toAttributes(dto)), sparkAttribute !== null)
   }
 
   /** Remove perícias repetidas (a última vence) para não violar a unique (personagem, perícia). */
@@ -74,7 +61,7 @@ export const SUMMARY_INCLUDE = {
   class: { select: { name: true, archetype: true } },
   system: { select: { id: true, name: true, key: true, baseParts: true } },
   world: { select: { id: true, name: true } },
-  status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
+  status: { select: { vitality: true, spark: true, embers: true, soul: true, movement: true } },
 } satisfies Prisma.CharacterInclude
 
 /** Formato de cada item da listagem (o da API antiga + `status`). */
@@ -82,7 +69,6 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
   return {
     id: c.id,
     name: c.name,
-    kind: c.kind,
     occupation: c.occupation,
     race: c.race,
     level: c.level,

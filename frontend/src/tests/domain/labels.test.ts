@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { ATTRIBUTES, categoryLabel, gradeLabel, groupByCategory, skillType } from '@/domain/labels'
+import { ATTRIBUTES, categoryLabel, gradeLabel, groupByCategory, skillType, SKILL_TYPE_OPTIONS, isSkillType } from '@/domain/labels'
 import type { ProficiencyCategory } from '@/types/character.types'
 
 describe('labels do domínio', () => {
@@ -28,6 +28,14 @@ describe('labels do domínio', () => {
     expect(skillType('ATIVA_REACAO')).toEqual({ label: 'Reação', tone: 'danger' })
     expect(skillType('PASSIVA').label).toBe('Passiva')
     expect(skillType('X')).toEqual({ label: 'X', tone: 'neutral' })
+    expect(skillType('ATIVA_MOVIMENTO').label).toBe('Movimento')
+    expect(skillType('ATIVA_BONUS').label).toBe('Ação bônus')
+  })
+
+  test('opções do tipo da habilidade, na ordem pedida pelo autor', () => {
+    expect(SKILL_TYPE_OPTIONS.map((o) => o.label)).toEqual(['Ativa (ação)', 'Ativa (movimento)', 'Ativa (reação)', 'Ativa (ação bônus)', 'Passiva'])
+    expect(isSkillType('ATIVA_MOVIMENTO')).toBe(true)
+    expect(isSkillType('LIVRE')).toBe(false)
   })
 
   test('o nível do personagem se chama Grau', () => {

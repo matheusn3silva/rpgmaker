@@ -3,8 +3,9 @@
  * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
-import { ALL_BASE_PARTS, fieldAttribute, sheetFieldsError, validLifeField } from './system-sheet'
-import type { QuickRoll, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
+import { ALL_BASE_PARTS, userBaseParts, cleanOptions, fieldAttribute, marksOf, sheetFieldsError, validInitiativeField, validLifeField } from './system-sheet'
+import { isFormulaType } from './sheet-formula'
+import type { QuickRoll, SheetField, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
 export const SYSTEM_LIMITS = {
@@ -92,8 +93,10 @@ export function emptySystemForm(): SystemInput {
     testRule: DEFAULT_TEST_RULE,
     quickRolls: [],
     sheetFields: [],
-    baseParts: [...ALL_BASE_PARTS],
+    npcFields: [],
+    baseParts: userBaseParts(),
     lifeField: null,
+    initiativeField: null,
     isPublic: false,
   }
 }
@@ -106,13 +109,15 @@ export function systemToForm(s: SystemDetail): SystemInput {
     testRule: isTestRule(s.testRule) ? s.testRule : DEFAULT_TEST_RULE,
     quickRolls: s.quickRolls.map((r) => ({ ...r })),
     sheetFields: (s.sheetFields ?? []).map((f) => ({ ...f })),
-    baseParts: [...(s.baseParts ?? ALL_BASE_PARTS)],
+    npcFields: (s.npcFields ?? []).map((f) => ({ ...f })),
+    baseParts: userBaseParts(s.baseParts ?? ALL_BASE_PARTS),
     lifeField: s.lifeField ?? null,
+    initiativeField: s.initiativeField ?? null,
     isPublic: s.isPublic,
   }
 }
 
-export type SystemFormErrors = Partial<Record<'name' | 'description' | 'rules' | 'quickRolls' | 'sheetFields', string>>
+export type SystemFormErrors = Partial<Record<'name' | 'description' | 'rules' | 'quickRolls' | 'sheetFields' | 'npcFields', string>>
 
 /** Fórmula com cara de rolagem (o servidor confere de verdade). */
 const FORMULA = /^[+-]?(\d*d(\d+|%)((kh|kl)\d+)?|\d+)([+-](\d*d(\d+|%)((kh|kl)\d+)?|\d+))*$/i
@@ -143,9 +148,29 @@ export function validateSystemForm(form: SystemInput): SystemFormErrors {
       }
     }
   }
-  const fieldsError = sheetFieldsError(form.sheetFields)
+  // Na ficha de personagem, as fórmulas podem usar {FOR}, {DES}… quando o sistema usa os Atributos
+  const fieldsError = sheetFieldsError(form.sheetFields, { baseAttributes: form.baseParts.includes('ATRIBUTOS') })
   if (fieldsError) errors.sheetFields = fieldsError
+  const npcError = sheetFieldsError(form.npcFields)
+  if (npcError) errors.npcFields = npcError
   return errors
+}
+
+/** Campos da ficha como o servidor recebe (nome sem espaços nas pontas; a perícia leva o atributo dela). */
+function fieldsPayload(fields: SheetField[]): SheetField[] {
+  return fields.map((f) => {
+    const attribute = fieldAttribute(fields, f)
+    return {
+      ...(f.id && { id: f.id }),
+      label: f.label.trim(),
+      type: f.type,
+      ...(attribute && { attribute }),
+      ...(f.type === 'ESCOLHA' && { options: cleanOptions(f.options) }),
+      ...(f.type === 'MARCAS' && { marks: marksOf(f) }),
+      ...(isFormulaType(f.type) && { formula: (f.formula ?? '').trim().replace(/\s+/g, ' ') }),
+      ...(f.type === 'LISTA' && { columns: (f.columns ?? []).map((c) => ({ ...(c.id && { id: c.id }), label: c.label.trim(), type: c.type })) }),
+    }
+  })
 }
 
 /** Payload limpo (sem espaços nas pontas; rolagens vazias saem). */
@@ -159,13 +184,13 @@ export function systemPayload(form: SystemInput): SystemInput {
     rules: form.rules,
     testRule: form.testRule,
     quickRolls,
-    sheetFields: form.sheetFields.map((f) => {
-      const attribute = fieldAttribute(form.sheetFields, f)
-      return { ...(f.id && { id: f.id }), label: f.label.trim(), type: f.type, ...(attribute && { attribute }) }
-    }),
+    sheetFields: fieldsPayload(form.sheetFields),
+    npcFields: fieldsPayload(form.npcFields),
     baseParts: [...form.baseParts],
     // Com os Atributos (ou sem um Recurso válido), a Vida vem da ficha base
     lifeField: validLifeField(form.sheetFields, form.baseParts, form.lifeField),
+    // Atributo que sumiu da lista volta para o padrão (a DES, ou 1d20 sem os Atributos)
+    initiativeField: validInitiativeField(form.sheetFields, form.initiativeField),
     isPublic: form.isPublic,
   }
 }

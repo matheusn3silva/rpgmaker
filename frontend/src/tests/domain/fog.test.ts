@@ -9,7 +9,8 @@ import {
   normalizeFogBrush,
   normalizeFogRect,
   pushFogShape,
-  stepVision,
+  TOKEN_VISION,
+  typedVision,
   visionLabel,
   visionRadius,
 } from '@/domain/fog'
@@ -77,13 +78,15 @@ describe('visão das peças', () => {
     expect(visionLabel(null, 1.5)).toBe('Só a peça')
   })
 
-  it('− e +: de 1 em 1 até 10, depois de 5 em 5; abaixo de 1 = sem visão', () => {
-    expect(stepVision(null, 1)).toBe(1)
-    expect(stepVision(1, -1)).toBeNull()
-    expect(stepVision(9, 1)).toBe(10)
-    expect(stepVision(10, 1)).toBe(15)
-    expect(stepVision(15, -1)).toBe(10)
-    expect(stepVision(10, -1)).toBe(9)
-    expect(stepVision(60, 1)).toBe(60)
+  it('visão da barra (ou do número ao lado): vazio ou 0 = só a peça; de 1 a 60', () => {
+    expect(TOKEN_VISION.max).toBe(60)
+    // Fora do limite ou quebrado = não muda
+    expect(typedVision('')).toBeNull()
+    expect(typedVision('0')).toBeNull()
+    expect(typedVision(' 15 ')).toBe(15)
+    expect(typedVision(60)).toBe(60)
+    expect(typedVision(61)).toBeUndefined()
+    expect(typedVision('2.5')).toBeUndefined()
+    expect(typedVision('-3')).toBeUndefined()
   })
 })

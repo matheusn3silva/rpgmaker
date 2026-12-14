@@ -36,7 +36,6 @@ describe('POST /characters', () => {
       strength: 16,
       power: 12,
       size: 14,
-      vitality: 30,
       proficiencies: [{ proficiencyId: prof.id, value: 7 }],
     })
 
@@ -47,21 +46,33 @@ describe('POST /characters', () => {
     expect(saved?.personality).toBe('Calmo') // espaços removidos
     expect(saved?.attributes?.strength).toBe(16)
     expect(saved?.attributes?.size).toBe(14)
-    // Vida, Alma e Movimento saem dos atributos (o valor enviado é ignorado)
+    // Na criação, Vida, Alma e Movimento saem dos atributos
     // Vida (CON 10 + TAM 14) / 2 = 12 · Alma 12 × 12 = 144 · Movimento: FOR 16 > TAM 14, DES 10 < 14 → 8
     expect(saved?.status).toMatchObject({ vitality: 12, soul: 144, movement: 8 })
     expect(saved?.proficiencies).toHaveLength(1)
     expect(saved?.proficiencies[0].value).toBe(7)
   })
 
-  it('calcula a Centelha no servidor e ignora o valor enviado', async () => {
+  it('na criação, calcula a Centelha e a Brasa no servidor', async () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')
 
-    // Ashen: (FOR 15 + POD 10) / 2 = 12,5 → 12
-    const id = await createCharacter(cookie, { strength: 15, power: 10, spark: 999 })
+    // Ashen: (CON 15 + POD 10) / 2 = 12,5 → 12 · Brasa: POD 10 ÷ 2 = 5
+    const id = await createCharacter(cookie, { constitution: 15, strength: 30, power: 10 })
 
     const status = await prisma.characterStatus.findUnique({ where: { characterId: id } })
     expect(status?.spark).toBe(12)
+    expect(status?.embers).toBe(5)
+  })
+
+  it('valores enviados na criação valem (ficha importada); fora do limite = 400', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const id = await createCharacter(cookie, { power: 10, spark: 30, embers: 8, vitality: 25 })
+    expect(await prisma.characterStatus.findUnique({ where: { characterId: id } })).toMatchObject({ spark: 30, embers: 8, vitality: 25 })
+
+    const rpgClass = await ensureClass(prisma)
+    const bad = await http().post('/characters').set('Cookie', cookie).send({ name: 'X', race: 'Y', classId: rpgClass.id, soul: -1 })
+    expect(bad.status).toBe(400)
+    expect(bad.body.message).toBe('Status não pode ser negativo')
   })
 
   it('usa o atributo do arquétipo da classe (Lumen → Inteligência)', async () => {
@@ -95,7 +106,7 @@ describe('POST /characters', () => {
       .set('Cookie', cookie)
       .send({ name: 'X', race: 'Y', classId: 99999 })
     expect(badClass.status).toBe(400)
-    expect(badClass.body.message).toBe('Classe inválida')
+    expect(badClass.body.message).toBe('Escolha uma classe do sistema da ficha')
 
     const badProf = await http()
       .post('/characters')
@@ -151,6 +162,28 @@ describe('GET /characters', () => {
     const res = await http().get('/characters?limit=500').set('Cookie', cookie)
     expect(res.status).toBe(400)
   })
+
+  it('busca pelo nome, sem diferenciar maiúsculas, com o total da busca', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: 'char@test.com' } })
+    const other = await createTestUser(prisma, { email: 'user2@test.com' })
+    const systemId = await officialSystemId(prisma)
+    await prisma.character.createMany({
+      data: [
+        ...['Iris Vex', 'Brann'].map((name) => ({ name, race: 'Humano', classId: rpgClass.id, userId: user.id, systemId })),
+        { name: 'Iris de outra pessoa', race: 'Humano', classId: rpgClass.id, userId: other.id, systemId },
+      ],
+    })
+
+    const res = await http().get('/characters?search=%20iRIS%20').set('Cookie', cookie).expect(200)
+    expect(res.body.data.map((c: { name: string }) => c.name)).toEqual(['Iris Vex'])
+    expect(res.body.pagination).toMatchObject({ total: 1, page: 1, totalPages: 1 })
+    // Busca vazia: todos
+    expect((await http().get('/characters?search=').set('Cookie', cookie).expect(200)).body.pagination.total).toBe(2)
+    // Longa demais: 400
+    await http().get(`/characters?search=${'a'.repeat(61)}`).set('Cookie', cookie).expect(400)
+  })
 })
 
 describe('GET /characters/:id', () => {
@@ -187,7 +220,7 @@ describe('GET /characters/:id', () => {
 })
 
 describe('PUT /characters/:id', () => {
-  it('atualiza a ficha, recalcula a Centelha e permite apagar textos opcionais', async () => {
+  it('atualiza a ficha sem recalcular os status e permite apagar textos opcionais', async () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')
     const rpgClass = await ensureClass(prisma)
     const id = await createCharacter(cookie, { personality: 'Calmo', strength: 10, power: 10 })
@@ -195,7 +228,7 @@ describe('PUT /characters/:id', () => {
     const res = await http()
       .put(`/characters/${id}`)
       .set('Cookie', cookie)
-      .send({ name: 'Aragorn II', race: 'Humano', classId: rpgClass.id, strength: 20, power: 14 })
+      .send({ name: 'Aragorn II', race: 'Humano', classId: rpgClass.id, constitution: 20, power: 14 })
 
     expect(res.status).toBe(200)
     expect(res.body.message).toBe('Personagem atualizado')
@@ -203,7 +236,16 @@ describe('PUT /characters/:id', () => {
     const saved = await prisma.character.findUnique({ where: { id }, include: { status: true } })
     expect(saved?.name).toBe('Aragorn II')
     expect(saved?.personality).toBeNull() // antes não era possível apagar
-    expect(saved?.status?.spark).toBe(17)
+    // Depois da criação, mudar os atributos não recalcula: continua (CON 10 + POD 10) / 2 = 10 e 10 ÷ 2 = 5
+    expect(saved?.status).toMatchObject({ spark: 10, embers: 5 })
+
+    // O jogador edita os status à mão
+    await http()
+      .put(`/characters/${id}`)
+      .set('Cookie', cookie)
+      .send({ name: 'Aragorn II', race: 'Humano', classId: rpgClass.id, constitution: 20, power: 14, vitality: 40, spark: 18, embers: 9, soul: 300, movement: 10 })
+      .expect(200)
+    expect(await prisma.characterStatus.findUnique({ where: { characterId: id } })).toMatchObject({ vitality: 40, spark: 18, embers: 9, soul: 300, movement: 10 })
   })
 
   it('não atualiza personagem de outro usuário', async () => {
@@ -258,10 +300,23 @@ describe('Habilidades do personagem', () => {
     return { cookie, characterId, skillId: skill.body.id as number }
   }
 
-  it('cria habilidade do tipo Ação', async () => {
+  it('sem tipo, cria habilidade do tipo Ação', async () => {
     const { skillId } = await setupOwnerWithSkill('dono@test.com')
     const skill = await prisma.characterSkill.findUnique({ where: { id: skillId } })
     expect(skill).toMatchObject({ type: 'ATIVA_ACAO', sparkCost: 2, emberCost: 0 })
+  })
+
+  it('o jogador escolhe o tipo (movimento, reação, ação bônus, passiva) e pode trocar depois', async () => {
+    const { cookie, characterId, skillId } = await setupOwnerWithSkill('dono@test.com')
+    const url = `/characters/${characterId}/skills`
+    const moving = await http().post(url).set('Cookie', cookie).send({ name: 'Salto', description: 'Pula longe', type: 'ATIVA_MOVIMENTO' }).expect(201)
+    expect(moving.body.type).toBe('ATIVA_MOVIMENTO')
+
+    const edited = await http().put(`${url}/${skillId}`).set('Cookie', cookie).send({ type: 'PASSIVA' }).expect(200)
+    expect(edited.body).toMatchObject({ type: 'PASSIVA', name: 'Golpe' })
+
+    const invalid = await http().post(url).set('Cookie', cookie).send({ name: 'X', description: 'Y', type: 'LIVRE' }).expect(400)
+    expect(invalid.body.message).toBe('Tipo de habilidade inválido')
   })
 
   it('exige nome e descrição', async () => {
@@ -358,66 +413,15 @@ describe('POST /characters/:id/photo', () => {
   })
 })
 
-describe('NPCs', () => {
-  const npc = {
-    importance: 'IMPORTANTE',
-    location: 'Porto Velho',
-    secrets: ['Trabalha para a Ordem', ''],
-    relation: 'DESCONFIADO',
-    connections: [{ name: 'Ordem Cinzenta', nature: 'informante' }],
-    hooks: [{ character: 'Iris', hook: 'conhece o pai dela' }],
-    notes: 'Mente sobre o nome',
-    defense: 12,
-    attacks: [{ name: 'Faca', damage: '1d4', effect: '' }],
-  }
-
-  it('cria NPC com a ficha de NPC; a ficha volta normalizada', async () => {
+describe('NPCs ficam fora das fichas', () => {
+  it('o tipo e a ficha de NPC antigos são ignorados: toda ficha é de jogador (NPCs em /npcs)', async () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')
-    const id = await createCharacter(cookie, { name: 'Velho Tomé', kind: 'NPC', npc })
+    const id = await createCharacter(cookie, { name: 'Velho Tomé', kind: 'NPC', npc: { secrets: ['x'] } })
     const res = await http().get(`/characters/${id}`).set('Cookie', cookie).expect(200)
-    expect(res.body.kind).toBe('NPC')
-    expect(res.body.npc).toMatchObject({
-      importance: 'IMPORTANTE',
-      secrets: ['Trabalha para a Ordem'],
-      relation: 'DESCONFIADO',
-      connections: [{ name: 'Ordem Cinzenta', nature: 'informante' }],
-      defense: 12,
-    })
-  })
-
-  it('personagem comum não guarda ficha de NPC; virar Personagem apaga a ficha', async () => {
-    const cookie = await loginAs(app, prisma, 'char@test.com')
-    const rpgClass = await ensureClass(prisma)
-    const plain = await createCharacter(cookie, { npc })
-    expect((await http().get(`/characters/${plain}`).set('Cookie', cookie)).body).toMatchObject({ kind: 'PERSONAGEM', npc: null })
-
-    const id = await createCharacter(cookie, { kind: 'NPC', npc })
-    await http().put(`/characters/${id}`).set('Cookie', cookie).send({ name: 'Tomé', race: 'Humano', classId: rpgClass.id }).expect(200)
-    const saved = await prisma.character.findUniqueOrThrow({ where: { id } })
-    expect(saved.kind).toBe('PERSONAGEM')
-    expect(saved.npc).toBeNull()
-  })
-
-  it('lista filtrada por tipo; tipo inválido é 400', async () => {
-    const cookie = await loginAs(app, prisma, 'char@test.com')
-    await createCharacter(cookie, { name: 'Iris' })
-    await createCharacter(cookie, { name: 'Tomé', kind: 'NPC' })
-    const all = await http().get('/characters').set('Cookie', cookie).expect(200)
-    expect(all.body.pagination.total).toBe(2)
-    const npcs = await http().get('/characters?kind=NPC').set('Cookie', cookie).expect(200)
-    expect(npcs.body.data.map((c: { name: string; kind: string }) => [c.name, c.kind])).toEqual([['Tomé', 'NPC']])
-    const pcs = await http().get('/characters?kind=PERSONAGEM').set('Cookie', cookie).expect(200)
-    expect(pcs.body.data.map((c: { name: string }) => c.name)).toEqual(['Iris'])
-    await http().get('/characters?kind=MONSTRO').set('Cookie', cookie).expect(400)
-  })
-
-  it('valida a ficha de NPC (relação, segredos demais)', async () => {
-    const cookie = await loginAs(app, prisma, 'char@test.com')
-    const rpgClass = await ensureClass(prisma)
-    const base = { name: 'Tomé', race: 'Humano', classId: rpgClass.id, kind: 'NPC' }
-    await http().post('/characters').set('Cookie', cookie).send({ ...base, npc: { relation: 'AMIGO' } }).expect(400)
-    await http().post('/characters').set('Cookie', cookie).send({ ...base, npc: { secrets: Array(6).fill('x') } }).expect(400)
-    await http().post('/characters').set('Cookie', cookie).send({ ...base, kind: 'VILAO' }).expect(400)
+    expect(res.body).not.toHaveProperty('kind')
+    expect(res.body).not.toHaveProperty('npc')
+    const list = await http().get('/characters?kind=NPC').set('Cookie', cookie).expect(200)
+    expect(list.body.data.map((c: { name: string }) => c.name)).toEqual(['Velho Tomé'])
   })
 })
 
@@ -435,11 +439,11 @@ describe('fichas por sistema de RPG', () => {
     const b = await createCharacter(cookie, { name: 'Tomé', systemId: mine })
 
     expect((await http().get(`/characters/${a}`).set('Cookie', cookie)).body.system).toEqual({ id: official, name: 'RPG Maker', key: 'RPGMAKER', sheetFields: [], baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
-    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, sheetFields: [], baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
+    expect((await http().get(`/characters/${b}`).set('Cookie', cookie)).body.system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, sheetFields: [], baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'], lifeField: null })
 
     const only = await http().get(`/characters?systemId=${mine}`).set('Cookie', cookie).expect(200)
     expect(only.body.data.map((c: { name: string }) => c.name)).toEqual(['Tomé'])
-    expect(only.body.data[0].system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, baseParts: ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] })
+    expect(only.body.data[0].system).toEqual({ id: mine, name: 'Cthulhu caseiro', key: null, baseParts: ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] })
   })
 
   it('não usa o sistema privado de outra pessoa; manter o mesmo na edição sempre vale', async () => {

@@ -15,7 +15,8 @@ beforeEach(() => clearDatabase(prisma))
 
 afterAll(() => app.close())
 
-const ALL = ['ARQUETIPO', 'ATRIBUTOS', 'PERICIAS', 'HABILIDADES']
+/** Padrão de um sistema de usuário: tudo menos o Arquétipo (só do RPG Maker). */
+const ALL = ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES']
 
 /** Sistema "d20 genérico": só as perícias da base, com Força e PV próprios (PV = Vida na mesa). */
 async function genericSystem(cookie: string[]) {
@@ -58,7 +59,7 @@ describe('partes da ficha base no sistema', () => {
   it('valida dependências e o campo de Vida', async () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
     const bad = (body: Record<string, unknown>) => http().post('/systems').set('Cookie', ana).send({ name: 'X', ...body })
-    expect((await bad({ baseParts: ['ARQUETIPO'] }).expect(400)).body.message).toBe('Arquétipo precisa de Atributos')
+    expect((await bad({ baseParts: ['ARQUETIPO', 'ATRIBUTOS'] }).expect(400)).body.message).toContain('só do RPG Maker')
     await bad({ baseParts: ['MAGIA'] }).expect(400)
     await bad({ baseParts: [], sheetFields: [{ id: 'for', label: 'Força', type: 'ATRIBUTO' }], lifeField: 'for' }).expect(400)
     await bad({ baseParts: [], lifeField: 'nada' }).expect(400)
@@ -75,10 +76,33 @@ describe('partes da ficha base no sistema', () => {
     expect(edited.lifeField).toBeNull()
   })
 
+  it('o sistema escolhe o Atributo da iniciativa (padrão: a DES); a cópia leva; campo que some cai sozinho', async () => {
+    const ana = await loginAs(app, prisma, 'ana@test.com')
+    const fields = [
+      { id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' },
+      { id: 'pv', label: 'Pontos de Vida', type: 'RECURSO' },
+    ]
+    const system = (await http().post('/systems').set('Cookie', ana).send({ name: 'Ágil', sheetFields: fields, initiativeField: 'agi' }).expect(201)).body
+    expect(system.initiativeField).toBe('agi')
+    expect((await http().post(`/systems/${system.id}/copy`).set('Cookie', ana).expect(201)).body.initiativeField).toBe('agi')
+    const bad = await http().patch(`/systems/${system.id}`).set('Cookie', ana).send({ initiativeField: 'pv' }).expect(400)
+    expect(bad.body.message).toBe('A iniciativa precisa ser um campo do tipo Atributo')
+    const dropped = (await http().patch(`/systems/${system.id}`).set('Cookie', ana).send({ sheetFields: [fields[1]] }).expect(200)).body
+    expect(dropped.initiativeField).toBeNull()
+    expect((await genericSystem(ana) as { initiativeField?: string | null }).initiativeField).toBeNull()
+  })
+
   it('o oficial tem a ficha completa', async () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
     const list = (await http().get('/systems').set('Cookie', ana)).body as { id: number }[]
-    expect((await http().get(`/systems/${list[0]!.id}`).set('Cookie', ana).expect(200)).body).toMatchObject({ baseParts: ALL, lifeField: null })
+    expect((await http().get(`/systems/${list[0]!.id}`).set('Cookie', ana).expect(200)).body).toMatchObject({ baseParts: ['ARQUETIPO', ...ALL], lifeField: null })
+  })
+
+  it('a cópia do RPG Maker fica sem o Arquétipo (só o oficial tem)', async () => {
+    const ana = await loginAs(app, prisma, 'ana@test.com')
+    const list = (await http().get('/systems').set('Cookie', ana)).body as { id: number }[]
+    const copy = (await http().post(`/systems/${list[0]!.id}/copy`).set('Cookie', ana).expect(201)).body
+    expect(copy.baseParts).toEqual(ALL)
   })
 })
 
@@ -92,7 +116,7 @@ describe('ficha e mesa de um sistema sem Arquétipo e sem Atributos', () => {
     return { master, player, system, tableId: table.id as number }
   }
 
-  it('a ficha não pede arquétipo (e não guarda classe) e volta sem Centelha', async () => {
+  it('a ficha não pede classe (e descarta uma de outro sistema) e volta sem Centelha', async () => {
     const { player, system } = await setup()
     const rpgClass = await ensureClass(prisma)
     const created = await http()

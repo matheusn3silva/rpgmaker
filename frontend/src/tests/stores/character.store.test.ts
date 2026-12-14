@@ -51,24 +51,13 @@ describe('character store — deleteCharacter', () => {
   })
 })
 
-describe('character store — filtro Personagem / NPC', () => {
-  test('pede ao servidor só o tipo escolhido (Todos = sem filtro)', async () => {
-    const store = useCharacterStore()
-    vi.mocked(charactersApi.getAll).mockResolvedValue(page([1], 1, 1) as never)
-    store.kind = 'NPC'
-    await store.fetchCharacters(1)
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, 'NPC', undefined, undefined)
-    store.kind = 'ALL'
-    await store.fetchCharacters(2)
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(2, undefined, undefined, undefined, undefined)
-  })
-
+describe('character store — filtros', () => {
   test('filtro por sistema de RPG (0 = todos)', async () => {
     const store = useCharacterStore()
     vi.mocked(charactersApi.getAll).mockResolvedValue(page([1], 1, 1) as never)
     store.systemId = 7
     await store.fetchCharacters(1)
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, 7, undefined)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, 7, undefined, undefined)
   })
 
   test('filtro por mundo (0 = todos, -1 = sem mundo)', async () => {
@@ -76,9 +65,20 @@ describe('character store — filtro Personagem / NPC', () => {
     vi.mocked(charactersApi.getAll).mockResolvedValue(page([1], 1, 1) as never)
     store.worldId = 3
     await store.fetchCharacters(1)
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, undefined, 3)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, 3, undefined)
     store.worldId = -1
     await store.fetchCharacters(1)
-    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, undefined, 0)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, 0, undefined)
+  })
+
+  test('busca pelo nome: vai sem os espaços das pontas; vazia não filtra', async () => {
+    const store = useCharacterStore()
+    vi.mocked(charactersApi.getAll).mockResolvedValue(page([1], 1, 1) as never)
+    store.search = '  iris '
+    await store.fetchCharacters(1)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, undefined, 'iris')
+    store.search = '   '
+    await store.fetchCharacters(1)
+    expect(charactersApi.getAll).toHaveBeenLastCalledWith(1, undefined, undefined, undefined, undefined)
   })
 })

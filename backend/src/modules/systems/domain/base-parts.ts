@@ -3,13 +3,14 @@
  * 2026-12-06). Com elas desligadas, a ficha fica só com a identidade (nome, foto,
  * raça, história…) e os campos próprios do sistema (`sheet-template.ts`).
  *
- *  - ARQUETIPO: Ashen/Shard/Lumen, habilidades de classe, Centelha e Brasa;
- *  - ATRIBUTOS: os 8 atributos e o que sai deles (Vida, Alma, Movimento, Iniciativa);
+ *  - ARQUETIPO: Centelha e Brasa, e a classe obrigatória com o atributo da Centelha. Só o
+ *    RPG Maker tem (decisão do autor em 2026-12-12): os outros sistemas não têm Ashen, Shard,
+ *    Lumen, Centelha nem Brasa; têm classes próprias (menu Classes), sempre opcionais na ficha;
+ *  - ATRIBUTOS: os 8 atributos e o que sai deles (Vida, Alma, Movimento; a DES é a iniciativa);
  *  - PERICIAS: as 31 perícias;
- *  - HABILIDADES: as habilidades criadas pelo jogador.
+ *  - HABILIDADES: as habilidades criadas pelo jogador (no RPG Maker, gastam Centelha e Brasa).
  *
- * Dependências: o Arquétipo calcula a Centelha com os Atributos, e as Habilidades
- * gastam Centelha e testam o atributo do Arquétipo.
+ * Dependência: o Arquétipo calcula a Centelha com os Atributos.
  *
  * Sem os Atributos, a Vida da peça na mesa vem de um campo Recurso do sistema
  * (`lifeField`); sem ele, a peça não tem Vida.
@@ -28,16 +29,25 @@ export const BASE_PART_LABELS: Record<BasePart, string> = {
   HABILIDADES: 'Habilidades',
 }
 
+/** Partes que um sistema criado por um usuário pode usar (o Arquétipo é só do RPG Maker). */
+export const USER_BASE_PARTS = ['ATRIBUTOS', 'PERICIAS', 'HABILIDADES'] as const satisfies readonly BasePart[]
+
+export const ARCHETYPE_ONLY_OFFICIAL = 'O Arquétipo (Ashen, Shard e Lumen, Centelha e Brasa) é só do RPG Maker. Crie as classes do seu sistema no menu Classes.'
+
 /** Parte → parte de que ela precisa. */
-export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS', HABILIDADES: 'ARQUETIPO' }
+export const BASE_PART_NEEDS: Partial<Record<BasePart, BasePart>> = { ARQUETIPO: 'ATRIBUTOS' }
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 const isBasePart = (value: unknown): value is BasePart => typeof value === 'string' && (BASE_PARTS as readonly string[]).includes(value)
 
-/** Partes escolhidas pelo dono do sistema: conhecidas, sem repetir, na ordem da ficha e com as dependências. */
+/**
+ * Partes escolhidas pelo dono de um sistema: conhecidas, sem repetir, na ordem da ficha e com
+ * as dependências. O Arquétipo não pode (é só do RPG Maker, que ninguém edita).
+ */
 export function normalizeBaseParts(input: readonly string[]): Result<BasePart[]> {
   if (!input.every(isBasePart)) return { ok: false, error: 'Parte da ficha inválida' }
+  if (input.includes('ARQUETIPO')) return { ok: false, error: ARCHETYPE_ONLY_OFFICIAL }
   const chosen = new Set<string>(input)
   for (const part of BASE_PARTS) {
     const need = BASE_PART_NEEDS[part]
@@ -55,6 +65,12 @@ export function readBaseParts(stored: unknown): BasePart[] {
 }
 
 export const hasPart = (parts: readonly BasePart[], part: BasePart) => parts.includes(part)
+
+/** Partes de um sistema de usuário (novo ou cópia): as guardadas, sem o Arquétipo. Sem nada guardado, as 3. */
+export function userBaseParts(stored?: unknown): BasePart[] {
+  if (stored === undefined) return [...USER_BASE_PARTS]
+  return readBaseParts(stored).filter((p) => p !== 'ARQUETIPO')
+}
 
 /**
  * Campo que vira a Vida da peça na mesa. Só vale sem os Atributos (com eles, a Vida
@@ -82,4 +98,35 @@ export function sheetMaxLife(parts: readonly BasePart[], vitality: number, lifeF
   if (hasPart(parts, 'ATRIBUTOS')) return vitality
   if (!lifeField) return 0
   return readResource(values[lifeField])?.max ?? 0
+}
+
+// ── Iniciativa ────────────────────────────────────────────
+// A iniciativa é um teste de atributo (decisão do autor em 2026-12-12). No RPG Maker (e em
+// qualquer sistema com os Atributos), a DES; o sistema pode trocar por um Atributo seu
+// (`initiativeField`). Sem nenhum dos dois, cada um rola 1d20.
+
+/** De onde vem o valor do teste de iniciativa. `null` = sem atributo (1d20). */
+export type InitiativeSource = { kind: 'DES' } | { kind: 'CAMPO'; id: string; label: string } | null
+
+/** Atributo escolhido para a iniciativa: precisa ser um campo Atributo do sistema. */
+export function normalizeInitiativeField(fields: readonly SheetField[], initiativeField: string | null | undefined): Result<string | null> {
+  if (!initiativeField) return { ok: true, value: null }
+  const field = fields.find((f) => f.id === initiativeField)
+  if (!field || field.type !== 'ATRIBUTO') return { ok: false, error: 'A iniciativa precisa ser um campo do tipo Atributo' }
+  return { ok: true, value: field.id }
+}
+
+/** Atributo da iniciativa guardado, se ainda for válido (o campo pode ter sido removido ou trocado de tipo). */
+export function readInitiativeField(fields: readonly SheetField[], stored: unknown): string | null {
+  if (typeof stored !== 'string') return null
+  const result = normalizeInitiativeField(fields, stored)
+  return result.ok ? result.value : null
+}
+
+/** O que o teste de iniciativa usa neste sistema. */
+export function initiativeSource(fields: readonly SheetField[], parts: readonly BasePart[], initiativeField: unknown): InitiativeSource {
+  const id = readInitiativeField(fields, initiativeField)
+  const field = id ? fields.find((f) => f.id === id) : undefined
+  if (field) return { kind: 'CAMPO', id: field.id, label: field.label }
+  return hasPart(parts, 'ATRIBUTOS') ? { kind: 'DES' } : null
 }

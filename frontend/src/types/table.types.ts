@@ -1,16 +1,38 @@
 import type { TableWorld } from './world.types'
 import type { Archetype } from '@/domain/labels'
-import type { TestRule } from '@/domain/test-rules'
-import type { QuickRoll } from './system.types'
-import type { CharacterKind } from './character.types'
+import type { TestOutcome, TestRule } from '@/domain/test-rules'
+import type { QuickRoll, SavedSheetField } from './system.types'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
 /** Efeito de combate na peça (buff = bom, debuff = ruim). Ver `domain/token-effects.ts`. */
+/** Ícone de efeito (a lista do servidor, `EFFECT_ICONS` em tables/domain/token-effects.ts). */
+export type EffectIcon =
+  | 'poison'
+  | 'bleed'
+  | 'burn'
+  | 'freeze'
+  | 'stun'
+  | 'blind'
+  | 'fear'
+  | 'prone'
+  | 'weak'
+  | 'curse'
+  | 'blessed'
+  | 'focus'
+  | 'strong'
+  | 'protected'
+  | 'regen'
+  | 'invisible'
+  | 'haste'
+  | 'inspired'
+
 export interface TokenEffect {
   id: string
   name: string
   kind: 'BUFF' | 'DEBUFF'
+  /** Ícone (`null` = a bolinha mostra a inicial do nome; efeitos de antes de 2026-12-13). */
+  icon: EffectIcon | null
   /** Soma na Vida máxima (já incluída em `maxHp`). 0 quando a Vida da peça é segredo. */
   maxHp: number
   /** Soma na Centelha máxima (já incluída em `maxSpark`). */
@@ -27,12 +49,11 @@ export interface TokenEffect {
 export interface TableCharacter {
   id: number
   name: string
-  /** NPC: só o Mestre (e o dono) vê a Vida, como nas criaturas. */
-  kind: CharacterKind
   level: number
   photoUrl: string | null
   /** `null`: sem arquétipo (o sistema da ficha não usa essa parte). */
-  class: { name: string; archetype: Archetype } | null
+  /** Classe da ficha (qualquer sistema); `archetype` só nas 3 oficiais do RPG Maker. */
+  class: { name: string; archetype: Archetype | null } | null
 }
 
 /** Item de `GET /tables`. */
@@ -86,6 +107,8 @@ export interface BoardToken {
   character: TableCharacter | null
   /** Criatura do bestiário de onde a peça saiu (imagem). A ficha só o Mestre tem, pelo bestiário. */
   creature: { id: number; imageUrl: string | null } | null
+  /** NPC do Mestre de onde a peça saiu (imagem). A ficha só o Mestre tem, pelos NPCs dele. */
+  npc: { id: number; imageUrl: string | null } | null
   /** Usos de Pulso (e de Pulso de Brasa) neste combate; `null` = a criatura não tem. */
   pulses: { used: number; max: number } | null
   emberPulses: { used: number; max: number } | null
@@ -228,6 +251,8 @@ export interface TableSystem {
   name: string
   testRule: TestRule
   quickRolls: QuickRoll[]
+  /** Ficha de NPC do sistema (os Atributos e as Perícias dela rolam o teste na peça do NPC). */
+  npcFields?: SavedSheetField[]
 }
 
 export interface TableInput {
@@ -249,6 +274,7 @@ export type PlaceTokenInput = {
   | { characterId: number }
   | { name: string; maxHp?: number }
   | { creatureId: number; name?: string; maxHp?: number }
+  | { npcId: number; name?: string }
 )
 
 export interface TokenUpdateInput {
@@ -273,15 +299,26 @@ export interface TokenHitInput {
 
 export type EffectInput = Omit<TokenEffect, 'id'>
 
+/** Teste de iniciativa de uma peça (`outcome` = nível; `null` na regra sem níveis ou sem atributo). */
+export interface InitiativeRoll {
+  /** O dado que valeu. */
+  natural: number
+  total: number
+  outcome: TestOutcome | null
+}
+
 /** Batalha da cena: fila de iniciativa, rodada e de quem é a vez. */
 export interface BoardCombat {
+  /** 0 = rolando a iniciativa. */
   round: number
   /** Posição na fila de quem está na vez. */
   turn: number
-  /** Peça na vez (`null` = fila vazia). */
+  /** Rolando a iniciativa: a batalha começa quando todos rolarem. */
+  rolling: boolean
+  /** Peça na vez (`null` = fila vazia ou rolando a iniciativa). */
   currentTokenId: number | null
-  /** Fila, na ordem em que agem. */
-  entries: { tokenId: number; initiative: number }[]
+  /** Fila, na ordem em que agem (quem ainda não rolou fica no fim). */
+  entries: { tokenId: number; rolled: boolean; roll: InitiativeRoll | null }[]
 }
 
 export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId' | 'sceneId'> & { sceneId?: number }

@@ -1,11 +1,11 @@
-import type { ArchetypeType } from '@prisma/client'
 import type { AttributeValues } from './attributes'
-import { SparkCalculator } from './spark-calculator'
+import { SparkCalculator, type SparkAttribute } from './spark-calculator'
 
 /**
  * Valores que saem dos atributos (PDF "Atributos" do sistema RPG Maker).
- * O servidor recalcula em toda criação/edição; o frontend tem uma cópia
- * (`frontend/src/domain/derived-stats.ts`) só para a prévia, que precisa ficar igual.
+ * Desde 2026-12-12 o cálculo vale só na CRIAÇÃO da ficha; depois o jogador (e o Mestre, na mesa)
+ * edita Vida, Centelha, Brasa, Alma e Movimento à mão (`resolveStatus`). O frontend tem uma cópia
+ * (`frontend/src/domain/derived-stats.ts`) para a prévia e o "Usar o cálculo", que precisa ficar igual.
  */
 
 /** Vida (PV) = (CON + TAM) / 2, arredondando para baixo. */
@@ -30,42 +30,84 @@ export function soul(a: Pick<AttributeValues, 'power'>): number {
   return a.power * SOUL_PER_POWER
 }
 
+/** Brasa (máxima) = POD ÷ 2, arredondando para baixo (definido pelo autor em 2026-12-10). */
+export function maxEmbers(a: Pick<AttributeValues, 'power'>): number {
+  return Math.floor(a.power / 2)
+}
+
 export interface DamageBonus {
   /** Somado ao dano corpo a corpo: `-2`, `-1`, `+1d4`, `+2d6`… `null` = nenhum. */
   damageBonus: string | null
-  /** Corpo: usado em manobras de luta e perseguições. */
-  build: number
 }
 
-/** Tabela de FOR + TAM (até 104). */
-const DAMAGE_TABLE: readonly { max: number; damageBonus: string | null; build: number }[] = [
-  { max: 12, damageBonus: '-2', build: -2 },
-  { max: 16, damageBonus: '-1', build: -1 },
-  { max: 24, damageBonus: null, build: 0 },
-  { max: 32, damageBonus: '+1d4', build: 1 },
-  { max: 40, damageBonus: '+1d6', build: 2 },
-  { max: 56, damageBonus: '+2d6', build: 3 },
-  { max: 72, damageBonus: '+3d6', build: 4 },
-  { max: 88, damageBonus: '+4d6', build: 5 },
-  { max: 104, damageBonus: '+5d6', build: 6 },
+/**
+ * Tabela de FOR + TAM (até 104). O "Corpo" que saía da mesma tabela foi tirado em 2026-12-10:
+ * nenhuma regra do sistema o usa.
+ */
+const DAMAGE_TABLE: readonly { max: number; damageBonus: string | null }[] = [
+  { max: 12, damageBonus: '-2' },
+  { max: 16, damageBonus: '-1' },
+  { max: 24, damageBonus: null },
+  { max: 32, damageBonus: '+1d4' },
+  { max: 40, damageBonus: '+1d6' },
+  { max: 56, damageBonus: '+2d6' },
+  { max: 72, damageBonus: '+3d6' },
+  { max: 88, damageBonus: '+4d6' },
+  { max: 104, damageBonus: '+5d6' },
 ]
 
-/** Acima de 104: +1d6 e +1 de Corpo a cada 16 pontos (ou parte deles). */
+/** Acima de 104: +1d6 a cada 16 pontos (ou parte deles). */
 export function damageBonus(a: Pick<AttributeValues, 'strength' | 'size'>): DamageBonus {
   const total = a.strength + a.size
   const row = DAMAGE_TABLE.find((r) => total <= r.max)
-  if (row) return { damageBonus: row.damageBonus, build: row.build }
+  if (row) return { damageBonus: row.damageBonus }
   const extra = Math.ceil((total - 104) / 16)
-  return { damageBonus: `+${5 + extra}d6`, build: 6 + extra }
+  return { damageBonus: `+${5 + extra}d6` }
 }
 
-/** Status calculados que ficam salvos na ficha. */
-/** Sem arquétipo (sistema que não usa o Arquétipo), não há Centelha. */
-export function calculatedStatus(archetype: ArchetypeType | null, a: AttributeValues) {
+/** Status que o app calcula na criação e que depois são editados à mão. */
+export const EDITABLE_STATUS_KEYS = ['vitality', 'spark', 'embers', 'soul', 'movement'] as const
+export type EditableStatusKey = (typeof EDITABLE_STATUS_KEYS)[number]
+export type EditableStatus = Record<EditableStatusKey, number>
+/** Maior valor aceito num status editado. */
+export const MAX_STATUS_VALUE = 9999
+
+/**
+ * Status calculados pelos atributos (usados na criação da ficha).
+ * `sparkAttribute` = atributo da Centelha da classe (RPG Maker). Sem ele (sem classe, ou sistema
+ * sem Centelha), não há Centelha nem Brasa.
+ */
+export function calculatedStatus(sparkAttribute: SparkAttribute | null, a: AttributeValues): EditableStatus {
   return {
     vitality: maxVitality(a),
-    spark: archetype ? SparkCalculator.calculate(archetype, a) : 0,
+    spark: sparkAttribute ? SparkCalculator.calculate(sparkAttribute, a) : 0,
+    embers: sparkAttribute ? maxEmbers(a) : 0,
     soul: soul(a),
     movement: movement(a),
+  }
+}
+
+/**
+ * Status que serão salvos (decisão do autor, 2026-12-12: "o cálculo vale apenas na criação da ficha;
+ * após isso, editar sem o cálculo"). Cada valor enviado vence; o que não veio fica com `base`
+ * (na criação, o cálculo; na edição, o valor atual). Os valores ficam entre 0 e `MAX_STATUS_VALUE`.
+ * Sem arquétipo não há Centelha nem Brasa (ficam 0).
+ */
+export function resolveStatus(
+  sent: Partial<Record<EditableStatusKey, number | null | undefined>>,
+  base: EditableStatus,
+  hasArchetype: boolean,
+): EditableStatus {
+  const pick = (key: EditableStatusKey) => {
+    const value = sent[key]
+    const chosen = typeof value === 'number' && Number.isFinite(value) ? value : base[key]
+    return Math.min(Math.max(Math.trunc(chosen), 0), MAX_STATUS_VALUE)
+  }
+  return {
+    vitality: pick('vitality'),
+    spark: hasArchetype ? pick('spark') : 0,
+    embers: hasArchetype ? pick('embers') : 0,
+    soul: pick('soul'),
+    movement: pick('movement'),
   }
 }

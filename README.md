@@ -6,16 +6,16 @@ Aplicação web fullstack para **jogar RPG de mesa online**, feita para um **sis
 
 ## 🎲 Sobre o sistema
 
-Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de três **arquétipos**:
+Ambientação sombria em um **mundo em queda**. As classes oficiais são três **arquétipos** (e cada um pode criar a sua, escolhendo o atributo da Centelha entre CON, DES e INT):
 
 | Arquétipo | Foco | Centelha |
 |---|---|---|
-| **Ashen** | Força | (FOR + POD) / 2 |
+| **Ashen** | Resistência | (CON + POD) / 2 |
 | **Shard** | Velocidade | (DES + POD) / 2 |
 | **Lumen** | Magia | (INT + POD) / 2 |
 
 - **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença, Tamanho e Poder.
-- **Recursos:** **Centelha** é gasta para usar habilidades, **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Alma e Movimento são calculados a partir dos atributos).
+- **Recursos:** **Centelha** é gasta para usar habilidades (que não falham), **Brasa** para aprimorá-las, e há ainda Vida, Alma e Movimento (Vida, Centelha, Brasa, Alma e Movimento são calculados pelos atributos na criação e depois mudam à mão, quando o personagem evolui). A iniciativa é um teste de DES feito na mesa.
 - **Testes:** 1d20 contra a tabela do sistema (Normal, Bom e Extremo), com vantagem e desvantagem.
 - **Progressão:** o **Grau** é o nível do personagem e começa em 0. A moeda do mundo é o **Luminar**.
 - **Perícias:** 31, agrupadas em Combate, Sobrenatural, Investigação, Social, Prática e Especial.
@@ -23,26 +23,29 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 ## ✨ Funcionalidades
 
 **Fichas**
-- Personagens e **NPCs** com foto, atributos, status calculados, perícias, habilidades da classe e próprias, inventário e história em Markdown
+- Personagens com foto, classe, atributos, status (calculados na criação e editáveis depois), perícias, habilidades da classe e próprias, inventário e história em Markdown
+- Lista de personagens em cartões com o retrato grande, com busca pelo nome e filtros por sistema e mundo
 - Exportar e importar personagens em arquivo
 
 **Mesas (tabuleiro virtual em tempo real)**
-- Convite por link; papéis de **Mestre** e jogador; chat (uma cor por jogador) e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`)
+- Convite por link; papéis de **Mestre** e jogador; chat (uma cor por jogador) e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`), com **dados 3D** girando no meio da mesa (d4 a d20; dá para desligar em Configurações) e cada dado desenhado com o seu formato no chat
 - Tabuleiro infinito com **cenas** (cada uma com a sua configuração; o Mestre escolhe quais jogadores veem cada cena), mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
-- Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
-- **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
-- **Batalha:** fila de **iniciativa** pela ficha, rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
-- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa, rolagens prontas
+- Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem; também com **Ctrl+C** e **Ctrl+V**), Vida/Centelha/Brasa na peça; **dois toques** abrem a Ficha da peça, onde fica tudo dela
+- **Combate:** na aba Combate da Ficha, qualquer jogador dá dano e cura e põe efeitos (ícones com duração e dano/cura por turno) em qualquer peça; escudo e morte decidida pelo Mestre; fila da batalha com a cor de cada jogador (criaturas em vermelho, NPCs em laranja)
+- **Batalha:** **iniciativa** por teste (cada um rola a da sua peça e a ordem sai sozinha), rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
+- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa (ou, nos outros sistemas, um Recurso da ficha, como Mana) e rolam o dano, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
-- Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), madeira escura, clara ou clássica nas barras e janelas, menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
+- Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), Mesa com visual moderno em azul-marinho (claro ou escuro, acompanhando o tema): barra de cima só com ícones e dicas, painel à esquerda (a Ficha com as abas Atributos, Habilidades, Inventário e Combate; a Mesa com Jogadores e as configurações), chat e dados à direita e o mapa no meio, com a largura dos painéis ajustável e as explicações no **(i)** de cada painel; menus de cima que cada um fixa ou guarda em **Mais**, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos
 
-**Mundos, sistemas, bestiário e conta**
+**Mundos, sistemas, classes, NPCs, bestiário e conta**
 - **Mundos:** o cenário das campanhas do Mestre, com o livro do mundo (lugares, povos, história). Mesas, fichas e criaturas podem ser de um mundo (a mesa de um mundo só aceita as fichas e criaturas dele), e quem joga numa mesa do mundo lê o livro
-- **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha e a escolha de quais partes da ficha do RPG Maker usar)
+- **Sistemas de RPG:** o oficial, com livro de regras; prontos para usar (D&D 5ª edição SRD e Chamado de Cthulhu, que têm regras oficiais grátis); e os criados pelos usuários (com campos próprios na ficha, em seções, com fórmulas, rolagens e listas e com prévia ao vivo, e a escolha de quais partes da ficha do RPG Maker usar)
+- **Classes:** as três oficiais do RPG Maker e as criadas pelos usuários (privadas ou públicas, com cópia), para o RPG Maker (com o atributo da Centelha) ou para qualquer sistema (nome, descrição e habilidades)
+- **NPCs** do Mestre, com menu próprio e a ficha de NPC do sistema (no RPG Maker, Secundário ou Importante: segredos, relação, ganchos…; nos outros, os campos que o dono do sistema montou), colocados na mesa pela aba Peças
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
-- Temas claro, escuro, roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
+- Temas claro e escuro (o visual moderno da Mesa, em azul-marinho, no app todo), roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
 
 ---
 
@@ -50,7 +53,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 
 | Camada | Tecnologias |
 |---|---|
-| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4, axios, marked + DOMPurify |
+| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4, axios, marked + DOMPurify, three.js (dados 3D) |
 | Backend | Node.js 22, NestJS 11, TypeScript, Prisma, PostgreSQL 16 |
 | Tempo real | Socket.IO (avisos da mesa, a batalha e a régua) |
 | Auth | JWT (cookie HttpOnly), Passport, Google OAuth |
@@ -182,7 +185,7 @@ rpgmaker/
 │   ├── src/                   # NestJS (TypeScript) — ver docs/dev/BACKEND.md
 │   │   ├── config/            # Variáveis de ambiente (tipadas e validadas)
 │   │   ├── common/            # Autenticação global, erros e validação
-│   │   └── modules/           # auth, users, characters, tables (mesas + tempo real), systems, worlds, creatures, classes, proficiencies, mail, storage
+│   │   └── modules/           # auth, users, characters, tables (mesas + tempo real), systems, worlds, classes, npcs, creatures, proficiencies, mail, storage
 │   └── test/                  # Testes de integração (API completa + banco)
 │
 ├── frontend/
@@ -235,21 +238,22 @@ rpgmaker/
 ### Classes, perícias e usuário
 | Método | Rota | Descrição |
 |---|---|---|
-| `GET` | `/classes` | Lista todas as classes |
-| `GET` | `/classes/:id` | Busca classe com habilidades |
+| `GET` / `POST` | `/classes` | Lista as classes que você pode usar (`?systemId=`) ou cria uma |
+| `GET` / `PATCH` / `DELETE` | `/classes/:id` | Vê (com habilidades), edita ou exclui uma classe sua |
+| `POST` | `/classes/:id/copy` | Faz uma cópia sua de uma classe |
 | `GET` | `/proficiencies` | Lista as perícias por categoria |
 | `PUT` | `/user/name` | Altera o nome do usuário |
 | `PUT` | `/user/password` | Altera a senha |
 
-### Mesas, sistemas e bestiário (resumo)
+### Mesas, sistemas, NPCs e bestiário (resumo)
 | Rota | Para quê |
 |---|---|
 | `/tables`, `/tables/join`, `/tables/:id` | Criar, entrar por convite, ver e editar mesas |
 | `/tables/:id/tokens[/:tokenId]` | Colocar, mover, redimensionar e tirar peças (`/move` move várias de uma vez; `/copy`, `/hit`, `/death`, `/effects` no combate) |
-| `/tables/:id/combat` (`/end-turn`, `/next-round`, `/entries`) | Batalha: começar e terminar, passar a vez e a rodada, organizar a fila |
+| `/tables/:id/combat` (`/initiative`, `/initiative/finish`, `/end-turn`, `/next-round`, `/entries`) | Batalha: rolar a iniciativa, começar e terminar, passar a vez e a rodada, organizar a fila |
 | `/tables/:id/drawings`, `/scenes`, `/background` | Desenhos (com desfazer), cenas, névoa, paredes, penumbra e mapa de fundo |
 | `/tables/:id/messages`, `/rolls` | Chat e rolagens |
-| `/systems`, `/worlds`, `/creatures` | Sistemas de RPG, mundos e bestiário do usuário |
+| `/systems`, `/worlds`, `/npcs`, `/creatures` | Sistemas de RPG, mundos, NPCs e bestiário do usuário |
 | WebSocket `/tables` | Avisos em tempo real da mesa aberta (Socket.IO) |
 
 Todas as rotas, exceto as de `/auth`, exigem o cookie de sessão. A lista completa fica em http://localhost:3000/docs.

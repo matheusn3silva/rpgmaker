@@ -13,11 +13,13 @@ export const TOKENS_PER_SCENE = 300
 import { DRAWING_LIMITS, drawingPointsError, normalizePoints, trashCutoff } from './domain/drawing-rules'
 import { generateInviteCode, normalizeInviteCode } from './domain/invite-code'
 import { readQuickRolls } from '../systems/domain/system-policy'
+import { readSheetFields } from '../systems/domain/sheet-template'
 import { usableSystemId } from '../systems/system-access'
 import { ownedWorldId } from '../worlds/world-access'
-import { OTHER_WORLD_CHARACTER, OTHER_WORLD_CREATURE, WorldPolicy } from '../worlds/domain/world-policy'
+import { OTHER_WORLD_CHARACTER, OTHER_WORLD_CREATURE, OTHER_WORLD_NPC, WorldPolicy } from '../worlds/domain/world-policy'
 import { TablePolicy } from './domain/table-policy'
 import { tokenFromCreature } from '../creatures/domain/creature-rules'
+import { tokenFromNpc } from '../npcs/domain/npc-rules'
 import { clampUses } from '../creatures/domain/creature-sheet'
 import type {
   CreateDrawingDto,
@@ -35,6 +37,7 @@ export { TABLE_NOT_FOUND } from './table-access.service'
 export const INVALID_INVITE = 'Convite inválido ou expirado'
 
 export const OTHER_SYSTEM = 'Este personagem é de outro sistema de RPG. A mesa só aceita fichas do sistema dela.'
+export const OTHER_SYSTEM_NPC = 'Este NPC é de outro sistema de RPG. A mesa só aceita NPCs do sistema dela.'
 
 @Injectable()
 export class TablesService {
@@ -109,6 +112,8 @@ export class TablesService {
         name: table.system.name,
         testRule: table.system.testRule,
         quickRolls: readQuickRolls(table.system.quickRolls),
+        /** Ficha de NPC do sistema (no RPG Maker, vazia: os NPCs usam a ficha do PDF). */
+        npcFields: readSheetFields(table.system.npcFields),
       },
       /** Mundo da mesa (todos na mesa leem o livro dele). */
       world: table.world,
@@ -202,7 +207,7 @@ export class TablesService {
 
   /**
    * Coloca uma peça na casa livre mais perto de (x, y): um personagem do próprio
-   * usuário (uma vez por mesa) ou, só o Mestre, uma criatura.
+   * usuário (uma vez por mesa) ou, só o Mestre, uma criatura ou um NPC dele.
    */
   async placeToken(userId: number, tableId: number, dto: PlaceTokenDto) {
     const me = await this.membership(userId, tableId)
@@ -226,8 +231,16 @@ export class TablesService {
       if (already) return this.bringToken(userId, tableId, already, scene, dto)
       data = { tableId, sceneId: scene.id, ownerId: userId, characterId: dto.characterId, x: 0, y: 0 }
     } else {
-      if (!TablePolicy.canAddCreature(me.role)) throw new ForbiddenException('Só o Mestre coloca criaturas')
-      if (dto.creatureId !== undefined) {
+      if (!TablePolicy.canAddCreature(me.role)) throw new ForbiddenException('Só o Mestre coloca criaturas e NPCs')
+      if (dto.npcId !== undefined) {
+        // Só os NPCs do próprio Mestre (o de outra pessoa nem "existe" para quem pede)
+        const npc = await this.prisma.npc.findFirst({ where: { id: dto.npcId, ownerId: userId } })
+        if (!npc) throw new NotFoundException('NPC não encontrado')
+        const table = await this.prisma.gameTable.findUniqueOrThrow({ where: { id: tableId }, select: { systemId: true, worldId: true } })
+        if (npc.systemId !== table.systemId) throw new BadRequestException(OTHER_SYSTEM_NPC)
+        if (!WorldPolicy.fitsTable(table.worldId, npc.worldId)) throw new BadRequestException(OTHER_WORLD_NPC)
+        data = { tableId, sceneId: scene.id, ownerId: userId, ...tokenFromNpc(npc, dto), x: 0, y: 0 }
+      } else if (dto.creatureId !== undefined) {
         // Só do próprio bestiário (o de outra pessoa nem "existe" para quem pede)
         const creature = await this.prisma.creature.findFirst({ where: { id: dto.creatureId, ownerId: userId } })
         if (!creature) throw new NotFoundException('Criatura não encontrada no seu bestiário')
@@ -350,6 +363,7 @@ export class TablesService {
         characterId: row.characterId,
         clone: row.characterId !== null,
         creatureId: row.creatureId,
+        npcId: row.npcId,
         name: nextCopyName(toBoardToken(row).name, names),
         maxHp: row.maxHp,
         hp: row.hp,

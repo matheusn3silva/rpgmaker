@@ -35,6 +35,10 @@ export interface SystemDetail extends SystemSummary {
   baseParts: BasePart[]
   /** Sem os Atributos: o campo Recurso que é a Vida da peça na mesa. */
   lifeField: string | null
+  /** Atributo do sistema no teste de iniciativa (`null` = a DES, ou 1d20 sem os Atributos). */
+  initiativeField?: string | null
+  /** Ficha de NPC do sistema (no RPG Maker, vazia: os NPCs usam a ficha do PDF). */
+  npcFields?: SavedSheetField[]
   canEdit: boolean
   /** Pode escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
   canUse: boolean
@@ -47,8 +51,11 @@ export interface SystemInput {
   testRule: TestRule
   quickRolls: QuickRoll[]
   sheetFields: SheetField[]
+  /** Ficha de NPC do sistema (os mesmos tipos de campo). */
+  npcFields: SheetField[]
   baseParts: BasePart[]
   lifeField: string | null
+  initiativeField: string | null
   isPublic: boolean
 }
 
@@ -57,7 +64,21 @@ export type BasePart = 'ARQUETIPO' | 'ATRIBUTOS' | 'PERICIAS' | 'HABILIDADES'
 
 // ── Ficha própria do sistema (regras em domain/system-sheet.ts) ──
 
-export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO'
+/** SECAO não guarda valor: é o título que separa a ficha em partes. */
+export type SheetFieldType = 'ATRIBUTO' | 'PERICIA' | 'RECURSO' | 'NUMERO' | 'TEXTO' | 'MARCADOR' | 'ESCOLHA' | 'MARCAS' | 'SECAO' | 'CALCULADO' | 'ROLAGEM' | 'LISTA'
+
+/** Colunas de uma Lista: texto, número ou uma rolagem (dados, com {campos}) por linha. */
+export type SheetColumnType = 'TEXTO' | 'NUMERO' | 'ROLAGEM'
+
+export interface SheetColumn {
+  /** Sem id = coluna nova (o servidor cria um). */
+  id?: string
+  label: string
+  type: SheetColumnType
+}
+
+/** Uma linha da Lista: coluna → texto (Texto e Rolagem) ou número. */
+export type ListRow = Record<string, string | number>
 
 export interface SheetField {
   /** Sem id = campo novo (o servidor cria um). */
@@ -66,6 +87,14 @@ export interface SheetField {
   type: SheetFieldType
   /** Só em perícias: id do atributo dela (D&D, Ordem Paranormal). */
   attribute?: string
+  /** Só na Escolha: as opções (no editor, uma por linha, ainda sem limpar). */
+  options?: string[]
+  /** Só nas Marcas: quantas bolinhas (1 a 10). */
+  marks?: number
+  /** Só em CALCULADO e ROLAGEM: a fórmula, com os campos entre chaves (`({FOR} - 10) / 2`, `1d20 + {FOR}`). */
+  formula?: string
+  /** Só em LISTA: as colunas, na ordem do dono. */
+  columns?: SheetColumn[]
 }
 
 /** Campo salvo (sempre com id). */
@@ -76,7 +105,9 @@ export interface ResourceValue {
   max: number
 }
 
-export type SheetValue = number | string | ResourceValue
+/** Marcador: `true`/`false`; Escolha: o texto da opção; Marcas: quantas estão marcadas. */
+/** LISTA guarda as linhas. */
+export type SheetValue = number | string | boolean | ResourceValue | ListRow[]
 /** Valores da ficha: `{ [id do campo]: valor }`. */
 export type SheetValues = Record<string, SheetValue>
 

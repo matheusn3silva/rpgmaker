@@ -1,9 +1,7 @@
 <template>
-  <!-- Barra de ferramentas do tabuleiro (embaixo, no meio) -->
+  <!-- Barra de ferramentas do mapa (embaixo, no meio): ícones com o nome embaixo no computador
+       (só o ícone no celular), com dica; a ativa fica com o fundo azul suave -->
   <div class="pointer-events-auto flex max-w-full flex-col items-center gap-2">
-    <!-- Bandeja de dados -->
-    <DiceTray v-if="dice" :busy="rolling" @roll="(count, sides) => $emit('roll-dice', count, sides)" />
-
     <!-- Opções do desenho: lápis ou borracha; formas, cores e traços do lápis -->
     <div
       v-if="drawGroup"
@@ -11,7 +9,7 @@
       role="group"
       aria-label="Opções do desenho"
     >
-      <button type="button" :class="[toolButton, tool === 'draw' && toolOn]" :aria-pressed="tool === 'draw'" title="Desenhar no tabuleiro" @click="tool = 'draw'">
+      <button type="button" :class="[toolButton, tool === 'draw' && toolOn]" :aria-pressed="tool === 'draw'" data-tip="Desenhar no tabuleiro" @click="tool = 'draw'">
         <AppIcon name="pen" :size="18" />
         <span class="text-sm font-semibold">Lápis</span>
       </button>
@@ -19,7 +17,7 @@
         type="button"
         :class="[toolButton, tool === 'erase' && toolOn]"
         :aria-pressed="tool === 'erase'"
-        title="Apagar desenhos (toque ou arraste por cima)"
+        data-tip="Apagar desenhos (toque ou arraste por cima)"
         data-testid="tool-erase"
         @click="tool = 'erase'"
       >
@@ -34,7 +32,7 @@
           type="button"
           :class="[toolButton, shape === option.value && toolOn]"
           :aria-pressed="shape === option.value"
-          :title="option.label"
+          :data-tip="option.label"
           :aria-label="option.label"
           @click="shape = option.value"
         >
@@ -49,7 +47,7 @@
           :class="color === c.value ? 'border-fg ring-2 ring-accent-bg ring-offset-1 ring-offset-hud' : 'border-black/20'"
           :style="{ backgroundColor: c.value }"
           :aria-pressed="color === c.value"
-          :title="c.label"
+          :data-tip="c.label"
           :aria-label="`Cor: ${c.label}`"
           @click="color = c.value"
         />
@@ -60,7 +58,7 @@
           type="button"
           :class="[toolButton, width === w.value && toolOn]"
           :aria-pressed="width === w.value"
-          :title="w.label"
+          :data-tip="w.label"
           :aria-label="`Traço ${w.label.toLowerCase()}`"
           @click="width = w.value"
         >
@@ -69,7 +67,7 @@
       </template>
       <template v-if="isMaster">
         <span :class="SEP" aria-hidden="true" />
-        <button type="button" :class="toolButton" title="Apagar todos os desenhos (Ctrl+Z desfaz)" aria-label="Limpar desenhos" @click="$emit('clear')">
+        <button type="button" :class="toolButton" data-tip="Apagar todos os desenhos (Ctrl+Z desfaz)" aria-label="Limpar desenhos" @click="$emit('clear')">
           <AppIcon name="trash" :size="18" />
           <span class="hidden text-sm font-semibold sm:inline">Limpar tudo</span>
         </button>
@@ -91,7 +89,7 @@
         type="button"
         :class="toolButton"
         :disabled="mapBusy"
-        :title="background ? 'Trocar a imagem (mantém o lugar e o tamanho)' : 'Enviar uma imagem de mapa'"
+        :data-tip="background ? 'Trocar a imagem (mantém o lugar e o tamanho)' : 'Enviar uma imagem de mapa'"
         :aria-label="background ? 'Trocar o mapa' : 'Enviar mapa'"
         @click="fileInput?.click()"
       >
@@ -101,7 +99,7 @@
 
       <template v-if="background">
         <span :class="SEP" aria-hidden="true" />
-        <button type="button" :class="toolButton" title="Diminuir o mapa" aria-label="Diminuir o mapa" @click="$emit('resize', resizeStep(background.width, -1))">
+        <button type="button" :class="toolButton" data-tip="Diminuir o mapa" aria-label="Diminuir o mapa" @click="$emit('resize', resizeStep(background.width, -1))">
           <AppIcon name="minus" :size="18" />
         </button>
         <label class="hud-muted flex items-center gap-1 text-sm">
@@ -119,7 +117,7 @@
           />
           <span class="hidden sm:inline">casas</span>
         </label>
-        <button type="button" :class="toolButton" title="Aumentar o mapa" aria-label="Aumentar o mapa" @click="$emit('resize', resizeStep(background.width, 1))">
+        <button type="button" :class="toolButton" data-tip="Aumentar o mapa" aria-label="Aumentar o mapa" @click="$emit('resize', resizeStep(background.width, 1))">
           <AppIcon name="plus" :size="18" />
         </button>
       </template>
@@ -129,13 +127,13 @@
         type="button"
         :class="[toolButton, showGrid && toolOn]"
         :aria-pressed="showGrid"
-        title="Mostrar ou esconder a grade"
+        data-tip="Mostrar ou esconder a grade"
         @click="$emit('toggle-grid')"
       >
         <AppIcon name="board" :size="18" />
         <span class="text-sm font-semibold">Grade</span>
       </button>
-      <button v-if="background" type="button" :class="toolButton" title="Tirar o mapa do tabuleiro" aria-label="Tirar o mapa" @click="$emit('remove-map')">
+      <button v-if="background" type="button" :class="toolButton" data-tip="Tirar o mapa do tabuleiro" aria-label="Tirar o mapa" @click="$emit('remove-map')">
         <AppIcon name="trash" :size="18" />
       </button>
       <p class="hud-muted w-full px-1 text-center text-xs">
@@ -154,7 +152,7 @@
         type="button"
         :class="[toolButton, fogEnabled && toolOn]"
         :aria-pressed="fogEnabled"
-        title="Ligar ou desligar a névoa para os jogadores"
+        data-tip="Ligar ou desligar a névoa para os jogadores"
         @click="$emit('toggle-fog')"
       >
         <AppIcon :name="fogEnabled ? 'eye-off' : 'eye'" :size="18" />
@@ -166,7 +164,7 @@
         :aria-pressed="fogPreview"
         :disabled="!fogEnabled"
         class="disabled:opacity-50"
-        :title="fogEnabled ? 'Ver a névoa como os jogadores veem (com as paredes)' : 'Ligue a névoa para ver como os jogadores'"
+        :data-tip="fogEnabled ? 'Ver a névoa como os jogadores veem (com as paredes)' : 'Ligue a névoa para ver como os jogadores'"
         data-testid="fog-preview"
         @click="fogPreview = !fogPreview"
       >
@@ -175,7 +173,7 @@
       </button>
       <span :class="SEP" aria-hidden="true" />
       <!-- Pintar a névoa ou pôr paredes -->
-      <button type="button" :class="[toolButton, tool === 'fog' && toolOn]" :aria-pressed="tool === 'fog'" title="Revelar e cobrir partes do mapa" @click="tool = 'fog'">
+      <button type="button" :class="[toolButton, tool === 'fog' && toolOn]" :aria-pressed="tool === 'fog'" data-tip="Revelar e cobrir partes do mapa" @click="tool = 'fog'">
         <AppIcon name="cloud" :size="18" />
         <span class="text-sm font-semibold">Névoa</span>
       </button>
@@ -183,7 +181,7 @@
         type="button"
         :class="[toolButton, tool === 'walls' && toolOn]"
         :aria-pressed="tool === 'walls'"
-        title="Paredes que bloqueiam a visão das peças na névoa"
+        data-tip="Paredes que bloqueiam a visão das peças na névoa"
         data-testid="tool-walls"
         @click="tool = 'walls'"
       >
@@ -193,11 +191,11 @@
 
       <!-- Névoa: revelar/cobrir com retângulo ou pincel -->
       <div v-if="tool === 'fog'" class="flex w-full flex-wrap items-center justify-center gap-1">
-        <button type="button" :class="[toolButton, fogReveal && toolOn]" :aria-pressed="fogReveal" title="Arraste para revelar uma área" @click="fogReveal = true">
+        <button type="button" :class="[toolButton, fogReveal && toolOn]" :aria-pressed="fogReveal" data-tip="Arraste para revelar uma área" @click="fogReveal = true">
           <AppIcon name="eye" :size="18" />
           <span class="text-sm font-semibold">Revelar</span>
         </button>
-        <button type="button" :class="[toolButton, !fogReveal && toolOn]" :aria-pressed="!fogReveal" title="Arraste para cobrir de novo" @click="fogReveal = false">
+        <button type="button" :class="[toolButton, !fogReveal && toolOn]" :aria-pressed="!fogReveal" data-tip="Arraste para cobrir de novo" @click="fogReveal = false">
           <AppIcon name="eye-off" :size="18" />
           <span class="text-sm font-semibold">Cobrir</span>
         </button>
@@ -207,7 +205,7 @@
           type="button"
           :class="[toolButton, fogBrush === null && toolOn]"
           :aria-pressed="fogBrush === null"
-          title="Arraste um retângulo"
+          data-tip="Arraste um retângulo"
           aria-label="Retângulo"
           @click="fogBrush = null"
         >
@@ -219,14 +217,14 @@
           type="button"
           :class="[toolButton, fogBrush === b.r && toolOn]"
           :aria-pressed="fogBrush === b.r"
-          :title="`Pincel ${b.label.toLowerCase()}: pinte para revelar ou cobrir`"
+          :data-tip="`Pincel ${b.label.toLowerCase()}: pinte para revelar ou cobrir`"
           :aria-label="`Pincel ${b.label.toLowerCase()}`"
           @click="fogBrush = b.r"
         >
           <span class="block rounded-full bg-current" :style="{ width: `${8 + b.r * 4}px`, height: `${8 + b.r * 4}px` }" />
         </button>
         <span :class="SEP" aria-hidden="true" />
-        <button type="button" :class="toolButton" title="Cobrir a cena inteira de novo" @click="$emit('reset-fog')">
+        <button type="button" :class="toolButton" data-tip="Cobrir a cena inteira de novo" @click="$emit('reset-fog')">
           <AppIcon name="refresh" :size="18" />
           <span class="text-sm font-semibold">Cobrir tudo</span>
         </button>
@@ -235,7 +233,7 @@
       <!-- Paredes: obstáculos que bloqueiam a visão das peças -->
       <div v-else class="flex w-full flex-wrap items-center justify-center gap-1">
         <p class="hud-text px-2 text-sm" data-testid="wall-count">{{ wallCount === 1 ? '1 parede' : `${wallCount ?? 0} paredes` }}</p>
-        <button v-if="wallCount" type="button" :class="toolButton" title="Tirar todas as paredes desta cena" @click="$emit('clear-walls')">
+        <button v-if="wallCount" type="button" :class="toolButton" data-tip="Tirar todas as paredes desta cena" @click="$emit('clear-walls')">
           <AppIcon name="trash" :size="18" />
           <span class="text-sm font-semibold">Tirar todas</span>
         </button>
@@ -244,52 +242,47 @@
       <p class="hud-muted w-full px-1 text-center text-xs">{{ fogHint }}</p>
     </div>
 
-    <div class="hud flex max-w-full items-center gap-1 rounded-xl p-1.5 shadow-lg" role="toolbar" aria-label="Ferramentas do tabuleiro">
+    <!-- Celular: uma linha só, sem quebrar (pedido do autor, 2026-12-14); se não couber, rola para o lado -->
+    <div
+      class="hud flex max-w-full items-center justify-center-safe gap-0.5 rounded-xl p-1.5 shadow-lg max-sm:overflow-x-auto max-sm:scrollbar-none sm:flex-wrap sm:gap-1"
+      role="toolbar"
+      aria-label="Ferramentas do tabuleiro"
+      data-testid="board-toolbar"
+    >
       <button
         v-for="t in tools"
         :key="t.value"
         type="button"
-        :class="[toolButton, isActive(t.value) && toolOn]"
+        :class="[mainButton, isActive(t.value) && toolOn]"
         :aria-pressed="isActive(t.value)"
-        :title="t.hint"
+        :data-tip="`${t.label}: ${t.hint}`"
         :aria-label="t.label"
         @click="pick(t.value)"
       >
         <AppIcon :name="t.icon" :size="18" />
-        <span class="hidden text-sm font-semibold md:inline">{{ t.label }}</span>
-      </button>
-      <button
-        type="button"
-        :class="[toolButton, dice && toolOn]"
-        :aria-pressed="dice"
-        title="Rolar dados: escolha quantos e de quantos lados"
-        aria-label="Dados"
-        @click="dice = !dice"
-      >
-        <AppIcon name="dice" :size="18" />
-        <span class="hidden text-sm font-semibold md:inline">Dados</span>
+        <span :class="MAIN_LABEL" aria-hidden="true">{{ t.label }}</span>
       </button>
       <button
         v-if="canUndo"
         type="button"
-        :class="toolButton"
-        title="Desfazer o último desenho, borracha ou limpeza (Ctrl+Z)"
+        :class="rowButton"
+        data-tip="Desfazer o último desenho, borracha ou limpeza (Ctrl+Z)"
         aria-label="Desfazer"
         @click="$emit('undo')"
       >
         <AppIcon name="undo" :size="18" />
       </button>
 
-      <span :class="SEP" aria-hidden="true" />
+      <span :class="SEP" class="shrink-0" aria-hidden="true" />
 
-      <button type="button" :class="toolButton" title="Afastar" aria-label="Afastar" @click="$emit('zoom', -1)">
+      <button type="button" :class="rowButton" data-tip="Afastar" aria-label="Afastar" @click="$emit('zoom', -1)">
         <AppIcon name="minus" :size="18" />
       </button>
       <span class="hud-muted hidden w-12 text-center text-sm font-semibold tabular-nums sm:block" aria-live="polite">{{ zoomPercent }}%</span>
-      <button type="button" :class="toolButton" title="Aproximar" aria-label="Aproximar" @click="$emit('zoom', 1)">
+      <button type="button" :class="rowButton" data-tip="Aproximar" aria-label="Aproximar" @click="$emit('zoom', 1)">
         <AppIcon name="plus" :size="18" />
       </button>
-      <button type="button" :class="toolButton" title="Mostrar todas as peças" aria-label="Mostrar todas as peças" @click="$emit('fit')">
+      <button type="button" :class="rowButton" data-tip="Mostrar todas as peças" aria-label="Mostrar todas as peças" @click="$emit('fit')">
         <AppIcon name="locate" :size="18" />
       </button>
     </div>
@@ -304,7 +297,6 @@ import { DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { FOG_BRUSHES } from '@/domain/fog'
 import type { BoardBackground, DrawingShape } from '@/types/table.types'
 import type { BoardTool } from './TableCanvas.vue'
-import DiceTray from './DiceTray.vue'
 
 const props = defineProps<{
   isMaster: boolean
@@ -315,8 +307,6 @@ const props = defineProps<{
   fogEnabled: boolean
   /** Paredes na cena (ferramenta Paredes). */
   wallCount?: number
-  /** Uma rolagem a caminho do servidor (a bandeja espera). */
-  rolling: boolean
   /** Há desenho seu para desfazer (Ctrl+Z). */
   canUndo?: boolean
 }>()
@@ -332,15 +322,12 @@ const emit = defineEmits<{
   'toggle-fog': []
   'reset-fog': []
   'clear-walls': []
-  'roll-dice': [count: number, sides: number]
 }>()
 
 const tool = defineModel<BoardTool>('tool', { required: true })
 const shape = defineModel<DrawingShape>('shape', { required: true })
 const color = defineModel<string>('color', { required: true })
 const width = defineModel<number>('width', { required: true })
-/** Bandeja de dados aberta. */
-const dice = defineModel<boolean>('dice', { default: false })
 /** Ferramenta névoa: revelar (true) ou cobrir (false). */
 const fogReveal = defineModel<boolean>('fogReveal', { default: true })
 /** Ferramenta névoa: raio do pincel em casas (`null` = retângulo). */
@@ -377,7 +364,7 @@ function pick(value: BoardTool) {
 const fogHint = computed(() => {
   if (!props.fogEnabled) return 'Ligue a névoa para os jogadores a verem.'
   if (tool.value === 'walls') {
-    return 'Arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar. Elas bloqueiam a visão das peças (dê Visão às peças no cartão delas). Use Ver como jogador para testar.'
+    return 'Arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar. Elas bloqueiam a visão das peças (dê Visão a uma peça escolhendo-a: a barra aparece em cima desta). Use Ver como jogador para testar.'
   }
   return `${fogBrush.value === null ? 'Arraste um retângulo' : 'Pinte'} no tabuleiro. Você vê através da névoa; os jogadores não.`
 })
@@ -411,6 +398,16 @@ const SHAPES: { value: DrawingShape; label: string; icon: IconName }[] = [
 
 const toolButton =
   'hud-btn flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
+/**
+ * Botões principais: no computador, o ícone com o nome embaixo. No celular, mais estreitos,
+ * para a barra caber numa linha só em 360px.
+ */
+const mainButton =
+  'hud-btn flex h-9 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:h-12 sm:min-w-14 sm:flex-col sm:gap-1 sm:px-2'
+/** Desfazer e zoom, na mesma linha: estreitos no celular, como os principais. */
+const rowButton =
+  'hud-btn flex h-9 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:min-w-9 sm:px-2'
+const MAIN_LABEL = 'hidden text-[0.7rem] leading-none font-semibold sm:block'
 const toolOn = 'hud-btn-on'
 const SEP = 'hud-sep mx-1 h-6 w-px'
 </script>

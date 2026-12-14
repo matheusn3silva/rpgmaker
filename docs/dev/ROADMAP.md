@@ -130,9 +130,20 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4f — regras do sistema RPG Maker** (branch `feat/fase-4f-regras-sistema`; PDFs "Atributos" e "Sistemas Importantes")
 - [x] Atributo **Tamanho (TAM)**, com a dica de altura e peso e a distribuição sugerida (8, 10, 10, 10, 12, 12, 14, 16 = 92)
-- [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra e Corpo pela tabela de FOR + TAM
+- [x] Calculados pelo servidor: Vida = ⌊(CON + TAM)/2⌋, Alma = POD × 12, Movimento (7/8/9), Centelha; Dano Extra pela tabela de FOR + TAM (o Corpo saiu em 2026-12-10: nenhuma regra o usa)
 - [x] Testes na mesa: atributo ou perícia → 1d20 contra a tabela (Normal/Bom/Extremo, Crítico, Desastre), com vantagem/desvantagem; o resultado aparece no chat
 - [x] Sistema de morte: o Mestre decide quando a Vida chega a 0 (regra do autor, 2026-12-05; feito na 4i)
+
+**4j — PDFs de regras de 2026-12-10** (Ashen, Shard, Lumen, Perícias, Feridas, Cenas e Ação, Dever do Mestre; um PR por item)
+- [x] Regras oficiais (branch `feat/regras-oficiais`): Ashen usa CON na Centelha; Brasa = ⌊POD/2⌋, calculada; habilidades sem teste (não falham); reações custam 2 Centelhas + 2 Brasas; Chama Interior +3; textos novos das classes; textos do POD e dos gastos de Centelha no livro; o Corpo saiu
+- [x] Tipos de habilidade (branch `feat/tipos-de-habilidade`): Ativa (ação, movimento, reação, ação bônus) e Passiva
+- [x] Status calculados só na criação (branch `feat/status-editaveis`): depois, o jogador edita à mão e o dono ou o Mestre mudam pela mesa (**Editar máximos**)
+- [x] Iniciativa por teste (branch `feat/iniciativa-por-teste`): teste de DES (o sistema escolhe o atributo); o Mestre pede, cada um rola, a ordem sai sozinha; criaturas com DES; o campo Iniciativa saiu da ficha
+- [x] NPCs com menu próprio e a ficha do PDF (branch `feat/npcs-do-mestre`): só do Mestre, colocados pela aba Peças; saíram das fichas de personagem (os antigos viraram NPCs do novo menu)
+- [x] Classes criadas pelos usuários (branch `feat/classes`): menu **Classes**, privadas ou públicas, com cópia; no RPG Maker escolhem o atributo da Centelha (CON, DES ou INT); nos outros sistemas, nome, descrição e habilidades (sem Centelha nem Brasa); o Arquétipo ficou só no RPG Maker
+- [x] Distâncias das habilidades em casas (branch `fix/distancias-em-casas`): 1 casa = 1,5 m; Passo Ágil e Reflexo das Sombras reescritos (2 m → 1 casa, 3 m → 2 casas)
+- [x] Habilidades com Recurso (branch `feat/habilidades-com-recurso`): fora do RPG Maker, cada habilidade escolhe o Recurso da ficha do sistema que gasta (Mana, Energia…) e quanto
+- [x] Ficha de NPC por sistema (branch `feat/ficha-de-npc-por-sistema`): cada NPC é de um sistema; o RPG Maker mantém a ficha do PDF e os outros usam a ficha de NPC que o dono do sistema monta (Atributos e Perícias rolam o teste na mesa)
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
 - [x] O Mestre envia um mapa (JPG/PNG/WebP, até 5MB) que fica por baixo da grade, para todos, em tempo real
@@ -142,7 +153,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4h — conteúdos de jogo e bestiário**
 - [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
-- [x] NPCs (branch `feat/npcs`): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
+- [x] NPCs (branch `feat/npcs`; substituído pelo menu próprio da 4j): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
 - [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
 - [x] Brasa na mesa (branch `feat/brasa-aprimoramento`): barra de Brasa na peça e na ficha, **Aprimorar** gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória)
 - [x] Conteúdos (branch `feat/conteudos`): painel **Campanha** com textos e imagens que o Mestre revela para todos ou para jogadores escolhidos
@@ -150,7 +161,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4i — combate no tabuleiro** (pedido do autor em 2026-12-05; um PR por item, nesta ordem)
 
-Decisões do autor: a regra de usar habilidade fica como está (confirmada); a morte vale **só para a peça na mesa**; a ordem da batalha vem da **Iniciativa da ficha** (empate: maior DES; o Mestre digita a das criaturas e pode reordenar); efeitos por rodada agem no **início do turno do alvo**; com obstáculos, o que o jogador já viu fica em **penumbra**.
+Decisões do autor: a regra de usar habilidade fica como está (confirmada); a morte vale **só para a peça na mesa**; a ordem da batalha vem da **Iniciativa da ficha** (empate: maior DES; o Mestre digita a das criaturas e pode reordenar; mudou em 2026-12-12: a iniciativa é um teste de DES, ver 4j); efeitos por rodada agem no **início do turno do alvo**; com obstáculos, o que o jogador já viu fica em **penumbra**.
 - [x] Escudo, dano/cura e efeitos (buffs/debuffs) com Vida/Centelha máx. ± e vantagem/desvantagem nos testes (branch `feat/mesa-efeitos`)
 - [x] Morte (Vida 0 → o Mestre decide; caveira na peça, nome riscado em Peças) e tamanho das peças de 1×1 a 5×5, também pela alça do canto, e cópias de qualquer peça (clonagem) (branch `feat/mesa-morte-e-tamanho`)
 - [x] Régua de distância estilo Owlbear, vista por todos em tempo real, e **Ctrl+Z** nos desenhos (branch `feat/mesa-regua`)
@@ -176,13 +187,13 @@ Decisões do autor: a regra de usar habilidade fica como está (confirmada); a m
 - [x] O sistema escolhe quais partes da ficha base do RPG Maker aparecem (branch `feat/sistemas-partes-da-ficha`): Arquétipo, Atributos, Perícias e Habilidades; sem os Atributos, um Recurso do sistema vira a Vida da peça na mesa
 - [x] Sistemas prontos (branch `feat/sistemas-prontos`): D&D 5ª edição (SRD 5.1) e Chamado de Cthulhu (7ª edição), só leitura e copiáveis; regras de teste `D20_MODIFICADOR` e `D20_DADOS_ATRIBUTO`; perícia ligada a um atributo. Ordem Paranormal entrou e saiu (branch `feat/sistemas-so-gratis`): ficam só os de regras oficiais grátis
 
-**6b — Fichas montadas pela tela** (definido em 2026-12-06; o autor pediu que eu definisse o que os usuários fariam)
+**6b — Fichas montadas pela tela** (definido em 2026-12-06; o autor pediu que eu definisse o que os usuários fariam; feito em 2026-12-13, 4 PRs)
 
 Os campos próprios dos sistemas (6a) já deixam criar Atributo, Perícia, Recurso, Número e Texto, e os sistemas públicos e as cópias já servem de modelo para outros jogadores. O que falta para montar uma ficha de verdade pela tela:
-- [ ] **Tipos de campo novos, simples:** **Marcador** (sim/não: Inspiração, condições), **Escolha** (lista de opções: classe, raça, alinhamento) e **Marcas** (N bolinhas: testes contra a morte, níveis de exaustão)
-- [ ] **Seções e prévia:** o dono cria seções com nome (Combate, Magias, Equipamento) e põe os campos nelas, na ordem que quiser (hoje a ficha agrupa por tipo); ordenar arrastando; **prévia ao vivo** da ficha ao lado do editor (no celular, uma aba "Prévia")
-- [ ] **Campos com fórmula:** **Calculado** (só leitura, a partir de outros campos: modificador = (FOR − 10) / 2, Defesa = 10 + AGI) e **Rolagem** (dados que usam campos, ex.: Ataque = 1d20 + FOR; na mesa, tocar rola no chat). A fórmula é conferida no servidor, como as rolagens de hoje
-- [ ] **Listas:** linhas repetidas com colunas (Armas: nome, dano, alcance; Magias: nome, custo, efeito); cada linha pode ter a sua rolagem
+- [x] **Tipos de campo novos, simples** (branch `feat/campos-marcador-escolha-marcas`): **Marcador** (sim/não: Inspiração, condições), **Escolha** (lista de opções: classe, raça, alinhamento) e **Marcas** (N bolinhas: testes contra a morte, níveis de exaustão)
+- [x] **Seções e prévia** (branch `feat/secoes-e-previa`): o dono cria seções com nome (Combate, Magias, Equipamento) e põe os campos nelas, na ordem que quiser (hoje a ficha agrupa por tipo); ordenar arrastando; **prévia ao vivo** da ficha ao lado do editor (no celular, uma aba "Prévia")
+- [x] **Campos com fórmula** (branch `feat/campos-com-formula`): **Calculado** (só leitura, a partir de outros campos: modificador = (FOR − 10) / 2, Defesa = 10 + AGI) e **Rolagem** (dados que usam campos, ex.: Ataque = 1d20 + FOR; na mesa, tocar rola no chat). A fórmula é conferida no servidor, como as rolagens de hoje
+- [x] **Listas** (branch `feat/listas-na-ficha`): linhas repetidas com colunas (Armas: nome, dano, alcance; Magias: nome, custo, efeito); cada linha pode ter a sua rolagem
 
 **6c — Mundos** (pedido do autor em 2026-12-06: "Mundos separados (faça)")
 

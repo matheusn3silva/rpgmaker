@@ -1,7 +1,7 @@
 import type { RpgSystem } from '@prisma/client'
 import { readQuickRolls, SystemPolicy } from './domain/system-policy'
 import { readSheetFields } from './domain/sheet-template'
-import { readBaseParts, readLifeField } from './domain/base-parts'
+import { readBaseParts, readInitiativeField, readLifeField } from './domain/base-parts'
 
 export type SystemRow = RpgSystem & { owner: { name: string } | null; _count: { tables: number } }
 
@@ -40,6 +40,10 @@ export function toSystemDetail(s: SystemRow, userId: number) {
     baseParts,
     /** Sem os Atributos: campo Recurso que é a Vida da peça na mesa. */
     lifeField: readLifeField(sheetFields, baseParts, s.lifeField),
+    /** Atributo do sistema no teste de iniciativa (`null` = a DES, ou 1d20 sem os Atributos). */
+    initiativeField: readInitiativeField(sheetFields, s.initiativeField),
+    /** Ficha de NPC do sistema (no RPG Maker, vazia: os NPCs usam a ficha do PDF). */
+    npcFields: readSheetFields(s.npcFields),
     canEdit: SystemPolicy.canEdit(s, userId),
     /** Escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
     canUse: SystemPolicy.canUse(s, userId),

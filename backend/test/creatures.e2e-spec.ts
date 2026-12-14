@@ -45,14 +45,15 @@ describe('bestiário', () => {
     const wolf = await createCreature(cookie)
     await createCreature(cookie, { name: '  Aranha  ' })
 
-    expect(wolf).toMatchObject({ name: 'Lobo Cinzento', maxHp: 14, notes: 'Mordida 1d6', imageUrl: null, onBoard: 0 })
+    expect(wolf).toMatchObject({ name: 'Lobo Cinzento', maxHp: 14, dexterity: 10, notes: 'Mordida 1d6', imageUrl: null, onBoard: 0 })
 
     const list = await http().get('/creatures').set('Cookie', cookie).expect(200)
     expect(list.body.map((c: Creature) => c.name)).toEqual(['Aranha', 'Lobo Cinzento'])
     expect(list.body[0].maxHp).toBe(10) // Vida padrão
 
-    const edited = await http().patch(`/creatures/${wolf.id}`).set('Cookie', cookie).send({ maxHp: 20 }).expect(200)
-    expect(edited.body).toMatchObject({ name: 'Lobo Cinzento', maxHp: 20 })
+    const edited = await http().patch(`/creatures/${wolf.id}`).set('Cookie', cookie).send({ maxHp: 20, dexterity: 15 }).expect(200)
+    expect(edited.body).toMatchObject({ name: 'Lobo Cinzento', maxHp: 20, dexterity: 15 })
+    await http().patch(`/creatures/${wolf.id}`).set('Cookie', cookie).send({ dexterity: -1 }).expect(400)
 
     await http().delete(`/creatures/${wolf.id}`).set('Cookie', cookie).expect(204)
     expect((await http().get('/creatures').set('Cookie', cookie)).body).toHaveLength(1)

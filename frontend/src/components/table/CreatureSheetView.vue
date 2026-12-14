@@ -27,12 +27,12 @@
     </div>
 
     <section v-if="creature.attacks.length">
-      <h3 class="mb-1 text-xs font-semibold text-fg-muted uppercase">Ataques</h3>
+      <h3 class="vtt-label mb-1.5">Ataques</h3>
       <ul class="space-y-1">
         <li v-for="(a, i) in creature.attacks" :key="i">
           <button
             type="button"
-            class="flex w-full items-start gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
+            class="vtt-tile flex w-full items-start gap-2 px-2.5 py-1.5 text-left disabled:opacity-60"
             :disabled="busy"
             :title="formulaIn(a.damage) ? `Rolar o dano: ${formulaIn(a.damage)}` : 'Avisar no chat'"
             @click="$emit('attack', a)"
@@ -49,9 +49,9 @@
     </section>
 
     <section v-if="creature.abilities.length">
-      <h3 class="mb-1 text-xs font-semibold text-fg-muted uppercase">Habilidades</h3>
+      <h3 class="vtt-label mb-1.5">Habilidades</h3>
       <ul class="space-y-1">
-        <li v-for="(a, i) in creature.abilities" :key="i" class="flex items-start gap-2 rounded-md border border-line px-2 py-1.5">
+        <li v-for="(a, i) in creature.abilities" :key="i" class="vtt-card flex items-start gap-2 px-2.5 py-1.5">
           <span class="min-w-0 flex-1">
             <strong class="text-fg">{{ a.name }}</strong>
             <span class="text-xs text-fg-muted"> · {{ ABILITY_INFO[a.kind].one }}<template v-if="a.kind === 'CENTELHA'"> ({{ a.cost ?? 0 }})</template></span>
@@ -64,7 +64,7 @@
     </section>
 
     <section v-if="creature.effects.length">
-      <h3 class="mb-1 text-xs font-semibold text-fg-muted uppercase">Efeitos especiais</h3>
+      <h3 class="vtt-label mb-1.5">Efeitos especiais</h3>
       <ul class="space-y-0.5 text-xs text-fg-muted">
         <li v-for="e in creature.effects" :key="e.name"><strong class="text-fg">{{ e.name }}</strong> — {{ e.text }}</li>
       </ul>

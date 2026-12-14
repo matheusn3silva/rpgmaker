@@ -4,11 +4,23 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { copyName, normalizeQuickRolls, SYSTEM_LIMITS, SystemPolicy } from './domain/system-policy'
 import { normalizeSheetFields, readSheetFields, type SheetField } from './domain/sheet-template'
-import { normalizeBaseParts, normalizeLifeField, readBaseParts, readLifeField, type BasePart } from './domain/base-parts'
+import { formulasError } from './domain/sheet-formula'
+import {
+  hasPart,
+  normalizeBaseParts,
+  normalizeInitiativeField,
+  normalizeLifeField,
+  readInitiativeField,
+  readLifeField,
+  userBaseParts,
+  type BasePart,
+} from './domain/base-parts'
 import type { CreateSystemDto, UpdateSystemDto } from './dto/system-input.dto'
 import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from './system.mapper'
 
 export const SYSTEM_NOT_FOUND = 'Sistema não encontrado'
+
+type FieldInput = { id?: string; label: string; type: string; attribute?: string | null; formula?: string; columns?: unknown }
 
 /** Ordem da lista: o oficial, os prontos, os seus e os da comunidade (por nome). */
 const GROUP_ORDER = (s: { official: boolean; builtIn: boolean; isMine: boolean }) => (s.official ? 0 : s.builtIn ? 1 : s.isMine ? 2 : 3)
@@ -94,6 +106,14 @@ export class SystemsService {
           : `Este sistema tem ${sheets} fichas de personagem. Mude o sistema delas antes de excluir.`,
       )
     }
+    const npcs = await this.prisma.npc.count({ where: { systemId: id } })
+    if (npcs) {
+      throw new ConflictException(
+        npcs === 1
+          ? 'Este sistema tem 1 NPC. Mude o sistema dele antes de excluir.'
+          : `Este sistema tem ${npcs} NPCs. Mude o sistema deles antes de excluir.`,
+      )
+    }
     await this.prisma.rpgSystem.delete({ where: { id } })
   }
 
@@ -109,8 +129,11 @@ export class SystemsService {
         testRule: source.testRule,
         quickRolls: source.quickRolls ?? [],
         sheetFields: source.sheetFields ?? [],
-        baseParts: readBaseParts(source.baseParts),
+        npcFields: source.npcFields ?? [],
+        // A cópia do RPG Maker fica sem o Arquétipo (só o oficial tem); as classes oficiais não vão junto
+        baseParts: userBaseParts(source.baseParts),
         lifeField: source.lifeField,
+        initiativeField: source.initiativeField,
         isPublic: false,
         ownerId: userId,
       },
@@ -145,25 +168,43 @@ export class SystemsService {
   }
 
   /**
-   * Forma da ficha do sistema: campos próprios, partes da ficha base e o campo da Vida.
-   * Na edição, o que não veio fica como estava; um campo de Vida que deixou de valer
-   * (removido, trocado de tipo ou com os Atributos ligados) cai sozinho, sem erro.
+   * Forma da ficha do sistema: campos próprios, partes da ficha base, o campo da Vida, o
+   * atributo da iniciativa e a ficha de NPC. Na edição, o que não veio fica como estava; um campo de Vida ou
+   * de iniciativa que deixou de valer (removido, trocado de tipo ou com os Atributos
+   * ligados) cai sozinho, sem erro.
    */
   private sheetShape(
-    dto: { sheetFields?: { id?: string; label: string; type: string }[]; baseParts?: string[]; lifeField?: string | null },
+    dto: {
+      sheetFields?: FieldInput[]
+      npcFields?: FieldInput[]
+      baseParts?: string[]
+      lifeField?: string | null
+      initiativeField?: string | null
+    },
     current?: SystemRow,
-  ): { sheetFields?: Prisma.InputJsonValue; baseParts?: BasePart[]; lifeField?: string | null } {
+  ): {
+    sheetFields?: Prisma.InputJsonValue
+    npcFields?: Prisma.InputJsonValue
+    baseParts?: BasePart[]
+    lifeField?: string | null
+    initiativeField?: string | null
+  } {
     let fields: SheetField[] = current ? readSheetFields(current.sheetFields) : []
     if (dto.sheetFields || !current) {
       const result = normalizeSheetFields(dto.sheetFields ?? [])
       if (!result.ok) throw new BadRequestException(result.error)
       fields = result.value
     }
-    let parts: BasePart[] = current ? readBaseParts(current.baseParts) : readBaseParts(undefined)
+    let parts: BasePart[] = current ? userBaseParts(current.baseParts) : userBaseParts()
     if (dto.baseParts) {
       const result = normalizeBaseParts(dto.baseParts)
       if (!result.ok) throw new BadRequestException(result.error)
       parts = result.value
+    }
+    // Fórmulas (Calculado e Rolagem): na ficha de personagem, {FOR}, {DES}… valem só com os Atributos
+    if (dto.sheetFields || dto.baseParts || !current) {
+      const error = formulasError(fields, { baseAttributes: hasPart(parts, 'ATRIBUTOS') })
+      if (error) throw new BadRequestException(error)
     }
     let lifeField = readLifeField(fields, parts, current?.lifeField)
     if (dto.lifeField !== undefined) {
@@ -171,10 +212,26 @@ export class SystemsService {
       if (!result.ok) throw new BadRequestException(result.error)
       lifeField = result.value
     }
+    let initiativeField = readInitiativeField(fields, current?.initiativeField)
+    if (dto.initiativeField !== undefined) {
+      const result = normalizeInitiativeField(fields, dto.initiativeField)
+      if (!result.ok) throw new BadRequestException(result.error)
+      initiativeField = result.value
+    }
+    let npcFields: SheetField[] | undefined
+    if (dto.npcFields || !current) {
+      const result = normalizeSheetFields(dto.npcFields ?? [])
+      if (!result.ok) throw new BadRequestException(`Ficha de NPC: ${result.error}`)
+      npcFields = result.value
+      const error = formulasError(npcFields, { baseAttributes: false })
+      if (error) throw new BadRequestException(`Ficha de NPC: ${error}`)
+    }
     return {
       ...((dto.sheetFields || !current) && { sheetFields: fields as unknown as Prisma.InputJsonValue }),
+      ...(npcFields && { npcFields: npcFields as unknown as Prisma.InputJsonValue }),
       baseParts: parts,
       lifeField,
+      initiativeField,
     }
   }
 

@@ -57,6 +57,10 @@
             </div>
           </dl>
           <p class="mt-3 text-xs text-fg-muted">Na mesa, os testes dos atributos e das perícias da ficha seguem esta regra.</p>
+          <p class="mt-1 text-xs text-fg-muted" data-testid="initiative-label">
+            Iniciativa na batalha: <strong class="text-fg">{{ initiativeLabel ? `teste de ${initiativeLabel}` : 'cada um rola 1d20' }}</strong>
+            (a ordem sai do resultado).
+          </p>
         </BaseCard>
 
         <BaseCard v-if="!system.official" data-testid="system-base-parts">
@@ -71,15 +75,18 @@
           </p>
         </BaseCard>
 
-        <BaseCard v-if="system.sheetFields?.length">
-          <SectionTitle>Ficha do sistema</SectionTitle>
-          <p class="mb-3 text-sm text-fg-muted">Campos que toda ficha deste sistema ganha.</p>
+        <BaseCard v-for="sheet in fieldSheets" :key="sheet.title" :data-testid="sheet.testid">
+          <SectionTitle>{{ sheet.title }}</SectionTitle>
+          <p class="mb-3 text-sm text-fg-muted">{{ sheet.hint }}</p>
           <dl class="space-y-2">
-            <div v-for="group in groupSheetFields(system.sheetFields)" :key="group.info.type">
-              <dt class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ group.info.group }}</dt>
+            <!-- Com seções, cada uma com os seus campos (e o tipo de cada um); sem seções, os grupos por tipo -->
+            <div v-for="section in sheetSections(sheet.fields)" :key="section.key">
+              <dt v-if="section.title" class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{{ section.title }}</dt>
               <dd class="mt-1 flex flex-wrap gap-1.5">
-                <span v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">
-                  {{ field.label }}<span v-if="fieldAttributeLabel(system.sheetFields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(system.sheetFields, field) }}</span>
+                <span v-for="field in section.fields" :key="field.id" class="rounded-md border border-line bg-raised px-2.5 py-1 text-sm text-fg">
+                  {{ field.label }}<span v-if="usesSections(sheet.fields)" class="text-fg-muted"> · {{ sheetFieldTypeInfo(field.type).label }}</span
+                  ><span v-if="fieldAttributeLabel(sheet.fields, field)" class="text-fg-muted"> · {{ fieldAttributeLabel(sheet.fields, field) }}</span
+                  ><span v-if="fieldDetail(field)" class="text-fg-muted"> · {{ fieldDetail(field) }}</span>
                 </span>
               </dd>
             </div>
@@ -137,7 +144,16 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { systemBadge } from '@/domain/systems'
-import { basePartLabel, fieldAttributeLabel, groupSheetFields, partsOf } from '@/domain/system-sheet'
+import {
+  basePartLabel,
+  fieldAttributeLabel,
+  fieldDetail,
+  initiativeAttributeLabel,
+  partsOf,
+  sheetFieldTypeInfo,
+  sheetSections,
+  usesSections,
+} from '@/domain/system-sheet'
 import { TEST_MODE_LABELS, TEST_MODES, testRuleInfo } from '@/domain/test-rules'
 import { renderMarkdown } from '@/utils/markdown'
 import type { SystemDetail } from '@/types/system.types'
@@ -155,7 +171,17 @@ const deleting = ref(false)
 
 const rule = computed(() => testRuleInfo(system.value?.testRule))
 const parts = computed(() => partsOf(system.value))
+/** Ficha do sistema e ficha de NPC (só as que têm campos). */
+const fieldSheets = computed(() =>
+  [
+    { title: 'Ficha do sistema', hint: 'Campos que toda ficha deste sistema ganha.', fields: system.value?.sheetFields ?? [], testid: 'system-fields' },
+    { title: 'Ficha de NPC', hint: 'Campos da ficha dos NPCs deste sistema.', fields: system.value?.npcFields ?? [], testid: 'npc-fields' },
+  ].filter((s) => s.fields.length),
+)
 const lifeLabel = computed(() => system.value?.sheetFields.find((f) => f.id === system.value?.lifeField)?.label ?? null)
+const initiativeLabel = computed(() =>
+  system.value ? initiativeAttributeLabel(system.value.sheetFields ?? [], parts.value, system.value.initiativeField ?? null) : null,
+)
 const rulesHtml = computed(() => renderMarkdown(system.value?.rules))
 
 async function load(id: number) {

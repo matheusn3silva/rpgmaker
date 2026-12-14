@@ -1,6 +1,6 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
-import type { CharacterAttributes, CharacterKind, NpcSheet, ProficiencyCategory } from './character.types'
+import type { CharacterAttributes, ProficiencyCategory } from './character.types'
 import type { BasePart, SystemSheet } from './system.types'
 
 /** Um termo da rolagem já rolado (dados ou número somado). */
@@ -34,9 +34,21 @@ export interface RollResult {
   terms: RolledTerm[]
   total: number
   test?: RollTest
-  /** Habilidade usada (o teste é do atributo do arquétipo). */
-  skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
-  /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
+  /**
+   * Habilidade usada. Desde 2026-12-10 não há teste: a rolagem da mensagem É o dano
+   * (sem dano na descrição: `terms` vazio). Mensagens antigas trazem o teste do atributo do
+   * arquétipo em `test` e o dano em `damage`.
+   */
+  skill?: {
+    name: string
+    sparkCost: number
+    damageFormula: string | null
+    upgraded?: boolean
+    emberCost?: number
+    /** Fora do RPG Maker: o Recurso da ficha que a habilidade gastou. */
+    resource?: { label: string; cost: number }
+  }
+  /** Só nas mensagens antigas de habilidade: o dano (`null`: sem dano, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
   /** Rolagem repetida (`3#1d20+3`): cada resultado, em ordem. Em cima fica o primeiro. */
   repeat?: RollResult[]
@@ -57,8 +69,8 @@ export type RollInput =
   | { formula: string; label?: string; tokenId?: number }
   | { tokenId: number; proficiencyId: number; mode?: TestMode }
   | { tokenId: number; attribute: keyof CharacterAttributes; mode?: TestMode }
-  /** Atributo ou perícia da ficha própria do sistema. */
-  | { tokenId: number; sheetField: string; mode?: TestMode }
+  /** Atributo, perícia ou Rolagem da ficha própria do sistema; numa Lista, a linha e a coluna Rolagem. */
+  | { tokenId: number; sheetField: string; mode?: TestMode; listRow?: number; listColumn?: string }
   | { tokenId: number; macroId: number }
   | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
 
@@ -70,6 +82,9 @@ export interface SheetSkill {
   sparkCost: number
   upgradeDescription: string | null
   emberCost: number
+  /** Fora do RPG Maker: o Recurso da ficha que a habilidade gasta (id do campo) e quanto. */
+  resourceField: string | null
+  resourceCost: number
   origin: 'class' | 'character'
 }
 
@@ -84,9 +99,6 @@ export interface TableSheet {
   tokenId: number
   characterId: number
   name: string
-  kind: CharacterKind
-  /** Ficha de NPC (segredos, notas): só o dono e o Mestre abrem a ficha. */
-  npc: NpcSheet | null
   level: number
   photoUrl: string | null
   /** Partes da ficha base que o sistema da ficha usa (o que não usa vem `null`/vazio). */
@@ -94,10 +106,13 @@ export interface TableSheet {
   className: string | null
   archetype: Archetype | null
   attributes: CharacterAttributes | null
-  /** Brasa vem do Arquétipo; Alma, Iniciativa e Movimento, dos Atributos. */
-  status: { embers: number | null; soul: number | null; initiative: number | null; movement: number | null } | null
-  /** Dano Extra e Corpo (FOR + TAM). */
-  derived: { damageBonus: string | null; build: number } | null
+  /**
+   * Máximos da ficha (`null` = parte que o sistema não usa): Centelha e Brasa vêm do Arquétipo;
+   * Vida, Alma e Movimento, dos Atributos. Dono e Mestre mudam pela mesa (`sheet-status`).
+   */
+  status: { vitality: number | null; spark: number | null; embers: number | null; soul: number | null; movement: number | null } | null
+  /** Dano Extra (FOR + TAM). */
+  derived: { damageBonus: string | null } | null
   proficiencies: { id: number; name: string; category: ProficiencyCategory; value: number }[]
   skills: SheetSkill[]
   macros: SheetMacro[]

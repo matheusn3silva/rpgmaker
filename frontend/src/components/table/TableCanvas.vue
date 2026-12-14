@@ -45,6 +45,15 @@
         data-testid="drop-cell"
       />
 
+      <!-- Prévia da visão (o Mestre escolhendo o raio na barra da Visão), por baixo das peças -->
+      <div
+        v-if="visionCircle"
+        class="pointer-events-none absolute rounded-full border-[3px] border-dashed border-accent bg-accent/10 transition-[left,top,width,height] duration-200 ease-out"
+        :style="visionCircle"
+        aria-hidden="true"
+        data-testid="vision-preview"
+      />
+
       <button
         v-for="token in shownTokens"
         :key="token.id"
@@ -53,7 +62,8 @@
         class="group absolute flex items-center justify-center outline-none"
         :class="[
           tool === 'move' ? (canControl(token) ? 'cursor-grab' : 'cursor-pointer') : 'pointer-events-none',
-          isDragging(token.id) ? 'z-30 cursor-grabbing' : 'transition-[left,top] duration-200 ease-out',
+          // Andar desliza; mudar o tamanho cresce/encolhe com um leve pulo (não ao arrastar a alça)
+          isDragging(token.id) ? 'z-30 cursor-grabbing' : resizeDraft?.id === token.id ? '' : TOKEN_TRANSITION,
           isPicked(token.id) && 'z-20',
         ]"
         :style="tokenStyle(token)"
@@ -74,7 +84,7 @@
           <span
             v-else-if="token.character"
             class="font-display font-bold"
-            :class="token.character.class ? LETTER[token.character.class.archetype] : 'text-fg-muted'"
+            :class="token.character.class?.archetype ? LETTER[token.character.class.archetype] : 'text-fg-muted'"
             :style="{ fontSize: `${26 * token.size}px` }"
           >
             {{ token.name.charAt(0) }}
@@ -107,14 +117,10 @@
         </span>
 
         <!-- Efeitos: uma bolinha por efeito (verde = bom, vermelha = ruim), até 3 e o resto em número -->
-        <span v-if="token.effects.length" class="pointer-events-none absolute -top-0.5 -right-0.5 flex items-center gap-0.5" data-testid="token-effects">
-          <span
-            v-for="effect in token.effects.slice(0, 3)"
-            :key="effect.id"
-            class="size-3.5 rounded-full border-2 border-surface shadow"
-            :class="effect.kind === 'BUFF' ? 'bg-success' : 'bg-danger'"
-          />
-          <span v-if="token.effects.length > 3" class="rounded-full border border-line bg-surface px-1 text-[11px] leading-4 font-bold text-fg">
+        <span v-if="token.effects.length" class="pointer-events-none absolute -top-1 -right-1 flex items-center gap-0.5" data-testid="token-effects">
+          <!-- Os mesmos ícones da aba Combate, pequenos e sólidos, para aparecer sobre o mapa -->
+          <EffectBadge v-for="effect in token.effects.slice(0, 3)" :key="effect.id" :effect="effect" size="xs" />
+          <span v-if="token.effects.length > 3" class="rounded-full bg-surface px-1 text-[11px] leading-5 font-bold text-fg shadow-md ring-2 ring-surface">
             +{{ token.effects.length - 3 }}
           </span>
         </span>
@@ -196,6 +202,7 @@ import {
   hpTone,
   hpVisible,
   isOccupied,
+  keepOnScreen,
   panBy,
   sizeFromCorner,
   resourcePercent,
@@ -210,10 +217,11 @@ import {
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
 import { hpWithShield } from '@/domain/token-effects'
+import EffectBadge from './EffectBadge.vue'
 import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
 import { isTypingTarget } from '@/domain/drawing-history'
-import { groupMoveBlocked, groupMoves, tokensInRect, toggleInSelection, type TokenMove } from '@/domain/selection'
+import { groupMoveBlocked, groupMoves, isDoubleTap, tokensInRect, toggleInSelection, type TokenMove, type TokenTap } from '@/domain/selection'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
 import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogShape, Wall } from '@/types/table.types'
@@ -268,6 +276,8 @@ const props = defineProps<{
   currentTokenId?: number | null
   /** Modo "Selecionar várias" (celular): tocar põe/tira da seleção e arrastar no vazio faz o retângulo. */
   multiSelect?: boolean
+  /** (Mestre) Raio da visão que ele está escolhendo na barra da Visão: um círculo tracejado no mapa. */
+  visionPreview?: { tokenId: number; vision: number | null } | null
 }>()
 
 const emit = defineEmits<{
@@ -287,11 +297,13 @@ const emit = defineEmits<{
   'remove-wall': [id: string]
   /** A sua régua mudou de casa (`null` = soltou): quem chama manda para os outros. */
   ruler: [line: { from: Point; to: Point } | null]
+  /** Dois toques numa peça (ou Enter nela já escolhida): abrir a Ficha dela. */
+  open: [id: number]
 }>()
 
 const camera = defineModel<Camera>('camera', { required: true })
 const selected = defineModel<number | null>('selected', { default: null })
-/** Seleção de várias peças (vazia = só `selected`, ou nada). `selected` é a principal (mostra o cartão). */
+/** Seleção de várias peças (vazia = só `selected`, ou nada). `selected` é a principal (a Ficha e a Visão são dela). */
 const selection = defineModel<number[]>('selection', { default: () => [] })
 
 /** Peças escolhidas agora (a seleção múltipla ou a única selecionada). */
@@ -311,6 +323,9 @@ function pick(ids: number[]) {
 
 /** Tamanho-base da casa no plano das peças (o zoom é um `scale` sobre ele). */
 const UNIT = 64
+/** Peça andando (200 ms) e mudando de tamanho (350 ms, passando um pouco do tamanho e voltando). */
+const TOKEN_TRANSITION =
+  '[transition:left_200ms_ease-out,top_200ms_ease-out,width_350ms_cubic-bezier(0.34,1.56,0.64,1),height_350ms_cubic-bezier(0.34,1.56,0.64,1)]'
 /** Abaixo disso (px), o gesto é um toque, não um arraste. */
 const TAP_SLOP = 6
 /** Distância (px) até uma parede para um toque acertá-la. */
@@ -501,10 +516,21 @@ function tokenStyle(token: BoardToken) {
   return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${side}px`, height: `${side}px`, padding: '5px' }
 }
 
+/** Círculo da prévia da visão: o mesmo raio que a névoa usa (`visionRadius`), em volta do centro da peça. */
+const visionCircle = computed(() => {
+  const preview = props.visionPreview
+  const token = preview && props.tokens.find((t) => t.id === preview.tokenId)
+  if (!preview || !token) return null
+  const r = visionRadius({ size: token.size, vision: preview.vision }) * UNIT
+  const cx = (token.x + token.size / 2) * UNIT
+  const cy = (token.y + token.size / 2) * UNIT
+  return { left: `${cx - r}px`, top: `${cy - r}px`, width: `${2 * r}px`, height: `${2 * r}px` }
+})
+
 function ringClass(token: BoardToken) {
   if (!token.character) return 'border-danger'
   // Sem arquétipo (sistema que não usa essa parte): aro neutro
-  return token.character.class ? RING[token.character.class.archetype] : 'border-line-strong'
+  return token.character.class?.archetype ? RING[token.character.class.archetype] : 'border-line-strong'
 }
 
 function showHp(token: BoardToken) {
@@ -524,7 +550,7 @@ function tokenLabel(token: BoardToken) {
   const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
   const size = token.size > 1 ? `, ${token.size} por ${token.size} casas` : ''
   const dead = token.dead ? ', morto' : ''
-  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}${dead}, ${where}${size}${life}${hint}`
+  return `${token.name}${token.character ? '' : token.npc ? ' (NPC)' : ' (criatura)'}${dead}, ${where}${size}${life}${hint}`
 }
 
 // ── Coordenadas ─────────────────────────────────────────────
@@ -749,7 +775,7 @@ function onUp(event: PointerEvent) {
     } else if (g.additive) {
       pick(toggleInSelection(picked.value, g.id))
     } else {
-      pick(selected.value === g.id && picked.value.length === 1 ? [] : [g.id])
+      tapToken(g.id)
     }
   } else if (g.kind === 'marquee') {
     const area = marquee.value
@@ -931,13 +957,34 @@ function onWheel(event: WheelEvent) {
   camera.value = zoomAt(camera.value, Math.exp(-event.deltaY * intensity), p.x, p.y)
 }
 
+/** Último toque numa peça (para o toque duplo). */
+let lastTap: TokenTap | null = null
+
+/**
+ * Um toque escolhe a peça (outro toque, depois, solta); dois toques seguidos na mesma peça
+ * abrem a Ficha dela (pedido do autor em 2026-12-14, no lugar do cartão solto da peça).
+ */
+function tapToken(id: number) {
+  const now = { id, at: performance.now() }
+  if (isDoubleTap(lastTap, now)) {
+    lastTap = null
+    pick([id])
+    emit('open', id)
+    return
+  }
+  lastTap = now
+  pick(selected.value === id && picked.value.length === 1 ? [] : [id])
+}
+
 function onTokenKey(event: KeyboardEvent, token: BoardToken) {
   if (event.key === 'Escape') {
     pick([])
     return
   }
+  // Enter escolhe a peça; na peça já escolhida, abre a Ficha
   if (event.key === 'Enter') {
-    pick(isPicked(token.id) && picked.value.length === 1 ? [] : [token.id])
+    if (isPicked(token.id) && picked.value.length === 1) emit('open', token.id)
+    else pick([token.id])
     return
   }
   const step = arrowStep(event.key)
@@ -1268,10 +1315,17 @@ watch(
 )
 
 let observer: ResizeObserver | null = null
+/** Canto do mapa na tela: quando um painel encaixado abre à esquerda, ele anda e a câmera acompanha. */
+let corner: { left: number; top: number } | null = null
 onMounted(() => {
   observer = new ResizeObserver(([entry]) => {
     if (!entry) return
     size.value = { width: entry.contentRect.width, height: entry.contentRect.height }
+    const rect = root.value!.getBoundingClientRect()
+    if (corner && (rect.left !== corner.left || rect.top !== corner.top)) {
+      camera.value = keepOnScreen(camera.value, rect.left - corner.left, rect.top - corner.top)
+    }
+    corner = { left: rect.left, top: rect.top }
   })
   observer.observe(root.value!)
   window.addEventListener('keydown', onKeyDown)

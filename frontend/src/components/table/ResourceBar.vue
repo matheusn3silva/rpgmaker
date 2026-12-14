@@ -1,9 +1,14 @@
 <template>
-  <!-- Barra de Vida/Centelha/Brasa com − / + e o valor editável. Na Vida, o escudo é o trecho cinza depois dela. -->
+  <!--
+    Barra de Vida/Centelha/Brasa com − / + e o valor editável. Na Vida, o escudo é o trecho
+    cinza depois dela. Cores fixas por recurso: Vida vermelho suave (vermelho forte quando
+    está por um fio), Centelha azul, Brasa âmbar; recurso do sistema, o azul do destaque.
+  -->
   <div>
-    <div class="mb-1 flex items-baseline justify-between text-sm">
-      <span class="font-semibold text-fg">{{ label }}</span>
-      <span class="text-fg-muted tabular-nums">
+    <div class="mb-1.5 flex items-center gap-1.5 text-sm">
+      <AppIcon v-if="icon" :name="icon.name" :size="15" class="shrink-0" :class="icon.color" />
+      <span class="min-w-0 truncate font-semibold text-fg">{{ label }}</span>
+      <span class="ml-auto shrink-0 tabular-nums" :class="critical ? 'font-semibold text-danger' : 'text-fg-muted'" data-testid="resource-value">
         {{ value }} / {{ max }}<template v-if="shield"> <span class="font-semibold text-fg">+ {{ shield }} de escudo</span></template>
       </span>
     </div>
@@ -11,7 +16,7 @@
       <button
         v-if="editable"
         type="button"
-        :class="stepButton"
+        class="vtt-step"
         :aria-label="`Diminuir ${label}`"
         :disabled="value <= 0"
         @click="set(value - 1)"
@@ -19,7 +24,7 @@
         <AppIcon name="minus" :size="16" />
       </button>
       <div
-        class="relative h-6 flex-1 overflow-hidden rounded-md border border-line bg-raised"
+        class="relative h-2.5 flex-1 overflow-hidden rounded-full bg-page"
         role="meter"
         :aria-label="label"
         :aria-valuenow="value"
@@ -27,14 +32,14 @@
         :aria-valuemax="max"
       >
         <div class="flex h-full">
-          <div class="h-full transition-[width] duration-200" :class="barClass" :style="{ width: `${widths.value}%` }" />
+          <div class="h-full transition-[width] duration-200" :class="barClass" :style="{ width: `${widths.value}%` }" data-testid="resource-fill" />
           <div v-if="shield" class="h-full bg-shield transition-[width] duration-200" :style="{ width: `${widths.shield}%` }" data-testid="shield-bar" />
         </div>
       </div>
       <button
         v-if="editable"
         type="button"
-        :class="stepButton"
+        class="vtt-step"
         :aria-label="`Aumentar ${label}`"
         :disabled="value >= max"
         @click="set(value + 1)"
@@ -48,7 +53,7 @@
         :min="0"
         :max="max"
         :value="value"
-        class="w-16 rounded-md border border-line bg-surface px-2 py-1 text-center text-base text-fg tabular-nums focus:border-accent focus:outline-none"
+        class="w-14 rounded-md border border-line bg-surface px-1.5 py-1 text-center text-base text-fg tabular-nums focus:border-accent focus:outline-none sm:text-sm"
         :aria-label="`${label} atual`"
         @change="onTyped"
       />
@@ -58,7 +63,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import AppIcon from '@/components/ui/AppIcon.vue'
+import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import { clampResource, hpTone, resourcePercent } from '@/domain/board'
 import { hpWithShield } from '@/domain/token-effects'
 
@@ -73,9 +78,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: number] }>()
 
-const stepButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-md border border-line text-fg-muted hover:bg-raised hover:text-fg ' +
-  'disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 
 /** Larguras (%) do valor e do escudo. Com escudo, a barra vale o maior entre o máximo e Vida + escudo. */
 const widths = computed(() => {
@@ -84,12 +86,23 @@ const widths = computed(() => {
   return { value: bar.hp, shield: bar.shield }
 })
 
+/** Vida por um fio (a mesma faixa do tabuleiro): a barra e o número ficam no vermelho forte. */
+const critical = computed(() => props.kind === 'hp' && hpTone(props.value, props.max) === 'critical')
+
+const ICONS: Record<typeof props.kind, { name: IconName; color: string } | null> = {
+  hp: { name: 'heart', color: 'text-vitality' },
+  spark: { name: 'sparkles', color: 'text-spark' },
+  embers: { name: 'flame', color: 'text-ember' },
+  custom: null,
+}
+const icon = computed(() => ICONS[props.kind])
+
 const barClass = computed(() => {
-  if (props.kind === 'spark') return 'bg-spark'
-  if (props.kind === 'embers') return 'bg-ember'
+  if (props.kind === 'spark') return 'bg-bar-spark'
+  if (props.kind === 'embers') return 'bg-bar-ember'
   /** Recurso da ficha do sistema (ex.: Sanidade). */
   if (props.kind === 'custom') return 'bg-accent-bg'
-  return { ok: 'bg-success', hurt: 'bg-ember', critical: 'bg-danger' }[hpTone(props.value, props.max)]
+  return critical.value ? 'bg-danger-bg' : 'bg-bar-vitality'
 })
 
 function set(next: number) {

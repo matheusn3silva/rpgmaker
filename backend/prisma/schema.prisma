@@ -13,12 +13,13 @@ datasource db {
 enum SkillType {
   PASSIVA
   ATIVA_ACAO
+  ATIVA_MOVIMENTO
   ATIVA_BONUS
   ATIVA_REACAO
 }
 
 enum ArchetypeType {
-  ASHEN // Strength — Spark: (FOR + POD) / 2
+  ASHEN // Body — Spark: (CON + POD) / 2
   SHARD // Speed — Spark: (DES + POD) / 2
   LUMEN // Magic — Spark: (INT + POD) / 2
 }
@@ -58,18 +59,40 @@ model User {
   journalEntries   TableJournalEntry[]
   rpgSystems       RpgSystem[]
   creatures        Creature[]
+  npcs             Npc[]
+  classes          RPGClass[]
   worlds           World[]
 }
 
+/// Classe de personagem. As 3 oficiais do RPG Maker (Ashen, Shard e Lumen) vêm com o app (sem dono);
+/// as outras são criadas pelos usuários, para o RPG Maker ou para outro sistema (decisão de 2026-12-12).
 model RPGClass {
-  id           Int           @id @default(autoincrement())
-  name         String        @db.VarChar(50)
-  description  String
-  archetype    ArchetypeType @unique
-  sparkFormula String        @db.VarChar(50)
+  id             Int            @id @default(autoincrement())
+  name           String         @db.VarChar(50)
+  description    String         @default("")
+  /// Só as 3 oficiais do RPG Maker; null = classe criada por um usuário.
+  archetype      ArchetypeType? @unique
+  /// RPG Maker: atributo que entra na Centelha com o POD (constitution, dexterity ou intelligence).
+  /// null nos outros sistemas, que não têm Centelha (classes/domain/class-rules.ts).
+  sparkAttribute String?        @db.VarChar(20)
+  /// Pública: aparece para todos em "Da comunidade" (e pode ser usada e copiada).
+  isPublic       Boolean        @default(false)
+
+  /// Sistema da classe: ela só aparece nas fichas dele.
+  systemId Int
+  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Cascade)
+  /// Dono; null = oficial (vem com o app, ninguém edita).
+  ownerId  Int?
+  owner    User?     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   skills     Skill[]
   characters Character[]
+
+  @@index([ownerId])
+  @@index([systemId])
 }
 
 model Skill {
@@ -82,30 +105,30 @@ model Skill {
   upgradeDescription String?
   emberCost          Int     @default(0)
 
+  /// Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta na mesa (id do campo) e quanto.
+  resourceField String? @db.VarChar(40)
+  resourceCost  Int     @default(0)
+
   classId Int
-  class   RPGClass @relation(fields: [classId], references: [id])
+  class   RPGClass @relation(fields: [classId], references: [id], onDelete: Cascade)
 
   @@unique([classId, name])
 }
 
 model Character {
-  id          Int           @id @default(autoincrement())
-  name        String        @db.VarChar(50)
-  age         Int           @default(0)
-  personality String?       @db.VarChar(50)
-  occupation  String?       @db.VarChar(50)
-  race        String        @db.VarChar(30)
-  coins       Int           @default(0)
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(50)
+  age         Int     @default(0)
+  personality String? @db.VarChar(50)
+  occupation  String? @db.VarChar(50)
+  race        String  @db.VarChar(30)
+  coins       Int     @default(0)
   history     String?
-  height      Float?        @default(0)
-  weight      Float?        @default(0)
-  photoUrl    String?       @db.VarChar(500)
+  height      Float?  @default(0)
+  weight      Float?  @default(0)
+  photoUrl    String? @db.VarChar(500)
   /// Inventário em texto livre (editado na Mesa).
   inventory   String?
-  /// Personagem de jogador ou NPC (do Mestre).
-  kind        CharacterKind @default(PERSONAGEM)
-  /// Ficha de NPC (Secundário ou Importante); só quando kind = NPC. Formato em characters/domain/npc-sheet.ts.
-  npc         Json?
 
   level Int @default(0)
 
@@ -159,13 +182,14 @@ model CharacterAttributes {
 model CharacterStatus {
   id Int @id @default(autoincrement())
 
-  // Vida, Centelha, Alma e Movimento são calculados pelo servidor (characters/domain/derived-stats.ts)
-  vitality   Int @default(10)
-  spark      Int @default(1)
-  embers     Int @default(1)
-  soul       Int @default(120)
-  initiative Int @default(0)
-  movement   Int @default(8)
+  // Vida, Centelha, Brasa (POD / 2), Alma e Movimento: calculados pelo servidor na criação; depois,
+  // o jogador (ou o Mestre, na mesa) edita à mão (characters/domain/derived-stats.ts).
+  // A iniciativa não fica na ficha: é um teste de DES na mesa (tables/domain/initiative-roll.ts).
+  vitality Int @default(10)
+  spark    Int @default(1)
+  embers   Int @default(1)
+  soul     Int @default(120)
+  movement Int @default(8)
 
   characterId Int       @unique
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
@@ -180,6 +204,10 @@ model CharacterSkill {
 
   upgradeDescription String?
   emberCost          Int     @default(0)
+
+  /// Fora do RPG Maker: o Recurso da ficha do sistema que a habilidade gasta na mesa (id do campo) e quanto.
+  resourceField String? @db.VarChar(40)
+  resourceCost  Int     @default(0)
 
   characterId Int
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
@@ -233,25 +261,31 @@ model CharacterProficiency {
 // e não tem dono; os outros são criados pelos usuários (privados ou públicos).
 
 model RpgSystem {
-  id          Int      @id @default(autoincrement())
+  id              Int      @id @default(autoincrement())
   /// Sistema oficial do app (ex.: "RPGMAKER"); null = criado por um usuário.
-  key         String?  @unique @db.VarChar(30)
-  name        String   @db.VarChar(60)
-  description String   @default("") @db.VarChar(300)
+  key             String?  @unique @db.VarChar(30)
+  name            String   @db.VarChar(60)
+  description     String   @default("") @db.VarChar(300)
   /// Livro de regras em Markdown (o oficial é mostrado a partir do código).
-  rules       String   @default("")
+  rules           String   @default("")
   /// Como os testes de atributo/perícia são rolados (systems/domain/test-rules.ts).
-  testRule    String   @default("D20_TABELA") @db.VarChar(30)
+  testRule        String   @default("D20_TABELA") @db.VarChar(30)
   /// Rolagens rápidas do sistema, para todos na mesa: [{ name, formula }].
-  quickRolls  Json     @default("[]")
+  quickRolls      Json     @default("[]")
   /// Campos próprios da ficha do sistema: [{ id, label, type }] (systems/domain/sheet-template.ts).
-  sheetFields Json     @default("[]")
+  sheetFields     Json     @default("[]")
   /// Partes da ficha base do RPG Maker que o sistema usa (systems/domain/base-parts.ts).
-  baseParts   String[] @default(["ARQUETIPO", "ATRIBUTOS", "PERICIAS", "HABILIDADES"])
+  /// O ARQUETIPO (Ashen/Shard/Lumen, Centelha e Brasa) é só do RPG Maker; os outros sistemas têm classes próprias.
+  baseParts       String[] @default(["ATRIBUTOS", "PERICIAS", "HABILIDADES"])
   /// Sem os Atributos: id do campo Recurso que vira a Vida da peça na mesa (null = sem Vida).
-  lifeField   String?  @db.VarChar(20)
+  lifeField       String?  @db.VarChar(20)
+  /// Atributo do sistema (campo ATRIBUTO) usado no teste de iniciativa. null = a DES da ficha
+  /// base (com os Atributos) ou 1d20 (sem eles). tables/domain/initiative-roll.ts.
+  initiativeField String?  @db.VarChar(20)
+  /// Ficha de NPC do sistema: [{ id, label, type }], como a `sheetFields` (o RPG Maker usa a ficha do PDF, npcs/domain/npc-sheet.ts).
+  npcFields       Json     @default("[]")
   /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
-  isPublic    Boolean  @default(false)
+  isPublic        Boolean  @default(false)
 
   ownerId Int?
   owner   User? @relation(fields: [ownerId], references: [id], onDelete: Cascade)
@@ -261,6 +295,8 @@ model RpgSystem {
 
   tables     GameTable[]
   characters Character[]
+  classes    RPGClass[]
+  npcs       Npc[]
 
   @@index([ownerId])
   @@index([isPublic])
@@ -287,6 +323,7 @@ model World {
   tables     GameTable[]
   characters Character[]
   creatures  Creature[]
+  npcs       Npc[]
 
   @@index([ownerId])
 }
@@ -399,7 +436,9 @@ model TableCombat {
   round   Int  @default(1)
   /// Posição na fila de quem está na vez.
   turn    Int  @default(0)
-  /// Fila na ordem em que agem: `[{ tokenId, initiative, dexterity }]`.
+  /// Rodada 0 = rolando a iniciativa (a batalha começa quando todos rolarem).
+  /// Fila na ordem em que agem: `[{ tokenId, initiative, dexterity, roll }]`
+  /// (`initiative` = número que ordena; `null` = ainda não rolou).
   entries Json @default("[]")
 
   createdAt DateTime @default(now())
@@ -442,17 +481,23 @@ model TableToken {
   ownerId Int
   owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  /// Personagem da peça. `null` = criatura/NPC.
+  /// Personagem da peça. `null` = criatura ou NPC do Mestre.
   characterId Int?
   character   Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
   /// Só para criaturas.
   name            String?   @db.VarChar(50)
   maxHp           Int?
+  /// DES da criatura (teste de iniciativa). Personagens usam a da ficha.
+  dexterity       Int       @default(10)
   /// Criatura do bestiário de onde a peça saiu (imagem e anotações). Apagar a
   /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
   creatureId      Int?
   creature        Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
+  /// NPC do Mestre de onde a peça saiu (imagem e ficha). Apagar o NPC não tira a peça:
+  /// ela fica com o nome, a Vida e a DES copiados.
+  npcId           Int?
+  npc             Npc?      @relation(fields: [npcId], references: [id], onDelete: SetNull)
   /// Usos de Pulso e de Pulso de Brasa já gastos neste combate (criaturas do bestiário).
   pulsesUsed      Int       @default(0)
   emberPulsesUsed Int       @default(0)
@@ -470,14 +515,10 @@ model TableToken {
   @@index([tableId])
   @@index([sceneId])
   @@index([creatureId])
+  @@index([npcId])
 }
 
 /// Tipo de ficha do bestiário (fichas do sistema RPG Maker; creatures/domain/creature-sheet.ts).
-enum CharacterKind {
-  PERSONAGEM
-  NPC
-}
-
 enum CreatureKind {
   MONSTRO
   MINI_CHEFE
@@ -501,6 +542,8 @@ model Creature {
   storyRole   String @default("")
   defense     Int?
   movement    Int?
+  /// DES (teste de iniciativa).
+  dexterity   Int    @default(10)
   /// Usos de Pulso por combate (Monstro 0, Mini-chefe 1, Chefão 2–3).
   pulses      Int    @default(0)
   /// Só no Chefão (opcional): usos de Pulso de Brasa por combate (0–2).
@@ -532,6 +575,44 @@ model Creature {
 
 /// Desenho no tabuleiro (traço livre, linha, retângulo ou círculo).
 /// Pontos em casas (fracionárias): [x0, y0, x1, y1, ...].
+/// NPC do Mestre (ficha de NPC do RPG Maker: Secundário ou Importante). Não é ficha de jogador
+/// e não vira uma; entra na mesa pela aba Peças, como as criaturas.
+model Npc {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(50)
+  occupation  String  @default("") @db.VarChar(100)
+  personality String  @default("") @db.VarChar(100)
+  imageUrl    String? @db.VarChar(500)
+  /// Vida (digitada; o NPC não tem atributos).
+  maxHp       Int     @default(10)
+  /// Movimento (digitado; `null` = em branco).
+  movement    Int?
+  /// DES (teste de iniciativa).
+  dexterity   Int     @default(10)
+  /// Ficha de NPC: tipo, localização, aparência, segredos, conexões, combate… (npcs/domain/npc-sheet.ts).
+  sheet       Json    @default("{}")
+  /// Fora do RPG Maker: valores da ficha de NPC do sistema (`RpgSystem.npcFields`).
+  systemSheet Json    @default("{}")
+
+  ownerId  Int
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Sistema do NPC (padrão: o RPG Maker). A mesa só aceita NPCs do sistema dela.
+  systemId Int
+  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
+  /// Mundo do NPC (opcional; um mundo do dono). Só entra nas mesas desse mundo (ou sem mundo).
+  worldId  Int?
+  world    World?    @relation(fields: [worldId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tokens TableToken[]
+
+  @@index([ownerId])
+  @@index([worldId])
+  @@index([systemId])
+}
+
 model TableDrawing {
   id     Int    @id @default(autoincrement())
   shape  String @db.VarChar(10)

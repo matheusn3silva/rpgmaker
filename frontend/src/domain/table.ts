@@ -42,3 +42,8 @@ export function parseInviteInput(input: string): string | null {
 export function memberCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'membro' : 'membros'}`
 }
+
+/** Inicial do nome para a bolinha (ignora espaços; sem nome, "?"). */
+export function initialOf(name: string): string {
+  return name.trim().charAt(0).toLocaleUpperCase('pt-BR') || '?'
+}
