@@ -157,9 +157,12 @@ export function visionLabel(vision: number | null, metersPerCell: number): strin
 /** Limites do raio de visão (igual ao servidor). */
 export const TOKEN_VISION = { min: 1, max: 60 } as const
 
+/** Marcas da barra da Visão (---°---°---°---°---): a cada 12 casas, sem as pontas. */
+export const VISION_MARKS: readonly number[] = Array.from({ length: 4 }, (_, i) => ((i + 1) * TOKEN_VISION.max) / 5)
+
 /**
- * Raio da barra de arrastar (ou do número ao lado dela) no cartão da peça: vazio ou 0 = só a
- * peça (`null`); inteiro de 1 a 60 = esse raio; qualquer outra coisa = `undefined` (não muda nada).
+ * Raio da barra da Visão (em cima da barra de ferramentas): vazio ou 0 = só a peça
+ * (`null`); inteiro de 1 a 60 = esse raio; qualquer outra coisa = `undefined` (não muda nada).
  */
 export function typedVision(value: unknown): number | null | undefined {
   const text = String(value ?? '').trim()

@@ -2,9 +2,9 @@
   <!--
     Um dado desenhado com o número no meio. Cada dado tem o contorno e as arestas das faces,
     para parecer um dado de verdade (pedido do autor em 2026-12-14: "os outros dados no chat
-    ficaram feios, não têm desenho de dado"): d4 triângulo, d6 cubo, d8 losango, d10 (e d100)
-    pipa, d12 pentágono com a face da frente e d20 icosaedro. Dados fora do comum ficam
-    redondos. `plain`: só o traço, na cor do texto (o cartão da rolagem no chat).
+    ficaram feios, não têm desenho de dado"): d4 triângulo, d6 cubo, d8 losango, d10 pipa,
+    d12 pentágono com a face da frente e d20 icosaedro. Os maiores que o d20 (d22, d100…)
+    usam o desenho do d20; os menores fora do comum (d3, d7…) ficam redondos. `plain`: só o traço, na cor do texto (o cartão da rolagem no chat).
     `label`: o texto no lugar do número ('' = só o desenho, para rolagens com vários dados).
   -->
   <svg :width="size" :height="size" viewBox="0 0 64 64" aria-hidden="true" class="overflow-visible">

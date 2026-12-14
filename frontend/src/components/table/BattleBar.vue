@@ -14,14 +14,16 @@
     <BaseButton
       v-if="pending.length"
       size="sm"
+      class="shrink-0 whitespace-nowrap"
       :disabled="busy"
       :data-tip="`Rolar a iniciativa de ${pending.map((t) => t.name).join(', ')}`"
+      data-tip-end
       data-testid="bar-roll-initiative"
       @click="$emit('roll', pending.map((t) => t.id))"
     >
       <AppIcon name="dice" :size="14" /> Rolar iniciativa
     </BaseButton>
-    <BaseButton v-else-if="canEnd" size="sm" :disabled="busy" @click="$emit('end-turn')">
+    <BaseButton v-else-if="canEnd" size="sm" class="shrink-0 whitespace-nowrap" :disabled="busy" @click="$emit('end-turn')">
       <AppIcon name="check" :size="14" /> Finalizar ação
     </BaseButton>
   </div>

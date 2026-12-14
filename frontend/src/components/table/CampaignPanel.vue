@@ -1,5 +1,14 @@
 <template>
   <TableDrawer title="Campanha" icon="book" @close="$emit('close')">
+    <!-- Explicações no (i) do cabeçalho, conforme a aba -->
+    <template #tips>
+      <p v-if="tab === 'journal'">O diário da mesa: o que aconteceu em cada sessão. Todos leem e todos podem escrever.</p>
+      <p v-else-if="isMaster">
+        Cartas, pistas, retratos e mapas. Prepare <strong class="text-fg">escondido</strong> e revele para todos ou para jogadores escolhidos na hora certa.
+      </p>
+      <p v-else>O que o Mestre revelou para você aparece aqui.</p>
+    </template>
+
     <BaseTabs v-model="tab" :tabs="TABS" class="-mx-1 mb-4" />
 
     <JournalTab
@@ -18,13 +27,6 @@
 
     <!-- ── Conteúdos ── -->
     <div v-else>
-    <p class="mb-3 text-sm text-fg-muted">
-      <template v-if="isMaster">
-        Cartas, pistas, retratos e mapas. Prepare <strong class="text-fg">escondido</strong> e revele para todos ou para jogadores escolhidos na hora certa.
-      </template>
-      <template v-else>O que o Mestre revelou para você aparece aqui.</template>
-    </p>
-
     <!-- Mestre: novo conteúdo / edição -->
     <template v-if="isMaster">
       <form v-if="form" class="mb-4 space-y-2 rounded-lg border border-line p-3" @submit.prevent="save">

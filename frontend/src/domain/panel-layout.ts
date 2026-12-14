@@ -1,10 +1,12 @@
 /**
- * Lugar e altura das janelas da Mesa (painéis e cartão da peça), escolhidos
- * por quem joga e guardados no navegador. Regras puras: sem DOM.
+ * Tamanho das janelas da Mesa, escolhido por quem joga e guardado no navegador.
+ * Regras puras: sem DOM.
  *
- * - Computador: a janela pode ser arrastada pelo título e ter a altura mudada
- *   pela alça de baixo. A largura não muda (o conteúdo foi feito para ela).
- * - Celular: a janela é uma gaveta que sobe de baixo; só a altura muda (alça de cima).
+ * - Computador: a gaveta da esquerda e o chat têm a largura ajustável (`DOCK_WIDTH`).
+ * - Celular: a gaveta sobe de baixo; só a altura muda (alça de cima).
+ *
+ * `place` e `height` eram do cartão solto da peça (que saiu em 2026-12-14): continuam
+ * no formato salvo só para ler o que já está no navegador.
  */
 export interface PanelPlace {
   /** Canto superior esquerdo, em px da tela. */
@@ -21,16 +23,9 @@ export interface PanelLayout {
   sheetHeight: number | null
 }
 
-interface Size {
-  width: number
-  height: number
-}
-
 export const PANEL_LAYOUT = {
   /** Menor altura: cabe o título e algumas linhas. */
   minHeight: 160,
-  /** Folga até a borda da tela. */
-  margin: 8,
   /** A gaveta do celular vai até 90% da tela. */
   maxSheetRatio: 0.9,
   /** Passo das setas do teclado nas alças (px). */
@@ -63,28 +58,9 @@ export function readLayout(raw: string | null): PanelLayout {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max))
 
-/** Mantém a janela inteira dentro da tela (se ela for maior que a tela, fica presa no alto/à esquerda). */
-export function clampPlace(place: PanelPlace, panel: Size, viewport: Size): PanelPlace {
-  const m = PANEL_LAYOUT.margin
-  return {
-    x: Math.round(clamp(place.x, m, viewport.width - panel.width - m)),
-    y: Math.round(clamp(place.y, m, viewport.height - panel.height - m)),
-  }
-}
-
-/** Altura no computador: do mínimo até a borda de baixo da tela (a partir de onde a janela começa). */
-export function clampHeight(height: number, top: number, viewportHeight: number): number {
-  return Math.round(clamp(height, PANEL_LAYOUT.minHeight, viewportHeight - top - PANEL_LAYOUT.margin))
-}
-
 /** Altura da gaveta do celular: do mínimo até 90% da tela. */
 export function clampSheetHeight(height: number, viewportHeight: number): number {
   return Math.round(clamp(height, PANEL_LAYOUT.minHeight, viewportHeight * PANEL_LAYOUT.maxSheetRatio))
-}
-
-/** A pessoa mudou alguma coisa? (mostra o botão de voltar ao padrão) */
-export function isCustomLayout(layout: PanelLayout): boolean {
-  return layout.place !== null || layout.height !== null || layout.sheetHeight !== null
 }
 
 // ── Painéis encaixados da Mesa (gaveta da esquerda e chat da direita) ──

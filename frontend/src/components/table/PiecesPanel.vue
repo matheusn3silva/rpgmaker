@@ -1,5 +1,13 @@
 <template>
   <TableDrawer title="Peças" icon="users" @close="$emit('close')">
+    <!-- Fichas são separadas por sistema e por mundo: o porquê de algumas não aparecerem fica no (i) -->
+    <template v-if="otherSystemCount" #tips>
+      <p>
+        {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema{{ world ? ' ou de outro mundo' : '' }} e não
+        {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong><template v-if="world">
+          no mundo <strong class="text-fg">{{ world.name }}</strong></template>.
+      </p>
+    </template>
     <!-- Abas lado a lado (pedido do autor, 2026-12-14): Personagens | NPCs | Bestiário | Na mesa -->
     <PanelTabs
       v-model="tab"
@@ -33,12 +41,6 @@
         <p v-else class="text-sm text-fg-muted">
           {{ otherSystemCount ? `Você não tem fichas de ${system.name}${world ? ` em ${world.name}` : ''}.` : 'Você ainda não tem personagens.' }}
           <RouterLink :to="newCharacterLink" class="font-semibold text-accent hover:underline">Criar uma</RouterLink>
-        </p>
-        <!-- Fichas são separadas por sistema e por mundo: as outras não entram nesta mesa -->
-        <p v-if="otherSystemCount" class="mt-2 text-xs text-fg-muted">
-          {{ otherSystemCount === 1 ? '1 ficha sua é' : `${otherSystemCount} fichas suas são` }} de outro sistema{{ world ? ' ou de outro mundo' : '' }} e não
-          {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong><template v-if="world">
-            no mundo <strong class="text-fg">{{ world.name }}</strong></template>.
         </p>
       </section>
 

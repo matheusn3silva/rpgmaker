@@ -26,9 +26,10 @@ export type PanelRole = 'master' | 'player'
 /**
  * Abas da Ficha: Atributos (`sheet`), Habilidades, Inventário e Combate. Desde 2026-12-13
  * (pedido do autor) Habilidades e Inventário ficam só dentro da Ficha: saíram da barra de
- * cima e de "Mais", mas os atalhos (H e I) continuam e abrem a Ficha nessa aba. O Combate
- * (dano, cura, escudo e efeitos) saiu do cartão da peça para cá; criaturas, NPCs e os
- * personagens dos outros abrem a Ficha só com ele.
+ * cima e de "Mais", mas os atalhos (H e I) continuam e abrem a Ficha nessa aba. Desde
+ * 2026-12-14 o cartão solto da peça saiu: o Combate (dano, cura, escudo, efeitos e morte), o
+ * tamanho, duplicar e tirar ficam aqui. O Mestre abre criaturas e NPCs com a aba Ficha (a
+ * ficha deles) e o Combate; as peças dos outros, só com o Combate.
  */
 export const SHEET_TABS = ['sheet', 'skills', 'inventory', 'combat'] as const satisfies readonly TablePanelId[]
 export type SheetTab = (typeof SHEET_TABS)[number]

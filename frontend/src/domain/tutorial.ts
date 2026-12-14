@@ -180,7 +180,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Preencha **Vitalidade**, **DES** (o teste de iniciativa na batalha), **Defesa** e **Movimento**, os **ataques** (nome, dano e efeito) e as **habilidades**. Em **Efeitos especiais**, marque os da referência e troque o X pelo número.',
       'As **Notas do Mestre** (comportamento, fraquezas, fase 2) e a ficha inteira só você vê.',
       'Na mesa, abra **Peças**: na aba **Bestiário**, toque em **Colocar**. Cada nova peça ganha um número ("Lobo 2").',
-      'Toque na peça para ver a **Ficha**: toque num ataque para rolar o dano e em **Usar** numa habilidade para gastar um Pulso.',
+      'Dê **dois toques** na peça para abrir a **Ficha** dela: toque num ataque para rolar o dano e em **Usar** numa habilidade para gastar um Pulso.',
     ],
     tips: [
       'Se o dano for uma rolagem (como `1d6+2`), o toque no ataque já rola. Se o efeito de uma habilidade tiver um dado, ele é rolado também.',
@@ -205,7 +205,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Na **Ficha de NPC** do RPG Maker: localização, aparência, motivação, segredo, relação com os jogadores e notas. O Importante tem também vários segredos, papel na história, histórico, conexões, ganchos e arco.',
       'Nos outros sistemas, a **Ficha de NPC** tem os campos que o dono do sistema montou (como Atributos, Perícias e Defesa), além das notas e dos ataques.',
       'Se ele luta, abra **Combate (opcional)**: Defesa (no RPG Maker) e ataques (nome, dano e efeito).',
-      'Na mesa, abra **Peças**: na aba **NPCs**, toque em **Colocar**. Toque na peça para ver a **Ficha de NPC**, num ataque para rolar o dano e, fora do RPG Maker, num Atributo ou numa Perícia para rolar o teste.',
+      'Na mesa, abra **Peças**: na aba **NPCs**, toque em **Colocar**. Dê **dois toques** na peça para abrir a **Ficha** com a ficha de NPC; toque num ataque para rolar o dano e, fora do RPG Maker, num Atributo ou numa Perícia para rolar o teste.',
     ],
     tips: [
       'Os jogadores veem só a peça: sem a ficha e sem a Vida.',
@@ -244,11 +244,11 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'O botão de **mira** mostra todas as peças de uma vez.',
       'O menu do app fica guardado no botão do canto superior esquerdo (no computador, ao lado do nome da mesa; no celular, o nome não aparece, para os menus caberem).',
       '**Menus de cima:** são só ícones. Pare o mouse em cima de um para ver o nome e o atalho; o aberto fica azul, com um risco embaixo. Os que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo. **Habilidades**, **Inventário** e **Combate** ficam dentro da **Ficha**, em abas, e os **Jogadores**, dentro da **Mesa**.',
-      '**Painéis:** o painel aberto fica à esquerda, o chat fica à direita e o mapa ocupa o meio, sem nada por cima. No computador, arraste a borda de dentro de um painel para mudar a largura (duplo clique volta ao tamanho de sempre). No celular, o painel sobe de baixo.',
+      '**Painéis:** o painel aberto fica à esquerda, o chat fica à direita e o mapa ocupa o meio, sem nada por cima. No computador, arraste a borda de dentro de um painel para mudar a largura (duplo clique volta ao tamanho de sempre). No celular, o painel sobe de baixo. As explicações de cada painel ficam no **(i)**, no alto dele.',
     ],
     tips: [
       'Cada mesa lembra onde você parou da última vez.',
-      '**Atalhos de teclado:** **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário e **X** Combate (abrem a Ficha nessa aba), **C** Chat, **A** Campanha, **E** Cenas, **M** Mesa, **J** Jogadores (abre a Mesa nessa aba) e **?** Ajuda. Troque em **Configurações → Atalhos**.',
+      '**Atalhos de teclado:** **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário e **X** Combate (abrem a Ficha nessa aba), **C** Chat, **A** Campanha, **E** Cenas, **M** Mesa, **J** Jogadores (abre a Mesa nessa aba) e **?** Ajuda. Troque em **Configurações → Atalhos**. **Ctrl+C** e **Ctrl+V** duplicam as peças escolhidas e **Ctrl+Z** desfaz o último desenho.',
     ],
   },
   {
@@ -262,9 +262,9 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Peças** (para os jogadores, ela fica em **Mais**, os três pontinhos) e, na aba **Personagens**, toque num dos seus. Ele aparece no meio da tela. A aba **Na mesa** lista todas as peças da cena: toque numa para ir até ela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       '**Várias de uma vez (como no Windows):** segure **Ctrl** ou **Shift** e clique nas peças, ou segure e arraste no vazio para fazer um retângulo. No celular, toque numa peça e depois em **Selecionar várias**. Arrastar uma das escolhidas leva todas juntas; **Soltar** desfaz a seleção.',
-      'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
-      '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** no cartão. Ela ocupa de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço livre.',
-      '**Duplicar:** cria uma cópia ao lado, com a Vida e os efeitos de agora. A cópia de um personagem (clonagem) usa a mesma ficha, mas tem Vida e Centelha próprias.',
+      'Dê **dois toques** na peça (ou escolha e aperte **Enter**) para abrir a **Ficha** dela: em cima, a Vida, a Centelha e a Brasa e, embaixo delas, os botões da peça: tamanho (**−** e **+**), **Centralizar**, **Duplicar** e **Tirar da mesa**. Com a Ficha aberta, um toque noutra peça troca a Ficha para ela.',
+      '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** na Ficha. Ela ocupa de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço livre.',
+      '**Duplicar:** cria uma cópia ao lado, com a Vida e os efeitos de agora. No computador, escolha as peças e aperte **Ctrl+C** e **Ctrl+V**. A cópia de um personagem (clonagem) usa a mesma ficha, mas tem Vida e Centelha próprias.',
     ],
     tips: [
       'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa; para ter mais, use **Duplicar**.',
@@ -280,7 +280,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Aplique dano e cura, dê escudo e marque buffs e debuffs nas peças.',
     steps: [
-      'Toque na peça e abra a **Ficha** na aba **Combate** (ou aperte **X**). Com a aba aberta, tocar noutra peça do mapa troca a Ficha para ela. Criaturas, NPCs e os personagens dos outros também abrem a Ficha, só com o Combate.',
+      'Dê **dois toques** na peça e abra a aba **Combate** da **Ficha** (ou aperte **X**). Com a Ficha aberta, tocar noutra peça do mapa troca a Ficha para ela. Criaturas, NPCs e os personagens dos outros também abrem a Ficha, só com o Combate.',
       '**Dano:** digite quantos pontos e toque em **Dano**. O **escudo** absorve primeiro; o que sobrar sai da Vida. **Cura** devolve Vida até o máximo. Qualquer pessoa da mesa dá dano e cura em qualquer peça, até nos monstros.',
       '**Escudo:** use **−** e **+** ou digite o valor (só o dono da peça e o Mestre). Ele aparece em cinza logo depois da barra de Vida.',
       '**Efeitos:** toque em **Efeito** e escolha um **ícone** (ele traz o nome e se é bom ou ruim; dá para mudar). Depois, se quiser, ponha a **Duração** em turnos e o **dano ou cura por turno**, e toque em **Pôr efeito**. Quem põe decide os números.',
@@ -294,7 +294,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Ganhou Vida máxima com um efeito? A Vida atual sobe junto. Ao tirar o efeito, ela só não passa do máximo.',
     ],
     master:
-      'Todos dão dano, cura e efeitos em qualquer peça; o escudo é do dono da peça e do Mestre. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida. Com a Vida em 0, o cartão da peça mostra **Morreu?**: toque em **Morreu** para confirmar (o chat avisa) ou, depois, em **Reviver** para desfazer. Vale só nesta mesa: a ficha continua igual.',
+      'Todos dão dano, cura e efeitos em qualquer peça; o escudo é do dono da peça e do Mestre. O escudo e os números dos efeitos de criaturas e NPCs ficam escondidos dos jogadores, como a Vida. Com a Vida em 0, a aba **Combate** da Ficha mostra **Morreu?**: toque em **Morreu** para confirmar (o chat avisa) ou, depois, em **Reviver** para desfazer. Vale só nesta mesa: a ficha continua igual.',
   },
   {
     id: 'battle',
@@ -304,7 +304,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Cada um rola a iniciativa e a fila mostra de quem é a vez. Uma rodada acaba quando todos agiram.',
     steps: [
-      'Quando o Mestre pede a iniciativa, aparece a barra da batalha embaixo com **Rolar iniciativa**: toque para rolar o teste do seu personagem (no RPG Maker, de **DES**). O resultado vai para o chat.',
+      'Quando o Mestre pede a iniciativa, aparece a barra da batalha no canto de cima do mapa, à direita, com **Rolar iniciativa**: toque para rolar o teste do seu personagem (no RPG Maker, de **DES**). O resultado vai para o chat.',
       'Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**; no empate, o maior dado vai antes. A barra passa a mostrar **Rodada · Vez de…**, e a peça da vez ganha um anel tracejado.',
       'Na fila do painel **Batalha**, cada personagem tem a cor do jogador dono (a mesma do chat); as criaturas ficam em **vermelho** e os NPCs em **laranja**.',
       'Na sua vez, faça a sua ação e toque em **Finalizar ação**. A vez passa para o próximo.',
@@ -391,7 +391,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. Com a névoa ligada, o cartão de cada peça mostra a **Visão**: arraste a barra para escolher quantas casas ela enxerga (de **Só a peça** até 60). **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. Com a névoa ligada, escolha uma peça: a barra da **Visão** aparece em cima da barra de ferramentas; arraste para escolher quantas casas ela enxerga (de **Só a peça** até 60). **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
   },
   {
     id: 'walls',
@@ -402,7 +402,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'Com a névoa ligada, cada peça enxerga em volta dela. Paredes cortam essa visão: o que está atrás fica escondido.',
     steps: [
       'As paredes só valem com a **névoa ligada** (ferramenta **Névoa**, botão **Névoa ligada**).',
-      'Dê visão às peças (com a névoa ligada): toque na peça e, no cartão, arraste a barra da **Visão** (de **Só a peça** até 60 casas) ou digite o número ao lado. Enquanto arrasta, o círculo da visão aparece no mapa; ao soltar, fica salvo. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
+      'Dê visão às peças (com a névoa ligada): toque na peça e arraste a barra da **Visão**, em cima da barra de ferramentas (de **Só a peça** até 60 casas, com uma marca a cada 12; no teclado, as setas mudam de 1 em 1). Enquanto arrasta, o círculo da visão aparece no mapa; ao soltar, fica salvo. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
       'Na barra de baixo, toque em **Névoa** e depois em **Paredes**.',
       'Arraste no tabuleiro de uma ponta a outra para pôr uma parede (ela encaixa nos cantos e no meio das casas). Toque numa parede para tirar; **Tirar todas** limpa a cena.',
       'Para testar, toque em **Ver como jogador**: você passa a ver a névoa como os jogadores. Mova a peça e veja a parede esconder o que está atrás. **Sair** volta ao normal.',
@@ -477,7 +477,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
       'Toda rolagem (sua ou de outra pessoa) aparece com os **dados 3D** girando no meio da mesa (d4, d6, d8, d10, d12 e d20; o d100 vira dois d10) e para na face sorteada, com o total embaixo. Toque no total para fechar antes. Prefere os dados desenhados, sem girar? Desligue em **Configurações → Mesa → Dados 3D**.',
-      'No chat, cada rolagem mostra o dado desenhado com o formato dele (o triângulo do d4, o cubo do d6, o losango do d8…) e o **Resultado** grande em azul; nos testes, o nível (Sucesso Bom, Fracasso…) fica ao lado. Com **Vantagem** ou **Desvantagem**, isso aparece junto de "Resultado". O 20 natural aparece em verde, e o 1, em vermelho.',
+      'No chat, cada rolagem mostra o dado desenhado com o formato dele (o triângulo do d4, o cubo do d6, o losango do d8…; os maiores que o d20, como o d100, usam o desenho do d20) e o **Resultado** grande em azul; nos testes, o nível (Sucesso Bom, Fracasso…) fica ao lado. Com **Vantagem** ou **Desvantagem**, isso aparece junto de "Resultado". O 20 natural aparece em verde, e o 1, em vermelho.',
       'Cada pessoa tem uma cor no chat (a bolinha com a inicial e o nome); o Mestre tem a coroa dourada.',
       'No computador, o chat fica à direita, de cima a baixo, e pode ficar aberto junto com outro painel (que abre à esquerda). Ele abre e fecha pelo botão de balão, no alto, à direita.',
       'Com o chat fechado, as rolagens aparecem num aviso no canto, e o botão mostra as mensagens novas.',

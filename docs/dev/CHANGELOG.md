@@ -18,6 +18,29 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesa com tudo da peça na Ficha, Visão em cima das ferramentas, batalha no canto de cima e Ctrl+C / Ctrl+V  (branch `feat/mesa-ficha-fixa`)
+- **Onde:**
+  - `components/table/TokenCard.vue`, `composables/useMovablePanel.ts` e `tests/components/token-card.test.ts`: apagados. `domain/panel-layout.ts`: saem `clampPlace`, `clampHeight`, `isCustomLayout` e `PANEL_LAYOUT.margin` (só o cartão usava; o formato salvo continua o mesmo).
+  - `components/table/SheetPanel.vue`: props `isMaster`, `isMine`, `ownerName`, `creature`, `npc` e `npcFields`; emits `death`, `center`, `duplicate`, `remove`, `attack` e `ability`; abas: personagem que você controla → as 4; criatura do bestiário ou NPC que você controla (o Mestre) → **Ficha** (`CreatureSheetView`/`NpcSheetView`) + **Combate**; o resto → só o Combate (`shownTab` cai na primeira aba que a peça tem). No topo: selo "Morto", "Cópia", o dono do personagem de outra pessoa e a ocupação do NPC. Sai o parágrafo "Toque num atributo ou perícia…"; as dicas vão para o slot `#tips`.
+  - `components/table/SheetTokenActions.vue` (novo): tamanho (− e +), centralizar, duplicar, a ficha completa e tirar, em ícones com `data-tip`, no pé do cartão do topo da Ficha.
+  - `components/table/TokenCombat.vue`: a faixa da morte (`token-death`, Morreu/Reviver só do Mestre), prop `isMaster` e emit `death`; a dica de "Mais opções" foi para o (i) da Ficha.
+  - `components/table/TokenVisionPicker.vue`: vira a barra `hud` em cima da `BoardToolbar` (sem o número para digitar; as setas do teclado mudam de 1 em 1), com a trilha desenhada e as marcas de `VISION_MARKS` (`domain/fog.ts`: 12, 24, 36 e 48).
+  - `components/table/TableDrawer.vue`: slot `tips` + prop `tipsTitle`, com o botão (i) (`panel-tips-toggle`) e o cartão `panel-tips`, fechado ao abrir. `ChatPanel.vue` passa a usá-lo; `BattlePanel`, `CampaignPanel`, `JournalTab`, `ScenesPanel`, `TableSettingsPanel`, `TablePlayersTab`, `PiecesPanel`, `SheetSkillsTab` e `SheetStatusEditor` levam as descrições para lá (ou as tiram, como o texto da rodada na Batalha).
+  - `components/table/TableCanvas.vue`: `tapToken` (dois toques na mesma peça em até `DOUBLE_TAP_MS` = 350 ms → `pick` + emit `open`); Enter na peça já escolhida emite `open`.
+  - `domain/selection.ts`: `DOUBLE_TAP_MS`, `isDoubleTap`, `copyPasteShortcut` e `tokensToPaste`.
+  - `views/tables/TableView.vue`: sem o `TokenCard`; `sheetOptions` = as peças que você controla, `sheetFull` = personagem que você controla; `sheetCreature`/`sheetNpc` (no lugar de `selectedCreature`/`selectedNpc`); `openSheetFor`; o `watch(selectedToken)` troca a Ficha em qualquer aba; `duplicateTokens` (uma cópia por vez, as cópias ficam escolhidas) e o atalho `onCopyPasteKey` (não age ao digitar nem com texto marcado); os avisos do Mestre e a `BattleBar` (`tips-down`) num contêiner no alto do mapa.
+  - `components/table/BattleBar.vue`: botões numa linha só (`whitespace-nowrap`) e a dica da iniciativa alinhada à direita.
+  - `domain/dice-tray.ts`: `dieShape` > 20 → `d20` (o d100 deixa de usar o d10). `DieFaceView.vue`: comentário.
+  - `components/settings/ShortcutSettings.vue`: os atalhos fixos (Ctrl+C, Ctrl+V e Ctrl+Z). `SheetPicker.vue`, `BoardToolbar.vue`, `EffectList.vue`, `TokenPortrait.vue`, `domain/table-panels.ts`: textos e comentários.
+  - `domain/tutorial.ts` (Bestiário, NPCs, Tabuleiro, Peças, Combate, Batalha, Névoa, Paredes e Chat), `README.md`, `CLAUDE.md`, `docs/dev/FRONTEND.md`.
+- **O quê:** o cartão solto da peça sai e tudo vai para a Ficha fixa (dois toques abrem). A Visão vira uma barra com marcas em cima das ferramentas e a barra da batalha vai para o canto de cima, à direita. Ctrl+C / Ctrl+V duplicam as peças escolhidas. As descrições dos painéis vão para o (i). No chat, os dados maiores que o d20 usam o desenho dele.
+- **Por quê:** pedido do autor em 2026-12-14 ("a parte circulada por vermelho não deve mais existir. Toda parte de ficha e combate ficará na aba fixa"; "mantenha a interface mais limpa possível"). Nas perguntas, ele escolheu: tudo na Ficha; um toque seleciona e dois toques abrem a Ficha; o Ctrl+V cola ao lado da original.
+- **Impacto:**
+  - Sem backend: o Ctrl+V usa a mesma rota do Duplicar (`POST …/tokens/:tokenId/copy`), uma vez por peça.
+  - A chave `rpgmaker.table.layout.token-card` do navegador deixa de ser usada (fica lá sem efeito).
+  - O número para digitar a Visão saiu: o mesmo valor (0 a 60, de 1 em 1) continua pela barra e pelas setas do teclado.
+  - Testes: `selection.test.ts` (toque duplo, Ctrl+C/V), `token-vision-picker.test.ts` (novo), `sheet-panel.test.ts` (criatura, NPC, ações, morte e dicas), `table-drawer.test.ts` (dicas), `battle-panel.test.ts`, `chat-panel.test.ts`, `roll-result.test.ts`, `dice-tray.test.ts` e `panel-layout.test.ts`.
+
 ### feat: visual Moderno da Mesa no app todo nos temas Claro e Escuro  (branch `feat/estilo-moderno-no-app`)
 - **Onde:**
   - `frontend/src/assets/main.css`: os tokens `--c-*` do `:root` e do `.dark` passam a ser a paleta da Mesa, com o seletor junto de `html.vtt` (o bloco antigo da Mesa no fim do arquivo saiu); blocos "só da página" com `--board-line: transparent`, o menu liso (`--wood-*`, `--wood-edge`, `--wood-logo`, `--wood-on-active`) e as fontes (`--f-display`, `--f-decorative`); `@theme inline` com `--font-display: var(--f-display)` e `--font-decorative: var(--f-decorative)`; os veios do `.wood` só em `:is(.roxo, .madeira, .madeira-clara)`; bloco `.roxo, .madeira, .madeira-clara` com Cinzel, a borda escura e o logo branco; `--wood-line`/`--wood-active` explícitos nas madeiras (antes vinham do claro/escuro); `letter-spacing: normal` e a seleção azul nos temas Moderno e na Mesa.

@@ -364,7 +364,7 @@ function pick(value: BoardTool) {
 const fogHint = computed(() => {
   if (!props.fogEnabled) return 'Ligue a névoa para os jogadores a verem.'
   if (tool.value === 'walls') {
-    return 'Arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar. Elas bloqueiam a visão das peças (dê Visão às peças no cartão delas). Use Ver como jogador para testar.'
+    return 'Arraste de uma ponta a outra para pôr uma parede; toque numa parede para tirar. Elas bloqueiam a visão das peças (dê Visão a uma peça escolhendo-a: a barra aparece em cima desta). Use Ver como jogador para testar.'
   }
   return `${fogBrush.value === null ? 'Arraste um retângulo' : 'Pinte'} no tabuleiro. Você vê através da névoa; os jogadores não.`
 })

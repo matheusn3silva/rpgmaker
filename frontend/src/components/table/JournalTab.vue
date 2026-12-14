@@ -1,7 +1,5 @@
 <template>
   <div>
-    <p class="mb-3 text-sm text-fg-muted">O diário da mesa: o que aconteceu em cada sessão. Todos leem e todos podem escrever.</p>
-
     <form v-if="form" class="mb-4 space-y-2 rounded-lg border border-line p-3" @submit.prevent="save">
       <BaseInput v-model="form.title" label="Título" required :maxlength="JOURNAL_LIMITS.title" placeholder="Sessão 3: a cripta" />
       <BaseTextarea

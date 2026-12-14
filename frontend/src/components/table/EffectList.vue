@@ -1,6 +1,6 @@
 <template>
   <!--
-    Efeitos da peça como ícones (aba Combate da Ficha e cartão da peça). A dica mostra
+    Efeitos da peça como ícones (aba Combate da Ficha). A dica mostra
     "Nome - N turnos" e, no começo ou no fim da linha, alinha pela borda (o painel com
     rolagem cortaria o que passa). Com `interactive`, cada ícone é um botão que avisa
     qual foi tocado (a aba Combate abre os detalhes).
