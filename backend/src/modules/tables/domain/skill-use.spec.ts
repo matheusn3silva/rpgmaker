@@ -34,7 +34,7 @@ describe('usar habilidade', () => {
 
   it('sem dado na descrição (ou só palavras com d), não há dano', () => {
     expect(skillDamageFormula('Reduz o dano sofrido em 3.')).toBeNull()
-    expect(skillDamageFormula('Move-se 2 metros de distância')).toBeNull()
+    expect(skillDamageFormula('Move-se 2 casas de distância')).toBeNull()
     expect(skillDamageFormula('Usa o d20 do sistema')).toBe('d20')
     expect(skillDamageFormula('Ad8 não é dado')).toBeNull()
   })

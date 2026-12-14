@@ -8,6 +8,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Distâncias das habilidades em casas**
+- As habilidades do Shard agora falam em casas do tabuleiro (1 casa = 1,5 m): **Passo Ágil** move 1 casa a mais por turno, e **Reflexo das Sombras** move 1 casa (2 casas no aprimoramento).
+
 **Classes criadas por vocês**
 - Novo menu **Classes**, ao lado de Sistemas. Lá estão as três oficiais do RPG Maker (**Ashen**, **Shard** e **Lumen**) e as classes que você cria.
 - Para criar, toque em **Nova classe** e escolha o sistema. No RPG Maker, a classe escolhe o atributo da **Centelha**: **CON**, **DES** ou **INT** (com o POD, dividido por 2, como nas oficiais).

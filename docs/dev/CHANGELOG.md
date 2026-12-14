@@ -18,6 +18,12 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### fix: distâncias das habilidades oficiais em casas (1 casa = 1,5 m)  (branch `fix/distancias-em-casas`)
+- **Onde:** `backend/prisma/seed.js` (Passo Ágil: "Move-se 1 casa a mais"; Reflexo das Sombras: "Move-se 1 casa", aprimoramento "Move-se 2 casas"); `tables/domain/skill-use.spec.ts` (exemplo sem dano em casas).
+- **O quê:** os textos em metros (2 m e 3 m) viram casas do tabuleiro, arredondando para a casa mais perto: 2 m → 1 casa e 3 m → 2 casas.
+- **Por quê:** resposta C10 do autor (2026-12-12): manter 1 casa = 1,5 m e mudar as descrições das habilidades "para bater certinho com cada casa".
+- **Impacto:** só texto. O seed atualiza as habilidades oficiais no próximo deploy (as fichas usam o texto da classe, então mudam todas). Sem migration nem mudança de contrato.
+
 ### feat: classes criadas pelos usuários (RPG Maker com o atributo da Centelha; outros sistemas só com nome, descrição e habilidades)  (branch `feat/classes`)
 - **Onde:**
   - migration `20261231400000_classes_dos_usuarios`: `RPGClass` ganha `description` (padrão ""), `sparkAttribute` (`constitution`/`dexterity`/`intelligence`), `isPublic`, `systemId` (obrigatório, `Cascade`), `ownerId` (nulo nas oficiais, `Cascade`) e datas; `archetype` passa a ser opcional (único, só nas 3 oficiais); sai `sparkFormula` (as oficiais recebem `systemId` do RPGMAKER e o `sparkAttribute` do arquétipo); `Skill.classId` com `Cascade`; fichas de sistemas que não são o RPG Maker ficam com `classId = NULL` e Centelha/Brasa 0 (peças: `spark`/`embers` nulos); `ARQUETIPO` sai do `baseParts` desses sistemas e o padrão da coluna vira `ATRIBUTOS, PERICIAS, HABILIDADES`;
