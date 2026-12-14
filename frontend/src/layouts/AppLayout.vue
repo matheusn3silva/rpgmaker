@@ -86,7 +86,7 @@
 
     <!-- Conteúdo de cada tela, sobre o "tabuleiro" -->
     <main v-else class="board min-h-screen min-w-0 flex-1">
-      <div class="mx-auto px-3 py-5 sm:px-6 sm:py-8 lg:px-10" :class="wide ? 'max-w-none' : 'max-w-4xl'">
+      <div class="mx-auto px-3 py-5 sm:px-6 sm:py-8 lg:px-10" :class="gallery ? 'max-w-[80.75rem]' : wide ? 'max-w-none' : 'max-w-4xl'">
         <slot :open-menu="openMenu" />
       </div>
     </main>
@@ -102,10 +102,12 @@ import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import AppWordmark from '@/components/ui/AppWordmark.vue'
 
 /**
- * `wide`: telas de grade (lista de personagens) ocupam toda a largura do tabuleiro.
+ * `wide`: telas de grade ocupam toda a largura do tabuleiro.
+ * `gallery`: galerias de cartões (Personagens, NPCs, Bestiário): no máximo 4 cartões de 18rem
+ *   por linha (75.75rem) + as margens (5rem), centralizadas; em telas grandes o cartão para de crescer.
  * `immersive`: tela cheia (Mesa); o menu vira uma gaveta aberta pelo `openMenu` do slot.
  */
-defineProps<{ wide?: boolean; immersive?: boolean }>()
+defineProps<{ wide?: boolean; gallery?: boolean; immersive?: boolean }>()
 
 defineSlots<{ default(props: { openMenu: () => void }): unknown }>()
 

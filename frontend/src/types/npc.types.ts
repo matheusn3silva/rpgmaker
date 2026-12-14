@@ -3,6 +3,8 @@ import type { TableWorld } from './world.types'
 
 export type NpcImportance = 'SECUNDARIO' | 'IMPORTANTE'
 export type NpcRelation = 'DESCONHECIDA' | 'NEUTRO' | 'ALIADO' | 'DESCONFIADO' | 'HOSTIL'
+/** Papel na história (só o Mestre vê): a cor do cartão na lista de NPCs. */
+export type NpcCategory = 'VILAO' | 'ALIADO' | 'NEUTRO'
 
 export interface NpcAttack {
   name: string
@@ -43,6 +45,8 @@ export interface Npc extends NpcSheet {
   movement: number | null
   /** DES: o teste de iniciativa na mesa (padrão 10). */
   dexterity: number
+  /** Vilão, Aliado ou Neutro (padrão). */
+  category: NpcCategory
   /** Mundo do NPC (só entra nas mesas desse mundo ou sem mundo). */
   world: TableWorld | null
   /** Sistema do NPC (`official` = o RPG Maker, com a ficha de NPC do PDF). A mesa só aceita NPCs do sistema dela. */
@@ -61,6 +65,7 @@ export interface NpcInput extends NpcSheet {
   maxHp: number
   movement: number | null
   dexterity: number
+  category: NpcCategory
   /** Mundo do NPC; `null` = sem mundo. */
   worldId: number | null
   /** Sistema do NPC; `null` = o RPG Maker (o padrão do servidor). */

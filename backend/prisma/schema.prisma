@@ -525,6 +525,13 @@ enum CreatureKind {
   CHEFE
 }
 
+/// Categoria do NPC (papel na história; só o Mestre vê): npcs/domain/npc-rules.ts.
+enum NpcCategory {
+  VILAO
+  ALIADO
+  NEUTRO
+}
+
 /// Bestiário: criaturas salvas pelo Mestre para usar em qualquer mesa dele.
 /// A ficha e as notas só o dono vê (o tabuleiro recebe só o id, a imagem e os Pulsos).
 model Creature {
@@ -578,21 +585,23 @@ model Creature {
 /// NPC do Mestre (ficha de NPC do RPG Maker: Secundário ou Importante). Não é ficha de jogador
 /// e não vira uma; entra na mesa pela aba Peças, como as criaturas.
 model Npc {
-  id          Int     @id @default(autoincrement())
-  name        String  @db.VarChar(50)
-  occupation  String  @default("") @db.VarChar(100)
-  personality String  @default("") @db.VarChar(100)
-  imageUrl    String? @db.VarChar(500)
+  id          Int         @id @default(autoincrement())
+  name        String      @db.VarChar(50)
+  occupation  String      @default("") @db.VarChar(100)
+  personality String      @default("") @db.VarChar(100)
+  imageUrl    String?     @db.VarChar(500)
   /// Vida (digitada; o NPC não tem atributos).
-  maxHp       Int     @default(10)
+  maxHp       Int         @default(10)
   /// Movimento (digitado; `null` = em branco).
   movement    Int?
   /// DES (teste de iniciativa).
-  dexterity   Int     @default(10)
+  dexterity   Int         @default(10)
+  /// Categoria: Vilão, Aliado ou Neutro (cor do cartão na lista de NPCs).
+  category    NpcCategory @default(NEUTRO)
   /// Ficha de NPC: tipo, localização, aparência, segredos, conexões, combate… (npcs/domain/npc-sheet.ts).
-  sheet       Json    @default("{}")
+  sheet       Json        @default("{}")
   /// Fora do RPG Maker: valores da ficha de NPC do sistema (`RpgSystem.npcFields`).
-  systemSheet Json    @default("{}")
+  systemSheet Json        @default("{}")
 
   ownerId  Int
   owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)

@@ -71,6 +71,12 @@
   --color-shard: var(--c-shard);
   --color-lumen: var(--c-lumen);
 
+  /* Categorias dos NPCs (escolha do autor em 2026-12-14): Vilão vermelho, Aliado azul, Neutro âmbar.
+     Seguem as cores de perigo, informação e Brasa de cada tema (e dos cartões `.frame` das madeiras). */
+  --color-npc-villain: var(--c-danger);
+  --color-npc-ally: var(--c-info);
+  --color-npc-neutral: var(--c-ember);
+
   /* Barras e abas que flutuam sobre o tabuleiro da Mesa (cor própria, para não sumirem no fundo) */
   --color-hud: var(--c-hud);
   --color-hud-hover: var(--c-hud-hover);

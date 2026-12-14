@@ -371,6 +371,7 @@ describe('SheetPanel — tudo da peça na Ficha (o cartão solto saiu em 2026-12
     maxHp: 18,
     movement: 8,
     dexterity: 13,
+    category: 'VILAO',
     world: null,
     system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
     systemSheet: {},
