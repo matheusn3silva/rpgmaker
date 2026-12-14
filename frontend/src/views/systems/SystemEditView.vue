@@ -9,7 +9,7 @@
         <AppIcon name="chevron-left" :size="16" /> {{ isNew ? 'Sistemas' : 'Voltar ao sistema' }}
       </RouterLink>
 
-      <h1 class="mb-5 font-display text-2xl font-bold text-fg sm:text-3xl">{{ isNew ? 'Criar sistema' : 'Editar sistema' }}</h1>
+      <PageTitle section="systems" :title="isNew ? 'Criar sistema' : 'Editar sistema'" class="mb-5" />
 
       <StateMessage v-if="loading" tone="loading">Abrindo o sistema...</StateMessage>
       <StateMessage v-else-if="loadError" tone="error">{{ loadError }}</StateMessage>
@@ -186,6 +186,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
 import SheetFieldsEditor from '@/components/system/SheetFieldsEditor.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'

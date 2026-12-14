@@ -1,10 +1,7 @@
 <template>
   <AppLayout gallery>
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">NPCs</h1>
-        <p class="mt-0.5 text-sm text-fg-faint">Aliados, rivais, informantes e vilões das suas mesas. Só você vê a ficha; na mesa, os jogadores veem só a peça.</p>
-      </div>
+      <PageTitle section="npcs" title="NPCs" subtitle="Aliados, rivais, informantes e vilões das suas mesas. Só você vê a ficha; na mesa, os jogadores veem só a peça." />
       <BaseButton class="shrink-0" @click="router.push({ name: 'npc-new' })">
         <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Novo NPC</span><span class="sm:hidden">Novo</span>
       </BaseButton>
@@ -52,6 +49,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import NpcCard from '@/components/npc/NpcCard.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'

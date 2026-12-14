@@ -3,11 +3,11 @@
     Cartão de galeria (Personagens, NPCs e Bestiário; pedido do autor em 2026-12-14): a imagem
     grande em cima, com um selo no canto esquerdo e, no direito, Editar/Excluir; embaixo, o nome
     (o link cobre o cartão inteiro), o que vier no slot e o pé. `accent`: a cor da categoria (NPCs),
-    na borda e numa faixa entre a imagem e o texto.
+    na borda e numa faixa entre a imagem e o texto; sem ela, a borda acende na cor do menu.
   -->
   <article
     class="frame group relative flex h-full flex-col overflow-hidden rounded-xl transition-colors focus-within:border-line-strong"
-    :class="accent ? accent.border : 'hover:border-line-strong'"
+    :class="accent ? accent.border : 'hover:border-section/50'"
     :data-testid="testid"
   >
     <div class="relative w-full overflow-hidden bg-raised" :class="ASPECTS[aspect]" :data-testid="`${testid}-portrait`">

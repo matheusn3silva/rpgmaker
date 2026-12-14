@@ -7,7 +7,7 @@
       <AppIcon name="chevron-left" :size="16" /> NPCs
     </RouterLink>
 
-    <h1 class="mb-5 font-display text-2xl font-bold text-fg sm:text-3xl">{{ isNew ? 'Novo NPC' : 'Editar NPC' }}</h1>
+    <PageTitle section="npcs" :title="isNew ? 'Novo NPC' : 'Editar NPC'" class="mb-5" />
 
     <StateMessage v-if="loading" tone="loading">Abrindo o NPC...</StateMessage>
     <StateMessage v-else-if="loadError" tone="error">{{ loadError }}</StateMessage>
@@ -121,6 +121,7 @@
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import NpcImage from '@/components/npc/NpcImage.vue'
 import NpcSheetForm from '@/components/npc/NpcSheetForm.vue'
 import FormSystemSheet from '@/components/character/form/FormSystemSheet.vue'
