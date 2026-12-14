@@ -24,6 +24,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 
 **Fichas**
 - Personagens com foto, classe, atributos, status (calculados na criação e editáveis depois), perícias, habilidades da classe e próprias, inventário e história em Markdown
+- Lista de personagens em cartões com o retrato grande, com busca pelo nome e filtros por sistema e mundo
 - Exportar e importar personagens em arquivo
 
 **Mesas (tabuleiro virtual em tempo real)**

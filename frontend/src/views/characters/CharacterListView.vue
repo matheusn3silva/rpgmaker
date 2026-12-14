@@ -1,7 +1,7 @@
 <template>
   <AppLayout wide>
-    <!-- No computador a tela inteira é usada: a grade estica até o fim da janela -->
-    <div class="flex flex-col xl:min-h-[calc(100dvh-4rem)]">
+    <!-- Largura máxima = 4 cartões de 18rem + os espaços: em telas grandes os cartões param de crescer (pedido do autor em 2026-12-14) -->
+    <div class="mx-auto flex w-full max-w-[75.75rem] flex-col">
     <header class="mb-6 flex items-center justify-between gap-4">
       <div class="min-w-0">
         <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Meus personagens</h1>
@@ -20,13 +20,21 @@
       </div>
     </header>
 
-    <!-- Filtros (NPCs ficam no menu NPCs) -->
-    <div v-if="systems.length > 1 || worlds.length" class="mb-5 flex flex-wrap items-end gap-3">
+    <!-- Busca pelo nome (no servidor: vale para todas as páginas) e filtros; NPCs ficam no menu NPCs -->
+    <div class="mb-5 flex flex-wrap items-end gap-3">
+      <BaseInput
+        v-model="searchText"
+        class="w-full sm:w-72"
+        label="Buscar"
+        placeholder="Nome do personagem"
+        :maxlength="CHARACTER_SEARCH_MAX"
+        data-testid="character-search"
+      />
       <!-- Fichas separadas por sistema de RPG (só aparece quando há mais de um sistema) -->
       <BaseSelect
         v-if="systems.length > 1"
         :model-value="store.systemId"
-        class="w-full sm:w-64"
+        class="min-w-0 flex-1 basis-36 sm:w-64 sm:flex-none"
         label="Sistema de RPG"
         :options="systemFilterOptions(systems)"
         @update:model-value="changeSystem"
@@ -35,7 +43,7 @@
       <BaseSelect
         v-if="worlds.length"
         :model-value="store.worldId"
-        class="w-full sm:w-64"
+        class="min-w-0 flex-1 basis-36 sm:w-64 sm:flex-none"
         label="Mundo"
         :options="worldSelectFilterOptions(worlds)"
         @update:model-value="changeWorld"
@@ -53,18 +61,20 @@
 
     <StateMessage v-else-if="store.characters.length === 0" icon="users">
       {{ emptyLabel }}
-      <template #action>
+      <template v-if="!searching" #action>
         <BaseButton :to="newLink">Criar meu primeiro personagem</BaseButton>
       </template>
     </StateMessage>
 
     <template v-else>
-      <!-- 6 por página: 1 coluna no celular, 2 no tablet, 3 no computador (2 linhas que dividem a altura) -->
-      <div
-        class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:flex-1 xl:grid-cols-3"
-        :class="store.characters.length > 3 && 'xl:grid-rows-2'"
-      >
-        <CharacterCard v-for="character in store.characters" :key="character.id" :character="character" @delete="deleteTargetId = $event" />
+      <!-- Galeria: as colunas seguem a largura da lista (@container), não a da tela, para o cartão ficar entre ~11 e 18rem:
+           2 por linha no celular, 3 no tablet, 4 no computador (pedido do autor em 2026-12-14) -->
+      <div class="@container mb-6">
+        <ul class="grid grid-cols-2 gap-3 sm:gap-4 @xl:grid-cols-3 @4xl:grid-cols-4 lg:gap-5" data-testid="character-grid">
+          <li v-for="character in store.characters" :key="character.id">
+            <CharacterCard :character="character" @delete="deleteTargetId = $event" />
+          </li>
+        </ul>
       </div>
 
       <nav
@@ -106,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import CharacterCard from '@/components/character/CharacterCard.vue'
@@ -115,6 +125,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseInput from '@/components/ui/BaseInput.vue'
+import { CHARACTER_SEARCH_DELAY_MS, CHARACTER_SEARCH_MAX, searchQuery } from '@/domain/character-list'
 import { systemsApi } from '@/api/systems.api'
 import { systemFilterOptions } from '@/domain/systems'
 import { worldsApi } from '@/api/worlds.api'
@@ -150,8 +162,24 @@ const newLink = computed(() => {
 const systems = ref<SystemSummary[]>([])
 const worlds = ref<WorldSummary[]>([])
 
+// ── Busca pelo nome: espera a pessoa parar de digitar e volta à primeira página ──
+const searchText = ref(store.search)
+const searching = computed(() => !!searchQuery(store.search))
+let searchTimer = 0
+watch(searchText, (text) => {
+  window.clearTimeout(searchTimer)
+  searchTimer = window.setTimeout(() => {
+    if (searchQuery(text) === searchQuery(store.search)) return
+    store.search = text
+    store.fetchCharacters(1)
+  }, CHARACTER_SEARCH_DELAY_MS)
+})
+onBeforeUnmount(() => window.clearTimeout(searchTimer))
+
 const emptyLabel = computed(() => {
   const what = 'Nenhum personagem'
+  const term = searchQuery(store.search)
+  if (term) return `${what} com “${term}”.`
   const system = store.systemId ? systems.value.find((s) => s.id === store.systemId) : null
   const world = store.worldId > 0 ? worlds.value.find((w) => w.id === store.worldId) : null
   if (world) return `${what} em ${world.name} ainda.`

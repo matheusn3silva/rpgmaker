@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer'
-import { IsInt, IsOptional, Max, Min } from 'class-validator'
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator'
+import { CHARACTER_SEARCH_MAX } from '../domain/list-filter'
 
 export class ListCharactersQuery {
   @IsOptional()
@@ -29,4 +30,10 @@ export class ListCharactersQuery {
   @IsInt({ message: 'Mundo inválido' })
   @Min(0, { message: 'Mundo inválido' })
   worldId?: number
+
+  /** Parte do nome (sem diferenciar maiúsculas). */
+  @IsOptional()
+  @IsString({ message: 'Busca inválida' })
+  @MaxLength(CHARACTER_SEARCH_MAX, { message: `A busca pode ter até ${CHARACTER_SEARCH_MAX} letras` })
+  search?: string
 }

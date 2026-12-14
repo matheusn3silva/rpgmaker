@@ -18,6 +18,21 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Meus personagens em cartões com retrato grande e busca pelo nome  (branch `feat/personagens-em-cartoes`)
+- **Onde:**
+  - Backend: `characters/domain/list-filter.ts` (novo, puro: `characterListWhere`, `searchTerm`, `CHARACTER_SEARCH_MAX` = 60), usado em `characters.service.ts` (`list`); `dto/list-characters.query.ts` ganha `search` (`@IsString`, `@MaxLength(60)`); `characters.controller.ts` passa o `search`.
+  - `frontend/src/domain/character-list.ts` (novo): `searchQuery`, `characterSubtitle`, `CHARACTER_SEARCH_MAX`, `CHARACTER_SEARCH_DELAY_MS`.
+  - `api/characters.api.ts`: `getAll(..., search)` e `CHARACTERS_PER_PAGE` = 12. `stores/character.store.ts`: `search`.
+  - `components/character/CharacterCard.vue`: refeito como cartão de galeria. Em cima, o retrato `aspect-[3/4]` (sem foto, a inicial sobre a cor do arquétipo), o selo do Grau e Editar/Excluir (`z-10`, por cima do link que cobre o cartão). Embaixo, o nome, raça · classe, uma linha da história e o pé com os recursos e os ícones do sistema e do mundo.
+  - `views/characters/CharacterListView.vue`: a busca (`BaseInput`, com espera de 300 ms, volta à página 1), a galeria e os filtros lado a lado no celular. A galeria fica num `@container`: as colunas seguem a largura da lista, não a da tela (2; 3 a partir de `@xl`, 36rem; 4 a partir de `@4xl`, 56rem), porque o menu lateral aparece no meio do caminho. A página inteira tem `max-w-[75.75rem]` (4 cartões de 18rem + os espaços) e fica centralizada: em telas grandes o cartão para em 18rem (a pedido do autor: 4 por linha, com um tamanho máximo).
+  - `domain/tutorial.ts` (Personagens), `README.md`, `CLAUDE.md`, `docs/dev/BACKEND.md`.
+- **O quê:** a lista de personagens vira uma galeria de cartões com o retrato grande, o nome e uma linha de descrição, com a busca e os botões em cima.
+- **Por quê:** pedido do autor em 2026-12-14 (imagem de referência de uma lista de personagens). Ele escolheu "Personagens nesse estilo". A busca vai ao servidor porque a lista é paginada: no navegador, ela acharia só os da página aberta.
+- **Impacto:**
+  - Sem migration. A rota ganha um parâmetro opcional; o padrão do backend continua 6 por página, e o app pede 12.
+  - A busca não ignora acentos ("iris" não acha "Íris"): o Postgres compara com `ILIKE`, sem a extensão `unaccent`.
+  - Testes: `list-filter.spec.ts`, `characters.e2e-spec.ts` (busca, total e limite), `CharacterCard.test.ts`, `character-list.test.ts` e `character.store.test.ts` (busca).
+
 ### feat: Mesa com tudo da peça na Ficha, Visão em cima das ferramentas, batalha no canto de cima e Ctrl+C / Ctrl+V  (branch `feat/mesa-ficha-fixa`)
 - **Onde:**
   - `components/table/TokenCard.vue`, `composables/useMovablePanel.ts` e `tests/components/token-card.test.ts`: apagados. `domain/panel-layout.ts`: saem `clampPlace`, `clampHeight`, `isCustomLayout` e `PANEL_LAYOUT.margin` (só o cartão usava; o formato salvo continua o mesmo).

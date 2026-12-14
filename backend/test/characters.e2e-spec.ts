@@ -162,6 +162,28 @@ describe('GET /characters', () => {
     const res = await http().get('/characters?limit=500').set('Cookie', cookie)
     expect(res.status).toBe(400)
   })
+
+  it('busca pelo nome, sem diferenciar maiúsculas, com o total da busca', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: 'char@test.com' } })
+    const other = await createTestUser(prisma, { email: 'user2@test.com' })
+    const systemId = await officialSystemId(prisma)
+    await prisma.character.createMany({
+      data: [
+        ...['Iris Vex', 'Brann'].map((name) => ({ name, race: 'Humano', classId: rpgClass.id, userId: user.id, systemId })),
+        { name: 'Iris de outra pessoa', race: 'Humano', classId: rpgClass.id, userId: other.id, systemId },
+      ],
+    })
+
+    const res = await http().get('/characters?search=%20iRIS%20').set('Cookie', cookie).expect(200)
+    expect(res.body.data.map((c: { name: string }) => c.name)).toEqual(['Iris Vex'])
+    expect(res.body.pagination).toMatchObject({ total: 1, page: 1, totalPages: 1 })
+    // Busca vazia: todos
+    expect((await http().get('/characters?search=').set('Cookie', cookie).expect(200)).body.pagination.total).toBe(2)
+    // Longa demais: 400
+    await http().get(`/characters?search=${'a'.repeat(61)}`).set('Cookie', cookie).expect(400)
+  })
 })
 
 describe('GET /characters/:id', () => {

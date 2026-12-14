@@ -64,7 +64,8 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Na aba **Habilidades**, toque em **Criar nova habilidade** e escolha o **Tipo**: **Ativa** (ação, movimento, reação ou ação bônus) ou **Passiva**, que vale o tempo todo e não gasta Centelha.',
       'Toque em **Salvar**. Na criação, **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** são calculados pelos atributos.',
       'Quando o personagem evoluir, edite a ficha: em **Atributos e status**, esses valores viram campos para mudar à mão (mudar os atributos não recalcula). **Usar o cálculo dos atributos** volta para o cálculo.',
-      'Toque no cartão do personagem para ver a ficha completa ou editá-la.',
+      'Na lista, cada personagem é um cartão com o retrato grande (ou a inicial, sem foto), o Grau, a raça e a classe e uma linha da história. Toque no cartão para ver a ficha completa; os botões no canto do retrato **editam** ou **excluem**.',
+      'Tem muitos personagens? Escreva parte do nome em **Buscar**: a busca olha todas as páginas.',
     ],
     tips: [
       '**Exportar** baixa a ficha num arquivo. **Importar** abre um arquivo desses já preenchido para você conferir e salvar.',

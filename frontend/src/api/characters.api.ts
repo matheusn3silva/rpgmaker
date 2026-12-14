@@ -1,14 +1,17 @@
 import api from './axios.instance'
 import type { Character, PaginatedCharacters } from '@/types/character.types'
 
-/** 6 por página: a grade fica completa com 2 colunas (tablet) ou 3 (computador). */
-export const CHARACTERS_PER_PAGE = 6
+/** 12 por página: a galeria de cartões fica completa com 2 colunas (celular), 3 (tablet) ou 4 (computador). */
+export const CHARACTERS_PER_PAGE = 12
 
 export const charactersApi = {
-    /** `systemId`: só as fichas de um sistema; `worldId`: só as de um mundo (`0` = sem mundo). Sem eles, todas. */
-    getAll(page = 1, limit = CHARACTERS_PER_PAGE, systemId?: number, worldId?: number) {
+    /**
+     * `systemId`: só as fichas de um sistema; `worldId`: só as de um mundo (`0` = sem mundo);
+     * `search`: parte do nome. Sem eles, todas.
+     */
+    getAll(page = 1, limit = CHARACTERS_PER_PAGE, systemId?: number, worldId?: number, search?: string) {
         return api.get<PaginatedCharacters>('/characters', {
-            params: { page, limit, systemId, worldId }
+            params: { page, limit, systemId, worldId, search }
         })
     },
 
