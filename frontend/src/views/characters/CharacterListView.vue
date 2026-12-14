@@ -1,6 +1,7 @@
 <template>
   <AppLayout wide>
-    <div class="flex flex-col">
+    <!-- Largura máxima = 4 cartões de 18rem + os espaços: em telas grandes os cartões param de crescer (pedido do autor em 2026-12-14) -->
+    <div class="mx-auto flex w-full max-w-[75.75rem] flex-col">
     <header class="mb-6 flex items-center justify-between gap-4">
       <div class="min-w-0">
         <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Meus personagens</h1>
@@ -66,12 +67,15 @@
     </StateMessage>
 
     <template v-else>
-      <!-- Galeria: cartões com retrato, 2 por linha no celular e no tablet, 4 no computador (pedido do autor em 2026-12-14) -->
-      <ul class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5" data-testid="character-grid">
-        <li v-for="character in store.characters" :key="character.id">
-          <CharacterCard :character="character" @delete="deleteTargetId = $event" />
-        </li>
-      </ul>
+      <!-- Galeria: as colunas seguem a largura da lista (@container), não a da tela, para o cartão ficar entre ~11 e 18rem:
+           2 por linha no celular, 3 no tablet, 4 no computador (pedido do autor em 2026-12-14) -->
+      <div class="@container mb-6">
+        <ul class="grid grid-cols-2 gap-3 sm:gap-4 @xl:grid-cols-3 @4xl:grid-cols-4 lg:gap-5" data-testid="character-grid">
+          <li v-for="character in store.characters" :key="character.id">
+            <CharacterCard :character="character" @delete="deleteTargetId = $event" />
+          </li>
+        </ul>
+      </div>
 
       <nav
         v-if="store.pagination && store.pagination.totalPages > 1"

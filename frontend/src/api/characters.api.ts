@@ -1,7 +1,7 @@
 import api from './axios.instance'
 import type { Character, PaginatedCharacters } from '@/types/character.types'
 
-/** 12 por página: a galeria de cartões fica completa com 2 colunas (celular) ou 4 (computador). */
+/** 12 por página: a galeria de cartões fica completa com 2 colunas (celular), 3 (tablet) ou 4 (computador). */
 export const CHARACTERS_PER_PAGE = 12
 
 export const charactersApi = {
