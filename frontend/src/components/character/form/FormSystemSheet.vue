@@ -46,6 +46,41 @@
         </div>
       </div>
 
+      <div v-else-if="group.info.type === 'MARCADOR'" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label v-for="field in group.fields" :key="field.id" class="flex items-center gap-3 rounded-md border border-line bg-raised px-3 py-2">
+          <input
+            type="checkbox"
+            class="size-4 accent-[var(--c-accent)]"
+            :checked="checkedValue(values, field.id)"
+            :data-testid="`sheet-check-${field.id}`"
+            @change="values[field.id] = ($event.target as HTMLInputElement).checked"
+          />
+          <span class="flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+        </label>
+      </div>
+
+      <div v-else-if="group.info.type === 'ESCOLHA'" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label v-for="field in group.fields" :key="field.id" class="block">
+          <span class="mb-1 block text-sm font-semibold text-fg">{{ field.label }}</span>
+          <select
+            :value="textValue(values, field.id)"
+            :class="[fieldClasses, 'border-line']"
+            :data-testid="`sheet-choice-${field.id}`"
+            @change="values[field.id] = ($event.target as HTMLSelectElement).value"
+          >
+            <option value="">—</option>
+            <option v-for="option in field.options ?? []" :key="option" :value="option">{{ option }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div v-else-if="group.info.type === 'MARCAS'" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div v-for="field in group.fields" :key="field.id" class="flex items-center gap-3 rounded-md border border-line bg-raised px-3 py-2">
+          <span class="flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+          <SheetMarks :marks="marksOf(field)" :value="marksValue(values, field)" :label="field.label" editable @change="values[field.id] = $event" />
+        </div>
+      </div>
+
       <div v-else class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label v-for="field in group.fields" :key="field.id" class="flex items-center gap-3 rounded-md border border-line bg-raised px-3 py-1.5">
           <span class="flex-1 truncate text-sm text-fg">
@@ -70,7 +105,18 @@
 import { computed } from 'vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
-import { fieldAttributeLabel, groupSheetFields, numberValue, resourceValue, SHEET_LIMITS, textValue } from '@/domain/system-sheet'
+import SheetMarks from '@/components/system/SheetMarks.vue'
+import {
+  checkedValue,
+  fieldAttributeLabel,
+  groupSheetFields,
+  marksOf,
+  marksValue,
+  numberValue,
+  resourceValue,
+  SHEET_LIMITS,
+  textValue,
+} from '@/domain/system-sheet'
 import type { SavedSheetField, SheetValues } from '@/types/system.types'
 
 const values = defineModel<SheetValues>('values', { required: true })

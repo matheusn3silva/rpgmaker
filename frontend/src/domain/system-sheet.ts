@@ -6,7 +6,10 @@
 import type { BasePart, ResourceValue, SavedSheetField, SheetField, SheetFieldType, SheetValue, SheetValues } from '@/types/system.types'
 
 /** Iguais ao servidor. */
-export const SHEET_LIMITS = { fields: 60, label: 40, text: 500, number: 9999 } as const
+export const SHEET_LIMITS = { fields: 60, label: 40, text: 500, number: 9999, options: 20, option: 40, marks: 10 } as const
+
+/** Marcas de um campo novo (como os 3 testes contra a morte). */
+export const DEFAULT_MARKS = 3
 
 export interface SheetFieldTypeInfo {
   type: SheetFieldType
@@ -22,12 +25,33 @@ export const SHEET_FIELD_TYPES: SheetFieldTypeInfo[] = [
   { type: 'ATRIBUTO', label: 'Atributo', group: 'Atributos', hint: 'Número; na mesa, tocar rola o teste do sistema.' },
   { type: 'PERICIA', label: 'Perícia', group: 'Perícias', hint: 'Número; na mesa, tocar rola o teste do sistema.' },
   { type: 'RECURSO', label: 'Recurso', group: 'Recursos', hint: 'Atual e máximo (ex.: Sanidade, Mana); na mesa, − e +, e as habilidades podem gastá-lo.' },
+  { type: 'MARCAS', label: 'Marcas', group: 'Marcas', hint: 'De 1 a 10 bolinhas (ex.: testes contra a morte, exaustão); na mesa, toque para marcar.' },
+  { type: 'MARCADOR', label: 'Marcador', group: 'Marcadores', hint: 'Sim ou não (ex.: Inspiração, uma condição); na mesa, toque para marcar.' },
   { type: 'NUMERO', label: 'Número', group: 'Números', hint: 'Só para consulta (ex.: Defesa).' },
+  { type: 'ESCOLHA', label: 'Escolha', group: 'Escolhas', hint: 'Uma opção de uma lista que você escreve (ex.: Alinhamento, Raça).' },
   { type: 'TEXTO', label: 'Texto', group: 'Anotações', hint: 'Texto curto (ex.: Antecedente).' },
 ]
 
 export function sheetFieldTypeInfo(type: SheetFieldType): SheetFieldTypeInfo {
-  return SHEET_FIELD_TYPES.find((t) => t.type === type) ?? SHEET_FIELD_TYPES[3]!
+  return SHEET_FIELD_TYPES.find((t) => t.type === type) ?? SHEET_FIELD_TYPES.find((t) => t.type === 'NUMERO')!
+}
+
+/** Opções de uma Escolha como vão para o servidor: sem espaços nas pontas, sem vazias nem repetidas. */
+export function cleanOptions(options: readonly string[] | undefined): string[] {
+  return [...new Set((options ?? []).map((o) => o.trim()).filter(Boolean))]
+}
+
+/** Total de bolinhas das Marcas (entre 1 e 10; sem valor, 3). */
+export function marksOf(field: Pick<SheetField, 'marks'>): number {
+  const n = field.marks
+  return Number.isInteger(n) ? Math.min(SHEET_LIMITS.marks, Math.max(1, n!)) : DEFAULT_MARKS
+}
+
+/** O que aparece junto do nome do campo na lista do sistema ("3 marcas", "Leal / Neutro / Caótico"). */
+export function fieldDetail(field: SheetField): string | null {
+  if (field.type === 'MARCAS') return `${marksOf(field)} marcas`
+  if (field.type === 'ESCOLHA') return cleanOptions(field.options).join(' / ') || null
+  return null
 }
 
 /** Atributos e perícias rolam teste na mesa. */
@@ -42,6 +66,15 @@ export function sheetFieldsError(fields: SheetField[]): string | null {
     const label = field.label.trim()
     if (!label) return 'Dê um nome para cada campo da ficha'
     if (label.length > SHEET_LIMITS.label) return `Nomes de campo com até ${SHEET_LIMITS.label} caracteres`
+    if (field.type === 'ESCOLHA') {
+      const options = cleanOptions(field.options)
+      if (!options.length) return `${label}: escreva as opções da escolha`
+      if (options.length > SHEET_LIMITS.options) return `${label}: até ${SHEET_LIMITS.options} opções`
+      if (options.some((o) => o.length > SHEET_LIMITS.option)) return `${label}: opções com até ${SHEET_LIMITS.option} caracteres`
+    }
+    if (field.type === 'MARCAS' && field.marks !== undefined && (!Number.isInteger(field.marks) || field.marks < 1 || field.marks > SHEET_LIMITS.marks)) {
+      return `${label}: de 1 a ${SHEET_LIMITS.marks} marcas`
+    }
   }
   return null
 }
@@ -89,6 +122,17 @@ export function textValue(values: SheetValues, id: string): string {
   return typeof v === 'string' ? v : ''
 }
 
+/** Marcador marcado? */
+export function checkedValue(values: SheetValues, id: string): boolean {
+  return values[id] === true
+}
+
+/** Quantas Marcas estão marcadas (entre 0 e o total). */
+export function marksValue(values: SheetValues, field: SavedSheetField): number {
+  const v = values[field.id]
+  return typeof v === 'number' ? Math.min(marksOf(field), Math.max(0, Math.trunc(v))) : 0
+}
+
 /** Recurso com o atual entre 0 e o máximo (sem valor = 0/0). */
 export function resourceValue(values: SheetValues, id: string): ResourceValue {
   const v = values[id]
@@ -99,7 +143,9 @@ export function resourceValue(values: SheetValues, id: string): ResourceValue {
 
 /** O que mostrar na ficha para um campo ("—" quando está vazio). */
 export function displayValue(field: SavedSheetField, values: SheetValues): string {
-  if (field.type === 'TEXTO') return textValue(values, field.id) || '—'
+  if (field.type === 'TEXTO' || field.type === 'ESCOLHA') return textValue(values, field.id) || '—'
+  if (field.type === 'MARCADOR') return checkedValue(values, field.id) ? 'Sim' : 'Não'
+  if (field.type === 'MARCAS') return `${marksValue(values, field)}/${marksOf(field)}`
   if (field.type === 'RECURSO') {
     const r = resourceValue(values, field.id)
     return `${r.current}/${r.max}`
@@ -121,6 +167,13 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
     if (field.type === 'TEXTO') {
       const text = typeof v === 'string' ? v.trim() : ''
       if (text) out[field.id] = text
+    } else if (field.type === 'MARCADOR') {
+      if (v === true) out[field.id] = true
+    } else if (field.type === 'ESCOLHA') {
+      if (typeof v === 'string' && cleanOptions(field.options).includes(v)) out[field.id] = v
+    } else if (field.type === 'MARCAS') {
+      const marked = marksValue(values, field)
+      if (marked) out[field.id] = marked
     } else if (field.type === 'RECURSO') {
       if (!isResource(v)) continue
       const max = clamp(v.max, 0, SHEET_LIMITS.number)
@@ -130,6 +183,28 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
     }
   }
   return out
+}
+
+/** Campos que a mesa muda com toques (dono ou Mestre): o atual do Recurso, as Marcas e o Marcador. */
+export const TABLE_EDITABLE_TYPES: readonly SheetFieldType[] = ['RECURSO', 'MARCAS', 'MARCADOR']
+
+/**
+ * Valor novo de um campo mudado na mesa (o mesmo cálculo do servidor, para a tela mudar na hora):
+ * o atual do Recurso, quantas Marcas ou o Marcador (`current` > 0 = marcado). `null` = não muda na mesa.
+ */
+export function tableFieldValue(field: SavedSheetField, values: SheetValues, current: number): SheetValue | null {
+  if (field.type === 'RECURSO') {
+    const { max } = resourceValue(values, field.id)
+    return { max, current: Math.min(max, Math.max(0, Math.trunc(current))) }
+  }
+  if (field.type === 'MARCAS') return Math.min(marksOf(field), Math.max(0, Math.trunc(current)))
+  if (field.type === 'MARCADOR') return current > 0
+  return null
+}
+
+/** Tocar na bolinha `index` (0 = a primeira): marca até ela; tocar na última marcada desmarca essa. */
+export function marksAfterTap(marked: number, index: number): number {
+  return marked === index + 1 ? index : index + 1
 }
 
 // ── Partes da ficha base do RPG Maker (espelho de backend/.../systems/domain/base-parts.ts) ──

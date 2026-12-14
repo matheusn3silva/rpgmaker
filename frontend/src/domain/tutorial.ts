@@ -127,7 +127,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Em **Prontos para usar** estão **D&D 5ª edição** e **Chamado de Cthulhu**, com a ficha montada (os dois têm regras oficiais grátis). Escolha um ao criar a mesa, ou toque em **Fazer uma cópia** para adaptar.',
       'Para criar o seu, toque em **Criar sistema**. Dê um nome, escolha **como os testes são rolados** e escreva o **livro de regras**.',
       'Em **Rolagens rápidas**, cadastre rolagens que a mesa toda usa (como `Sanidade` e `1d100`). Elas viram botões no chat.',
-      'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade ou Mana; as habilidades podem gastá-lo), **Número** (como Defesa) e **Texto** (como Antecedente).',
+      'Em **Ficha do sistema**, toque em **Adicionar campo** para dar às fichas os campos do seu sistema: **Atributo** e **Perícia** (rolam o teste na mesa), **Recurso** (atual e máximo, como Sanidade ou Mana; as habilidades podem gastá-lo), **Marcas** (bolinhas, como os testes contra a morte), **Marcador** (sim ou não, como Inspiração), **Número** (como Defesa), **Escolha** (uma opção de uma lista que você escreve, como Alinhamento) e **Texto** (como Antecedente).',
       'Em **Ficha de NPC**, monte do mesmo jeito a ficha dos NPCs do seu sistema (ou toque em **Começar com os campos da ficha do sistema**). Na mesa, os Atributos e as Perícias do NPC rolam o teste.',
       'Escolha o **atributo** de cada perícia (por exemplo, Furtividade → Destreza). As regras **d20 + modificador** (estilo D&D) e **um d20 por ponto do atributo** (estilo Ordem Paranormal) usam esse atributo no teste.',
       'Em **Ficha base do RPG Maker**, escolha quais partes da ficha do RPG Maker o seu sistema usa: **Atributos**, **Perícias** e **Habilidades** (o Arquétipo, com Centelha e Brasa, é só do RPG Maker). Sem os Atributos, escolha em **Vida na mesa** o Recurso que vira a Vida da peça. Em **Iniciativa na mesa**, escolha o atributo do teste de iniciativa (padrão: a DES).',
@@ -421,7 +421,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Testes:** toque num atributo ou numa perícia. O app rola os dados pela regra do **sistema da mesa** (no RPG Maker, **1d20** contra o valor: quanto maior o valor, mais fácil).',
       'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
       'Se o Mestre der **Vantagem** (rola um dado a mais e fica com o melhor) ou **Desvantagem** (fica com o pior), escolha antes de tocar.',
-      'Se o sistema da mesa tiver campos próprios, eles aparecem no fim, em **Ficha do sistema**: atributos e perícias também rolam o teste, e os recursos têm **−** e **+**.',
+      'Se o sistema da mesa tiver campos próprios, eles aparecem no fim, em **Ficha do sistema**: atributos e perícias também rolam o teste, os recursos têm **−** e **+**, e o Marcador e as Marcas são marcados com um toque.',
     ],
     tips: [
       'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. No RPG Maker, valor 10: Normal 11+, Bom 16+, Extremo 19+.',

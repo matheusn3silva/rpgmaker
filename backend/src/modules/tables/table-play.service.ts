@@ -19,6 +19,8 @@ import {
   readResource,
   readSheetFields,
   readSheetValues,
+  TABLE_EDITABLE_TYPES,
+  tableFieldValue,
   type SheetField,
   type SheetValues,
 } from '../systems/domain/sheet-template'
@@ -352,13 +354,16 @@ export class TablePlayService {
   }
 
   /** Muda o valor atual de um recurso da ficha própria do sistema (entre 0 e o máximo). */
+  /**
+   * Campo da ficha do sistema que a mesa muda com toques (dono ou Mestre): o atual de um
+   * Recurso, quantas Marcas ou o Marcador (`current` 1 = marcado, 0 = não).
+   */
   async updateSheetResource(userId: number, tableId: number, tokenId: number, fieldId: string, current: number) {
     const token = await this.access.controllableCharacterToken(userId, tableId, tokenId)
     const { fields, values, stored } = await this.systemSheet(token.characterId)
-    const field = fields.find((f) => f.id === fieldId && f.type === 'RECURSO')
-    if (!field) throw new NotFoundException('Recurso não encontrado na ficha')
-    const resource = readResource(values[field.id] ?? { max: 0 })
-    const updated = readResource({ max: resource?.max ?? 0, current })!
+    const field = fields.find((f) => f.id === fieldId && TABLE_EDITABLE_TYPES.includes(f.type))
+    if (!field) throw new NotFoundException('Campo não encontrado na ficha')
+    const updated = tableFieldValue(field, values, current)!
     await this.prisma.character.update({
       where: { id: token.characterId },
       data: { systemSheet: { ...stored, [field.id]: updated } as Prisma.InputJsonValue },

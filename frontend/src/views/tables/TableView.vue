@@ -539,6 +539,7 @@ import { creaturesApi } from '@/api/creatures.api'
 import { npcsApi } from '@/api/npcs.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink, TABLE_ROLES } from '@/domain/table'
+import { tableFieldValue } from '@/domain/system-sheet'
 import { charactersOfSystem } from '@/domain/systems'
 import { fitsTableWorld } from '@/domain/worlds'
 import {
@@ -1662,7 +1663,7 @@ function rollSheetField(sheetField: string, mode: TestMode) {
   if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, sheetField, mode })
 }
 
-/** Recurso da ficha do sistema (− / +): muda na hora e desfaz se o servidor recusar. */
+/** Recurso (− / +), Marcas e Marcador da ficha do sistema: muda na hora e desfaz se o servidor recusar. */
 /** Máximos da ficha (dono ou Mestre). As peças recebem os máximos novos pelo tempo real. */
 async function updateSheetStatus(change: Partial<EditableStatus>) {
   const token = sheetToken.value
@@ -1681,9 +1682,10 @@ async function updateSheetResource(fieldId: string, current: number) {
   const token = sheetToken.value
   const before = sheet.value
   if (!token || !before?.systemSheet) return
-  const old = before.systemSheet.values[fieldId]
-  const max = old && typeof old === 'object' ? old.max : 0
-  sheet.value = { ...before, systemSheet: { ...before.systemSheet, values: { ...before.systemSheet.values, [fieldId]: { current, max } } } }
+  const field = before.systemSheet.fields.find((f) => f.id === fieldId)
+  const value = field ? tableFieldValue(field, before.systemSheet.values, current) : null
+  if (value === null) return
+  sheet.value = { ...before, systemSheet: { ...before.systemSheet, values: { ...before.systemSheet.values, [fieldId]: value } } }
   try {
     const { data } = await tablePlayApi.updateSheetResource(tableId.value, token.id, fieldId, current)
     const now = sheet.value

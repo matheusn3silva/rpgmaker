@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Novos tipos de campo na ficha do sistema**
+- Quem cria um sistema ganhou três tipos de campo novos para a ficha (e para a ficha de NPC):
+  - **Marcador**: sim ou não, como Inspiração ou uma condição;
+  - **Escolha**: uma opção de uma lista que você escreve, como Alinhamento ou Raça;
+  - **Marcas**: de 1 a 10 bolinhas, como os testes contra a morte ou os níveis de exaustão.
+- Na ficha, o Marcador é uma caixinha, a Escolha é uma lista e as Marcas são bolinhas para tocar.
+- Na mesa, o dono da ficha e o Mestre marcam o Marcador e as Marcas com um toque, na aba **Ficha**.
+
 **Ficha de NPC em cada sistema**
 - Cada NPC agora é de um **sistema**. Escolha em **Sistema**, na tela do NPC (o padrão é o RPG Maker). A mesa só aceita NPCs do sistema dela.
 - No RPG Maker, nada muda: o NPC continua com a ficha de NPC do livro (Secundário ou Importante).

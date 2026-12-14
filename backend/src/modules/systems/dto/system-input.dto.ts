@@ -1,6 +1,6 @@
 import { ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator'
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateNested } from 'class-validator'
 import { BASE_PARTS } from '../domain/base-parts'
 import { Trim } from '../../../common/transformers/trim'
 import { SYSTEM_LIMITS } from '../domain/system-policy'
@@ -44,6 +44,23 @@ export class SheetFieldDto {
   @IsString({ message: 'Atributo da perícia inválido' })
   @MaxLength(20, { message: 'Atributo da perícia inválido' })
   attribute?: string | null
+
+  /** Escolha: as opções (o servidor tira as vazias e as repetidas). */
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray({ message: 'Escreva as opções da escolha' })
+  @ArrayMaxSize(SHEET_LIMITS.options, { message: `Até ${SHEET_LIMITS.options} opções em cada escolha` })
+  @IsString({ each: true, message: 'Escreva as opções da escolha' })
+  @MaxLength(SHEET_LIMITS.option, { each: true, message: `Opções com até ${SHEET_LIMITS.option} caracteres` })
+  options?: string[]
+
+  /** Marcas: quantas bolinhas (padrão 3). */
+  @ApiPropertyOptional({ minimum: 1, maximum: SHEET_LIMITS.marks })
+  @IsOptional()
+  @IsInt({ message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
+  @Min(1, { message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
+  @Max(SHEET_LIMITS.marks, { message: `De 1 a ${SHEET_LIMITS.marks} marcas` })
+  marks?: number
 }
 
 export class CreateSystemDto {

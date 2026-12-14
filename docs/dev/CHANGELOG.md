@@ -18,6 +18,14 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: campos Marcador, Escolha e Marcas na ficha do sistema  (branch `feat/campos-marcador-escolha-marcas`)
+- **Onde:**
+  - `systems/domain/sheet-template.ts` (+ spec): tipos `MARCADOR`, `ESCOLHA` (`SheetField.options`: 1 a 20, cada uma ≤ 40, limpas) e `MARCAS` (`SheetField.marks`: 1 a 10, padrão 3) em `normalizeSheetFields`, `readSheetFields`, `normalizeSheetValues` e `readSheetValues` (`SheetValue` aceita `boolean`); `TABLE_EDITABLE_TYPES` e `tableFieldValue`; `dto/system-input.dto.ts` (`options`, `marks`); `tables/table-play.service.ts` (`updateSheetResource` muda RECURSO, MARCAS e MARCADOR) e o comentário do controller;
+  - frontend: `domain/system-sheet.ts` (tipos, `cleanOptions`, `marksOf`, `fieldDetail`, `checkedValue`, `marksValue`, `displayValue`, `sheetValuesPayload`, `sheetFieldsError`, `tableFieldValue`, `marksAfterTap`), `domain/systems.ts` (o payload leva `options` e `marks`), `components/system/SheetMarks.vue` (novo: as bolinhas), `SheetFieldsEditor` (quantas marcas e as opções, uma por linha), `FormSystemSheet` (caixinha, lista e bolinhas), `SheetPanel` (Marcador e Marcas com toque), `TableView` (valor otimista por tipo com `tableFieldValue`), `SystemDetailView` (opções e marcas junto do nome), `api/tables.api.ts`, tipos; tutorial.
+- **O quê:** a ficha do sistema (e a ficha de NPC) ganha três tipos de campo. Na mesa, Marcador e Marcas mudam com um toque pelo mesmo `PUT …/sheet-resource` (`current` = quantas marcas ou 1/0).
+- **Por quê:** primeiro PR da Fase 6b (fichas montadas pela tela), um dos "3 pontos" que o autor pediu para fazer junto com as pendências.
+- **Impacto:** sem migration (os campos e os valores ficam no JSON). Contrato: `SheetField` ganha `options`/`marks`; os valores podem ser `boolean`; `PUT /tables/:id/tokens/:tokenId/sheet-resource` aceita campos MARCAS e MARCADOR (a resposta `value` pode ser número ou booleano; a mensagem de campo inválido virou "Campo não encontrado na ficha"). Uma opção que sai da lista some das fichas. Testes: `sheet-template.spec.ts`, `test/sheet-field-types.e2e-spec.ts` (novo); frontend `system-sheet.test.ts`, `sheet-panel.test.ts`.
+
 ### feat: ficha de NPC por sistema  (branch `feat/ficha-de-npc-por-sistema`)
 - **Onde:**
   - migration `20261231600000_ficha_de_npc_por_sistema`: `RpgSystem.npcFields` (JSON, padrão `[]`; o D&D 5e e o Chamado de Cthulhu recebem os campos da ficha de personagem sem o `lifeField`); `Npc.systemId` (obrigatório, `Restrict`, índice; os NPCs atuais ficam no RPGMAKER) e `Npc.systemSheet` (JSON, padrão `{}`);

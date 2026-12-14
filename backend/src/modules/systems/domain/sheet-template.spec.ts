@@ -7,6 +7,8 @@ import {
   readSheetFields,
   readSheetValues,
   SHEET_LIMITS,
+  TABLE_EDITABLE_TYPES,
+  tableFieldValue,
   type SheetField,
 } from './sheet-template'
 
@@ -155,5 +157,84 @@ describe('isRollable / numericValue', () => {
   it('campo sem valor vale 0 no teste', () => {
     expect(numericValue({ for: 12 }, 'for')).toBe(12)
     expect(numericValue({}, 'for')).toBe(0)
+  })
+})
+
+describe('Marcador, Escolha e Marcas', () => {
+  const NEW: SheetField[] = [
+    { id: 'insp', label: 'Inspiração', type: 'MARCADOR' },
+    { id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: ['Leal', 'Neutro', 'Caótico'] },
+    { id: 'morte', label: 'Testes contra a morte', type: 'MARCAS', marks: 3 },
+  ]
+
+  it('a Escolha guarda as opções sem espaços, vazias ou repetidas; precisa de pelo menos uma', () => {
+    const result = normalizeSheetFields([{ id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: [' Leal ', '', 'Neutro', 'Leal'] }])
+    expect(result).toEqual({ ok: true, value: [{ id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: ['Leal', 'Neutro'] }] })
+    expect(normalizeSheetFields([{ label: 'Raça', type: 'ESCOLHA', options: ['  '] }])).toEqual({ ok: false, error: 'Raça: escreva as opções da escolha' })
+    expect(normalizeSheetFields([{ label: 'Raça', type: 'ESCOLHA' }])).toEqual({ ok: false, error: 'Raça: escreva as opções da escolha' })
+    const many = Array.from({ length: SHEET_LIMITS.options + 1 }, (_, i) => `Opção ${i}`)
+    expect(normalizeSheetFields([{ label: 'Raça', type: 'ESCOLHA', options: many }])).toEqual({ ok: false, error: `Raça: até ${SHEET_LIMITS.options} opções` })
+    expect(normalizeSheetFields([{ label: 'Raça', type: 'ESCOLHA', options: ['x'.repeat(SHEET_LIMITS.option + 1)] }])).toEqual({
+      ok: false,
+      error: `Raça: opções com até ${SHEET_LIMITS.option} caracteres`,
+    })
+  })
+
+  it('as Marcas vão de 1 a 10 (padrão 3); os outros tipos não guardam opções nem marcas', () => {
+    const result = normalizeSheetFields([
+      { label: 'Exaustão', type: 'MARCAS', marks: 6 },
+      { label: 'Morte', type: 'MARCAS' },
+      { label: 'Força', type: 'ATRIBUTO', options: ['a'], marks: 2 },
+    ])
+    expect(result.ok && result.value).toEqual([
+      { id: 'c1', label: 'Exaustão', type: 'MARCAS', marks: 6 },
+      { id: 'c2', label: 'Morte', type: 'MARCAS', marks: 3 },
+      { id: 'c3', label: 'Força', type: 'ATRIBUTO' },
+    ])
+    expect(normalizeSheetFields([{ label: 'Morte', type: 'MARCAS', marks: 0 }])).toEqual({ ok: false, error: 'Morte: de 1 a 10 marcas' })
+    expect(normalizeSheetFields([{ label: 'Morte', type: 'MARCAS', marks: 11 }])).toEqual({ ok: false, error: 'Morte: de 1 a 10 marcas' })
+  })
+
+  it('lê opções e marcas do banco, ignorando o que estiver fora do formato', () => {
+    expect(
+      readSheetFields([
+        { id: 'a', label: 'A', type: 'ESCOLHA', options: ['x', 3, 'y'] },
+        { id: 'b', label: 'B', type: 'MARCAS', marks: 40 },
+        { id: 'c', label: 'C', type: 'MARCAS' },
+        { id: 'd', label: 'D', type: 'MARCADOR', marks: 2 },
+      ]),
+    ).toEqual([
+      { id: 'a', label: 'A', type: 'ESCOLHA', options: ['x', 'y'] },
+      { id: 'b', label: 'B', type: 'MARCAS', marks: 10 },
+      { id: 'c', label: 'C', type: 'MARCAS', marks: 3 },
+      { id: 'd', label: 'D', type: 'MARCADOR' },
+    ])
+  })
+
+  it('valores: Marcador sim/não, uma opção da lista e as Marcas até o total', () => {
+    expect(normalizeSheetValues(NEW, { insp: true, alin: ' Caótico ', morte: 9 })).toEqual({ ok: true, value: { insp: true, alin: 'Caótico', morte: 3 } })
+    // Desmarcado, em branco e zero não ficam guardados
+    expect(normalizeSheetValues(NEW, { insp: false, alin: '', morte: 0 })).toEqual({ ok: true, value: {} })
+    expect(normalizeSheetValues(NEW, { insp: 'sim' })).toEqual({ ok: false, error: 'Inspiração: marque ou desmarque' })
+    expect(normalizeSheetValues(NEW, { alin: 'Bom' })).toEqual({ ok: false, error: 'Alinhamento: escolha uma das opções' })
+    expect(normalizeSheetValues(NEW, { morte: 'duas' })).toEqual({ ok: false, error: 'Testes contra a morte: digite um número' })
+  })
+
+  it('a ficha salva perde a opção que saiu da lista e as Marcas além do total', () => {
+    const stored = { insp: true, alin: 'Mau', morte: 5 }
+    expect(readSheetValues(NEW, stored)).toEqual({ insp: true, morte: 3 })
+    expect(readSheetValues(NEW, { insp: 'true', alin: 'Leal' })).toEqual({ alin: 'Leal' })
+  })
+
+  it('na mesa: Recurso, Marcas e Marcador mudam com toques; os outros não', () => {
+    expect(TABLE_EDITABLE_TYPES).toEqual(['RECURSO', 'MARCAS', 'MARCADOR'])
+    expect(tableFieldValue(NEW[2]!, {}, 2)).toBe(2)
+    expect(tableFieldValue(NEW[2]!, {}, 7)).toBe(3)
+    expect(tableFieldValue(NEW[2]!, {}, -1)).toBe(0)
+    expect(tableFieldValue(NEW[0]!, {}, 1)).toBe(true)
+    expect(tableFieldValue(NEW[0]!, { insp: true }, 0)).toBe(false)
+    expect(tableFieldValue(FIELDS[2]!, { san: { current: 3, max: 10 } }, 12)).toEqual({ current: 10, max: 10 })
+    expect(tableFieldValue(FIELDS[0]!, {}, 3)).toBeNull()
+    expect(tableFieldValue(NEW[1]!, {}, 1)).toBeNull()
   })
 })

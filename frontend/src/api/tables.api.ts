@@ -22,7 +22,7 @@ import type {
 import type { TokenMove } from '@/domain/selection'
 import type { ChatMessage, RollInput, SheetMacro, TableSheet } from '@/types/play.types'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
-import type { ResourceValue } from '@/types/system.types'
+import type { SheetValue } from '@/types/system.types'
 
 export const tablesApi = {
   list() {
@@ -270,9 +270,9 @@ export const tablePlayApi = {
     return api.put<EditableStatus>(`/tables/${id}/tokens/${tokenId}/sheet-status`, change)
   },
 
-  /** Valor atual de um recurso da ficha do sistema (ex.: Sanidade). */
+  /** Campo da ficha do sistema mudado na mesa: o atual de um Recurso (ex.: Sanidade), quantas Marcas ou o Marcador (1/0). */
   updateSheetResource(id: number, tokenId: number, field: string, current: number) {
-    return api.put<{ field: string; value: ResourceValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
+    return api.put<{ field: string; value: SheetValue }>(`/tables/${id}/tokens/${tokenId}/sheet-resource`, { field, current })
   },
 
   addMacro(id: number, tokenId: number, input: { name: string; formula: string }) {

@@ -157,6 +157,42 @@
             />
           </div>
 
+          <!-- Marcador: tocar marca ou desmarca (dono ou Mestre) -->
+          <ul v-else-if="group.info.type === 'MARCADOR'" class="grid grid-cols-1 gap-1 min-[380px]:grid-cols-2">
+            <li v-for="field in group.fields" :key="field.id">
+              <button
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md border border-line px-2 py-1.5 text-left hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+                :aria-pressed="checkedValue(systemValues, field.id)"
+                :data-testid="`sheet-check-${field.id}`"
+                @click="$emit('sheet-resource', field.id, checkedValue(systemValues, field.id) ? 0 : 1)"
+              >
+                <span
+                  class="flex size-4 shrink-0 items-center justify-center rounded border-2 border-accent"
+                  :class="checkedValue(systemValues, field.id) && 'bg-accent-bg text-on-accent'"
+                  aria-hidden="true"
+                >
+                  <AppIcon v-if="checkedValue(systemValues, field.id)" name="check" :size="11" />
+                </span>
+                <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+              </button>
+            </li>
+          </ul>
+
+          <!-- Marcas: bolinhas (tocar marca até ela; tocar na última marcada desmarca) -->
+          <div v-else-if="group.info.type === 'MARCAS'" class="space-y-1.5">
+            <div v-for="field in group.fields" :key="field.id" class="flex items-center gap-2 rounded-md border border-line px-2 py-1.5" :data-testid="`sheet-marks-${field.id}`">
+              <span class="min-w-0 flex-1 truncate text-sm text-fg">{{ field.label }}</span>
+              <SheetMarks
+                :marks="marksOf(field)"
+                :value="marksValue(systemValues, field)"
+                :label="field.label"
+                editable
+                @change="$emit('sheet-resource', field.id, $event)"
+              />
+            </div>
+          </div>
+
           <dl v-else-if="group.info.type === 'NUMERO'" class="grid grid-cols-3 gap-1.5 text-center">
             <div v-for="field in group.fields" :key="field.id" class="rounded-md border border-line bg-raised px-1 py-1.5">
               <dt class="truncate text-[0.7rem] font-semibold tracking-wide text-fg-muted uppercase">{{ field.label }}</dt>
@@ -180,6 +216,8 @@
 import { computed, ref, watch } from 'vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
+import SheetMarks from '@/components/system/SheetMarks.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import ResourceBar from './ResourceBar.vue'
 import SheetPicker from './SheetPicker.vue'
@@ -189,7 +227,20 @@ import { damageBonusLabel } from '@/domain/derived-stats'
 import type { EditableStatus } from '@/domain/editable-status'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
 import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestContext, type TestMode } from '@/domain/test-rules'
-import { ALL_BASE_PARTS, fieldAttribute, fieldAttributeShort, groupSheetFields, hasPart, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
+import {
+  ALL_BASE_PARTS,
+  checkedValue,
+  fieldAttribute,
+  fieldAttributeShort,
+  groupSheetFields,
+  hasPart,
+  isRollable,
+  marksOf,
+  marksValue,
+  numberValue,
+  resourceValue,
+  textValue,
+} from '@/domain/system-sheet'
 import { testEffects } from '@/domain/token-effects'
 import type { CharacterAttributes, Proficiency } from '@/types/character.types'
 import type { TableSheet } from '@/types/play.types'

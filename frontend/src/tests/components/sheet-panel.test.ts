@@ -100,6 +100,34 @@ describe('SheetPanel — ficha do sistema', () => {
     ])
   })
 
+  test('Marcador e Marcas mudam com toques; a Escolha só aparece', async () => {
+    const wrapper = mountPanel(
+      sheet({
+        fields: [
+          { id: 'insp', label: 'Inspiração', type: 'MARCADOR' },
+          { id: 'morte', label: 'Morte', type: 'MARCAS', marks: 3 },
+          { id: 'alin', label: 'Alinhamento', type: 'ESCOLHA', options: ['Leal', 'Caótico'] },
+        ],
+        values: { insp: true, morte: 2, alin: 'Caótico' },
+      }),
+    )
+    const section = wrapper.get('[data-testid="system-sheet"]')
+    expect(section.text()).toContain('Marcadores')
+    expect(section.text()).toContain('Caótico')
+    const check = section.get('[data-testid="sheet-check-insp"]')
+    expect(check.attributes('aria-pressed')).toBe('true')
+    await check.trigger('click')
+    const marks = section.get('[data-testid="sheet-marks-morte"]')
+    expect(marks.findAll('[aria-pressed="true"]')).toHaveLength(2)
+    await marks.get('[data-testid="mark-3"]').trigger('click') // marca a terceira
+    await marks.get('[data-testid="mark-2"]').trigger('click') // a última marcada: desmarca
+    expect(wrapper.emitted('sheet-resource')).toEqual([
+      ['insp', 0],
+      ['morte', 3],
+      ['morte', 1],
+    ])
+  })
+
   test('− e + no recurso avisam o novo valor', async () => {
     const wrapper = mountPanel(sheet(SYSTEM_SHEET))
     await wrapper.get('[aria-label="Diminuir Sanidade"]').trigger('click')
