@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Cada menu com a sua cor**
+- Cada menu tem agora uma cor e um ícone próprios: **Personagens** azul, **Mesas** verde, **Mundos** turquesa, **Sistemas** roxo, **Classes** dourado, **NPCs** laranja e **Bestiário** vermelho (Tutorial e Configurações ficam em cinza).
+- A cor aparece no ícone grande ao lado do título de cada página, nos ícones do menu lateral (o menu aberto ganha um fundo e um risco nessa cor) e nos detalhes dos cartões: o ícone dos cartões de Mesas, Mundos e Sistemas, a faixa de cima das Classes, o selo do Grau dos personagens, a borda ao passar o mouse e os títulos das seções.
+- As cores acompanham o tema: mais vivas no Escuro, mais suaves no Roxo e nas madeiras.
+
+**Mãozinha nos botões**
+- Todos os botões do app mostram a mãozinha ao passar o mouse, como o **Finalizar ação** da batalha e os de **Excluir**. Os botões desligados mostram o sinal de "não pode".
+
 **NPCs e Bestiário em cartões, como os personagens**
 - A lista de **NPCs** virou uma galeria de cartões, no estilo de **Meus personagens**: a imagem grande em cima (sem imagem, a máscara), o nome, a ocupação e uma linha da motivação ou das notas. No pé ficam a Vida e, em ícones, quantas peças dele estão nas mesas e o mundo.
 - **Categoria do NPC:** no formulário, escolha **Vilão**, **Aliado** ou **Neutro**. O cartão ganha a cor da categoria, no selo, na borda e numa faixa: **vermelho** para o vilão, **azul** para o aliado e **âmbar** para o neutro. Os NPCs que você já tinha começam como Neutro. Só você vê a categoria; os jogadores não.

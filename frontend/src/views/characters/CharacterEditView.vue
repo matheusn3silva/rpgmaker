@@ -8,9 +8,11 @@
         <AppIcon name="arrow-left" :size="14" /> {{ isEditing ? 'Voltar para a ficha' : 'Personagens' }}
       </RouterLink>
 
-      <h1 class="mb-6 font-display text-2xl font-bold text-fg">
-        {{ isEditing ? 'Editar personagem' : state.imported.value ? 'Importar personagem' : 'Novo personagem' }}
-      </h1>
+      <PageTitle
+        section="characters"
+        :title="isEditing ? 'Editar personagem' : state.imported.value ? 'Importar personagem' : 'Novo personagem'"
+        class="mb-6"
+      />
 
       <!-- Veio de um arquivo: nada foi salvo ainda -->
       <BaseAlert v-if="state.imported.value" class="mb-5">
@@ -120,6 +122,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseAlert from '@/components/ui/BaseAlert.vue'

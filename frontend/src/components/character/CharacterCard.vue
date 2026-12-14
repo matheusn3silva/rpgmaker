@@ -13,6 +13,7 @@
     :initial-class="archetype?.colorClass"
     :badge="`Grau ${character.level}`"
     :badge-title="gradeLabel(character.level)"
+    badge-class="border-section/40 text-section"
     :edit-to="`/characters/${character.id}/edit`"
     deletable
     testid="character"

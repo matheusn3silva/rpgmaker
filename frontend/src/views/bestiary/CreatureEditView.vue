@@ -7,7 +7,7 @@
       <AppIcon name="chevron-left" :size="16" /> Bestiário
     </RouterLink>
 
-    <h1 class="mb-5 font-display text-2xl font-bold text-fg sm:text-3xl">{{ isNew ? 'Nova criatura' : 'Editar criatura' }}</h1>
+    <PageTitle section="bestiary" :title="isNew ? 'Nova criatura' : 'Editar criatura'" class="mb-5" />
 
     <StateMessage v-if="loading" tone="loading">Abrindo a criatura...</StateMessage>
     <StateMessage v-else-if="loadError" tone="error">{{ loadError }}</StateMessage>
@@ -135,6 +135,7 @@ import ChoiceCards from '@/components/ui/ChoiceCards.vue'
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
 import AbilityListEditor from '@/components/bestiary/AbilityListEditor.vue'

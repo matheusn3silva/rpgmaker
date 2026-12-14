@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: uma cor e um ícone para cada menu, e o cursor de mão nos botões  (branch `feat/cor-por-menu`)
+- **Onde:**
+  - `domain/sections.ts` (novo): `SECTION_KEYS`, `SECTIONS` (nome, ícone, caminho e o nome da cor de cada menu), `NAV_SECTIONS` e `sectionForPath(path)`.
+  - `assets/main.css`: `--c-sec-*` por tema (`:root`, `.dark`, `.dark.roxo`, madeira escura e madeira clara, com o `.frame` e o `.wood` invertidos nas madeiras); `[data-section=…]` liga `--c-section`, refeito em `.frame` e `.wood`; `--color-section` no `@theme inline` (`text-section`, `bg-section/12`…; sem seção, o destaque); regra de `cursor: pointer` (botões, papéis de botão, `select`, `summary`, caixas de marcar) e `not-allowed` nos desligados, no `@layer base`. Saiu o `--wood-on-active`, que ficou sem uso.
+  - `components/ui/PageTitle.vue` (novo): título com o ícone do menu na cor dele. Usado nas listas (Personagens, Mesas, Mundos, Sistemas, Classes, NPCs, Bestiário), no Tutorial, em Configurações e nos formulários de personagem, classe, NPC, criatura, sistema e mundo.
+  - `layouts/AppLayout.vue`: o menu vem de `NAV_SECTIONS`; cada item com `data-section` e o ícone `text-section`; o aberto com `bg-section/15` e o risco na cor; o `<main>` com o `data-section` da página. Saiu o ramo "Em breve", sem uso.
+  - Detalhes na cor do menu: `components/ui/SectionTitle.vue` (losango e texto), `GalleryCard.vue` (borda ao passar o mouse), `CharacterCard.vue` (selo do Grau), `views/{tables/TableList,worlds/WorldList,systems/SystemList}View.vue` (ícone, borda e título ao passar o mouse) e `views/classes/ClassListView.vue` (faixa de cima).
+  - `README.md`, `CLAUDE.md` e `docs/dev/FRONTEND.md`.
+- **O quê:** cada menu tem uma cor e um ícone próprios (Personagens azul, Mesas verde, Mundos turquesa, Sistemas roxo, Classes dourado, NPCs laranja, Bestiário vermelho; Tutorial e Configurações neutros), no título da página, no menu lateral e nos detalhes dos cartões. Todo botão mostra a mão; os desligados, o "não pode".
+- **Por quê:** pedido do autor em 2026-12-14 ("coloque um estilo único para cada aba"; ele escolheu "cor e ícone por menu" e as cores) e "alguns botões… não têm o pointer… verifique todos os botões" (o Tailwind v4 deixa o cursor comum nos botões; uma regra só resolve o app todo, e quem precisa de outro cursor, como arrastar ou a ferramenta da Mesa, continua com a sua classe `cursor-*`, que vence a base).
+- **Impacto:** só visual; nenhuma regra muda. As cores ficam ≥ 4,5:1 sobre o cartão de cada tema. Testes: `tests/domain/sections.test.ts` (caminhos, menus, cores e o `PageTitle`).
+
 ### feat: NPCs e Bestiário em cartões, com a categoria do NPC  (branch `feat/npcs-e-bestiario-em-cartoes`)
 - **Onde:**
   - Backend: migration `20261231700000_categoria_dos_npcs` (enum `NpcCategory` VILAO/ALIADO/NEUTRO, `Npc.category` com padrão NEUTRO); `npcs/domain/npc-rules.ts` (`NPC_CATEGORIES`, `DEFAULT_NPC_CATEGORY`); `dto/npc-input.dto.ts` (`category`, `@IsIn`); `npcs.service.ts` (criar com o padrão; editar sem ela mantém); `npc.mapper.ts` (`category`).

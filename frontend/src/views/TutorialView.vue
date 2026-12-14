@@ -2,8 +2,7 @@
   <AppLayout>
     <div class="mx-auto max-w-5xl">
       <header class="mb-5">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Tutorial</h1>
-        <p class="mt-1 text-fg-muted">Como usar cada parte do app, passo a passo.</p>
+        <PageTitle section="tutorial" title="Tutorial" subtitle="Como usar cada parte do app, passo a passo." />
       </header>
 
       <!-- Celular e tablet: abas que rolam na horizontal -->
@@ -53,6 +52,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'

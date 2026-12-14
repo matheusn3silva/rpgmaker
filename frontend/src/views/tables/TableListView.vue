@@ -1,10 +1,7 @@
 <template>
   <AppLayout wide>
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Mesas</h1>
-        <p class="mt-0.5 text-sm text-fg-faint">Onde o Mestre e os jogadores se encontram para as sessões.</p>
-      </div>
+      <PageTitle section="tables" title="Mesas" subtitle="Onde o Mestre e os jogadores se encontram para as sessões." />
       <div class="flex shrink-0 gap-2">
         <BaseButton variant="secondary" @click="joinOpen = true">
           <AppIcon name="log-in" :size="16" /> <span class="hidden sm:inline">Entrar com código</span><span class="sm:hidden">Entrar</span>
@@ -39,14 +36,14 @@
 
     <ul v-if="!loading && !error && tables.length" class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
       <li v-for="table in shown" :key="table.id">
-        <article class="frame group relative flex h-full flex-col gap-3 rounded-md p-4 transition-colors hover:border-line-strong focus-within:border-line-strong sm:p-5">
+        <article class="frame group relative flex h-full flex-col gap-3 rounded-md p-4 transition-colors hover:border-section/50 focus-within:border-section/50 sm:p-5">
           <div class="flex items-start gap-3">
-            <span class="flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-raised text-accent">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-md border border-section/30 bg-section/12 text-section">
               <AppIcon :name="table.role === 'MESTRE' ? 'crown' : 'board'" :size="22" />
             </span>
             <div class="min-w-0 flex-1">
               <h2 class="line-clamp-2 break-words font-display text-lg font-bold leading-snug text-fg">
-                <RouterLink :to="`/tables/${table.id}`" class="after:absolute after:inset-0 focus-visible:outline-none group-hover:text-accent">
+                <RouterLink :to="`/tables/${table.id}`" class="after:absolute after:inset-0 focus-visible:outline-none group-hover:text-section">
                   {{ table.name }}
                 </RouterLink>
               </h2>
@@ -85,6 +82,7 @@
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import TableFormModal from '@/components/table/TableFormModal.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'

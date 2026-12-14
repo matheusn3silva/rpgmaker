@@ -7,7 +7,7 @@
       <AppIcon name="chevron-left" :size="16" /> Classes
     </RouterLink>
 
-    <h1 class="mb-5 font-display text-2xl font-bold text-fg sm:text-3xl">{{ isNew ? 'Nova classe' : 'Editar classe' }}</h1>
+    <PageTitle section="classes" :title="isNew ? 'Nova classe' : 'Editar classe'" class="mb-5" />
 
     <StateMessage v-if="loading" tone="loading">Abrindo a classe...</StateMessage>
     <StateMessage v-else-if="loadError" tone="error">{{ loadError }}</StateMessage>
@@ -103,6 +103,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import SkillModal from '@/components/character/SkillModal.vue'
 import FormSkills from '@/components/character/form/FormSkills.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'

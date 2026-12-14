@@ -1,12 +1,7 @@
 <template>
   <AppLayout wide>
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Classes</h1>
-        <p class="mt-0.5 text-sm text-fg-faint">
-          As oficiais do RPG Maker e as que você cria, para o RPG Maker ou para outro sistema (Cavaleiro, Mago, Arqueiro…).
-        </p>
-      </div>
+      <PageTitle section="classes" title="Classes" subtitle="As oficiais do RPG Maker e as que você cria, para o RPG Maker ou para outro sistema (Cavaleiro, Mago, Arqueiro…)." />
       <BaseButton class="shrink-0" @click="router.push({ name: 'class-new' })">
         <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Nova classe</span><span class="sm:hidden">Nova</span>
       </BaseButton>
@@ -33,7 +28,7 @@
         <SectionTitle>{{ group.title }}</SectionTitle>
         <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
           <li v-for="c in group.items" :key="c.id">
-            <article class="frame flex h-full flex-col gap-2 rounded-md p-4">
+            <article class="frame flex h-full flex-col gap-2 rounded-md p-4 shadow-[inset_0_3px_0_var(--c-section)]">
               <div class="flex items-start gap-2">
                 <h2 class="min-w-0 flex-1 break-words font-display text-lg leading-snug font-bold" :class="c.archetype ? ARCHETYPES[c.archetype].colorClass : 'text-fg'">
                   {{ c.name }}
@@ -70,6 +65,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import ClassDetailModal from '@/components/character/ClassDetailModal.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'

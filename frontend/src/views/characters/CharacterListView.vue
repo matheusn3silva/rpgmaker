@@ -2,10 +2,7 @@
   <AppLayout gallery>
     <div class="flex flex-col">
     <header class="mb-6 flex items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Meus personagens</h1>
-        <p v-if="store.pagination" class="mt-0.5 text-sm text-fg-faint">{{ totalLabel }}</p>
-      </div>
+      <PageTitle section="characters" title="Meus personagens" :subtitle="store.pagination ? totalLabel : undefined" />
       <div class="flex shrink-0 gap-2">
         <!-- Importar: lê um .json exportado e abre o formulário de novo personagem preenchido -->
         <BaseButton variant="secondary" :loading="importing" title="Importar personagem de um arquivo .json" @click="fileInput?.click()">
@@ -115,6 +112,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import CharacterCard from '@/components/character/CharacterCard.vue'
 import GalleryGrid from '@/components/ui/GalleryGrid.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'

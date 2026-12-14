@@ -1,7 +1,7 @@
 <template>
   <AppLayout>
     <div class="mx-auto max-w-xl">
-      <h1 class="mb-6 font-display text-2xl font-bold text-fg">Configurações</h1>
+      <PageTitle section="settings" title="Configurações" class="mb-6" />
 
       <BaseTabs v-model="activeTab" :tabs="TABS" class="mb-6" />
 
@@ -89,6 +89,7 @@
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'

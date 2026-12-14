@@ -1,10 +1,7 @@
 <template>
   <AppLayout gallery>
     <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="min-w-0">
-        <h1 class="font-display text-2xl font-bold text-fg sm:text-3xl">Bestiário</h1>
-        <p class="mt-0.5 text-sm text-fg-faint">Monstros, mini-chefes e chefões salvos para colocar em qualquer mesa sua. Só você vê. (NPCs ficam no menu NPCs.)</p>
-      </div>
+      <PageTitle section="bestiary" title="Bestiário" subtitle="Monstros, mini-chefes e chefões salvos para colocar em qualquer mesa sua. Só você vê. (NPCs ficam no menu NPCs.)" />
       <BaseButton class="shrink-0" @click="router.push({ name: 'creature-new' })">
         <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Nova criatura</span><span class="sm:hidden">Nova</span>
       </BaseButton>
@@ -53,6 +50,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import CreatureCard from '@/components/bestiary/CreatureCard.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'

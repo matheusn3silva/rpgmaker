@@ -7,7 +7,7 @@
       <AppIcon name="chevron-left" :size="16" /> {{ isNew ? 'Mundos' : 'Voltar ao mundo' }}
     </RouterLink>
 
-    <h1 class="mb-5 font-display text-2xl font-bold text-fg sm:text-3xl">{{ isNew ? 'Criar mundo' : 'Editar mundo' }}</h1>
+    <PageTitle section="worlds" :title="isNew ? 'Criar mundo' : 'Editar mundo'" class="mb-5" />
 
     <StateMessage v-if="loading" tone="loading">Abrindo o mundo...</StateMessage>
     <StateMessage v-else-if="loadError" tone="error">{{ loadError }}</StateMessage>
@@ -46,6 +46,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
+import PageTitle from '@/components/ui/PageTitle.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
