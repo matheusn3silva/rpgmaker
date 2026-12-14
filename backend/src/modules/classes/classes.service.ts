@@ -6,6 +6,8 @@ import type { SparkAttribute } from '../characters/domain/spark-calculator'
 import { CLASS_LIMITS, CLASS_NOT_FOUND, ClassPolicy, copyClassName, normalizeClassSkills, type ClassSkillInput } from './domain/class-rules'
 import { masterIdsOf, usableClassWhere } from './class-access'
 import { systemSkillResources } from '../systems/domain/skill-resource'
+import { normalizeSkillTargeting } from '../tables/domain/skill-targeting'
+import { targetingJson } from '../tables/skill-targeting-json'
 import { CLASS_DETAIL_INCLUDE, CLASS_INCLUDE, systemUsesSpark, toClassDetail, toClassSummary, type ClassDetailRow } from './class.mapper'
 import type { CreateClassDto, UpdateClassDto } from './dto/class-input.dto'
 
@@ -120,6 +122,7 @@ export class ClassesService {
             emberCost: s.emberCost,
             resourceField: s.resourceField,
             resourceCost: s.resourceCost,
+            targeting: targetingJson(normalizeSkillTargeting(s.targeting, s.type)),
           })),
         },
       },
@@ -177,5 +180,5 @@ function skillsData(input: ClassSkillInput[], system: { baseParts: unknown; shee
   const resources = systemSkillResources(system)
   const result = normalizeClassSkills(input, resources === null, resources ?? [])
   if (!result.ok) throw new BadRequestException(result.error)
-  return result.value
+  return result.value.map((skill) => ({ ...skill, targeting: targetingJson(skill.targeting) }))
 }

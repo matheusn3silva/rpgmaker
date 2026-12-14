@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../../prisma/prisma.service'
 import { TableSheetSync } from '../tables/table-sheet-sync.service'
 import { normalizeSkillResource, systemSkillResources } from '../systems/domain/skill-resource'
+import { normalizeSkillTargeting } from '../tables/domain/skill-targeting'
+import { targetingJson } from '../tables/skill-targeting-json'
 import { CharactersService } from './characters.service'
 import { DEFAULT_SKILL_TYPE } from './domain/skill-types'
 import type { CreateSkillDto, UpdateSkillDto } from './dto/skill-input.dto'
@@ -9,7 +11,8 @@ import type { CreateSkillDto, UpdateSkillDto } from './dto/skill-input.dto'
 /**
  * Habilidades próprias do personagem (CharacterSkill): o jogador escolhe o tipo. No RPG Maker
  * elas custam Centelha (e Brasa ao aprimorar); nos outros sistemas, podem gastar um Recurso da
- * ficha do sistema (Mana, Energia…).
+ * ficha do sistema (Mana, Energia…). Com alvos (`targeting`), o uso na mesa afeta as peças
+ * escolhidas (`tables/domain/skill-targeting.ts`).
  */
 @Injectable()
 export class CharacterSkillsService {
@@ -32,6 +35,7 @@ export class CharacterSkillsService {
         sparkCost: dto.sparkCost ?? 0,
         emberCost: dto.emberCost ?? 0,
         upgradeDescription: dto.upgradeDescription || null,
+        targeting: targetingJson(normalizeSkillTargeting(dto.targeting, type)),
         ...(await this.resourceOf(characterId, { ...dto, type })),
       },
     })
@@ -43,7 +47,7 @@ export class CharacterSkillsService {
     await this.characters.assertOwnership(userId, characterId)
     const current = await this.prisma.characterSkill.findFirst({
       where: { id: skillId, characterId },
-      select: { type: true, resourceField: true, resourceCost: true },
+      select: { type: true, resourceField: true, resourceCost: true, targeting: true },
     })
     // Proteção contra IDOR: ser dono do personagem da URL não basta, a habilidade também precisa ser dele
     if (!current) throw new NotFoundException('Habilidade não encontrada')
@@ -56,6 +60,11 @@ export class CharacterSkillsService {
           resourceCost: dto.resourceCost ?? current.resourceCost,
         })
       : {}
+    // Os alvos são conferidos de novo se eles ou o tipo mudarem (a passiva não tem alvos)
+    const targeting =
+      dto.targeting !== undefined || dto.type !== undefined
+        ? { targeting: targetingJson(normalizeSkillTargeting(dto.targeting !== undefined ? dto.targeting : current.targeting, dto.type ?? current.type)) }
+        : {}
 
     const skill = await this.prisma.characterSkill.update({
       where: { id: skillId },
@@ -69,6 +78,7 @@ export class CharacterSkillsService {
           ? { upgradeDescription: dto.upgradeDescription || null }
           : {}),
         ...resource,
+        ...targeting,
       },
     })
     await this.changed(userId, characterId)

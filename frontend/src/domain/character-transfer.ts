@@ -13,6 +13,7 @@ import type { Character, Proficiency, RPGClass, SkillDraft } from '@/types/chara
 import { emptyForm, type CharacterForm } from './character-form'
 import { statusFrom } from './editable-status'
 import { ARCHETYPES, ATTRIBUTES, DEFAULT_SKILL_TYPE, isSkillType, type Archetype, type SkillType } from './labels'
+import { readSkillTargeting, type SkillTargeting } from './skill-targeting'
 
 export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
 /**
@@ -25,8 +26,10 @@ export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
  *     nos arquivos que a trazem, é ignorada (o formato continua o mesmo, por isso a versão não muda).
  * v6: sem Tipo e sem ficha de NPC (2026-12-12: NPCs são fichas próprias do Mestre, no menu NPCs, e não
  *     viram personagem). Nos arquivos v3–v5, o tipo e a ficha de NPC são ignorados: abre como personagem.
+ * v7: alvos e efeito de cada habilidade (`targeting`: o que o dado faz nos alvos e o efeito posto neles).
+ *     Nos arquivos v1–v6, as habilidades abrem sem alvos (como eram).
  */
-export const CHARACTER_FILE_VERSION = 6
+export const CHARACTER_FILE_VERSION = 7
 
 /** Primeira versão em que os status do arquivo valem na importação. */
 const STATUS_KEPT_FROM = 5
@@ -42,6 +45,8 @@ export interface PortableSkill {
   sparkCost: number
   emberCost: number
   upgradeDescription: string
+  /** v7: alvos e efeito na mesa (`null` = sem alvos). */
+  targeting: SkillTargeting | null
 }
 
 export interface PortableCharacter {
@@ -118,6 +123,7 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
         sparkCost: s.sparkCost ?? 0,
         emberCost: s.emberCost ?? 0,
         upgradeDescription: s.upgradeDescription ?? '',
+        targeting: readSkillTargeting(s.targeting, s.type),
       })),
     },
   }
@@ -210,14 +216,19 @@ export function parseCharacterFile(raw: string): ParseResult {
           .filter((p) => p.name),
         skills: (Array.isArray(c.skills) ? c.skills : [])
           .filter(isObject)
-          .map((s) => ({
-            type: isSkillType(s.type) ? s.type : DEFAULT_SKILL_TYPE,
-            name: text(s.name).trim(),
-            description: text(s.description),
-            sparkCost: count(s.sparkCost, 0),
-            emberCost: count(s.emberCost, 0),
-            upgradeDescription: text(s.upgradeDescription),
-          }))
+          .map((s) => {
+            const type = isSkillType(s.type) ? s.type : DEFAULT_SKILL_TYPE
+            return {
+              type,
+              name: text(s.name).trim(),
+              description: text(s.description),
+              sparkCost: count(s.sparkCost, 0),
+              emberCost: count(s.emberCost, 0),
+              upgradeDescription: text(s.upgradeDescription),
+              // Arquivos v1–v6 não trazem: a habilidade abre sem alvos
+              targeting: readSkillTargeting(s.targeting, type),
+            }
+          })
           .filter((s) => s.name)
           .slice(0, MAX_SKILLS),
       },

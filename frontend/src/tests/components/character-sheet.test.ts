@@ -34,6 +34,7 @@ describe('SkillModal', () => {
           upgradeDescription: '',
           resourceField: null,
           resourceCost: 0,
+          targeting: null,
         },
       },
       global: { stubs },
@@ -42,6 +43,48 @@ describe('SkillModal', () => {
     expect(wrapper.text()).toContain('Editar habilidade')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('save')![0]![0]).toMatchObject({ id: 5, type: 'ATIVA_REACAO', name: 'Golpe', sparkCost: 2 })
+  })
+
+  test('alvos na mesa: dano nos alvos e um efeito que faz perder a vez', async () => {
+    const wrapper = mount(SkillModal, { global: { stubs } })
+    await wrapper.get('input').setValue('Onda de choque')
+    await wrapper.get('textarea').setValue('Dano 1d6+1')
+    expect(wrapper.find('[data-testid="skill-target-roll"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="skill-targeted"]').trigger('click')
+    expect(wrapper.get('[data-testid="skill-target-dice"]').text()).toContain('1d6+1')
+    await wrapper.get('[data-testid="skill-with-effect"]').trigger('click')
+    await wrapper.get('[data-testid="effect-icon-stun"]').trigger('click')
+    await wrapper.get('[data-testid="effect-skip-turn"]').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({
+      name: 'Onda de choque',
+      targeting: { roll: 'DANO', effect: { name: 'Atordoado', icon: 'stun', kind: 'DEBUFF', skipTurn: true } },
+    })
+  })
+
+  test('alvos sem dano, sem cura e sem efeito: mostra o erro e não salva; a passiva não tem alvos', async () => {
+    const wrapper = mount(SkillModal, { global: { stubs } })
+    await wrapper.get('input').setValue('Grito')
+    await wrapper.get('textarea').setValue('Assusta')
+    await wrapper.get('[data-testid="skill-targeted"]').trigger('click')
+    await wrapper.get('[data-testid="skill-target-roll"] select').setValue('NENHUM')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')).toBeUndefined()
+    expect(wrapper.get('[data-testid="skill-targeting"] [role="alert"]').text()).toBe('Escolha o que acontece nos alvos: dano, cura ou um efeito')
+    await wrapper.get('[data-testid="skill-type"] select').setValue('PASSIVA')
+    expect(wrapper.find('[data-testid="skill-targeting"]').exists()).toBe(false)
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({ type: 'PASSIVA', targeting: null })
+  })
+
+  test('editar uma habilidade com alvos abre com eles; o cartão mostra o resumo', () => {
+    const targeting = { roll: 'CURA' as const, effect: null }
+    const editingSkill = { tempId: 't', type: 'ATIVA_ACAO' as const, name: 'Bênção', description: 'Cura 1d4', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0, targeting }
+    const wrapper = mount(SkillModal, { props: { editingSkill }, global: { stubs } })
+    expect(wrapper.get('[data-testid="skill-targeted"]').attributes('aria-checked')).toBe('true')
+    expect((wrapper.get('[data-testid="skill-target-roll"] select').element as HTMLSelectElement).value).toBe('CURA')
+    const card = mount(SkillCard, { props: { skill: editingSkill } })
+    expect(card.get('[data-testid="skill-targeting-summary"]').text()).toBe('Cura nos alvos')
   })
 
   test('oferece os 5 tipos e começa em Ativa (ação)', () => {
@@ -53,7 +96,7 @@ describe('SkillModal', () => {
 
   test('passiva esconde os custos e salva sem Centelha, Brasa nem aprimoramento', async () => {
     const wrapper = mount(SkillModal, {
-      props: { editingSkill: { tempId: 't', type: 'ATIVA_ACAO', name: 'Pele', description: 'Dura', sparkCost: 3, emberCost: 2, upgradeDescription: 'Mais', resourceField: null, resourceCost: 0 } },
+      props: { editingSkill: { tempId: 't', type: 'ATIVA_ACAO', name: 'Pele', description: 'Dura', sparkCost: 3, emberCost: 2, upgradeDescription: 'Mais', resourceField: null, resourceCost: 0, targeting: null } },
       global: { stubs },
     })
     await wrapper.get('[data-testid="skill-type"] select').setValue('PASSIVA')

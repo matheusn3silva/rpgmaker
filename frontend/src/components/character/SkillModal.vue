@@ -52,6 +52,29 @@
         />
         <BaseInput v-model="local.emberCost" label="Custo de Brasa" type="number" :min="0" />
       </fieldset>
+
+      <!-- Na mesa: ao usar, a pessoa toca nas peças afetadas; o dado e o efeito vão para elas -->
+      <fieldset v-if="!passive" class="space-y-3 rounded-md border border-line p-4" data-testid="skill-targeting">
+        <legend class="flex items-center gap-1 px-1 text-xs font-semibold uppercase tracking-wider text-fg-faint">
+          <AppIcon name="target" :size="12" class="text-accent" /> Alvos na mesa (opcional)
+        </legend>
+        <BaseSwitch
+          v-model="targeted"
+          label="Escolher alvos ao usar"
+          hint="Na mesa, você toca nas peças afetadas e o dano, a cura ou o efeito vão para elas."
+          testid="skill-targeted"
+        />
+        <template v-if="targeted">
+          <BaseSelect v-model="targetRoll" label="O dado da habilidade" :options="TARGET_ROLL_OPTIONS" data-testid="skill-target-roll" />
+          <p v-if="targetRoll !== 'NENHUM'" class="text-xs text-fg-faint" data-testid="skill-target-dice">
+            <template v-if="dice">Rola <strong class="text-fg-muted">{{ dice }}</strong> (o dado da descrição) a cada uso.</template>
+            <template v-else>Escreva o dado na descrição (como "Dano 1d8") para a mesa rolar {{ targetRoll === 'CURA' ? 'a cura' : 'o dano' }}.</template>
+          </p>
+          <BaseSwitch v-model="withEffect" label="Pôr um efeito nos alvos" hint="Como Atordoado, que faz perder a vez." testid="skill-with-effect" />
+          <EffectForm v-if="withEffect" v-model="effect" :has-spark="showCosts" />
+        </template>
+        <p v-if="showErrors && targetingProblem" class="text-sm text-danger" role="alert">{{ targetingProblem }}</p>
+      </fieldset>
     </form>
 
     <template #footer>
@@ -68,10 +91,15 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
+import EffectForm from '@/components/table/EffectForm.vue'
+import { formulaIn } from '@/domain/bestiary'
 import { LIMITS } from '@/domain/character-form'
 import { DEFAULT_SKILL_TYPE, SKILL_TYPE_OPTIONS } from '@/domain/labels'
 import { SKILL_RESOURCE_COST_MAX, skillResourcePayload, type SkillResourceOption } from '@/domain/skill-resource'
+import { TARGET_ROLL_OPTIONS, targetingError, targetingPayload, type SkillTargetRoll, type SkillTargeting } from '@/domain/skill-targeting'
+import { emptyEffect } from '@/domain/token-effects'
 import type { SkillDraft } from '@/types/character.types'
 
 /**
@@ -106,12 +134,27 @@ const resourceOptions = computed(() => [{ value: '', label: 'Nenhum' }, ...props
 
 const passive = computed(() => local.value.type === 'PASSIVA')
 
+// ── Alvos na mesa: o que o dado faz nas peças escolhidas e o efeito posto nelas ──
+const saved = props.editingSkill?.targeting ?? null
+const targeted = ref(saved !== null)
+const targetRoll = ref<SkillTargetRoll>(saved?.roll ?? 'DANO')
+const withEffect = ref(Boolean(saved?.effect))
+const effect = ref(saved?.effect ?? emptyEffect())
+/** O dado escrito na descrição (o que a mesa rola). */
+const dice = computed(() => formulaIn(local.value.description))
+
+const targeting = computed<SkillTargeting | null>(() =>
+  targeted.value && !passive.value ? { roll: targetRoll.value, effect: withEffect.value ? effect.value : null } : null,
+)
+const targetingProblem = computed(() => targetingError(targeting.value))
+
 function handleSave() {
   showErrors.value = true
-  if (!local.value.name.trim() || !local.value.description.trim()) return
+  if (!local.value.name.trim() || !local.value.description.trim() || targetingProblem.value) return
   // A passiva não é usada na mesa: custos e aprimoramento não valem para ela
   const costs = passive.value || !props.showCosts ? { sparkCost: 0, emberCost: 0, upgradeDescription: '' } : {}
   const resource = skillResourcePayload(local.value, props.showCosts ? [] : props.resources)
-  emit('save', { id: props.editingSkill?.id, ...local.value, ...costs, ...resource })
+  const chosen = targetingPayload(targeting.value, local.value.type, props.showCosts)
+  emit('save', { id: props.editingSkill?.id, ...local.value, ...costs, ...resource, targeting: chosen })
 }
 </script>

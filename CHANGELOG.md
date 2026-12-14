@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Habilidades com alvos: dano, cura e efeito de uma vez**
+- Ao criar ou editar uma habilidade (do personagem ou de uma classe), a parte **Alvos na mesa** deixa ligar **Escolher alvos ao usar**. Ali você diz o que o dado da habilidade faz nas peças (**tira Vida**, **devolve Vida** ou **só aparece no chat**) e pode **pôr um efeito pronto** nelas, como **Atordoado** com **Perde a vez**.
+- Na mesa, ao tocar em **Usar**, o mapa pede os alvos: toque nas peças afetadas (elas ganham uma mira vermelha) e em **Usar** na barra de baixo. O dano (o escudo absorve primeiro) ou a cura e o efeito vão para todas as peças de uma vez, sem precisar pôr um por um na aba Combate.
+- **Cancelar** (ou Esc) desiste sem gastar Centelha. No celular, a Ficha se recolhe enquanto você escolhe e volta depois.
+- O chat conta quem foi atingido e qual efeito entrou, sem revelar a Vida das criaturas. Peças mortas ficam de fora.
+- A habilidade com alvos ganha um ícone de mira e um resumo na ficha. O arquivo exportado do personagem leva os alvos junto (arquivos antigos continuam abrindo).
+
 **Efeito que faz perder a vez**
 - Ao pôr um efeito numa peça (aba **Combate** da Ficha → **Efeito**), agora há a chave **Perde a vez**. Na batalha, quando chega a vez dessa peça, ela é pulada sozinha e o chat avisa ("Lobo perde a vez (Atordoado)").
 - Cada vez pulada conta como um turno do efeito: um **Atordoado** de 1 turno faz a peça perder só uma vez. O dano ou a cura por turno do efeito continua valendo no turno pulado.

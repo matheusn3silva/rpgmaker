@@ -113,68 +113,7 @@
 
       <!-- Efeito novo: um ícone pronto (traz o nome e o tipo) e os números de quem põe -->
       <form v-if="adding" class="vtt-card mt-2 space-y-3 p-2.5" aria-label="Novo efeito" @submit.prevent="submit">
-        <div>
-          <p class="vtt-label mb-1.5">Ícone</p>
-          <div class="grid grid-cols-6 gap-1.5" role="group" aria-label="Ícone do efeito">
-            <button
-              v-for="(p, i) in EFFECT_PRESETS"
-              :key="p.id"
-              type="button"
-              class="flex justify-center rounded-full focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-              :class="form.icon === p.id ? 'ring-2 ring-accent' : 'opacity-80 hover:opacity-100'"
-              :aria-pressed="form.icon === p.id"
-              :aria-label="p.name"
-              :data-tip="p.name"
-              :data-tip-start="i % 6 === 0 || undefined"
-              :data-tip-end="i % 6 === 5 || undefined"
-              :data-testid="`effect-icon-${p.id}`"
-              @click="form = pickPreset(form, p.id)"
-            >
-              <EffectBadge :effect="{ name: p.name, kind: p.kind, icon: p.id, perTurn: 0 }" size="sm" />
-            </button>
-          </div>
-        </div>
-
-        <BaseInput v-model="form.name" label="Nome" :maxlength="EFFECT_LIMITS.name" required />
-        <div class="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Tipo do efeito">
-          <button
-            v-for="kind in (['BUFF', 'DEBUFF'] as const)"
-            :key="kind"
-            type="button"
-            role="radio"
-            :aria-checked="form.kind === kind"
-            class="rounded-md px-2 py-1.5 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-            :class="form.kind === kind ? 'bg-accent-bg text-on-accent' : 'bg-surface text-fg-muted hover:text-fg'"
-            @click="form.kind = kind"
-          >
-            {{ EFFECT_KIND_LABELS[kind] }}
-          </button>
-        </div>
-
-        <!-- Na batalha: duração em turnos do alvo e dano/cura no começo de cada turno dele -->
-        <BaseInput v-model="turnsText" type="number" label="Duração (turnos)" placeholder="Até tirar" :min="1" :max="EFFECT_LIMITS.turns" />
-        <div class="grid grid-cols-2 gap-2">
-          <BaseSelect v-model="turnKind" label="Por turno" :options="turnOptions" />
-          <BaseInput v-if="turnKind" v-model="turnAmount" type="number" label="Quanto" :min="1" :max="EFFECT_LIMITS.perTurn" />
-        </div>
-        <BaseSwitch
-          v-model="form.skipTurn"
-          :label="SKIP_TURN_LABEL"
-          hint="Na batalha, a peça pula o turno enquanto o efeito durar."
-          testid="effect-skip-turn"
-        />
-
-        <!-- O que é raro fica guardado: mudar os máximos e a vantagem nos testes -->
-        <details class="rounded-md border border-line" data-testid="effect-more">
-          <summary class="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Mais opções</summary>
-          <div class="space-y-2 px-2.5 pb-2.5">
-            <div class="grid gap-2" :class="hasSpark ? 'grid-cols-2' : 'grid-cols-1'">
-              <BaseInput v-model="form.maxHp" type="number" label="Vida máx. (±)" :min="-EFFECT_LIMITS.modifier" :max="EFFECT_LIMITS.modifier" />
-              <BaseInput v-if="hasSpark" v-model="form.maxSpark" type="number" label="Centelha máx. (±)" :min="-EFFECT_LIMITS.modifier" :max="EFFECT_LIMITS.modifier" />
-            </div>
-            <BaseSelect v-model="testChoice" label="Testes" :options="testOptions" />
-          </div>
-        </details>
+        <EffectForm v-model="form" :has-spark="hasSpark" />
 
         <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
         <div class="flex justify-end gap-2">
@@ -190,23 +129,18 @@
 import { computed, ref, useId } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseInput from '@/components/ui/BaseInput.vue'
-import BaseSelect from '@/components/ui/BaseSelect.vue'
-import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import EffectBadge from './EffectBadge.vue'
+import EffectForm from './EffectForm.vue'
 import EffectList from './EffectList.vue'
 import {
   EFFECT_KIND_LABELS,
   EFFECT_LIMITS,
-  EFFECT_PRESETS,
-  EFFECT_TEST_LABELS,
-  SKIP_TURN_LABEL,
   effectDetails,
   effectError,
+  effectFromForm,
   effectPayload,
   emptyEffect,
   hitAmount,
-  pickPreset,
 } from '@/domain/token-effects'
 import type { BoardToken, EffectInput, TokenHitInput } from '@/types/table.types'
 
@@ -270,45 +204,6 @@ const adding = ref(false)
 const form = ref<EffectInput>(emptyEffect())
 const error = ref<string | null>(null)
 
-const testOptions = [
-  { value: '', label: 'Sem mudança' },
-  { value: 'VANTAGEM', label: EFFECT_TEST_LABELS.VANTAGEM },
-  { value: 'DESVANTAGEM', label: EFFECT_TEST_LABELS.DESVANTAGEM },
-]
-
-const turnOptions = [
-  { value: '', label: 'Nada' },
-  { value: 'DANO', label: 'Dano' },
-  { value: 'CURA', label: 'Cura' },
-]
-
-/** Por turno: o formulário guarda um número só (negativo = dano, positivo = cura). */
-const turnKind = computed({
-  get: () => (form.value.perTurn < 0 ? 'DANO' : form.value.perTurn > 0 ? 'CURA' : ''),
-  set: (kind: string) => {
-    const amount = Math.abs(form.value.perTurn) || 1
-    form.value.perTurn = kind === 'DANO' ? -amount : kind === 'CURA' ? amount : 0
-  },
-})
-const turnAmount = computed({
-  get: () => Math.abs(form.value.perTurn),
-  set: (value: number | string) => {
-    const amount = Math.abs(Math.round(Number(value))) || 0
-    form.value.perTurn = form.value.perTurn < 0 ? -amount : amount
-  },
-})
-/** Duração: vazio (o campo devolve 0) = até alguém tirar. */
-const turnsText = computed({
-  get: () => (form.value.turns === null ? '' : form.value.turns),
-  set: (value: number | string) => (form.value.turns = String(value).trim() === '' || Number(value) === 0 ? null : Number(value)),
-})
-
-/** O select trabalha com texto; o formulário guarda `null` para "sem mudança". */
-const testChoice = computed({
-  get: () => form.value.test ?? '',
-  set: (v: string) => (form.value.test = v === 'VANTAGEM' || v === 'DESVANTAGEM' ? v : null),
-})
-
 function startAdding() {
   form.value = emptyEffect()
   error.value = null
@@ -317,13 +212,7 @@ function startAdding() {
 }
 
 function submit() {
-  const input = {
-    ...form.value,
-    maxHp: Number(form.value.maxHp) || 0,
-    maxSpark: Number(form.value.maxSpark) || 0,
-    perTurn: Number(form.value.perTurn) || 0,
-    turns: form.value.turns === null ? null : Number(form.value.turns),
-  }
+  const input = effectFromForm(form.value)
   error.value = effectError(input)
   if (error.value) return
   emit('add-effect', effectPayload(input, hasSpark.value))

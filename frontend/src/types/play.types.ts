@@ -1,5 +1,7 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
+import type { SkillTargetRoll, SkillTargeting } from '@/domain/skill-targeting'
+import type { EffectIcon, TokenEffect } from './table.types'
 import type { CharacterAttributes, ProficiencyCategory } from './character.types'
 import type { BasePart, SystemSheet } from './system.types'
 
@@ -29,6 +31,15 @@ export interface RollTest {
 }
 
 /** Resultado calculado no servidor. */
+/** Um alvo da habilidade (para o chat): sem números, a Vida de criaturas é segredo. */
+export interface SkillTargetOutcome {
+  name: string
+  /** Estava morta: nada aconteceu nela. */
+  dead?: boolean
+  /** Já tinha o máximo de efeitos: o efeito não entrou. */
+  full?: boolean
+}
+
 export interface RollResult {
   formula: string
   terms: RolledTerm[]
@@ -47,6 +58,10 @@ export interface RollResult {
     emberCost?: number
     /** Fora do RPG Maker: o Recurso da ficha que a habilidade gastou. */
     resource?: { label: string; cost: number }
+    /** Habilidade com alvos: o que o dado fez neles, as peças e o efeito posto. */
+    targetRoll?: SkillTargetRoll
+    targets?: SkillTargetOutcome[]
+    effect?: Pick<TokenEffect, 'name' | 'kind'> & { icon: EffectIcon | null } | null
   }
   /** Só nas mensagens antigas de habilidade: o dano (`null`: sem dano, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
@@ -72,7 +87,7 @@ export type RollInput =
   /** Atributo, perícia ou Rolagem da ficha própria do sistema; numa Lista, a linha e a coluna Rolagem. */
   | { tokenId: number; sheetField: string; mode?: TestMode; listRow?: number; listColumn?: string }
   | { tokenId: number; macroId: number }
-  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode }
+  | { tokenId: number; skillId: number; skillOrigin: 'class' | 'character'; upgrade?: boolean; mode?: TestMode; targetTokenIds?: number[] }
 
 export interface SheetSkill {
   id: number
@@ -85,6 +100,8 @@ export interface SheetSkill {
   /** Fora do RPG Maker: o Recurso da ficha que a habilidade gasta (id do campo) e quanto. */
   resourceField: string | null
   resourceCost: number
+  /** Alvos e efeito: ao usar, a mesa pede as peças afetadas (`null` = sem alvos). */
+  targeting: SkillTargeting | null
   origin: 'class' | 'character'
 }
 

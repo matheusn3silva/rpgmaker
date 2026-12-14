@@ -204,6 +204,7 @@
               :rulers="remoteRulers"
               :current-token-id="combat?.currentTokenId ?? null"
               :vision-preview="visionPreview"
+              :aim-targets="aimTargets"
               @move="(id, cell) => updateToken(id, cell)"
               @move-group="moveGroup"
               @resize="(id, size) => updateToken(id, { size })"
@@ -216,6 +217,7 @@
               @blocked="toast.error('Essa casa já está ocupada')"
               @ruler="(line) => sendRuler(line && { sceneId: table!.board.sceneId, ...line })"
               @open="openSheetFor"
+              @aim="aimAt"
             />
 
             <!-- Tudo abaixo flutua sobre o mapa (cliques passam pelos espaços vazios) -->
@@ -292,9 +294,19 @@
 
               <!-- Embaixo: seleção de várias peças, a Visão da peça (Mestre, com névoa) e as ferramentas -->
               <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
+                <!-- Habilidade com alvos: tocar nas peças afetadas e "Usar" (no lugar das ferramentas) -->
+                <SkillAimBar
+                  v-if="aiming"
+                  :skill-name="aiming.skill.name"
+                  :count="aiming.targets.length"
+                  :summary="aiming.skill.targeting ? targetingSummary(aiming.skill.targeting) : undefined"
+                  :busy="rolling"
+                  @cancel="stopAiming"
+                  @confirm="confirmAim"
+                />
                 <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
                 <div
-                  v-if="tool === 'move' && (selected || multiSelect)"
+                  v-if="!aiming && tool === 'move' && (selected || multiSelect)"
                   class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
                   role="status"
                   data-testid="selection-bar"
@@ -326,7 +338,7 @@
                 </div>
                 <!-- Visão (o Mestre define; só com a névoa ligada): a barra ---°---°--- em cima das ferramentas -->
                 <TokenVisionPicker
-                  v-if="isMaster && table.board.fog.enabled && selected && selection.length <= 1"
+                  v-if="!aiming && isMaster && table.board.fog.enabled && selected && selection.length <= 1"
                   class="sm:self-center"
                   :vision="selected.vision"
                   :name="selected.name"
@@ -335,6 +347,7 @@
                   @preview-end="previewVision = undefined"
                 />
                 <BoardToolbar
+                  v-if="!aiming"
                   v-model:tool="tool"
                   v-model:shape="drawShape"
                   v-model:color="drawColor"
@@ -504,6 +517,7 @@ import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
 import { copyPasteShortcut, tokensToPaste, type TokenMove } from '@/domain/selection'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
 import TokenVisionPicker from '@/components/table/TokenVisionPicker.vue'
+import SkillAimBar from '@/components/table/SkillAimBar.vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -540,6 +554,7 @@ import { readImageAspect } from '@/utils/image'
 import { RESULT_MS, rollFaces, rollLines, TUMBLE_MS } from '@/domain/dice-tray'
 import { allIn3D, dice3DSettleMs, toDice3D, type Die3D } from '@/domain/dice-3d'
 import { skillUseProblem } from '@/domain/skill-use'
+import { targetingSummary, toggleTarget } from '@/domain/skill-targeting'
 import { isBrush, pushFogShape } from '@/domain/fog'
 import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
@@ -1841,10 +1856,89 @@ async function useSkill(skill: SheetSkill, upgrade = false) {
     toast.error(`${problem}.`)
     return
   }
-  const used = await roll({ tokenId: token.id, skillId: skill.id, skillOrigin: skill.origin, ...(upgrade ? { upgrade: true } : {}) })
+  // Habilidade com alvos: primeiro a pessoa toca nas peças afetadas (modo de mirar)
+  if (skill.targeting) {
+    startAiming(token, skill, upgrade)
+    return
+  }
+  await sendSkill(token, skill, upgrade)
+}
+
+async function sendSkill(token: BoardToken, skill: SheetSkill, upgrade: boolean, targetTokenIds?: number[]) {
+  const used = await roll({
+    tokenId: token.id,
+    skillId: skill.id,
+    skillOrigin: skill.origin,
+    ...(upgrade ? { upgrade: true } : {}),
+    ...(targetTokenIds ? { targetTokenIds } : {}),
+  })
   // Fora do RPG Maker, a habilidade pode ter gastado um Recurso da ficha: a ficha aberta se atualiza
   if (used && token.spark === null && skill.resourceField && skill.resourceCost > 0) void loadSheet()
+  return used
 }
+
+// ── Habilidade com alvos: modo de mirar ─────────────────────
+
+/**
+ * Habilidade esperando os alvos (pedido do autor em 2026-12-14): quem usa, a habilidade, se é
+ * aprimorada, as peças escolhidas e o painel que estava aberto (no celular ele fecha enquanto
+ * a pessoa mira e volta depois). `null` = fora do modo.
+ */
+const aiming = ref<{ tokenId: number; skill: SheetSkill; upgrade: boolean; targets: number[]; panel: Panel | null } | null>(null)
+const aimTargets = computed(() => aiming.value?.targets ?? null)
+
+function startAiming(token: BoardToken, skill: SheetSkill, upgrade: boolean) {
+  aiming.value = { tokenId: token.id, skill, upgrade, targets: [], panel: panel.value }
+  tool.value = 'move'
+  // No celular, a gaveta de baixo cobre o mapa
+  if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
+}
+
+function stopAiming() {
+  const before = aiming.value
+  aiming.value = null
+  if (before?.panel && !panel.value) panel.value = before.panel
+}
+
+/** Tocou numa peça no modo de mirar: entra ou sai dos alvos (peça morta não entra). */
+function aimAt(id: number) {
+  const current = aiming.value
+  const token = table.value?.board.tokens.find((t) => t.id === id)
+  if (!current || !token) return
+  if (token.dead && !current.targets.includes(id)) {
+    toast.error(`${token.name} está fora de combate.`)
+    return
+  }
+  aiming.value = { ...current, targets: toggleTarget(current.targets, id) }
+}
+
+async function confirmAim() {
+  const current = aiming.value
+  const token = table.value?.board.tokens.find((t) => t.id === current?.tokenId)
+  if (!current || !token) return stopAiming()
+  // Só as peças que ainda estão no mapa
+  const targets = current.targets.filter((id) => table.value?.board.tokens.some((t) => t.id === id))
+  if (!targets.length) return
+  if (await sendSkill(token, current.skill, current.upgrade, targets)) stopAiming()
+}
+
+/** Esc cancela a mira. */
+function onAimKey(event: KeyboardEvent) {
+  if (event.key === 'Escape' && aiming.value) {
+    event.preventDefault()
+    stopAiming()
+  }
+}
+window.addEventListener('keydown', onAimKey)
+onBeforeUnmount(() => window.removeEventListener('keydown', onAimKey))
+
+// A peça que usa a habilidade saiu do mapa (ou a cena mudou): a mira acaba
+watch(
+  () => aiming.value !== null && !!table.value?.board.tokens.some((t) => t.id === aiming.value?.tokenId),
+  (stillThere) => {
+    if (aiming.value && !stillThere) stopAiming()
+  },
+)
 
 async function addMacro(input: { name: string; formula: string }) {
   const token = sheetToken.value

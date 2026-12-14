@@ -95,9 +95,14 @@
       <span v-if="roll.skill.upgraded" class="text-ember" data-testid="skill-upgraded">Aprimorada<template v-if="roll.skill.emberCost"> · −{{ roll.skill.emberCost }} Brasa</template></span>
     </p>
     <div v-if="skillDamage" class="rounded-md border border-line-strong bg-surface px-2.5 py-2" data-testid="skill-damage">
-      <RollResultView :roll="skillDamage" total-label="Dano" />
+      <RollResultView :roll="skillDamage" :total-label="roll.skill.targetRoll === 'CURA' ? 'Cura' : 'Dano'" />
     </div>
     <p v-else-if="test && roll.skill.damageFormula" class="text-xs text-fg-muted">Sem dano: a habilidade falhou ({{ roll.skill.damageFormula }} não foi rolado).</p>
+    <!-- Habilidade com alvos: o efeito que entrou neles (os nomes dos alvos estão no texto da mensagem) -->
+    <p v-if="roll.skill.effect && effectLanded" class="flex items-center gap-1.5 text-xs font-semibold text-fg-muted" data-testid="skill-effect">
+      <EffectBadge :effect="{ ...roll.skill.effect, perTurn: 0 }" size="xs" />
+      {{ roll.skill.effect.name }} nos alvos
+    </p>
   </div>
 
   <p v-else-if="natural && !roll.repeat?.length" class="mt-1 text-xs font-bold" :class="natural === 'critical' ? 'text-success' : 'text-danger'">
@@ -109,6 +114,7 @@
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import DieFaceView from './DieFaceView.vue'
+import EffectBadge from './EffectBadge.vue'
 import { describeRoll, naturalResult } from '@/domain/dice'
 import { TEST_MODE_LABELS, TEST_OUTCOMES } from '@/domain/test-rules'
 import type { RollResult } from '@/types/play.types'
@@ -134,6 +140,8 @@ const skillDamage = computed<RollResult | null>(() => {
   const { formula, terms, total } = props.roll
   return terms.length ? { formula, terms, total } : null
 })
+/** O efeito da habilidade entrou em pelo menos um alvo (vivo e com espaço para mais um efeito). */
+const effectLanded = computed(() => props.roll.skill?.targets?.some((t) => !t.dead && !t.full) ?? false)
 /** Sem nível (d20 + valor): o Mestre compara o total com a dificuldade. */
 const UNDECIDED = { label: 'Compare com a dificuldade', tone: 'muted' } as const
 const outcome = computed(() => (test.value?.outcome ? TEST_OUTCOMES[test.value.outcome] : UNDECIDED))

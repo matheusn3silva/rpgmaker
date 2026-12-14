@@ -54,7 +54,7 @@ const CAVALEIRO = cls({
 })
 
 function skill(over: Partial<SkillDraft> = {}): SkillDraft {
-  return { tempId: 't1', type: 'ATIVA_ACAO', name: 'Golpe', description: 'Bate', sparkCost: 2, emberCost: 1, upgradeDescription: 'Bate mais', resourceField: null, resourceCost: 0, ...over }
+  return { tempId: 't1', type: 'ATIVA_ACAO', name: 'Golpe', description: 'Bate', sparkCost: 2, emberCost: 1, upgradeDescription: 'Bate mais', resourceField: null, resourceCost: 0, targeting: null, ...over }
 }
 
 describe('listas de classes', () => {
@@ -123,7 +123,7 @@ describe('formulário da classe', () => {
     const detail: RPGClassWithSkills = {
       ...CACADOR,
       canEdit: true,
-      skills: [{ id: 5, name: 'Rastro', type: 'PASSIVA', description: 'Segue', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 }],
+      skills: [{ id: 5, name: 'Rastro', type: 'PASSIVA', description: 'Segue', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0, targeting: null }],
       resources: [],
     }
     expect(classToForm(detail)).toEqual({
@@ -132,7 +132,7 @@ describe('formulário da classe', () => {
       description: 'Força bruta',
       sparkAttribute: 'dexterity',
       isPublic: false,
-      skills: [{ tempId: 's5', id: 5, type: 'PASSIVA', name: 'Rastro', description: 'Segue', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0 }],
+      skills: [{ tempId: 's5', id: 5, type: 'PASSIVA', name: 'Rastro', description: 'Segue', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0, targeting: null }],
     })
   })
 
@@ -162,8 +162,8 @@ describe('formulário da classe', () => {
       sparkAttribute: 'dexterity',
       isPublic: false,
       skills: [
-        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 2, upgradeDescription: 'Bate mais', emberCost: 1, resourceField: null, resourceCost: 0 },
-        { name: 'Faro', type: 'PASSIVA', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 },
+        { name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 2, upgradeDescription: 'Bate mais', emberCost: 1, resourceField: null, resourceCost: 0, targeting: null },
+        { name: 'Faro', type: 'PASSIVA', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0, targeting: null },
       ],
     })
   })
@@ -171,7 +171,16 @@ describe('formulário da classe', () => {
   it('payload de outro sistema: sem Centelha, sem custos e sem aprimoramento', () => {
     const payload = classPayload({ ...valid({ systemId: 7, skills: [skill()] }) }, false, true)
     expect(payload).not.toHaveProperty('sparkAttribute')
-    expect(payload.skills).toEqual([{ name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0 }])
+    expect(payload.skills).toEqual([{ name: 'Golpe', type: 'ATIVA_ACAO', description: 'Bate', sparkCost: 0, upgradeDescription: null, emberCost: 0, resourceField: null, resourceCost: 0, targeting: null }])
+  })
+
+  it('alvos da habilidade: vão no payload (sem Centelha no efeito fora do RPG Maker); a passiva não leva', () => {
+    const effect = { name: 'Preso', kind: 'DEBUFF' as const, icon: null, maxHp: 0, maxSpark: 3, test: null, perTurn: 0, turns: 1, skipTurn: true }
+    const targeting = { roll: 'DANO' as const, effect }
+    const other = classPayload(valid({ systemId: 7, skills: [skill({ targeting })] }), false, true)
+    expect(other.skills[0]!.targeting).toEqual({ roll: 'DANO', effect: { ...effect, maxSpark: 0 } })
+    const rpgMaker = classPayload(valid({ skills: [skill({ targeting }), skill({ tempId: 't2', name: 'Faro', type: 'PASSIVA', targeting })] }), true, true)
+    expect(rpgMaker.skills.map((s) => s.targeting)).toEqual([{ roll: 'DANO', effect }, null])
   })
 
   it('payload de outro sistema: a habilidade gasta um Recurso da ficha (só um que exista; a passiva não gasta)', () => {

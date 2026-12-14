@@ -14,6 +14,7 @@
 import { isSkillType, DEFAULT_SKILL_TYPE, type SkillTypeKey } from '../../characters/domain/skill-types'
 import type { SheetField } from '../../systems/domain/sheet-template'
 import { normalizeSkillResource } from '../../systems/domain/skill-resource'
+import { normalizeSkillTargeting, type SkillTargeting } from '../../tables/domain/skill-targeting'
 
 export const CLASS_LIMITS = {
   name: 50,
@@ -62,6 +63,8 @@ export interface ClassSkillInput {
   emberCost?: number
   resourceField?: string | null
   resourceCost?: number
+  /** Alvos e efeito na mesa (`tables/domain/skill-targeting.ts`). */
+  targeting?: unknown
 }
 
 export interface ClassSkillData {
@@ -73,6 +76,7 @@ export interface ClassSkillData {
   emberCost: number
   resourceField: string | null
   resourceCost: number
+  targeting: SkillTargeting | null
 }
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -119,6 +123,7 @@ export function normalizeClassSkills(
       upgradeDescription: upgrade,
       emberCost: upgrade ? clampCost(item.emberCost) : 0,
       ...resource.value,
+      targeting: normalizeSkillTargeting(item.targeting, type),
     })
   }
   return { ok: true, value: skills }
