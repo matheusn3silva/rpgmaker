@@ -3,6 +3,14 @@ import { computed, onScopeDispose, readonly, ref } from 'vue'
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
 
 /**
+ * O aparelho pede "reduzir movimento" agora (leitura única, para as preferências salvas: Dados 3D
+ * e Fundo animado). Sem `matchMedia`, como nos testes, trata como não.
+ */
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(REDUCED_QUERY).matches
+}
+
+/**
  * "Ver animação" vale para a sessão toda: depois do toque (no tutorial ou nos
  * dados da mesa), todos os temas do tutorial animam e os dados rolam. Recarregar
  * a página volta a respeitar o aparelho.

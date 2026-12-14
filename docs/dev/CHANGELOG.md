@@ -18,6 +18,20 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: fundo animado de brasas subindo  (branch `feat/fundo-de-brasas`)
+- **Onde:**
+  - `domain/embers.ts` (novo): a preferência (`embersEnabled`, `EMBERS_STORAGE_KEY`), quantas brasas cabem na área (`emberCount`: uma a cada 28 mil px², entre 10 e 48), nascimento, passo, balanço, brilho e fim de cada brasa (`spawnEmber`, `stepEmber`, `emberDrawX`, `emberAlpha`, `isEmberGone`), a leitura da cor (`parseRgbTriplet`), o limite de densidade de pixels (`MAX_EMBER_DPR`) e o maior passo de tempo (`MAX_FRAME_SECONDS`).
+  - `components/ui/EmberBackground.vue` (novo): `<canvas>` num `<div>` sem cliques. O brilho é desenhado uma vez (gradiente radial) e copiado com `drawImage`. Para com a aba escondida (`visibilitychange`), acompanha o tamanho (`ResizeObserver`) e refaz a cor ao trocar o tema.
+  - `stores/embers.store.ts` (novo): a escolha, salva no aparelho (`rpgmaker.embers`).
+  - `composables/useReducedMotion.ts`: `prefersReducedMotion()` exportado, usado pelas duas stores (saiu a cópia do `dice3d.store.ts`).
+  - `components/ui/BaseSwitch.vue` (novo, saiu do `TableSettings`): a chave com nome e explicação, usada nos Dados 3D e no Fundo animado.
+  - `layouts/AppLayout.vue` (fundo fixo ao lado do menu, fora da Mesa) e `layouts/AuthLayout.vue`. `views/settings/AccountSettingsView.vue` (chave na aba Tema, com o aviso de "reduzir movimento").
+  - `assets/main.css`: `--c-embers` e `--embers-opacity` por tema.
+  - `domain/tutorial.ts` (Configurações), `README.md`, `CLAUDE.md` e `docs/dev/FRONTEND.md`.
+- **O quê:** brasas subindo atrás do conteúdo em todas as telas menos a Mesa, com a cor do tema. Ligado por padrão, menos em quem pede "reduzir movimento" (como os Dados 3D); a chave fica em Configurações → Tema.
+- **Por quê:** pedido do autor em 2026-12-14 ("da pra colocar um fundo animado que lembre rpg na tela?"). Ele escolheu "brasas subindo", em todas as telas menos a Mesa, com a chave em Configurações e desligado com "reduzir movimento".
+- **Impacto:** só visual. Até 48 brasas por quadro, num canvas com no máximo 1,5× de densidade, parado com a aba escondida. No PC do autor (Windows com "reduzir movimento") o fundo começa desligado. Testes: `tests/domain/embers.test.ts` (regras, store e `BaseSwitch`); `table-settings.test.ts` segue passando com o `BaseSwitch`.
+
 ### feat: uma cor e um ícone para cada menu, e o cursor de mão nos botões  (branch `feat/cor-por-menu`)
 - **Onde:**
   - `domain/sections.ts` (novo): `SECTION_KEYS`, `SECTIONS` (nome, ícone, caminho e o nome da cor de cada menu), `NAV_SECTIONS` e `sectionForPath(path)`.

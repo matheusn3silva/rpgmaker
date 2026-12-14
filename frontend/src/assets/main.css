@@ -854,6 +854,31 @@ html.vtt.dark .frame {
 }
 
 /*
+ * Fundo animado de brasas (pedido do autor em 2026-12-14; components/ui/EmberBackground.vue):
+ * a cor (r g b) e a força de cada tema. Fraco de propósito: fica atrás do conteúdo.
+ */
+:root {
+  --c-embers: 194 65 12;
+  --embers-opacity: 0.45;
+}
+.dark {
+  --c-embers: 251 146 60;
+  --embers-opacity: 0.6;
+}
+.dark.roxo {
+  --c-embers: 238 181 143;
+  --embers-opacity: 0.5;
+}
+.dark.madeira {
+  --c-embers: 245 170 80;
+  --embers-opacity: 0.6;
+}
+.madeira-clara {
+  --c-embers: 150 62 18;
+  --embers-opacity: 0.45;
+}
+
+/*
  * Tema MADEIRA (pedido do autor em 2026-12-06 e mantido por ele): as mesmas cores servem para
  *  - a página toda, nos temas `madeira` (escura, junto com `.dark`) e `madeira-clara`;
  * Contraste: escura, texto ≈ 9,4:1 (secundário ≈ 7,4:1; apagado ≈ 5,4:1);
