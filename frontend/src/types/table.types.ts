@@ -6,10 +6,33 @@ import type { QuickRoll, SavedSheetField } from './system.types'
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
 /** Efeito de combate na peça (buff = bom, debuff = ruim). Ver `domain/token-effects.ts`. */
+/** Ícone de efeito (a lista do servidor, `EFFECT_ICONS` em tables/domain/token-effects.ts). */
+export type EffectIcon =
+  | 'poison'
+  | 'bleed'
+  | 'burn'
+  | 'freeze'
+  | 'stun'
+  | 'blind'
+  | 'fear'
+  | 'prone'
+  | 'weak'
+  | 'curse'
+  | 'blessed'
+  | 'focus'
+  | 'strong'
+  | 'protected'
+  | 'regen'
+  | 'invisible'
+  | 'haste'
+  | 'inspired'
+
 export interface TokenEffect {
   id: string
   name: string
   kind: 'BUFF' | 'DEBUFF'
+  /** Ícone (`null` = a bolinha mostra a inicial do nome; efeitos de antes de 2026-12-13). */
+  icon: EffectIcon | null
   /** Soma na Vida máxima (já incluída em `maxHp`). 0 quando a Vida da peça é segredo. */
   maxHp: number
   /** Soma na Centelha máxima (já incluída em `maxSpark`). */

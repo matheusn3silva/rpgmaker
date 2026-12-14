@@ -19,6 +19,11 @@ describe('TablePolicy', () => {
     expect(TablePolicy.canControlToken('JOGADOR', false)).toBe(false)
   })
 
+  it('dano, cura e efeitos: qualquer pessoa da mesa, em qualquer peça (decisão de 2026-12-13)', () => {
+    expect(TablePolicy.canAffectToken('MESTRE')).toBe(true)
+    expect(TablePolicy.canAffectToken('JOGADOR')).toBe(true)
+  })
+
   it('criaturas e limpar desenhos são do Mestre', () => {
     expect(TablePolicy.canAddCreature('MESTRE')).toBe(true)
     expect(TablePolicy.canAddCreature('JOGADOR')).toBe(false)

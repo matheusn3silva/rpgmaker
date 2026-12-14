@@ -65,7 +65,43 @@ const SYSTEM_SHEET = {
 
 function mountPanel(s: TableSheet) {
   return mount(SheetPanel, {
-    props: { options: [token], token, sheet: s, loading: false, rolling: false, testRule: 'D100_ABAIXO', tokenId: 4 },
+    props: {
+      options: [token],
+      others: [],
+      token,
+      fullSheet: true,
+      canControl: true,
+      showHp: true,
+      combatBusy: false,
+      sheet: s,
+      loading: false,
+      rolling: false,
+      testRule: 'D100_ABAIXO',
+      tokenId: 4,
+    },
+  })
+}
+
+/** Criatura do Mestre (ou personagem de outra pessoa): a Ficha só com o Combate. */
+function mountOther(over: Partial<BoardToken> = {}, props: Partial<{ canControl: boolean; showHp: boolean }> = {}) {
+  const wolf: BoardToken = { ...token, id: 9, name: 'Lobo', ownerId: 1, character: null, spark: null, maxSpark: null, embers: null, maxEmbers: null, ...over }
+  return mount(SheetPanel, {
+    props: {
+      options: [token],
+      others: [wolf],
+      token: wolf,
+      fullSheet: false,
+      canControl: false,
+      showHp: false,
+      combatBusy: false,
+      sheet: null,
+      loading: false,
+      rolling: false,
+      testRule: 'D20_TABELA',
+      tokenId: 9,
+      tab: 'sheet' as const,
+      ...props,
+    },
   })
 }
 
@@ -263,6 +299,31 @@ describe('SheetPanel — abas Atributos, Habilidades e Inventário', () => {
     await wrapper.setProps({ tab: 'sheet' })
     const saved = wrapper.emitted('save-inventory')!
     expect(saved[0]!.slice(0, 2)).toEqual([4, 'Corda e lanterna'])
+  })
+
+  test('o seu personagem tem as quatro abas, com o Combate depois do Inventário', () => {
+    const tabs = mountPanel(withStatus).findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs).toEqual(['Ficha', 'Habilidades', 'Inventário', 'Combate'])
+  })
+
+  test('criatura (ou personagem de outro): só a aba Combate, com dano, cura e efeitos', async () => {
+    const wrapper = mountOther()
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
+    expect(wrapper.get('[data-testid="sheet-combat-title"]').text()).toBe('Combate')
+    expect(wrapper.get('[data-testid="sheet-hero"]').text()).toContain('Lobo')
+    // A Vida do Lobo é segredo: sem barra; mesmo assim, o dano vai
+    expect(wrapper.text()).not.toContain('Vida')
+    await wrapper.get('[data-testid="hit-amount"]').setValue('3')
+    await wrapper.get('form[aria-label="Dano ou cura"]').trigger('submit')
+    expect(wrapper.emitted('hit')).toEqual([[{ kind: 'DANO', amount: 3 }]])
+    // Escudo é só de quem controla a peça
+    expect(wrapper.find('[data-testid="shield-row"]').exists()).toBe(false)
+  })
+
+  test('na aba Combate do Mestre, o escudo da criatura muda pela Ficha', async () => {
+    const wrapper = mountOther({}, { canControl: true, showHp: true })
+    await wrapper.get('button[aria-label="Aumentar escudo"]').trigger('click')
+    expect(wrapper.emitted('update')).toEqual([[{ shield: token.shield + 1 }]])
   })
 
   test('sistema sem Atributos: a primeira aba se chama Ficha', () => {

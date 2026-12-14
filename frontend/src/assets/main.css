@@ -442,7 +442,8 @@
   /*
    * Dica dos botões da Mesa (`data-tip`): aparece ao passar o mouse ou com o foco do
    * teclado, com uma pequena animação. Abre para cima (barra de baixo); dentro de
-   * `.tips-down`, para baixo (barra de cima); `data-tip-end` alinha pela direita.
+   * `.tips-down`, para baixo (barra de cima); `data-tip-end` alinha pela direita e
+   * `data-tip-start`, pela esquerda (para não passar da borda de um painel com rolagem).
    * Em telas de toque não há "passar o mouse": a dica não aparece.
    */
   [data-tip] {
@@ -486,6 +487,10 @@
     right: 0;
     translate: 0 -0.25rem;
   }
+  [data-tip][data-tip-start]::after {
+    left: 0;
+    translate: 0 -0.25rem;
+  }
   [data-tip]:hover::after,
   [data-tip]:focus-visible::after {
     opacity: 1;
@@ -493,7 +498,9 @@
     transition-delay: 250ms;
   }
   [data-tip][data-tip-end]:hover::after,
-  [data-tip][data-tip-end]:focus-visible::after {
+  [data-tip][data-tip-end]:focus-visible::after,
+  [data-tip][data-tip-start]:hover::after,
+  [data-tip][data-tip-start]:focus-visible::after {
     translate: 0 0;
   }
   @media (hover: none) {

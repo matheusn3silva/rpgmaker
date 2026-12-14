@@ -70,10 +70,14 @@ describe('menus de cima da mesa', () => {
 })
 
 describe('abas da Ficha', () => {
-  it('Atributos, Habilidades e Inventário são abas da Ficha', () => {
+  it('Atributos, Habilidades, Inventário e Combate são abas da Ficha', () => {
     expect(isSheetTab('sheet')).toBe(true)
     expect(isSheetTab('skills')).toBe(true)
     expect(isSheetTab('inventory')).toBe(true)
+    expect(isSheetTab('combat')).toBe(true)
+    // O Combate também fica fora da barra e acende a Ficha
+    expect(BAR_PANEL_IDS).not.toContain('combat')
+    expect(barPanelOf('combat')).toBe('sheet')
     expect(isSheetTab('battle')).toBe(false)
     expect(isSheetTab(null)).toBe(false)
   })

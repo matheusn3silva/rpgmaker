@@ -8,6 +8,7 @@ import {
   tickMessage,
   modifiedMax,
   normalizeEffect,
+  EFFECT_ICONS,
   readEffects,
   storedAfterMaxChange,
   testEffectNames,
@@ -15,7 +16,7 @@ import {
   type TokenEffect,
 } from './token-effects'
 
-const effect = (over: Partial<TokenEffect> = {}): TokenEffect => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, ...over })
+const effect = (over: Partial<TokenEffect> = {}): TokenEffect => ({ id: 'a1', name: 'Bênção', kind: 'BUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, ...over })
 
 describe('applyDamage (escudo absorve primeiro)', () => {
   it('sem escudo, tira da Vida', () => {
@@ -107,7 +108,15 @@ describe('testModeWithEffects (vantagem e desvantagem se anulam)', () => {
 describe('normalizeEffect e readEffects', () => {
   it('apara o nome e limita os números', () => {
     const e = normalizeEffect('x1', { name: '  Fúria  ', kind: 'BUFF', maxHp: 5000, maxSpark: -5000, test: 'VANTAGEM' })
-    expect(e).toEqual({ id: 'x1', name: 'Fúria', kind: 'BUFF', maxHp: EFFECT_LIMITS.modifier, maxSpark: -EFFECT_LIMITS.modifier, test: 'VANTAGEM', perTurn: 0, turns: null })
+    expect(e).toEqual({ id: 'x1', name: 'Fúria', kind: 'BUFF', icon: null, maxHp: EFFECT_LIMITS.modifier, maxSpark: -EFFECT_LIMITS.modifier, test: 'VANTAGEM', perTurn: 0, turns: null })
+  })
+
+  it('guarda o ícone da lista; ícone desconhecido vira nenhum (a bolinha mostra a inicial)', () => {
+    const base = { name: 'Sangrando', kind: 'DEBUFF' as const, maxHp: 0, maxSpark: 0, test: null }
+    expect(normalizeEffect('x1', { ...base, icon: 'bleed' }).icon).toBe('bleed')
+    expect(normalizeEffect('x1', { ...base, icon: 'bomba' as never }).icon).toBeNull()
+    expect(normalizeEffect('x1', base).icon).toBeNull()
+    expect(EFFECT_ICONS).toHaveLength(new Set(EFFECT_ICONS).size)
   })
 
   it('tipo ou teste desconhecidos viram ruim / nenhum', () => {
@@ -121,7 +130,7 @@ describe('normalizeEffect e readEffects', () => {
   })
 
   it('números faltando viram 0', () => {
-    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])).toEqual([{ id: 'c', name: 'Caído', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }])
+    expect(readEffects([{ id: 'c', name: 'Caído', kind: 'DEBUFF' }])).toEqual([{ id: 'c', name: 'Caído', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }])
   })
 })
 

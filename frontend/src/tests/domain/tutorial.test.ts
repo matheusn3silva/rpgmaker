@@ -53,6 +53,7 @@ describe('topicForPanel', () => {
     expect(topicForPanel('pieces')).toBe('pieces')
     expect(topicForPanel('chat')).toBe('chat')
     expect(topicForPanel('table')).toBe('table-settings')
+    expect(topicForPanel('combat')).toBe('combat')
   })
 
   it('sem painel: o tema da ferramenta (desenho, mapa); senão, o tabuleiro', () => {

@@ -118,12 +118,10 @@
 
         <!-- Efeitos: uma bolinha por efeito (verde = bom, vermelha = ruim), até 3 e o resto em número -->
         <span v-if="token.effects.length" class="pointer-events-none absolute -top-0.5 -right-0.5 flex items-center gap-0.5" data-testid="token-effects">
-          <span
-            v-for="effect in token.effects.slice(0, 3)"
-            :key="effect.id"
-            class="size-3.5 rounded-full border-2 border-surface shadow"
-            :class="effect.kind === 'BUFF' ? 'bg-success' : 'bg-danger'"
-          />
+          <!-- Os mesmos ícones da aba Combate, pequenos, num fundo sólido para aparecer sobre o mapa -->
+          <span v-for="effect in token.effects.slice(0, 3)" :key="effect.id" class="rounded-full bg-surface shadow">
+            <EffectBadge :effect="effect" size="xs" />
+          </span>
           <span v-if="token.effects.length > 3" class="rounded-full border border-line bg-surface px-1 text-[11px] leading-4 font-bold text-fg">
             +{{ token.effects.length - 3 }}
           </span>
@@ -221,6 +219,7 @@ import {
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
 import { hpWithShield } from '@/domain/token-effects'
+import EffectBadge from './EffectBadge.vue'
 import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
 import { isTypingTarget } from '@/domain/drawing-history'
