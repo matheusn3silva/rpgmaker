@@ -14,6 +14,7 @@ import { ClassesModule } from './modules/classes/classes.module'
 import { ProficienciesModule } from './modules/proficiencies/proficiencies.module'
 import { SystemsModule } from './modules/systems/systems.module'
 import { CreaturesModule } from './modules/creatures/creatures.module'
+import { NpcsModule } from './modules/npcs/npcs.module'
 import { WorldsModule } from './modules/worlds/worlds.module'
 import { TablesModule } from './modules/tables/tables.module'
 import { UsersModule } from './modules/users/users.module'
@@ -43,6 +44,7 @@ import { PrismaModule } from './prisma/prisma.module'
     TablesModule,
     SystemsModule,
     CreaturesModule,
+    NpcsModule,
     WorldsModule,
   ],
   providers: [

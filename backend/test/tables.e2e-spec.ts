@@ -315,7 +315,7 @@ describe('tabuleiro', () => {
     expect(res.status).toBe(404)
   })
 
-  it('só o Mestre coloca criaturas (NPCs)', async () => {
+  it('só o Mestre coloca criaturas', async () => {
     const { master, player, table } = await tableWithPlayer()
     const wolf = await place(master, table.id, { name: 'Lobo', maxHp: 14, x: -3, y: 5 })
     expect(wolf.status).toBe(201)

@@ -4,7 +4,6 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
 import { calculatedStatus } from './domain/derived-stats'
-import { npcOf, type CharacterKind } from './domain/npc-sheet'
 import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { hasPart, readBaseParts, readLifeField } from '../systems/domain/base-parts'
@@ -30,10 +29,9 @@ export class CharactersService {
     private readonly tableEvents: TableEvents,
   ) {}
 
-  async list(userId: number, page: number, limit: number, filter: { kind?: CharacterKind; systemId?: number; worldId?: number } = {}) {
+  async list(userId: number, page: number, limit: number, filter: { systemId?: number; worldId?: number } = {}) {
     const where = {
       userId,
-      ...(filter.kind && { kind: filter.kind }),
       ...(filter.systemId && { systemId: filter.systemId }),
       // 0 = só as fichas sem mundo
       ...(filter.worldId !== undefined && { worldId: filter.worldId || null }),
@@ -73,7 +71,6 @@ export class CharactersService {
       system: { ...character.system, sheetFields, baseParts, lifeField: readLifeField(sheetFields, baseParts, character.system.lifeField) },
       /** Valores só dos campos que o sistema tem hoje. */
       systemSheet: readSheetValues(sheetFields, character.systemSheet),
-      npc: npcOf(character.kind, character.npc),
       class_name: character.class?.name ?? null,
       archetype: character.class?.archetype ?? null,
       sparkFormula: character.class?.sparkFormula ?? null,

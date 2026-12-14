@@ -1,7 +1,6 @@
-import { Prisma, type ArchetypeType } from '@prisma/client'
+import type { ArchetypeType, Prisma } from '@prisma/client'
 import { ATTRIBUTE_KEYS, AttributeValues, DEFAULT_ATTRIBUTE_VALUE } from './domain/attributes'
 import { calculatedStatus, resolveStatus, type EditableStatus } from './domain/derived-stats'
-import { normalizeNpc } from './domain/npc-sheet'
 import { readBaseParts } from '../systems/domain/base-parts'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
 
@@ -28,15 +27,7 @@ export class CharacterMapper {
       coins: dto.coins ?? 0,
       height: dto.height ?? 0,
       weight: dto.weight ?? 0,
-      kind: dto.kind ?? 'PERSONAGEM',
-      npc: CharacterMapper.toNpcData(dto),
     }
-  }
-
-  /** Ficha de NPC normalizada; Personagem não guarda ficha (null no banco). */
-  static toNpcData(dto: CharacterInputDto): Prisma.InputJsonValue | typeof Prisma.DbNull {
-    const npc = normalizeNpc(dto.kind ?? 'PERSONAGEM', dto.npc)
-    return npc ? (npc as unknown as Prisma.InputJsonValue) : Prisma.DbNull
   }
 
   static toAttributes(dto: CharacterInputDto): AttributeValues {
@@ -77,7 +68,6 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
   return {
     id: c.id,
     name: c.name,
-    kind: c.kind,
     occupation: c.occupation,
     race: c.race,
     level: c.level,

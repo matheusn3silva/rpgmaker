@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**NPCs com menu próprio**
+- Os NPCs ganharam o menu **NPCs**, ao lado do Bestiário. Só o Mestre cria e vê a ficha deles.
+- A ficha é a ficha de NPC do sistema: nome, imagem, ocupação, personalidade, **Vida**, **Movimento** e **DES** (para a iniciativa), mais localização, aparência, motivação, segredo, relação com os jogadores e notas. O **NPC Importante** tem também vários segredos, papel na história, histórico, conexões, ganchos e arco. O combate (Defesa e ataques) é opcional.
+- Na mesa, o Mestre coloca o NPC pela aba **Peças**, em **NPCs**. Tocando na peça, ele vê a **Ficha de NPC** e rola o dano dos ataques. Os jogadores veem só a peça, sem a ficha e sem a Vida.
+- A tela de **Personagens** agora é só dos personagens de jogador: saíram o filtro de tipo e o botão **Novo NPC**. Um NPC não vira personagem, nem o contrário.
+- Os NPCs que você já tinha mudaram sozinhos para o menu novo, com foto, Vida, Movimento, DES e a ficha de NPC. A história deles foi para as **Notas do Mestre**. Os atributos, perícias e habilidades deles saíram, porque a ficha de NPC não usa.
+
 **Iniciativa por teste**
 - A iniciativa agora é um **teste de DES**. No painel **Batalha**, o Mestre marca quem entra e toca em **Rolar iniciativa**.
 - Para os jogadores, o pedido aparece sozinho: a barra da batalha mostra **Rolar iniciativa** e o app avisa. O resultado vai para o chat.

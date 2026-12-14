@@ -15,14 +15,13 @@
         </BaseButton>
         <input ref="fileInput" type="file" accept=".json,application/json" class="sr-only" tabindex="-1" @change="onImportFile" />
         <BaseButton :to="newLink">
-          <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">{{ store.kind === 'NPC' ? 'Novo NPC' : 'Novo personagem' }}</span><span class="sm:hidden">Novo</span>
+          <AppIcon name="plus" :size="16" /> <span class="hidden sm:inline">Novo personagem</span><span class="sm:hidden">Novo</span>
         </BaseButton>
       </div>
     </header>
 
-    <!-- Personagens de jogador e NPCs (do Mestre) -->
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <FilterChips :model-value="store.kind" label="Tipo" :options="KIND_FILTERS" @update:model-value="changeKind" />
+    <!-- Filtros (NPCs ficam no menu NPCs) -->
+    <div v-if="systems.length > 1 || worlds.length" class="mb-5 flex flex-wrap items-end gap-3">
       <!-- Fichas separadas por sistema de RPG (só aparece quando há mais de um sistema) -->
       <BaseSelect
         v-if="systems.length > 1"
@@ -55,7 +54,7 @@
     <StateMessage v-else-if="store.characters.length === 0" icon="users">
       {{ emptyLabel }}
       <template #action>
-        <BaseButton :to="newLink">{{ store.kind === 'NPC' ? 'Criar um NPC' : 'Criar meu primeiro personagem' }}</BaseButton>
+        <BaseButton :to="newLink">Criar meu primeiro personagem</BaseButton>
       </template>
     </StateMessage>
 
@@ -115,7 +114,6 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
-import FilterChips from '@/components/ui/FilterChips.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
 import { systemsApi } from '@/api/systems.api'
 import { systemFilterOptions } from '@/domain/systems'
@@ -123,7 +121,6 @@ import { worldsApi } from '@/api/worlds.api'
 import { NO_WORLD, worldSelectFilterOptions } from '@/domain/worlds'
 import type { WorldSummary } from '@/types/world.types'
 import type { SystemSummary } from '@/types/system.types'
-import { KIND_FILTERS, type KindFilter } from '@/domain/npc'
 import { useCharacterStore } from '@/stores/character.store'
 import { useToast } from '@/composables/useToast'
 import { readCharacterFile, setPendingImport } from '@/composables/useCharacterImport'
@@ -139,14 +136,12 @@ const currentPage = computed(() => store.pagination?.page ?? 1)
 
 const totalLabel = computed(() => {
   const total = store.pagination?.total ?? 0
-  if (store.kind === 'NPC') return `${total} ${total === 1 ? 'NPC' : 'NPCs'}`
   return `${total} ${total === 1 ? 'personagem' : 'personagens'}`
 })
 
-/** "Novo" já vem com o tipo e o sistema do filtro. */
+/** "Novo" já vem com o sistema do filtro. */
 const newLink = computed(() => {
   const query = new URLSearchParams()
-  if (store.kind === 'NPC') query.set('kind', 'NPC')
   if (store.systemId) query.set('systemId', String(store.systemId))
   const qs = query.toString()
   return qs ? `/characters/new?${qs}` : '/characters/new'
@@ -156,7 +151,7 @@ const systems = ref<SystemSummary[]>([])
 const worlds = ref<WorldSummary[]>([])
 
 const emptyLabel = computed(() => {
-  const what = store.kind === 'NPC' ? 'Nenhum NPC' : 'Nenhum personagem'
+  const what = 'Nenhum personagem'
   const system = store.systemId ? systems.value.find((s) => s.id === store.systemId) : null
   const world = store.worldId > 0 ? worlds.value.find((w) => w.id === store.worldId) : null
   if (world) return `${what} em ${world.name} ainda.`
@@ -171,11 +166,6 @@ function changeSystem(id: number) {
 
 function changeWorld(id: number) {
   store.worldId = id
-  store.fetchCharacters(1)
-}
-
-function changeKind(kind: KindFilter) {
-  store.kind = kind
   store.fetchCharacters(1)
 }
 

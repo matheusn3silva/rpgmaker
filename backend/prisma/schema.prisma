@@ -59,6 +59,7 @@ model User {
   journalEntries   TableJournalEntry[]
   rpgSystems       RpgSystem[]
   creatures        Creature[]
+  npcs             Npc[]
   worlds           World[]
 }
 
@@ -90,23 +91,19 @@ model Skill {
 }
 
 model Character {
-  id          Int           @id @default(autoincrement())
-  name        String        @db.VarChar(50)
-  age         Int           @default(0)
-  personality String?       @db.VarChar(50)
-  occupation  String?       @db.VarChar(50)
-  race        String        @db.VarChar(30)
-  coins       Int           @default(0)
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(50)
+  age         Int     @default(0)
+  personality String? @db.VarChar(50)
+  occupation  String? @db.VarChar(50)
+  race        String  @db.VarChar(30)
+  coins       Int     @default(0)
   history     String?
-  height      Float?        @default(0)
-  weight      Float?        @default(0)
-  photoUrl    String?       @db.VarChar(500)
+  height      Float?  @default(0)
+  weight      Float?  @default(0)
+  photoUrl    String? @db.VarChar(500)
   /// Inventário em texto livre (editado na Mesa).
   inventory   String?
-  /// Personagem de jogador ou NPC (do Mestre).
-  kind        CharacterKind @default(PERSONAGEM)
-  /// Ficha de NPC (Secundário ou Importante); só quando kind = NPC. Formato em characters/domain/npc-sheet.ts.
-  npc         Json?
 
   level Int @default(0)
 
@@ -292,6 +289,7 @@ model World {
   tables     GameTable[]
   characters Character[]
   creatures  Creature[]
+  npcs       Npc[]
 
   @@index([ownerId])
 }
@@ -449,7 +447,7 @@ model TableToken {
   ownerId Int
   owner   User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  /// Personagem da peça. `null` = criatura/NPC.
+  /// Personagem da peça. `null` = criatura ou NPC do Mestre.
   characterId Int?
   character   Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
@@ -462,6 +460,10 @@ model TableToken {
   /// criatura do bestiário não tira a peça: ela fica com o nome e a Vida copiados.
   creatureId      Int?
   creature        Creature? @relation(fields: [creatureId], references: [id], onDelete: SetNull)
+  /// NPC do Mestre de onde a peça saiu (imagem e ficha). Apagar o NPC não tira a peça:
+  /// ela fica com o nome, a Vida e a DES copiados.
+  npcId           Int?
+  npc             Npc?      @relation(fields: [npcId], references: [id], onDelete: SetNull)
   /// Usos de Pulso e de Pulso de Brasa já gastos neste combate (criaturas do bestiário).
   pulsesUsed      Int       @default(0)
   emberPulsesUsed Int       @default(0)
@@ -479,14 +481,10 @@ model TableToken {
   @@index([tableId])
   @@index([sceneId])
   @@index([creatureId])
+  @@index([npcId])
 }
 
 /// Tipo de ficha do bestiário (fichas do sistema RPG Maker; creatures/domain/creature-sheet.ts).
-enum CharacterKind {
-  PERSONAGEM
-  NPC
-}
-
 enum CreatureKind {
   MONSTRO
   MINI_CHEFE
@@ -543,6 +541,38 @@ model Creature {
 
 /// Desenho no tabuleiro (traço livre, linha, retângulo ou círculo).
 /// Pontos em casas (fracionárias): [x0, y0, x1, y1, ...].
+/// NPC do Mestre (ficha de NPC do RPG Maker: Secundário ou Importante). Não é ficha de jogador
+/// e não vira uma; entra na mesa pela aba Peças, como as criaturas.
+model Npc {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(50)
+  occupation  String  @default("") @db.VarChar(100)
+  personality String  @default("") @db.VarChar(100)
+  imageUrl    String? @db.VarChar(500)
+  /// Vida (digitada; o NPC não tem atributos).
+  maxHp       Int     @default(10)
+  /// Movimento (digitado; `null` = em branco).
+  movement    Int?
+  /// DES (teste de iniciativa).
+  dexterity   Int     @default(10)
+  /// Ficha de NPC: tipo, localização, aparência, segredos, conexões, combate… (npcs/domain/npc-sheet.ts).
+  sheet       Json    @default("{}")
+
+  ownerId Int
+  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Mundo do NPC (opcional; um mundo do dono). Só entra nas mesas desse mundo (ou sem mundo).
+  worldId Int?
+  world   World? @relation(fields: [worldId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tokens TableToken[]
+
+  @@index([ownerId])
+  @@index([worldId])
+}
+
 model TableDrawing {
   id     Int    @id @default(autoincrement())
   shape  String @db.VarChar(10)

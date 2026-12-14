@@ -1,5 +1,5 @@
 /**
- * Bestiário: criaturas/NPCs que o Mestre salva para usar em qualquer mesa dele.
+ * Bestiário: criaturas que o Mestre salva para usar em qualquer mesa dele (os NPCs ficam em npcs/).
  * Regras puras (sem banco), usadas pelo service e pelos DTOs.
  */
 export const CREATURE_LIMITS = {

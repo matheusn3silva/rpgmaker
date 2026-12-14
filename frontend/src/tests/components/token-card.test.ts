@@ -2,6 +2,8 @@
 import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import TokenCard from '@/components/table/TokenCard.vue'
+import { emptyNpc } from '@/domain/npc'
+import type { Npc } from '@/types/npc.types'
 import type { BoardToken } from '@/types/table.types'
 
 const base: BoardToken = {
@@ -23,6 +25,7 @@ const base: BoardToken = {
   maxEmbers: null,
   character: null,
   creature: null,
+  npc: null,
   pulses: null,
   emberPulses: null,
   shield: 0,
@@ -132,5 +135,46 @@ describe('TokenCard — visão na névoa', () => {
 
   test('o jogador não vê o controle de visão', () => {
     expect(mountCard({ hp: 4 }, { isMaster: false }).find('[data-testid="token-vision"]').exists()).toBe(false)
+  })
+})
+
+describe('TokenCard — NPC do Mestre', () => {
+  const npcToken = { name: 'Capitão Rhys', hp: 18, maxHp: 18, npc: { id: 3, imageUrl: null } }
+  const rhys: Npc = {
+    ...emptyNpc('IMPORTANTE'),
+    id: 3,
+    name: 'Capitão Rhys',
+    occupation: 'Capitão da guarda',
+    personality: 'Desconfiado',
+    imageUrl: null,
+    maxHp: 18,
+    movement: 8,
+    dexterity: 13,
+    world: null,
+    onBoard: 1,
+    secrets: ['Trabalha para a Ordem'],
+    attacks: [{ name: 'Sabre', damage: '1d8', effect: '' }],
+  }
+
+  test('o Mestre vê a ficha de NPC e rola o dano do ataque', async () => {
+    const wrapper = mount(TokenCard, {
+      props: { token: { ...base, ...npcToken }, npc: rhys, ownerName: 'Mestre', isMine: true, canControl: true, showHp: true, isMaster: true },
+      global: { stubs: { RouterLink: true } },
+    })
+    expect(wrapper.text()).toContain('NPC · Capitão da guarda')
+    const sheet = wrapper.find('[data-testid="token-npc-sheet"]')
+    expect(sheet.text()).toContain('Trabalha para a Ordem')
+    expect(sheet.find('[data-testid="npc-numbers"]').text()).toContain('DES 13')
+    await sheet.findAll('button').find((b) => b.text().includes('Sabre'))!.trigger('click')
+    expect(wrapper.emitted('attack')).toEqual([[rhys.attacks[0]]])
+  })
+
+  test('o jogador vê só "NPC", sem a ficha', () => {
+    const wrapper = mount(TokenCard, {
+      props: { token: { ...base, ...npcToken }, npc: null, ownerName: 'Mestre', isMine: false, canControl: false, showHp: false, isMaster: false },
+      global: { stubs: { RouterLink: true } },
+    })
+    expect(wrapper.text()).toContain('NPC')
+    expect(wrapper.find('[data-testid="token-npc-sheet"]').exists()).toBe(false)
   })
 })

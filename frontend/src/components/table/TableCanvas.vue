@@ -524,7 +524,7 @@ function tokenLabel(token: BoardToken) {
   const hint = props.canControl(token) ? '. Arraste ou use as setas para mover.' : ''
   const size = token.size > 1 ? `, ${token.size} por ${token.size} casas` : ''
   const dead = token.dead ? ', morto' : ''
-  return `${token.name}${token.character ? (token.character.kind === 'NPC' ? ' (NPC)' : '') : ' (criatura)'}${dead}, ${where}${size}${life}${hint}`
+  return `${token.name}${token.character ? '' : token.npc ? ' (NPC)' : ' (criatura)'}${dead}, ${where}${size}${life}${hint}`
 }
 
 // ── Coordenadas ─────────────────────────────────────────────

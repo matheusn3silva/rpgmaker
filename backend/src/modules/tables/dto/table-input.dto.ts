@@ -90,12 +90,13 @@ const Coordinate = () =>
 
 /**
  * Coloca uma peça perto da casa (x, y): um personagem SEU (`characterId`) ou,
- * só o Mestre, uma criatura avulsa (`name` + `maxHp`) ou do bestiário
- * (`creatureId`; `name` e `maxHp` opcionais trocam os da criatura).
+ * só o Mestre, uma criatura avulsa (`name` + `maxHp`), do bestiário
+ * (`creatureId`; `name` e `maxHp` opcionais trocam os da criatura) ou um NPC seu
+ * (`npcId`; `name` opcional troca o do NPC).
  */
 export class PlaceTokenDto {
   @ApiPropertyOptional()
-  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined && dto.creatureId === undefined)
+  @ValidateIf((dto: PlaceTokenDto) => dto.name === undefined && dto.creatureId === undefined && dto.npcId === undefined)
   @IsInt({ message: 'Escolha um personagem ou dê um nome à criatura' })
   @Min(1, { message: 'Personagem inválido' })
   characterId?: number
@@ -107,8 +108,15 @@ export class PlaceTokenDto {
   @Min(1, { message: 'Criatura inválida' })
   creatureId?: number
 
+  /** NPC SEU (só o Mestre). */
   @ApiPropertyOptional()
-  @ValidateIf((dto: PlaceTokenDto) => dto.name !== undefined || (dto.characterId === undefined && dto.creatureId === undefined))
+  @IsOptional()
+  @IsInt({ message: 'NPC inválido' })
+  @Min(1, { message: 'NPC inválido' })
+  npcId?: number
+
+  @ApiPropertyOptional()
+  @ValidateIf((dto: PlaceTokenDto) => dto.name !== undefined || (dto.characterId === undefined && dto.creatureId === undefined && dto.npcId === undefined))
   @Trim()
   @IsString({ message: 'Dê um nome à criatura' })
   @IsNotEmpty({ message: 'Dê um nome à criatura' })

@@ -1,9 +1,11 @@
+import { ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   IsArray,
   IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -12,6 +14,8 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator'
+import { Trim } from '../../../common/transformers/trim'
+import { NPC_ENTITY_LIMITS as E } from '../domain/npc-rules'
 import {
   NPC_IMPORTANCES,
   NPC_LIMITS as L,
@@ -106,7 +110,7 @@ export class NpcSheetDto {
   @IsOptional() @IsString() @MaxLength(L.longText, long('Arco'))
   arc?: string
 
-  @IsOptional() @IsString() @MaxLength(L.longText, long('Notas do Mestre'))
+  @IsOptional() @IsString() @MaxLength(L.notes, { message: `Notas do Mestre com até ${L.notes} caracteres` })
   notes?: string
 
   @IsOptional()
@@ -123,3 +127,61 @@ export class NpcSheetDto {
   @Type(() => NpcAttackDto)
   attacks?: NpcAttackDto[]
 }
+
+/** NPC do Mestre: nome, imagem (rota própria), ocupação, personalidade, Vida, Movimento, DES e a ficha de NPC. */
+export class CreateNpcDto extends NpcSheetDto {
+  /** Mundo do NPC (um mundo seu); `null` tira do mundo. Na edição, sem ele continua o mesmo. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Escolha um mundo' })
+  @Min(1, { message: 'Escolha um mundo' })
+  worldId?: number | null
+
+  @Trim()
+  @IsString({ message: 'Dê um nome ao NPC' })
+  @IsNotEmpty({ message: 'Dê um nome ao NPC' })
+  @MaxLength(E.name, { message: `O nome deve ter no máximo ${E.name} caracteres` })
+  name: string
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Trim()
+  @IsString({ message: 'Ocupação inválida' })
+  @MaxLength(E.occupation, { message: `Ocupação com até ${E.occupation} caracteres` })
+  occupation?: string
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Trim()
+  @IsString({ message: 'Personalidade inválida' })
+  @MaxLength(E.personality, { message: `Personalidade com até ${E.personality} caracteres` })
+  personality?: string
+
+  /** Vida (digitada). */
+  @ApiPropertyOptional({ minimum: E.minHp, maximum: E.maxHp })
+  @IsOptional()
+  @IsInt({ message: 'Vida inválida' })
+  @Min(E.minHp, { message: 'A Vida precisa ser pelo menos 1' })
+  @Max(E.maxHp, { message: 'Vida alta demais' })
+  maxHp?: number
+
+  /** Movimento (digitado); `null` = em branco. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsInt({ message: 'Movimento inválido' })
+  @Min(0, { message: 'Movimento inválido' })
+  @Max(E.movement, { message: 'Movimento alto demais' })
+  movement?: number | null
+
+  /** DES: o teste de iniciativa na mesa (padrão 10). */
+  @ApiPropertyOptional({ minimum: 0, maximum: E.dexterity })
+  @IsOptional()
+  @IsInt({ message: 'DES inválida' })
+  @Min(0, { message: 'DES inválida' })
+  @Max(E.dexterity, { message: 'DES alta demais' })
+  dexterity?: number
+}
+
+export class UpdateNpcDto extends PartialType(CreateNpcDto) {}

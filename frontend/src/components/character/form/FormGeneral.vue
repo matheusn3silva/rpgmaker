@@ -1,7 +1,5 @@
 <template>
   <div class="space-y-6">
-  <ChoiceCards v-model="form.kind" legend="Tipo" name="character-kind" :options="KIND_OPTIONS" />
-
   <div class="flex flex-col gap-6 sm:flex-row">
     <PhotoPicker
       :src="photoSrc"
@@ -90,8 +88,6 @@
 import { computed } from 'vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
-import ChoiceCards from '@/components/ui/ChoiceCards.vue'
-import { CHARACTER_KINDS, KIND_LABELS } from '@/domain/npc'
 import { LIMITS, type CharacterForm, type FormErrors } from '@/domain/character-form'
 import type { CharacterSystem, RPGClass } from '@/types/character.types'
 import type { SystemSummary } from '@/types/system.types'
@@ -119,12 +115,6 @@ const props = defineProps<{
 }>()
 
 defineEmits<{ showClass: []; selectPhoto: [event: Event] }>()
-
-const KIND_OPTIONS = CHARACTER_KINDS.map((k) => ({
-  value: k,
-  label: KIND_LABELS[k].label,
-  hint: k === 'NPC' ? `${KIND_LABELS.NPC.hint} Ganha a aba "Ficha de NPC".` : KIND_LABELS[k].hint,
-}))
 
 const systemOptionList = computed(() => systemOptions(props.systems, props.currentSystem))
 const worldOptionList = computed(() => sheetWorldOptions(props.worlds ?? [], props.currentWorld))

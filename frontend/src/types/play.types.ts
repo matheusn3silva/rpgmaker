@@ -1,6 +1,6 @@
 import type { Archetype } from '@/domain/labels'
 import type { TestMode, TestOutcome, TestRule, TestThresholds } from '@/domain/test-rules'
-import type { CharacterAttributes, CharacterKind, NpcSheet, ProficiencyCategory } from './character.types'
+import type { CharacterAttributes, ProficiencyCategory } from './character.types'
 import type { BasePart, SystemSheet } from './system.types'
 
 /** Um termo da rolagem já rolado (dados ou número somado). */
@@ -88,9 +88,6 @@ export interface TableSheet {
   tokenId: number
   characterId: number
   name: string
-  kind: CharacterKind
-  /** Ficha de NPC (segredos, notas): só o dono e o Mestre abrem a ficha. */
-  npc: NpcSheet | null
   level: number
   photoUrl: string | null
   /** Partes da ficha base que o sistema da ficha usa (o que não usa vem `null`/vazio). */

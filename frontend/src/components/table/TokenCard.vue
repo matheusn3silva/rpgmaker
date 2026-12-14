@@ -41,6 +41,7 @@
         :archetype="token.character.class?.archetype ?? null"
         size="sm"
       />
+      <NpcImage v-else-if="token.npc" :src="token.npc.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
       <CreatureImage v-else :src="token.creature?.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
       <div class="min-w-0 flex-1">
         <p class="flex items-center gap-1.5 font-semibold text-panel-fg">
@@ -54,7 +55,8 @@
           </span>
         </p>
         <p class="truncate text-sm text-panel-muted">
-          <template v-if="token.character">{{ [token.clone ? 'Cópia' : '', token.character.kind === 'NPC' ? 'NPC' : '', token.character.class?.name, `Grau ${token.character.level}`, ownerName].filter(Boolean).join(' · ') }}</template>
+          <template v-if="token.character">{{ [token.clone ? 'Cópia' : '', token.character.class?.name, `Grau ${token.character.level}`, ownerName].filter(Boolean).join(' · ') }}</template>
+          <template v-else-if="token.npc">{{ npc?.occupation ? `NPC · ${npc.occupation}` : 'NPC' }}</template>
           <template v-else>{{ token.creature ? 'Criatura do bestiário' : 'Criatura do Mestre' }}</template>
         </p>
       </div>
@@ -196,6 +198,14 @@
         </div>
       </details>
 
+      <!-- Ficha do NPC: só o Mestre recebe -->
+      <details v-if="npc" class="mt-3 rounded-lg border border-line" open data-testid="token-npc-sheet">
+        <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha de NPC</summary>
+        <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
+          <NpcSheetView :npc="npc" compact rollable :busy="busy" @attack="(a) => $emit('attack', a)" />
+        </div>
+      </details>
+
       <div class="mt-3 flex flex-wrap gap-2">
         <BaseButton variant="secondary" size="sm" @click="$emit('center')"><AppIcon name="locate" :size="14" /> Centralizar</BaseButton>
         <BaseButton v-if="token.character && isMine" variant="secondary" size="sm" :to="`/characters/${token.character.id}`">
@@ -236,6 +246,8 @@
 import { useTemplateRef } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
+import NpcImage from '@/components/npc/NpcImage.vue'
+import NpcSheetView from '@/components/npc/NpcSheetView.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import CreatureSheetView from './CreatureSheetView.vue'
@@ -245,6 +257,7 @@ import { TOKEN_SIZE } from '@/domain/board'
 import { stepVision, TOKEN_VISION, visionLabel } from '@/domain/fog'
 import { METERS_PER_CELL } from '@/domain/ruler'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
+import type { Npc } from '@/types/npc.types'
 import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
 import { useMovablePanel } from '@/composables/useMovablePanel'
 
@@ -259,6 +272,8 @@ defineProps<{
   showHp: boolean
   /** Ficha da criatura no bestiário (só o Mestre tem). */
   creature?: Creature | null
+  /** Ficha do NPC (só o Mestre tem). */
+  npc?: Npc | null
   /** Uma rolagem a caminho (ataques e habilidades esperam). */
   busy?: boolean
 }>()

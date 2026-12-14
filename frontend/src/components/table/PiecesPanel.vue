@@ -1,17 +1,13 @@
 <template>
   <FloatingPanel title="Peças" icon="users" @close="$emit('close')">
     <!-- Seus personagens -->
-    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-sm font-semibold text-fg-muted">Seus personagens</h3>
-      <!-- Personagens de jogador e NPCs: o filtro só aparece quando há NPCs -->
-      <FilterChips v-if="kindCounts.NPC > 0" v-model="kind" size="sm" label="Mostrar" :options="KIND_FILTERS" :counts="kindCounts" />
-    </div>
-    <ul v-if="shownCharacters.length" class="mb-4 space-y-1.5">
-      <li v-for="c in shownCharacters" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+    <h3 class="mb-2 text-sm font-semibold text-fg-muted">Seus personagens</h3>
+    <ul v-if="myCharacters.length" class="mb-4 space-y-1.5">
+      <li v-for="c in myCharacters" :key="c.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
         <CharacterAvatar :src="c.photoUrl" :name="c.name" :archetype="c.archetype" size="sm" />
         <div class="min-w-0 flex-1">
           <p class="truncate font-semibold text-fg">{{ c.name }}</p>
-          <p class="truncate text-sm text-fg-muted">{{ [c.kind === 'NPC' ? 'NPC' : '', c.class_name, `Grau ${c.level}`].filter(Boolean).join(' · ') }}</p>
+          <p class="truncate text-sm text-fg-muted">{{ [c.class_name, `Grau ${c.level}`].filter(Boolean).join(' · ') }}</p>
         </div>
         <BaseButton v-if="tokenOf(c.id)" variant="secondary" size="sm" title="Mostrar no tabuleiro" @click="$emit('focus', tokenOf(c.id)!.id)">
           <AppIcon name="locate" :size="14" /> Ver
@@ -31,6 +27,41 @@
       {{ otherSystemCount === 1 ? 'aparece' : 'aparecem' }} aqui. Esta mesa usa <strong class="text-fg">{{ system.name }}</strong><template v-if="world">
         no mundo <strong class="text-fg">{{ world.name }}</strong></template>.
     </p>
+
+    <!-- NPCs (só o Mestre) -->
+    <section v-if="isMaster" class="mb-4" data-testid="pieces-npcs">
+      <h3 class="mb-2 flex items-center justify-between gap-2 text-sm font-semibold text-fg-muted">
+        <span class="flex items-center gap-1.5"><AppIcon name="mask" :size="15" /> NPCs</span>
+        <RouterLink to="/npcs" target="_blank" class="font-semibold text-accent hover:underline">Abrir os NPCs</RouterLink>
+      </h3>
+      <p v-if="npcs === null" class="text-sm text-fg-muted">Carregando...</p>
+      <p v-else-if="!npcs.length" class="text-sm text-fg-muted">
+        Nenhum NPC{{ world ? ` de ${world.name}` : '' }} ainda. Crie em <strong class="text-fg">NPCs</strong>, no menu.
+      </p>
+      <template v-else>
+        <input
+          v-if="npcs.length > 5"
+          v-model="npcQuery"
+          type="search"
+          aria-label="Buscar nos NPCs"
+          placeholder="Buscar nos NPCs"
+          :class="[fieldClasses, 'mb-2 border-line']"
+        />
+        <ul class="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+          <li v-for="n in foundNpcs" :key="n.id" class="flex items-center gap-3 rounded-lg border border-line p-2">
+            <NpcImage :src="n.imageUrl" :name="n.name" :icon-size="18" class="size-10 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-semibold text-fg">{{ n.name }}</p>
+              <p class="truncate text-sm text-fg-muted">{{ npcSubtitle(n) }} · Vida {{ n.maxHp }}</p>
+            </div>
+            <BaseButton size="sm" :loading="busyKey === `n${n.id}`" @click="$emit('place-npc', n)">
+              <AppIcon name="plus" :size="14" /> Colocar
+            </BaseButton>
+          </li>
+        </ul>
+        <p v-if="!foundNpcs.length" class="text-sm text-fg-muted">Nenhum NPC com “{{ npcQuery }}”.</p>
+      </template>
+    </section>
 
     <!-- Bestiário (só o Mestre) -->
     <section v-if="isMaster" class="mb-4">
@@ -107,8 +138,9 @@
           :class="selected === t.id && 'bg-raised'"
           @click="$emit('focus', t.id)"
         >
-          <CreatureImage v-if="t.creature?.imageUrl" :src="t.creature.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
-          <AppIcon v-else :name="t.character ? 'user' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : 'text-danger'" />
+          <NpcImage v-if="t.npc?.imageUrl" :src="t.npc.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
+          <CreatureImage v-else-if="t.creature?.imageUrl" :src="t.creature.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
+          <AppIcon v-else :name="t.character ? 'user' : t.npc ? 'mask' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : t.npc ? 'text-accent' : 'text-danger'" />
           <span class="min-w-0 flex-1 truncate font-semibold" :class="t.dead ? 'text-fg-muted line-through' : 'text-fg'">{{ t.name }}</span>
           <span v-if="t.dead" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="skull" :size="14" /> morto</span>
           <span v-else-if="hpVisible(t, canControl(t))" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
@@ -123,6 +155,7 @@
 import { computed, ref } from 'vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
+import NpcImage from '@/components/npc/NpcImage.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
 import {
   clampHp,
@@ -135,9 +168,10 @@ import {
   type CreatureKindFilter,
 } from '@/domain/bestiary'
 import { hpVisible } from '@/domain/board'
-import { countByKind, filterByKind, KIND_FILTERS, type KindFilter } from '@/domain/npc'
+import { npcSubtitle, searchNpcs } from '@/domain/npc'
 import FilterChips from '@/components/ui/FilterChips.vue'
 import type { Creature } from '@/types/creature.types'
+import type { Npc } from '@/types/npc.types'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -158,10 +192,12 @@ const props = defineProps<{
   canControl: (token: BoardToken) => boolean
   isMaster: boolean
   selected: number | null
-  /** Ação em andamento (`c<id>` = colocando personagem; `b<id>` = do bestiário; `creature`). */
+  /** Ação em andamento (`c<id>` = colocando personagem; `b<id>` = do bestiário; `n<id>` = NPC; `creature`). */
   busyKey: string | null
   /** Bestiário do Mestre (`null` = carregando). */
   creatures: Creature[] | null
+  /** NPCs do Mestre que cabem na mesa (`null` = carregando). */
+  npcs: Npc[] | null
 }>()
 const emit = defineEmits<{
   close: []
@@ -169,6 +205,7 @@ const emit = defineEmits<{
   'place-character': [characterId: number]
   'place-creature': [input: { name: string; maxHp: number }, save: boolean]
   'place-from-bestiary': [creature: Creature]
+  'place-npc': [npc: Npc]
 }>()
 
 const query = ref('')
@@ -176,9 +213,8 @@ const query = ref('')
 /** Ficha nova já no sistema (e no mundo) da mesa. */
 const newCharacterLink = computed(() => `/characters/new?systemId=${props.system.id}${props.world ? `&worldId=${props.world.id}` : ''}`)
 
-const kind = ref<KindFilter>('ALL')
-const kindCounts = computed(() => countByKind(props.myCharacters))
-const shownCharacters = computed(() => filterByKind(props.myCharacters, kind.value))
+const npcQuery = ref('')
+const foundNpcs = computed(() => searchNpcs(props.npcs ?? [], npcQuery.value))
 const creatureKind = ref<CreatureKindFilter>('ALL')
 const creatureCounts = computed(() => countByCreatureKind(props.creatures ?? []))
 const creatureKindsInUse = computed(() => CREATURE_KINDS.filter((k) => creatureCounts.value[k] > 0).length)

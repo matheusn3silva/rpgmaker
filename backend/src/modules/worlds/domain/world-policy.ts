@@ -19,6 +19,7 @@ export const NOT_MY_WORLD = 'Escolha um mundo seu'
 export const UNUSABLE_WORLD = 'Escolha um mundo seu ou de uma mesa onde você joga'
 export const OTHER_WORLD_CHARACTER = 'Este personagem é de outro mundo. A mesa só aceita fichas do mundo dela (ou sem mundo).'
 export const OTHER_WORLD_CREATURE = 'Esta criatura é de outro mundo. A mesa só aceita criaturas do mundo dela (ou sem mundo).'
+export const OTHER_WORLD_NPC = 'Este NPC é de outro mundo. A mesa só aceita NPCs do mundo dela (ou sem mundo).'
 
 interface WorldLike {
   ownerId: number

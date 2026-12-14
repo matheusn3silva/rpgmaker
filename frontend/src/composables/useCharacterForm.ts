@@ -22,7 +22,7 @@ import {
 import { fromCharacterFile } from '@/domain/character-transfer'
 import { takePendingImport } from './useCharacterImport'
 import { calculateSpark } from '@/utils/spark'
-import type { CharacterKind, CharacterSystem, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
+import type { CharacterSystem, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 
 export type SkillInput = Omit<SkillDraft, 'tempId'>
 
@@ -33,13 +33,12 @@ export type SkillInput = Omit<SkillDraft, 'tempId'>
  */
 export function useCharacterForm(
   characterId: number | null,
-  initialKind: CharacterKind = 'PERSONAGEM',
   /** Sistema já escolhido (ex.: a lista estava filtrada por um sistema). */
   initialSystemId = 0,
   /** Mundo já escolhido (ex.: "Criar uma" no painel Peças de uma mesa de um mundo). */
   initialWorldId = 0,
 ) {
-  const form = ref<CharacterForm>(emptyForm(initialKind))
+  const form = ref<CharacterForm>(emptyForm())
   const proficiencyValues = ref<Record<number, number>>({})
   const skills = ref<SkillDraft[]>([])
   const removedSkillIds = ref<number[]>([])

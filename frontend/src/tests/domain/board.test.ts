@@ -102,8 +102,9 @@ describe('peças', () => {
   })
 
   it('Vida: quem controla vê sempre; os outros só a de personagens de jogador', () => {
-    const pc = { maxHp: 10, character: { kind: 'PERSONAGEM' as const } } as Parameters<typeof hpVisible>[0]
-    const npc = { maxHp: 10, character: { kind: 'NPC' as const } } as Parameters<typeof hpVisible>[0]
+    const pc = { maxHp: 10, character: { id: 1 } } as Parameters<typeof hpVisible>[0]
+    // NPC do Mestre: peça sem ficha de personagem, como as criaturas
+    const npc = { maxHp: 10, character: null }
     const creature = { maxHp: 10, character: null }
     expect(hpVisible(pc, false)).toBe(true)
     expect(hpVisible(npc, false)).toBe(false)

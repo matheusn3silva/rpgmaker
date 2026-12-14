@@ -139,7 +139,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 - [x] Tipos de habilidade (branch `feat/tipos-de-habilidade`): Ativa (ação, movimento, reação, ação bônus) e Passiva
 - [x] Status calculados só na criação (branch `feat/status-editaveis`): depois, o jogador edita à mão e o dono ou o Mestre mudam pela mesa (**Editar máximos**)
 - [x] Iniciativa por teste (branch `feat/iniciativa-por-teste`): teste de DES (o sistema escolhe o atributo); o Mestre pede, cada um rola, a ordem sai sozinha; criaturas com DES; o campo Iniciativa saiu da ficha
-- [ ] NPCs com menu próprio e a ficha do PDF: só do Mestre, colocados pela aba Peças
+- [x] NPCs com menu próprio e a ficha do PDF (branch `feat/npcs-do-mestre`): só do Mestre, colocados pela aba Peças; saíram das fichas de personagem (os antigos viraram NPCs do novo menu)
 - [ ] Classes criadas pelos usuários (como os Sistemas), para servir a qualquer RPG de mesa
 
 **4g — imagem de fundo no tabuleiro** (pedido do autor em 2026-12-04; branch `feat/fase-4g-fundo-tabuleiro`)
@@ -150,7 +150,7 @@ A **Mesa** é um **tabuleiro virtual** para sessões dinâmicas: o Mestre e os j
 
 **4h — conteúdos de jogo e bestiário**
 - [x] Bestiário (branch `feat/fase-4h-bestiario`): criaturas salvas do Mestre (nome, Vida, imagem, anotações), colocadas pela aba Peças; anotações só para o Mestre
-- [x] NPCs (branch `feat/npcs`): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
+- [x] NPCs (branch `feat/npcs`; substituído pelo menu próprio da 4j): Tipo Personagem/NPC na ficha, ficha de NPC (Secundário e Importante), filtro na lista e em Peças, Vida escondida dos jogadores
 - [x] Fichas do bestiário (branch `feat/fichas-do-bestiario`): Monstro comum, Mini-chefe e Chefão (fichas do sistema), ataques que rolam o dano, habilidades de Pulso com usos marcados na peça, efeitos especiais da referência
 - [x] Brasa na mesa (branch `feat/brasa-aprimoramento`): barra de Brasa na peça e na ficha, **Aprimorar** gasta Centelha + Brasa e rola o dano do aprimoramento (regra provisória)
 - [x] Conteúdos (branch `feat/conteudos`): painel **Campanha** com textos e imagens que o Mestre revela para todos ou para jogadores escolhidos

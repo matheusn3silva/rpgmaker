@@ -9,9 +9,8 @@
  * personagem" para o jogador conferir e salvar (as regras de validação do
  * formulário e do backend continuam valendo).
  */
-import type { Character, CharacterKind, NpcSheet, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
+import type { Character, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 import { emptyForm, type CharacterForm } from './character-form'
-import { emptyNpc, npcFromUnknown } from './npc'
 import { statusFrom } from './editable-status'
 import { ARCHETYPES, ATTRIBUTES, DEFAULT_SKILL_TYPE, isSkillType, type Archetype, type SkillType } from './labels'
 
@@ -24,8 +23,10 @@ export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
  *     são editados à mão depois da criação). Nos arquivos v1–v4 eram só informação: o servidor recalcula.
  *     A Iniciativa saiu da ficha (2026-12-12; é um teste de DES na mesa): deixou de ser exportada e,
  *     nos arquivos que a trazem, é ignorada (o formato continua o mesmo, por isso a versão não muda).
+ * v6: sem Tipo e sem ficha de NPC (2026-12-12: NPCs são fichas próprias do Mestre, no menu NPCs, e não
+ *     viram personagem). Nos arquivos v3–v5, o tipo e a ficha de NPC são ignorados: abre como personagem.
  */
-export const CHARACTER_FILE_VERSION = 5
+export const CHARACTER_FILE_VERSION = 6
 
 /** Primeira versão em que os status do arquivo valem na importação. */
 const STATUS_KEPT_FROM = 5
@@ -45,9 +46,6 @@ export interface PortableSkill {
 
 export interface PortableCharacter {
   name: string
-  kind: CharacterKind
-  /** Só em NPCs. */
-  npc: NpcSheet | null
   race: string
   archetype: Archetype | null
   className: string
@@ -90,8 +88,6 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
     exportedAt: now.toISOString(),
     character: {
       name: character.name,
-      kind: character.kind ?? 'PERSONAGEM',
-      npc: character.kind === 'NPC' ? (character.npc ?? emptyNpc()) : null,
       race: character.race,
       archetype: character.archetype ?? null,
       className: character.class_name ?? '',
@@ -178,7 +174,6 @@ export function parseCharacterFile(raw: string): ParseResult {
   const attrs = isObject(c.attributes) ? c.attributes : {}
   const status = isObject(c.status) ? c.status : {}
   const archetype = typeof c.archetype === 'string' && c.archetype in ARCHETYPES ? (c.archetype as Archetype) : null
-  const kind: CharacterKind = c.kind === 'NPC' ? 'NPC' : 'PERSONAGEM'
 
   return {
     ok: true,
@@ -188,8 +183,6 @@ export function parseCharacterFile(raw: string): ParseResult {
       exportedAt: text(data.exportedAt),
       character: {
         name,
-        kind,
-        npc: kind === 'NPC' ? npcFromUnknown(c.npc) : null,
         race: text(c.race).trim(),
         archetype,
         className: text(c.className).trim(),
@@ -275,8 +268,7 @@ export function fromCharacterFile(
   if (unknown.length) warnings.push(`Perícias que não existem aqui e foram ignoradas: ${unknown.join(', ')}.`)
 
   const form: CharacterForm = {
-    ...emptyForm(c.kind),
-    npc: c.npc ? structuredClone(c.npc) : emptyNpc(),
+    ...emptyForm(),
     name: c.name,
     race: c.race,
     classId: rpgClass?.id ?? 0,

@@ -1,6 +1,5 @@
 import { Type } from 'class-transformer'
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator'
-import { CHARACTER_KINDS, type CharacterKind } from '../domain/npc-sheet'
+import { IsInt, IsOptional, Max, Min } from 'class-validator'
 
 export class ListCharactersQuery {
   @IsOptional()
@@ -16,11 +15,6 @@ export class ListCharactersQuery {
   @Min(1, { message: 'Limite inválido' })
   @Max(50, { message: 'O limite máximo é 50 por página' })
   limit: number = 6
-
-  /** Só personagens ou só NPCs (sem o filtro, todos). */
-  @IsOptional()
-  @IsIn(CHARACTER_KINDS as unknown as string[], { message: 'Tipo inválido' })
-  kind?: CharacterKind
 
   /** Só as fichas de um sistema de RPG. */
   @IsOptional()

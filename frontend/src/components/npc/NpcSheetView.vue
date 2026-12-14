@@ -1,11 +1,16 @@
 <template>
-  <!-- Ficha de NPC (leitura). Na mesa, os ataques rolam o dano. -->
+  <!-- Ficha de NPC (leitura; só o Mestre). Na mesa, os ataques rolam o dano. -->
   <div class="space-y-4">
     <div class="flex flex-wrap items-center gap-2">
       <BaseBadge tone="info">{{ IMPORTANCE_INFO[npc.importance].label }}</BaseBadge>
       <BaseBadge :tone="RELATION_INFO[npc.relation].tone">Relação: {{ RELATION_INFO[npc.relation].label }}</BaseBadge>
       <span v-if="npc.location" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="map-pin" :size="14" /> {{ npc.location }}</span>
     </div>
+
+    <!-- Números do NPC (a Vida aparece na barra da peça) -->
+    <p v-if="numbers.length" class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg" data-testid="npc-numbers">
+      <span v-for="n in numbers" :key="n.label">{{ n.label }} <strong class="tabular-nums">{{ n.value }}</strong></span>
+    </p>
 
     <dl class="grid gap-x-6 gap-y-3" :class="!compact && 'sm:grid-cols-2'">
       <div v-for="f in texts" :key="f.label" :class="f.wide && !compact && 'sm:col-span-2'">
@@ -37,9 +42,8 @@
       </ul>
     </section>
 
-    <section v-if="npc.defense !== null || npc.attacks.length">
-      <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Combate</h3>
-      <p v-if="npc.defense !== null" class="mb-1.5 text-sm text-fg">Defesa <strong class="tabular-nums">{{ npc.defense }}</strong></p>
+    <section v-if="npc.attacks.length">
+      <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Ataques</h3>
       <ul class="space-y-1.5">
         <li v-for="(a, i) in npc.attacks" :key="i">
           <component
@@ -72,10 +76,11 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import { formulaIn } from '@/domain/bestiary'
 import { IMPORTANCE_INFO, RELATION_INFO } from '@/domain/npc'
-import type { NpcSheet } from '@/types/character.types'
+import type { Npc, NpcSheet } from '@/types/npc.types'
 
 const props = defineProps<{
-  npc: NpcSheet
+  /** A ficha de NPC; com os dados do NPC, mostra também ocupação, personalidade e os números. */
+  npc: NpcSheet & Partial<Pick<Npc, 'occupation' | 'personality' | 'movement' | 'dexterity'>>
   /** Na mesa: ataques com fórmula rolam o dano. */
   rollable?: boolean
   busy?: boolean
@@ -84,8 +89,18 @@ const props = defineProps<{
 }>()
 defineEmits<{ attack: [attack: NpcSheet['attacks'][number]] }>()
 
+const numbers = computed(() =>
+  [
+    { label: 'Defesa', value: props.npc.defense },
+    { label: 'Movimento', value: props.npc.movement ?? null },
+    { label: 'DES', value: props.npc.dexterity ?? null },
+  ].filter((n) => n.value !== null),
+)
+
 const texts = computed(() =>
   [
+    { label: 'Ocupação', value: props.npc.occupation ?? '', wide: false },
+    { label: 'Personalidade', value: props.npc.personality ?? '', wide: false },
     { label: 'Aparência', value: props.npc.appearance, wide: false },
     { label: 'Motivação', value: props.npc.motivation, wide: false },
     { label: 'Papel na história', value: props.npc.storyRole, wide: false },
@@ -101,7 +116,7 @@ const empty = computed(
     !props.npc.secrets.length &&
     !props.npc.connections.length &&
     !props.npc.hooks.length &&
-    props.npc.defense === null &&
+    !numbers.value.length &&
     !props.npc.attacks.length,
 )
 </script>

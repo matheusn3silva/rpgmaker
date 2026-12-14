@@ -18,6 +18,8 @@ const base = {
   character: null,
   creatureId: null,
   creature: null,
+  npcId: null,
+  npc: null,
   pulsesUsed: 0,
   emberPulsesUsed: 0,
   sceneId: 7,
@@ -32,7 +34,6 @@ const base = {
 const iris = {
   id: 4,
   name: 'Iris',
-  kind: 'PERSONAGEM' as const,
   level: 2,
   photoUrl: null,
   class: { name: 'Lumen', archetype: 'LUMEN' as const },
@@ -45,7 +46,7 @@ describe('toBoardToken', () => {
   it('personagem: máximos da ficha e Vida/Centelha cheias quando nunca mexidas', () => {
     const token = toBoardToken({ ...base, characterId: 4, character: iris })
     expect(token).toMatchObject({ name: 'Iris', hp: 20, maxHp: 20, spark: 6, maxSpark: 6 })
-    expect(token.character).toEqual({ id: 4, name: 'Iris', kind: 'PERSONAGEM', level: 2, photoUrl: null, class: iris.class })
+    expect(token.character).toEqual({ id: 4, name: 'Iris', level: 2, photoUrl: null, class: iris.class })
   })
 
   it('sistema sem Atributos nem Arquétipo: Vida do Recurso escolhido, sem Centelha e sem Brasa', () => {
@@ -77,6 +78,13 @@ describe('toBoardToken', () => {
     expect(token.creature).toEqual({ id: 5, imageUrl: 'http://x/lobo.png' })
     expect(token.pulses).toBeNull()
     expect(toBoardToken(base).creature).toBeNull()
+  })
+
+  it('NPC do Mestre leva o id e a imagem (a ficha fica com o Mestre)', () => {
+    const token = toBoardToken({ ...base, name: 'Capitão Rhys', maxHp: 18, npcId: 3, npc: { id: 3, imageUrl: 'http://x/rhys.png' } })
+    expect(token).toMatchObject({ name: 'Capitão Rhys', maxHp: 18, character: null, creature: null, spark: null })
+    expect(token.npc).toEqual({ id: 3, imageUrl: 'http://x/rhys.png' })
+    expect(toBoardToken(base).npc).toBeNull()
   })
 
   it('Pulsos da criatura: gastos e máximo (os gastos nunca passam do máximo)', () => {
@@ -177,7 +185,7 @@ describe('escudo e efeitos na peça', () => {
 
 describe('tokenForViewer (Vida secreta de criaturas e NPCs)', () => {
   const creature = toBoardToken({ ...base, name: 'Lobo', maxHp: 12, hp: 5 })
-  const npc = toBoardToken({ ...base, characterId: 4, character: { ...iris, kind: 'NPC' as const } })
+  const npc = toBoardToken({ ...base, name: 'Capitão Rhys', maxHp: 18, npcId: 3, npc: { id: 3, imageUrl: null } })
   const player = toBoardToken({ ...base, characterId: 4, character: iris })
   const jogador = { userId: 99, isMaster: false }
 
@@ -188,7 +196,7 @@ describe('tokenForViewer (Vida secreta de criaturas e NPCs)', () => {
 
   it('o Mestre e quem controla a peça veem tudo', () => {
     expect(tokenForViewer(creature, { userId: 99, isMaster: true })).toMatchObject({ hp: 5, maxHp: 12 })
-    expect(tokenForViewer(npc, { userId: 7, isMaster: false })).toMatchObject({ hp: 20, maxHp: 20 })
+    expect(tokenForViewer(npc, { userId: 7, isMaster: false })).toMatchObject({ hp: 18, maxHp: 18 })
   })
 
   it('personagem de jogador: a Vida é de todos', () => {

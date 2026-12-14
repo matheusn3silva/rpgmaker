@@ -1,16 +1,14 @@
 /**
- * Ficha de NPC (regras puras), a partir das fichas do sistema RPG Maker:
+ * Ficha de NPC (regras puras), a partir das fichas de NPC do RPG Maker:
  *  - NPC Secundário: Localização, Aparência, Motivação, um Segredo, Relação com os Jogadores,
  *    Notas do Mestre e Combate opcional (Defesa e Ataques).
  *  - NPC Importante: tudo do Secundário + vários Segredos, Papel na história, Histórico relevante,
  *    Conexões (NPC/Facção — natureza), Ganchos com os Jogadores e Arco/Evolução prevista.
  *
- * Nome, Ocupação e Personalidade são os campos do próprio personagem. Vitalidade e Movimento
- * vêm dos atributos (como em qualquer ficha). O NPC só existe quando `kind = NPC`; ao virar
- * Personagem, a ficha de NPC é descartada. Ao virar Secundário, o que é só do Importante sai.
+ * Nome, Imagem, Ocupação, Personalidade, Vida, Movimento e DES são colunas do próprio NPC
+ * (`npc-rules.ts`); esta parte fica no JSON `Npc.sheet`. Ao virar Secundário, o que é só do
+ * Importante sai.
  */
-export const CHARACTER_KINDS = ['PERSONAGEM', 'NPC'] as const
-export type CharacterKind = (typeof CHARACTER_KINDS)[number]
 
 export const NPC_IMPORTANCES = ['SECUNDARIO', 'IMPORTANTE'] as const
 export type NpcImportance = (typeof NPC_IMPORTANCES)[number]
@@ -21,6 +19,8 @@ export type NpcRelation = (typeof NPC_RELATIONS)[number]
 export const NPC_LIMITS = {
   shortText: 300,
   longText: 3000,
+  /** Notas do Mestre (cabem a história dos NPCs antigos). */
+  notes: 5000,
   secrets: 5,
   secret: 500,
   connections: 10,
@@ -98,10 +98,9 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T
 
 /**
  * Deixa a ficha de NPC no formato certo para salvar: corta textos, tira linhas vazias,
- * respeita os limites e descarta o que o tipo não tem. Devolve `null` para Personagem.
+ * respeita os limites e descarta o que o tipo não tem.
  */
-export function normalizeNpc(kind: CharacterKind, npc: Partial<NpcSheet> | null | undefined): NpcSheet | null {
-  if (kind !== 'NPC') return null
+export function normalizeNpcSheet(npc: Partial<NpcSheet> | null | undefined): NpcSheet {
   const src = npc ?? {}
   const importance = oneOf(NPC_IMPORTANCES, src.importance, 'SECUNDARIO')
   const important = importance === 'IMPORTANTE'
@@ -119,7 +118,7 @@ export function normalizeNpc(kind: CharacterKind, npc: Partial<NpcSheet> | null 
     motivation: cut(src.motivation, L.longText),
     secrets: secrets.slice(0, important ? L.secrets : 1),
     relation: oneOf(NPC_RELATIONS, src.relation, 'DESCONHECIDA'),
-    notes: cut(src.notes, L.longText),
+    notes: cut(src.notes, L.notes),
     defense,
     attacks: (src.attacks ?? [])
       .map((a) => ({ name: cut(a?.name, L.attackName), damage: cut(a?.damage, L.attackDamage), effect: cut(a?.effect, L.attackEffect) }))
@@ -141,8 +140,13 @@ export function normalizeNpc(kind: CharacterKind, npc: Partial<NpcSheet> | null 
   }
 }
 
-/** Lê o JSON salvo no banco (pode estar ausente ou num formato antigo). */
-export function npcOf(kind: CharacterKind, raw: unknown): NpcSheet | null {
-  if (kind !== 'NPC') return null
-  return normalizeNpc('NPC', raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Partial<NpcSheet>) : null)
+/** Lê o JSON salvo no banco (pode estar vazio ou num formato antigo). */
+export function npcSheetOf(raw: unknown): NpcSheet {
+  return normalizeNpcSheet(raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Partial<NpcSheet>) : null)
+}
+
+/** Só os campos da ficha que vieram num pedido (os outros ficam como estão). */
+export function pickSheetFields(input: Partial<Record<keyof NpcSheet, unknown>>): Partial<NpcSheet> {
+  const keys = Object.keys(emptyNpc()) as (keyof NpcSheet)[]
+  return Object.fromEntries(keys.filter((k) => input[k] !== undefined).map((k) => [k, input[k]])) as Partial<NpcSheet>
 }

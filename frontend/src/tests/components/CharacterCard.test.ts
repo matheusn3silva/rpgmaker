@@ -12,7 +12,6 @@ const router = createRouter({
 const mockCharacter: CharacterSummary = {
   id: 1,
   name: 'Gandalf',
-  kind: 'PERSONAGEM',
   race: 'Elfo',
   level: 10,
   classId: 1,
