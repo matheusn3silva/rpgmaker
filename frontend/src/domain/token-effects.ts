@@ -1,5 +1,6 @@
+import type { IconName } from '@/components/ui/AppIcon.vue'
 import type { TestMode } from '@/domain/test-rules'
-import type { EffectInput, TokenEffect } from '@/types/table.types'
+import type { EffectIcon, EffectInput, TokenEffect } from '@/types/table.types'
 
 /**
  * Combate na Mesa: escudo, dano/cura e efeitos (buffs/debuffs) da peça.
@@ -15,41 +16,61 @@ export const EFFECT_TEST_LABELS: Record<NonNullable<TokenEffect['test']>, string
   DESVANTAGEM: 'Desvantagem nos testes',
 }
 
-/** Modelo pronto (o formulário vem preenchido e dá para mudar antes de pôr). */
-const preset = (name: string, kind: TokenEffect['kind'], over: Partial<EffectInput> = {}): EffectInput => ({
-  name,
-  kind,
-  maxHp: 0,
-  maxSpark: 0,
-  test: null,
-  perTurn: 0,
-  turns: null,
-  ...over,
-})
+/** Um efeito pronto: só o ícone, o nome e o tipo. */
+export interface EffectPreset {
+  id: EffectIcon
+  icon: IconName
+  name: string
+  kind: TokenEffect['kind']
+}
 
 /**
- * Modelos prontos. Os de dano/cura por turno e as durações são sugestões: o Mestre pode mudar
- * antes de pôr. Por turno = no início do turno do alvo; duração = turnos do alvo.
+ * Efeitos prontos (pedido do autor em 2026-12-13): são só ícones. Turnos, dano/cura por
+ * turno e o resto quem põe o efeito decide (o jogador ou o Mestre). Os ids são a lista do
+ * servidor (`EFFECT_ICONS`), na mesma ordem.
  */
-export const EFFECT_PRESETS: readonly EffectInput[] = [
-  preset('Envenenado', 'DEBUFF', { test: 'DESVANTAGEM', perTurn: -2, turns: 3 }),
-  preset('Sangrando', 'DEBUFF', { perTurn: -2, turns: 3 }),
-  preset('Queimando', 'DEBUFF', { perTurn: -3, turns: 2 }),
-  preset('Atordoado', 'DEBUFF', { test: 'DESVANTAGEM', turns: 1 }),
-  preset('Cego', 'DEBUFF', { test: 'DESVANTAGEM', turns: 2 }),
-  preset('Amedrontado', 'DEBUFF', { test: 'DESVANTAGEM', turns: 2 }),
-  preset('Caído', 'DEBUFF'),
-  preset('Enfraquecido', 'DEBUFF', { maxHp: -5 }),
-  preset('Abençoado', 'BUFF', { test: 'VANTAGEM', turns: 3 }),
-  preset('Concentrado', 'BUFF', { test: 'VANTAGEM' }),
-  preset('Fortalecido', 'BUFF', { maxHp: 5 }),
-  preset('Inspirado', 'BUFF', { maxSpark: 3 }),
-  preset('Regenerando', 'BUFF', { perTurn: 2, turns: 3 }),
-  preset('Invisível', 'BUFF', { test: 'VANTAGEM' }),
+export const EFFECT_PRESETS: readonly EffectPreset[] = [
+  { id: 'poison', icon: 'flask', name: 'Envenenado', kind: 'DEBUFF' },
+  { id: 'bleed', icon: 'droplet', name: 'Sangrando', kind: 'DEBUFF' },
+  { id: 'burn', icon: 'flame', name: 'Queimando', kind: 'DEBUFF' },
+  { id: 'freeze', icon: 'snowflake', name: 'Congelado', kind: 'DEBUFF' },
+  { id: 'stun', icon: 'zap', name: 'Atordoado', kind: 'DEBUFF' },
+  { id: 'blind', icon: 'eye-off', name: 'Cego', kind: 'DEBUFF' },
+  { id: 'fear', icon: 'frown', name: 'Amedrontado', kind: 'DEBUFF' },
+  { id: 'prone', icon: 'arrow-down-line', name: 'Caído', kind: 'DEBUFF' },
+  { id: 'weak', icon: 'trending-down', name: 'Enfraquecido', kind: 'DEBUFF' },
+  { id: 'curse', icon: 'skull', name: 'Amaldiçoado', kind: 'DEBUFF' },
+  { id: 'blessed', icon: 'sparkles', name: 'Abençoado', kind: 'BUFF' },
+  { id: 'focus', icon: 'target', name: 'Concentrado', kind: 'BUFF' },
+  { id: 'strong', icon: 'trending-up', name: 'Fortalecido', kind: 'BUFF' },
+  { id: 'protected', icon: 'shield', name: 'Protegido', kind: 'BUFF' },
+  { id: 'regen', icon: 'heart', name: 'Regenerando', kind: 'BUFF' },
+  { id: 'invisible', icon: 'ghost', name: 'Invisível', kind: 'BUFF' },
+  { id: 'haste', icon: 'wind', name: 'Acelerado', kind: 'BUFF' },
+  { id: 'inspired', icon: 'sun', name: 'Inspirado', kind: 'BUFF' },
 ]
 
+const PRESET_BY_ID = new Map(EFFECT_PRESETS.map((p) => [p.id, p]))
+
+/** Desenho do ícone do efeito (`null` = sem ícone: a bolinha mostra a inicial do nome). */
+export function effectIconName(icon: EffectIcon | null): IconName | null {
+  return (icon && PRESET_BY_ID.get(icon)?.icon) || null
+}
+
 export function emptyEffect(): EffectInput {
-  return preset('', 'DEBUFF')
+  return { name: '', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }
+}
+
+/**
+ * Escolher um ícone pronto: ele traz o nome e o tipo, a não ser que o nome já tenha sido
+ * mudado à mão (aí só o ícone muda). Tocar de novo no mesmo ícone tira o ícone.
+ */
+export function pickPreset(form: EffectInput, id: EffectIcon): EffectInput {
+  const preset = PRESET_BY_ID.get(id)
+  if (!preset) return form
+  if (form.icon === id) return { ...form, icon: null }
+  const typedName = form.name.trim() !== '' && form.name !== (form.icon && PRESET_BY_ID.get(form.icon)?.name)
+  return typedName ? { ...form, icon: id } : { ...form, icon: id, name: preset.name, kind: preset.kind }
 }
 
 /** Erro do formulário de efeito, ou `null` se dá para enviar. */
@@ -71,7 +92,7 @@ export function effectError(input: EffectInput): string | null {
   return null
 }
 
-/** Pronto para enviar: nome aparado e sem Centelha nas criaturas. */
+/** Pronto para enviar: nome aparado, sem Centelha nas criaturas (o ícone vai junto). */
 export function effectPayload(input: EffectInput, hasSpark: boolean): EffectInput {
   return { ...input, name: input.name.trim(), maxSpark: hasSpark ? input.maxSpark : 0 }
 }
@@ -83,15 +104,33 @@ export function turnsLabel(turns: number): string {
   return `${turns} ${turns === 1 ? 'turno' : 'turnos'}`
 }
 
-/** O que o efeito faz, em poucas palavras ("Vida máx. +5 · Desvantagem nos testes · 2 de dano por turno · 3 turnos"). */
-export function effectSummary(effect: Pick<TokenEffect, 'maxHp' | 'maxSpark' | 'test'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns'>>): string {
+type EffectNumbers = Pick<TokenEffect, 'maxHp' | 'maxSpark' | 'test'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns'>>
+
+/** O que o efeito faz, uma parte por linha ("2 de dano por turno", "3 turnos", "Vida máx. +5"…). */
+export function effectDetails(effect: EffectNumbers): string[] {
   const parts: string[] = []
+  if (effect.perTurn) parts.push(`${Math.abs(effect.perTurn)} de ${effect.perTurn < 0 ? 'dano' : 'cura'} por turno`)
+  if (effect.turns) parts.push(turnsLabel(effect.turns))
   if (effect.maxHp) parts.push(`Vida máx. ${signed(effect.maxHp)}`)
   if (effect.maxSpark) parts.push(`Centelha máx. ${signed(effect.maxSpark)}`)
   if (effect.test) parts.push(EFFECT_TEST_LABELS[effect.test])
-  if (effect.perTurn) parts.push(`${Math.abs(effect.perTurn)} de ${effect.perTurn < 0 ? 'dano' : 'cura'} por turno`)
-  if (effect.turns) parts.push(turnsLabel(effect.turns))
-  return parts.join(' · ')
+  return parts
+}
+
+/** O que o efeito faz, numa linha ("2 de dano por turno · 3 turnos · Vida máx. +5"). */
+export function effectSummary(effect: EffectNumbers): string {
+  return effectDetails(effect).join(' · ')
+}
+
+/** Dica do ícone (pedido do autor): "Sangrando - 3 turnos", ou só o nome sem duração. */
+export function effectTooltip(effect: Pick<TokenEffect, 'name' | 'turns'>): string {
+  return effect.turns ? `${effect.name} - ${turnsLabel(effect.turns)}` : effect.name
+}
+
+/** Selo do dano/cura por turno no canto do ícone ("−3" ou "+2"; `null` = nenhum). */
+export function perTurnBadge(perTurn: number): string | null {
+  if (!perTurn) return null
+  return perTurn < 0 ? `−${Math.abs(perTurn)}` : `+${perTurn}`
 }
 
 /** Vantagem e desvantagem (escolhida ou dos efeitos) se anulam, como no servidor. */

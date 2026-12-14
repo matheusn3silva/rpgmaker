@@ -9,6 +9,7 @@ export const TABLE_PANEL_IDS = [
   'sheet',
   'skills',
   'inventory',
+  'combat',
   'chat',
   'players',
   'campaign',
@@ -21,11 +22,13 @@ export type TablePanelId = (typeof TABLE_PANEL_IDS)[number]
 export type PanelRole = 'master' | 'player'
 
 /**
- * Abas da Ficha: Atributos (`sheet`), Habilidades e Inventário. Desde 2026-12-13 (pedido
- * do autor) Habilidades e Inventário ficam só dentro da Ficha: saíram da barra de cima e
- * de "Mais", mas os atalhos (H e I) continuam e abrem a Ficha nessa aba.
+ * Abas da Ficha: Atributos (`sheet`), Habilidades, Inventário e Combate. Desde 2026-12-13
+ * (pedido do autor) Habilidades e Inventário ficam só dentro da Ficha: saíram da barra de
+ * cima e de "Mais", mas os atalhos (H e I) continuam e abrem a Ficha nessa aba. O Combate
+ * (dano, cura, escudo e efeitos) saiu do cartão da peça para cá; criaturas, NPCs e os
+ * personagens dos outros abrem a Ficha só com ele.
  */
-export const SHEET_TABS = ['sheet', 'skills', 'inventory'] as const satisfies readonly TablePanelId[]
+export const SHEET_TABS = ['sheet', 'skills', 'inventory', 'combat'] as const satisfies readonly TablePanelId[]
 export type SheetTab = (typeof SHEET_TABS)[number]
 
 export const isSheetTab = (id: string | null | undefined): id is SheetTab => (SHEET_TABS as readonly (string | null | undefined)[]).includes(id)
@@ -115,6 +118,7 @@ export const PANEL_LABELS: Record<TablePanelId, string> = {
   sheet: 'Ficha',
   skills: 'Habilidades',
   inventory: 'Inventário',
+  combat: 'Combate',
   chat: 'Chat',
   players: 'Jogadores',
   campaign: 'Campanha',

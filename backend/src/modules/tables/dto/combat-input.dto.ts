@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
 import { COMBAT_LIMITS } from '../domain/initiative'
 import { Trim } from '../../../common/transformers/trim'
-import { EFFECT_KINDS, EFFECT_LIMITS, EFFECT_TESTS, type EffectKind, type EffectTest } from '../domain/token-effects'
+import { EFFECT_ICONS, EFFECT_KINDS, EFFECT_LIMITS, EFFECT_TESTS, type EffectIcon, type EffectKind, type EffectTest } from '../domain/token-effects'
 
 export const HIT_KINDS = ['DANO', 'CURA'] as const
 export type HitKind = (typeof HIT_KINDS)[number]
@@ -30,6 +30,12 @@ export class AddEffectDto {
   @ApiProperty({ enum: EFFECT_KINDS })
   @IsIn(EFFECT_KINDS as unknown as string[], { message: 'Escolha se o efeito é bom ou ruim' })
   kind: EffectKind
+
+  /** Ícone do efeito (`null` = a inicial do nome). */
+  @ApiPropertyOptional({ enum: EFFECT_ICONS, nullable: true })
+  @ValidateIf((dto: AddEffectDto) => dto.icon !== undefined && dto.icon !== null)
+  @IsIn(EFFECT_ICONS as unknown as string[], { message: 'Ícone de efeito inválido' })
+  icon?: EffectIcon | null
 
   /** Soma na Vida máxima (pode ser negativo). */
   @ApiPropertyOptional()

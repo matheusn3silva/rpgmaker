@@ -8,6 +8,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa: Combate na Ficha e efeitos com ícones**
+- **Combate agora é uma aba da Ficha**, depois do Inventário: dano, cura, escudo e efeitos. No cartão da peça, o botão **Combate** abre a Ficha nessa aba (atalho **X**).
+- **Todos podem dar dano, cura e efeitos em qualquer peça**, até nos monstros e NPCs, sem esperar o Mestre. A Vida dos monstros continua escondida dos jogadores. O escudo continua com o dono da peça e o Mestre.
+- **Criaturas, NPCs e os personagens dos outros** também aparecem na Ficha (em "Outras peças"), só com a aba Combate.
+- **Efeitos com ícones:** cada efeito é uma bolinha com um desenho (verde = bom, vermelho = ruim). Pare o mouse em cima para ver o nome e os turnos ("Sangrando - 3 turnos"); o dano ou a cura por turno aparece num selo no canto. Toque no ícone para ver tudo e **Tirar**. No mapa, os mesmos ícones ficam no canto da peça.
+- **Efeitos prontos sem números:** são 18 ícones (Envenenado, Sangrando, Queimando, Congelado, Atordoado, Cego, Abençoado, Regenerando…). Eles trazem só o nome e o tipo; a duração e o dano ou cura por turno ficam com quem põe o efeito.
+- **Vida máx. e Centelha máx.** (que mudam o máximo enquanto o efeito dura) e a Vantagem/Desvantagem nos testes foram para **Mais opções**, fechado. Para tirar Vida na hora, use **Dano**.
+
 **Mesa: chat, Jogadores dentro da Mesa e a Visão das peças**
 - **Dicas do chat num botão:** a linha "Dica: 2d6+3 rola…" embaixo do chat saiu. As dicas de rolagem agora ficam no **(i)**, no canto de cima do chat: toque para abrir e fechar.
 - **Rolagem no chat:** aparece o **d20 desenhado**, o número grande ao lado e o resultado do teste (**Sucesso Bom**, **Fracasso**…). A fórmula ("2d20kh1") saiu: com **Vantagem** ou **Desvantagem**, isso aparece ao lado de "Resultado". O dado que não valeu fica pequeno, ao lado.

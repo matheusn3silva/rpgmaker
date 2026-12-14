@@ -13,13 +13,17 @@ export type Shortcuts = Record<TablePanelId, string | null>
 
 export const SHORTCUTS_KEY = 'rpgmaker.shortcuts'
 
-/** Padrão: a inicial do nome quando dá (Peças, Batalha, Ficha, Habilidades, Inventário, Chat, Jogadores, Mesa). */
+/**
+ * Padrão: a inicial do nome quando dá (Peças, Batalha, Ficha, Habilidades, Inventário, Chat,
+ * Jogadores, Mesa). Combate usa o X (as espadas cruzadas): o C é do Chat.
+ */
 export const DEFAULT_SHORTCUTS: Readonly<Shortcuts> = {
   pieces: 'P',
   battle: 'B',
   sheet: 'F',
   skills: 'H',
   inventory: 'I',
+  combat: 'X',
   chat: 'C',
   players: 'J',
   campaign: 'A',

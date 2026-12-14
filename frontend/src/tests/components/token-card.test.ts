@@ -73,6 +73,25 @@ describe('TokenCard — morte', () => {
   })
 })
 
+describe('TokenCard — combate', () => {
+  test('o combate fica na Ficha: o cartão mostra os efeitos como ícones e o botão Combate', async () => {
+    const wrapper = mountCard({
+      hp: 4,
+      effects: [{ id: 'e1', name: 'Sangrando', kind: 'DEBUFF', icon: 'bleed', maxHp: 0, maxSpark: 0, test: null, perTurn: -3, turns: 3 }],
+    })
+    expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="effect-e1"]').attributes('data-tip')).toBe('Sangrando - 3 turnos')
+    await wrapper.get('[data-testid="token-open-combat"]').trigger('click')
+    expect(wrapper.emitted('combat')).toHaveLength(1)
+  })
+
+  test('o botão Combate aparece para todos (qualquer um dá dano, cura e efeitos)', () => {
+    const wrapper = mountCard({ hp: 4 }, { isMaster: false, canControl: false, showHp: false })
+    expect(wrapper.find('[data-testid="token-open-combat"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Nenhum efeito.')
+  })
+})
+
 describe('TokenCard — tamanho', () => {
   test('− e + mudam o lado da peça, dentro de 1 a 5', async () => {
     const wrapper = mountCard({ size: 2, hp: 5 })

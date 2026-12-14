@@ -49,6 +49,18 @@ export class TableAccess {
   }
 
   /**
+   * A peça existe nesta mesa, está na cena que o usuário vê e ele pode aplicar dano, cura
+   * e efeitos nela (qualquer membro: `TablePolicy.canAffectToken`). Devolve também o membro.
+   */
+  async affectableToken(userId: number, tableId: number, tokenId: number) {
+    const me = await this.membership(userId, tableId)
+    const row = await this.prisma.tableToken.findFirst({ where: { id: tokenId, tableId }, include: TOKEN_INCLUDE })
+    if (!row || !(await this.seesScene(me, row.sceneId))) throw new NotFoundException(TOKEN_NOT_FOUND)
+    if (!TablePolicy.canAffectToken(me.role)) throw new ForbiddenException(NOT_YOUR_TOKEN)
+    return { row, me }
+  }
+
+  /**
    * Várias peças desta mesa, todas controláveis pelo usuário (dono ou Mestre) e da mesma
    * cena. Mesmas regras de `controllableToken`, uma vez só para o grupo.
    */

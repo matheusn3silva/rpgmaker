@@ -57,7 +57,12 @@
             v-model:token-id="sheetTokenId"
             v-model:tab="sheetTab"
             :options="sheetOptions"
+            :others="sheetOthers"
             :token="sheetToken"
+            :full-sheet="sheetFull"
+            :can-control="!!sheetToken && canControl(sheetToken)"
+            :show-hp="!!sheetToken && hpVisible(sheetToken, canControl(sheetToken))"
+            :combat-busy="combatBusy"
             :sheet="sheet"
             :loading="sheetLoading"
             :rolling="rolling"
@@ -75,6 +80,9 @@
             @add-macro="addMacro"
             @remove-macro="removeMacro"
             @save-inventory="saveInventory"
+            @hit="(input) => sheetToken && hitToken(sheetToken.id, input)"
+            @add-effect="(input) => sheetToken && addEffect(sheetToken.id, input)"
+            @remove-effect="(effectId) => sheetToken && removeEffect(sheetToken.id, effectId)"
           />
           <!-- Mesa com as abas Jogadores e Mesa (o atalho J abre a aba Jogadores) -->
           <TableSettingsPanel
@@ -293,9 +301,7 @@
                   @close="selectedToken = null"
                   @center="centerOnToken(selected)"
                   @update="(input) => updateToken(selected!.id, input)"
-                  @hit="(input) => hitToken(selected!.id, input)"
-                  @add-effect="(input) => addEffect(selected!.id, input)"
-                  @remove-effect="(effectId) => removeEffect(selected!.id, effectId)"
+                  @combat="openCombat(selected!)"
                   @death="(dead) => setDeath(selected!.id, dead)"
                   @remove="removeToken(selected)"
                   @duplicate="copyToken(selected)"
@@ -584,6 +590,7 @@ const PANEL_ICONS: Record<TablePanelId, IconName> = {
   sheet: 'scroll',
   skills: 'sparkles',
   inventory: 'backpack',
+  combat: 'shield',
   chat: 'message',
   players: 'users',
   campaign: 'book',
@@ -1612,10 +1619,20 @@ function showDiceMotion() {
 
 // ── Ficha, habilidades e inventário ─────────────────────────
 
-/** Personagens cuja ficha posso abrir (os meus; o Mestre, todos). */
+/** Personagens cuja ficha inteira posso abrir (os meus; o Mestre, todos). */
 const sheetOptions = computed(() => rollers.value.filter((t) => t.character !== null))
+/**
+ * As outras peças que vejo (criaturas, NPCs e os personagens dos outros): abrem a Ficha só
+ * na aba Combate, porque dano, cura e efeitos valem para qualquer um da mesa (2026-12-13).
+ */
+const sheetOthers = computed(() => {
+  const skip = new Set([...sheetOptions.value.map((t) => t.id), ...hiddenTokenIds.value])
+  return (table.value?.board.tokens ?? []).filter((t) => !skip.has(t.id))
+})
 const sheetTokenId = ref<number | null>(null)
 const sheetToken = computed(() => table.value?.board.tokens.find((t) => t.id === sheetTokenId.value) ?? null)
+/** A peça da Ficha tem a ficha inteira aqui (Atributos, Habilidades e Inventário). */
+const sheetFull = computed(() => sheetOptions.value.some((t) => t.id === sheetTokenId.value))
 const sheet = ref<TableSheet | null>(null)
 const sheetLoading = ref(false)
 const sheetPanelOpen = computed(() => isSheetTab(panel.value))
@@ -1632,13 +1649,23 @@ const tableTab = computed<TableTab>({
   set: (tab) => (panel.value = tab),
 })
 
-/** Ao abrir um painel de ficha: a peça selecionada (se for minha) ou o meu primeiro personagem. */
+/**
+ * Ao abrir a Ficha: a peça selecionada (se for minha; no Combate, qualquer uma que eu vejo)
+ * ou o meu primeiro personagem.
+ */
 watch(sheetPanelOpen, (open) => {
   if (!open) return
-  const picked = sheetOptions.value.find((t) => t.id === selectedToken.value)
+  const choices = panel.value === 'combat' ? [...sheetOptions.value, ...sheetOthers.value] : sheetOptions.value
+  const picked = choices.find((t) => t.id === selectedToken.value)
   if (picked) sheetTokenId.value = picked.id
-  else if (!sheetOptions.value.some((t) => t.id === sheetTokenId.value)) sheetTokenId.value = sheetOptions.value[0]?.id ?? null
+  else if (!choices.some((t) => t.id === sheetTokenId.value)) sheetTokenId.value = sheetOptions.value[0]?.id ?? null
 })
+
+/** Botão Combate do cartão da peça: a Ficha dela, na aba Combate. */
+function openCombat(token: BoardToken) {
+  sheetTokenId.value = token.id
+  panel.value = 'combat'
+}
 
 watch([sheetTokenId, sheetPanelOpen], () => {
   if (sheetPanelOpen.value) void loadSheet()
@@ -1646,7 +1673,8 @@ watch([sheetTokenId, sheetPanelOpen], () => {
 
 async function loadSheet() {
   const id = sheetTokenId.value
-  if (!id) {
+  // Criatura, NPC ou personagem de outro: só a aba Combate, sem buscar a ficha
+  if (!id || !sheetFull.value) {
     sheet.value = null
     return
   }

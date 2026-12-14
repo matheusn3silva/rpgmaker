@@ -30,7 +30,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - Convite por link; papéis de **Mestre** e jogador; chat (uma cor por jogador) e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`)
 - Tabuleiro infinito com **cenas** (cada uma com a sua configuração; o Mestre escolhe quais jogadores veem cada cena), mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
 - Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
-- **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
+- **Combate:** na aba Combate da Ficha, qualquer jogador dá dano e cura e põe efeitos (ícones com duração e dano/cura por turno) em qualquer peça; escudo e morte decidida pelo Mestre
 - **Batalha:** **iniciativa** por teste (cada um rola a da sua peça e a ordem sai sozinha), rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
 - Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa (ou, nos outros sistemas, um Recurso da ficha, como Mana) e rolam o dano, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede

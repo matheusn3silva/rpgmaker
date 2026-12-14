@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
-import { TOKEN_INCLUDE, toBoardToken, tokenMaximums, type TokenRow } from './board.mapper'
+import { TOKEN_INCLUDE, toBoardToken, tokenForViewer, tokenMaximums, type TokenRow } from './board.mapper'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { DEAD_TOKEN, deathError, deathMessage } from './domain/token-death'
 import { TablePolicy } from './domain/table-policy'
@@ -30,7 +30,8 @@ const ATTEMPTS = 3
 
 /**
  * Combate na mesa: dano/cura (o escudo absorve primeiro) e efeitos (buffs/debuffs) das peças.
- * Quem pode: quem controla a peça (o dono ou o Mestre), como a Vida.
+ * Quem pode: qualquer pessoa da mesa, em qualquer peça que ela vê (`TablePolicy.canAffectToken`).
+ * A resposta vem como quem pediu pode ver: sem a Vida secreta de criaturas e NPCs.
  */
 @Injectable()
 export class TableCombatService {
@@ -42,7 +43,7 @@ export class TableCombatService {
 
   /** Dano (tira do escudo e depois da Vida) ou cura (até a Vida máxima). */
   hit(userId: number, tableId: number, tokenId: number, dto: HitTokenDto) {
-    return this.mutate(userId, tableId, tokenId, (row) => {
+    return this.affect(userId, tableId, tokenId, (row) => {
       if (row.dead) throw new BadRequestException(DEAD_TOKEN)
       const token = toBoardToken(row)
       if (dto.kind === 'CURA') return { hp: applyHealing(token.hp, token.maxHp, dto.amount) }
@@ -53,7 +54,7 @@ export class TableCombatService {
 
   /** Põe um efeito na peça. Se ele aumenta a Vida/Centelha máxima, o valor atual sobe junto. */
   addEffect(userId: number, tableId: number, tokenId: number, dto: AddEffectDto) {
-    return this.mutate(userId, tableId, tokenId, (row) => {
+    return this.affect(userId, tableId, tokenId, (row) => {
       const effects = readEffects(row.effects)
       if (effects.length >= EFFECT_LIMITS.perToken) {
         throw new BadRequestException(`Cada peça pode ter até ${EFFECT_LIMITS.perToken} efeitos`)
@@ -61,6 +62,7 @@ export class TableCombatService {
       const effect = normalizeEffect(newEffectId(effects), {
         name: dto.name,
         kind: dto.kind,
+        icon: dto.icon ?? null,
         maxHp: dto.maxHp ?? 0,
         // Criaturas não têm Centelha
         maxSpark: row.characterId === null ? 0 : (dto.maxSpark ?? 0),
@@ -75,7 +77,7 @@ export class TableCombatService {
   /** Tira um efeito da peça (a Vida/Centelha atual só não passa do novo máximo). */
   removeEffect(userId: number, tableId: number, tokenId: number, effectId: string) {
     if (!EFFECT_ID.test(effectId)) throw new NotFoundException('Efeito não encontrado')
-    return this.mutate(userId, tableId, tokenId, (row) => {
+    return this.affect(userId, tableId, tokenId, (row) => {
       const effects = readEffects(row.effects)
       if (!effects.some((e) => e.id === effectId)) throw new NotFoundException('Efeito não encontrado')
       return withEffects(
@@ -139,6 +141,25 @@ export class TableCombatService {
   /** Peça da batalha (quem chama já conferiu a mesa; `null` = saiu do tabuleiro). */
   private battleToken(tableId: number, tokenId: number) {
     return this.prisma.tableToken.findFirst({ where: { id: tokenId, tableId }, include: TOKEN_INCLUDE })
+  }
+
+  /**
+   * Dano, cura e efeitos (qualquer membro que vê a peça). Devolve a peça como ele pode vê-la:
+   * o jogador que acerta um monstro não fica sabendo a Vida dele.
+   */
+  private async affect(userId: number, tableId: number, tokenId: number, change: (row: TokenRow) => Prisma.TableTokenUpdateManyMutationInput) {
+    let viewer = { userId, isMaster: false }
+    const token = await this.write(
+      userId,
+      tableId,
+      async () => {
+        const { row, me } = await this.access.affectableToken(userId, tableId, tokenId)
+        viewer = { userId, isMaster: TablePolicy.canManage(me.role) }
+        return row
+      },
+      change,
+    )
+    return tokenForViewer(token!, viewer)
   }
 
   /**

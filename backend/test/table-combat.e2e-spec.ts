@@ -55,13 +55,17 @@ describe('escudo e dano/cura', () => {
     expect(res.body).toMatchObject({ hp: 12, shield: 0 })
   })
 
-  it('valida o pedido e só quem controla a peça mexe nela', async () => {
+  it('valida o pedido; dano e cura valem para qualquer pessoa da mesa (o escudo, só para quem controla)', async () => {
     const { master, player, outsider, tableId, token, wolfId } = await setup()
     await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', master).send({ kind: 'DANO', amount: 0 }).expect(400)
     await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', master).send({ kind: 'SOCO', amount: 2 }).expect(400)
     await http().patch(`/tables/${tableId}/tokens/${wolfId}`).set('Cookie', master).send({ shield: -1 }).expect(400)
 
-    await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 2 }).expect(403)
+    // O jogador acerta o Lobo do Mestre, mas a resposta não conta a Vida secreta dele
+    const wolf = await http().post(`/tables/${tableId}/tokens/${wolfId}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 2 }).expect(201)
+    expect(wolf.body).toMatchObject({ hp: 0, maxHp: 0, shield: 0 })
+    expect((await prisma.tableToken.findUniqueOrThrow({ where: { id: wolfId } })).hp).toBe(10)
+    await http().patch(`/tables/${tableId}/tokens/${wolfId}`).set('Cookie', player).send({ shield: 3 }).expect(403)
     await http().post(`/tables/${tableId}/tokens/${token.id}/hit`).set('Cookie', outsider).send({ kind: 'DANO', amount: 2 }).expect(404)
     // O dono e o Mestre mexem na peça do personagem
     await http().post(`/tables/${tableId}/tokens/${token.id}/hit`).set('Cookie', player).send({ kind: 'DANO', amount: 2 }).expect(201)
@@ -87,7 +91,7 @@ describe('efeitos', () => {
     const added = await http().post(`${base}/effects`).set('Cookie', player).send({ name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2 }).expect(201)
     expect(added.body).toMatchObject({ maxHp: token.maxHp + 5, hp: token.maxHp + 1, maxSpark: token.maxSpark + 2, spark: token.maxSpark + 2 })
     const effect = added.body.effects[0] as { id: string }
-    expect(added.body.effects).toEqual([{ id: effect.id, name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 2, test: null, perTurn: 0, turns: null }])
+    expect(added.body.effects).toEqual([{ id: effect.id, name: 'Fortalecido', kind: 'BUFF', icon: null, maxHp: 5, maxSpark: 2, test: null, perTurn: 0, turns: null }])
 
     const removed = await http().delete(`${base}/effects/${effect.id}`).set('Cookie', player).expect(200)
     expect(removed.body).toMatchObject({ maxHp: token.maxHp, hp: token.maxHp, effects: [] })
@@ -101,11 +105,14 @@ describe('efeitos', () => {
     await http().post(url).set('Cookie', master).send({ name: '', kind: 'BUFF' }).expect(400)
     await http().post(url).set('Cookie', master).send({ name: 'X', kind: 'BOM' }).expect(400)
     await http().post(url).set('Cookie', master).send({ name: 'X', kind: 'BUFF', test: 'TALVEZ' }).expect(400)
-    await http().post(url).set('Cookie', player).send({ name: 'X', kind: 'BUFF' }).expect(403)
+    await http().post(url).set('Cookie', master).send({ name: 'X', kind: 'BUFF', icon: 'bomba' }).expect(400)
 
     const res = await http().post(url).set('Cookie', master).send({ name: 'Raiva', kind: 'BUFF', maxSpark: 3 }).expect(201)
     expect(res.body.effects[0]).toMatchObject({ maxSpark: 0 })
-    for (let i = 1; i < 12; i++) await http().post(url).set('Cookie', master).send({ name: `E${i}`, kind: 'DEBUFF' }).expect(201)
+    // Qualquer pessoa da mesa põe efeitos, com ícone, no Lobo do Mestre
+    const bleeding = await http().post(url).set('Cookie', player).send({ name: 'Sangrando', kind: 'DEBUFF', icon: 'bleed', perTurn: -2 }).expect(201)
+    expect(bleeding.body.effects[1]).toMatchObject({ name: 'Sangrando', icon: 'bleed', perTurn: 0 })
+    for (let i = 2; i < 12; i++) await http().post(url).set('Cookie', master).send({ name: `E${i}`, kind: 'DEBUFF' }).expect(201)
     await http().post(url).set('Cookie', master).send({ name: 'Demais', kind: 'DEBUFF' }).expect(400)
   })
 

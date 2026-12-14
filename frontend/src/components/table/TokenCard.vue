@@ -34,15 +34,7 @@
       >
         <AppIcon name="grip" :size="16" class="rotate-90" />
       </span>
-      <CharacterAvatar
-        v-if="token.character"
-        :src="token.character.photoUrl"
-        :name="token.name"
-        :archetype="token.character.class?.archetype ?? null"
-        size="sm"
-      />
-      <NpcImage v-else-if="token.npc" :src="token.npc.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
-      <CreatureImage v-else :src="token.creature?.imageUrl" :name="token.name" :icon-size="20" class="size-11 shrink-0" />
+      <TokenPortrait :token="token" />
       <div class="min-w-0 flex-1">
         <p class="flex items-center gap-1.5 font-semibold text-panel-fg">
           <span class="truncate" :class="token.dead && 'text-panel-muted line-through'">{{ token.name }}</span>
@@ -128,24 +120,15 @@
         />
       </div>
 
-      <!-- Combate: dano/cura, escudo e efeitos (os efeitos todos veem; mexe quem controla a peça) -->
-      <details v-if="canControl || token.effects.length" class="mt-3 rounded-lg border border-line" open>
-        <summary class="vtt-label cursor-pointer px-3 py-2 hover:text-fg">
-          Combate<template v-if="token.effects.length"> · {{ token.effects.length }} {{ token.effects.length === 1 ? 'efeito' : 'efeitos' }}</template>
-        </summary>
-        <div class="px-3 pb-3">
-          <TokenCombat
-            :token="token"
-            :can-control="canControl"
-            :show-hp="showHp"
-            :busy="busy"
-            @hit="(input) => $emit('hit', input)"
-            @shield="(shield) => $emit('update', { shield })"
-            @add-effect="(input) => $emit('add-effect', input)"
-            @remove-effect="(id) => $emit('remove-effect', id)"
-          />
-        </div>
-      </details>
+      <!-- Combate (dano, cura, escudo e efeitos) fica na Ficha, na aba Combate (pedido do autor,
+           2026-12-13); aqui, os efeitos num relance e o botão que abre a aba -->
+      <div class="mt-3 flex items-center gap-2" data-testid="token-combat-row">
+        <EffectList v-if="token.effects.length" class="min-w-0 flex-1" :effects="token.effects" size="sm" />
+        <span v-else class="flex-1 text-sm text-fg-muted">Nenhum efeito.</span>
+        <BaseButton variant="secondary" size="sm" data-testid="token-open-combat" @click="$emit('combat')">
+          <AppIcon name="shield" :size="14" /> Combate
+        </BaseButton>
+      </div>
 
       <!-- Tamanho (lado da peça em casas) e visão na névoa, juntos num cartão -->
       <div v-if="canControl || isMaster" class="vtt-card mt-3 space-y-2 p-2.5" data-testid="token-piece">
@@ -241,21 +224,19 @@
 
 <script setup lang="ts">
 import { useTemplateRef } from 'vue'
-import CreatureImage from '@/components/bestiary/CreatureImage.vue'
-import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
-import NpcImage from '@/components/npc/NpcImage.vue'
 import NpcSheetView from '@/components/npc/NpcSheetView.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
-import TokenCombat from './TokenCombat.vue'
+import EffectList from './EffectList.vue'
+import TokenPortrait from './TokenPortrait.vue'
 import TokenVisionPicker from './TokenVisionPicker.vue'
 import { TOKEN_SIZE } from '@/domain/board'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { Npc } from '@/types/npc.types'
 import type { SavedSheetField } from '@/types/system.types'
-import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
+import type { BoardToken, TokenUpdateInput } from '@/types/table.types'
 import { useMovablePanel } from '@/composables/useMovablePanel'
 
 defineProps<{
@@ -282,11 +263,10 @@ defineEmits<{
   remove: []
   duplicate: []
   update: [input: TokenUpdateInput]
-  hit: [input: TokenHitInput]
+  /** Abrir a Ficha desta peça na aba Combate (dano, cura, escudo e efeitos). */
+  combat: []
   /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
   death: [dead: boolean]
-  'add-effect': [input: EffectInput]
-  'remove-effect': [id: string]
   attack: [attack: CreatureAttack]
   ability: [ability: CreatureAbility]
   /** NPC: teste de um Atributo ou Perícia da ficha de NPC do sistema. */

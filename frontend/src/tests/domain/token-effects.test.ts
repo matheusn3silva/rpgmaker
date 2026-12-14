@@ -3,9 +3,14 @@ import {
   EFFECT_LIMITS,
   EFFECT_PRESETS,
   effectError,
+  effectDetails,
+  effectIconName,
   effectPayload,
   effectSummary,
+  effectTooltip,
   emptyEffect,
+  perTurnBadge,
+  pickPreset,
   hitAmount,
   hpWithShield,
   testEffects,
@@ -76,9 +81,33 @@ describe('formulário de efeito', () => {
     expect(effectSummary({ maxHp: 0, maxSpark: 0, test: null })).toBe('')
   })
 
-  test('os modelos prontos são válidos e têm nomes diferentes', () => {
-    for (const preset of EFFECT_PRESETS) expect(effectError(preset)).toBeNull()
+  test('os efeitos prontos são só ícone, nome e tipo; ids e nomes diferentes', () => {
+    for (const p of EFFECT_PRESETS) {
+      expect(Object.keys(p).sort()).toEqual(['icon', 'id', 'kind', 'name'])
+      expect(effectError(pickPreset(emptyEffect(), p.id))).toBeNull()
+    }
     expect(new Set(EFFECT_PRESETS.map((p) => p.name)).size).toBe(EFFECT_PRESETS.length)
+    expect(new Set(EFFECT_PRESETS.map((p) => p.id)).size).toBe(EFFECT_PRESETS.length)
+  })
+
+  test('escolher um ícone traz o nome e o tipo; sem números prontos', () => {
+    const bleed = pickPreset(emptyEffect(), 'bleed')
+    expect(bleed).toEqual({ ...emptyEffect(), icon: 'bleed', name: 'Sangrando', kind: 'DEBUFF' })
+    // Trocar de ícone troca o nome sugerido; tocar no mesmo de novo tira o ícone
+    expect(pickPreset(bleed, 'regen')).toMatchObject({ icon: 'regen', name: 'Regenerando', kind: 'BUFF' })
+    expect(pickPreset(bleed, 'bleed')).toMatchObject({ icon: null, name: 'Sangrando' })
+    // Nome escrito à mão fica: só o ícone muda
+    expect(pickPreset({ ...bleed, name: 'Corte fundo' }, 'burn')).toMatchObject({ icon: 'burn', name: 'Corte fundo', kind: 'DEBUFF' })
+    expect(effectIconName('bleed')).toBe('droplet')
+    expect(effectIconName(null)).toBeNull()
+  })
+
+  test('dica do ícone e selo do dano/cura por turno', () => {
+    expect(effectTooltip({ name: 'Sangrando', turns: 3 })).toBe('Sangrando - 3 turnos')
+    expect(effectTooltip({ name: 'Caído', turns: null })).toBe('Caído')
+    expect(perTurnBadge(-3)).toBe('−3')
+    expect(perTurnBadge(2)).toBe('+2')
+    expect(perTurnBadge(0)).toBeNull()
   })
 })
 
@@ -99,23 +128,26 @@ describe('hitAmount (dano/cura digitado)', () => {
 })
 
 describe('efeitos por turno (formulário e resumo)', () => {
+  it('os detalhes começam pelo dano/cura por turno e a duração', () => {
+    expect(effectDetails({ maxHp: 5, maxSpark: 0, test: 'VANTAGEM', perTurn: -2, turns: 3 })).toEqual([
+      '2 de dano por turno',
+      '3 turnos',
+      'Vida máx. +5',
+      'Vantagem nos testes',
+    ])
+  })
+
   it('o resumo mostra o dano/cura por turno e a duração', () => {
     expect(effectSummary({ maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 3 })).toBe('2 de dano por turno · 3 turnos')
     expect(effectSummary({ maxHp: 0, maxSpark: 0, test: null, perTurn: 1, turns: 1 })).toBe('1 de cura por turno · 1 turno')
   })
 
   it('valida o dano por turno e a duração', () => {
-    const base = { name: 'Veneno', kind: 'DEBUFF' as const, maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 3 }
+    const base = { name: 'Veneno', kind: 'DEBUFF' as const, icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: -2, turns: 3 }
     expect(effectError(base)).toBeNull()
     expect(effectError({ ...base, perTurn: -1000 })).toBe('Dano/cura por turno alto demais')
     expect(effectError({ ...base, turns: 0 })).toMatch(/duração/)
     expect(effectError({ ...base, turns: null })).toBeNull()
   })
 
-  it('os modelos de sangramento, veneno e regeneração agem por turno', () => {
-    const byName = Object.fromEntries(EFFECT_PRESETS.map((p) => [p.name, p]))
-    expect(byName.Sangrando).toMatchObject({ perTurn: -2, turns: 3 })
-    expect(byName.Envenenado!.perTurn).toBeLessThan(0)
-    expect(byName.Regenerando!.perTurn).toBeGreaterThan(0)
-  })
 })

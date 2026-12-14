@@ -28,7 +28,7 @@ const token: BoardToken = {
   clone: false,
   vision: null,
   shield: 3,
-  effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2 }],
+  effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', icon: 'blind', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2 }],
 }
 
 function mountCombat(props: Partial<{ token: BoardToken; canControl: boolean; showHp: boolean }> = {}) {
@@ -61,39 +61,56 @@ describe('TokenCombat', () => {
     expect(wrapper.emitted('shield')).toEqual([[4], [2]])
   })
 
-  test('mostra os efeitos e tira um pelo x', async () => {
+  test('os efeitos são ícones: a dica diz o nome e os turnos; tocar mostra os detalhes e "Tirar"', async () => {
     const wrapper = mountCombat()
-    expect(wrapper.text()).toContain('Cego')
-    expect(wrapper.text()).toContain('Desvantagem nos testes')
-    await wrapper.find('button[aria-label="Tirar o efeito Cego"]').trigger('click')
+    const icon = wrapper.get('[data-testid="effect-e1"]')
+    expect(icon.attributes('data-tip')).toBe('Cego - 2 turnos')
+    // A descrição não fica mais escrita ao lado do nome
+    expect(wrapper.text()).not.toContain('Desvantagem nos testes')
+    await icon.trigger('click')
+    const details = wrapper.get('[data-testid="effect-details"]')
+    expect(details.text()).toContain('Desvantagem nos testes')
+    await details.findAll('button').find((b) => b.text().includes('Tirar'))!.trigger('click')
     expect(wrapper.emitted('remove-effect')).toEqual([['e1']])
   })
 
-  test('efeito novo a partir de um modelo pronto', async () => {
-    const wrapper = mountCombat()
-    await wrapper.findAll('button').find((b) => b.text() === 'Efeito')!.trigger('click')
-    await wrapper.find('form[aria-label="Novo efeito"] select').setValue('Fortalecido')
-    await wrapper.find('form[aria-label="Novo efeito"]').trigger('submit')
-    expect(wrapper.emitted('add-effect')).toEqual([[{ name: 'Fortalecido', kind: 'BUFF', maxHp: 5, maxSpark: 0, test: null, perTurn: 0, turns: null }]])
+  test('o dano ou a cura por turno fica num selo redondo no canto do ícone', () => {
+    const wrapper = mountCombat({ token: { ...token, effects: [{ ...token.effects[0]!, name: 'Veneno', perTurn: -2, turns: 3 }] } })
+    expect(wrapper.get('[data-testid="effect-per-turn"]').text()).toBe('−2')
+    expect(wrapper.get('[data-testid="effect-e1"]').attributes('data-tip')).toBe('Veneno - 3 turnos')
   })
 
-  test('efeito por turno: dano no começo do turno e duração (modelo Sangrando, depois ajustado)', async () => {
+  test('efeito novo pelo ícone: traz só o nome e o tipo (sem turnos nem dano prontos)', async () => {
     const wrapper = mountCombat()
-    await wrapper.findAll('button').find((b) => b.text() === 'Efeito')!.trigger('click')
-    const form = wrapper.find('form[aria-label="Novo efeito"]')
-    await form.findAll('select')[0]!.setValue('Sangrando')
+    await wrapper.get('[data-testid="effect-add"]').trigger('click')
+    await wrapper.get('[data-testid="effect-icon-strong"]').trigger('click')
+    await wrapper.get('form[aria-label="Novo efeito"]').trigger('submit')
+    expect(wrapper.emitted('add-effect')).toEqual([
+      [{ name: 'Fortalecido', kind: 'BUFF', icon: 'strong', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }],
+    ])
+  })
+
+  test('quem põe o efeito define a duração e o dano por turno', async () => {
+    const wrapper = mountCombat()
+    await wrapper.get('[data-testid="effect-add"]').trigger('click')
+    const form = wrapper.get('form[aria-label="Novo efeito"]')
+    await wrapper.get('[data-testid="effect-icon-bleed"]').trigger('click')
+    await form.findAll('select')[0]!.setValue('DANO')
     const amount = form.findAll('input').find((i) => i.attributes('max') === '999' && i.attributes('min') === '1')!
     await amount.setValue('4')
     const turns = form.findAll('input').find((i) => i.attributes('placeholder') === 'Até tirar')!
-    await turns.setValue('')
+    await turns.setValue('3')
     await form.trigger('submit')
-    expect(wrapper.emitted('add-effect')![0]![0]).toMatchObject({ name: 'Sangrando', perTurn: -4, turns: null })
+    expect(wrapper.emitted('add-effect')![0]![0]).toMatchObject({ name: 'Sangrando', icon: 'bleed', perTurn: -4, turns: 3 })
   })
 
-  test('o chip mostra o dano por turno e os turnos que faltam', () => {
-    const wrapper = mountCombat({ token: { ...token, effects: [{ ...token.effects[0]!, name: 'Veneno', perTurn: -2, turns: 3 }] } })
-    expect(wrapper.text()).toContain('2 de dano por turno')
-    expect(wrapper.text()).toContain('3 turnos')
+  test('Vida máx., Centelha máx. e Testes ficam em "Mais opções", fechado', async () => {
+    const wrapper = mountCombat()
+    await wrapper.get('[data-testid="effect-add"]').trigger('click')
+    const more = wrapper.get('[data-testid="effect-more"]')
+    expect(more.attributes('open')).toBeUndefined()
+    expect(more.text()).toContain('Vida máx.')
+    expect(more.text()).toContain('Testes')
   })
 
   test('efeito sem nome mostra o erro e não envia', async () => {
@@ -104,11 +121,16 @@ describe('TokenCombat', () => {
     expect(wrapper.emitted('add-effect')).toBeUndefined()
   })
 
-  test('quem não controla a peça só vê os efeitos', () => {
+  test('quem não controla a peça também dá dano, cura e efeitos; só o escudo fica de fora', () => {
     const wrapper = mountCombat({ canControl: false })
-    expect(wrapper.text()).toContain('Cego')
-    expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-label="Tirar o efeito Cego"]').exists()).toBe(false)
+    expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="effect-add"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="shield-row"]').exists()).toBe(false)
+  })
+
+  test('criatura com a Vida escondida: o jogador ainda acerta; peça morta não', () => {
+    expect(mountCombat({ canControl: false, showHp: false, token: { ...token, hp: 0, maxHp: 0 } }).find('form[aria-label="Dano ou cura"]').exists()).toBe(true)
+    expect(mountCombat({ token: { ...token, dead: true } }).find('form[aria-label="Dano ou cura"]').exists()).toBe(false)
   })
 })
 

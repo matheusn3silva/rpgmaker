@@ -4,7 +4,7 @@ import type { TestMode } from '../../systems/domain/test-rules'
  * Combate na Mesa (regras puras): escudo, dano/cura e efeitos (buffs/debuffs) da peça.
  *
  * - **Escudo:** pontos que absorvem o dano antes da Vida. Não tem máximo próprio e não volta com a cura.
- * - **Efeito:** marca com nome, tipo (bom/ruim) e modificadores opcionais:
+ * - **Efeito:** marca com nome, tipo (bom/ruim), um ícone opcional e modificadores opcionais:
  *   Vida máxima ±, Centelha máxima ± e vantagem/desvantagem nos testes.
  *   Os máximos da peça já somam os modificadores (nunca abaixo de 0).
  * - **Testes:** a vantagem e a desvantagem dos efeitos se juntam à escolhida na hora;
@@ -20,6 +20,33 @@ export type EffectKind = (typeof EFFECT_KINDS)[number]
 /** Efeito sobre os testes da peça (`null` = nenhum). */
 export const EFFECT_TESTS = ['VANTAGEM', 'DESVANTAGEM'] as const
 export type EffectTest = (typeof EFFECT_TESTS)[number]
+
+/**
+ * Ícones dos efeitos (decisão do autor em 2026-12-13: os efeitos aparecem como ícones).
+ * O frontend desenha cada um; aqui só a lista do que pode ser guardado (`null` = sem ícone,
+ * a bolinha mostra a inicial do nome).
+ */
+export const EFFECT_ICONS = [
+  'poison',
+  'bleed',
+  'burn',
+  'freeze',
+  'stun',
+  'blind',
+  'fear',
+  'prone',
+  'weak',
+  'curse',
+  'blessed',
+  'focus',
+  'strong',
+  'protected',
+  'regen',
+  'invisible',
+  'haste',
+  'inspired',
+] as const
+export type EffectIcon = (typeof EFFECT_ICONS)[number]
 
 export const EFFECT_LIMITS = {
   /** Efeitos ao mesmo tempo na mesma peça. */
@@ -39,6 +66,8 @@ export interface TokenEffect {
   id: string
   name: string
   kind: EffectKind
+  /** Ícone (`null` = a inicial do nome). */
+  icon: EffectIcon | null
   /** Soma na Vida máxima (pode ser negativo). */
   maxHp: number
   /** Soma na Centelha máxima (pode ser negativo; criaturas não têm Centelha). */
@@ -50,7 +79,9 @@ export interface TokenEffect {
   turns: number | null
 }
 
-export type EffectInput = Omit<TokenEffect, 'id' | 'perTurn' | 'turns'> & Partial<Pick<TokenEffect, 'perTurn' | 'turns'>>
+export type EffectInput = Omit<TokenEffect, 'id' | 'icon' | 'perTurn' | 'turns'> & Partial<Pick<TokenEffect, 'icon' | 'perTurn' | 'turns'>>
+
+const isEffectIcon = (value: unknown): value is EffectIcon => (EFFECT_ICONS as readonly unknown[]).includes(value)
 
 const clampInt = (value: unknown, min: number, max: number) => {
   const n = typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0
@@ -63,6 +94,7 @@ export function normalizeEffect(id: string, input: EffectInput): TokenEffect {
     id,
     name: input.name.trim().slice(0, EFFECT_LIMITS.name),
     kind: input.kind === 'BUFF' ? 'BUFF' : 'DEBUFF',
+    icon: isEffectIcon(input.icon) ? input.icon : null,
     maxHp: clampInt(input.maxHp, -EFFECT_LIMITS.modifier, EFFECT_LIMITS.modifier),
     maxSpark: clampInt(input.maxSpark, -EFFECT_LIMITS.modifier, EFFECT_LIMITS.modifier),
     test: input.test === 'VANTAGEM' || input.test === 'DESVANTAGEM' ? input.test : null,
