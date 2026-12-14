@@ -5,8 +5,8 @@
  *
  * As cores são variáveis CSS (`--chat-*`, no fim de main.css), com um tom para o tema
  * claro e outro para os escuros, escolhidos pelo contraste (pedido do autor: as cores
- * antigas, dos tokens do tema, ficavam fracas demais). O chat usa a cor na faixa da
- * mensagem, no fundo tingido e na etiqueta do nome (`.chat-card`, `.chat-name`).
+ * antigas, dos tokens do tema, ficavam fracas demais). O chat usa a cor no avatar com a
+ * inicial e no nome (`.chat-avatar`, `.chat-name`); o Mestre tem a coroa dourada.
  */
 import type { TableRole } from '@/types/table.types'
 

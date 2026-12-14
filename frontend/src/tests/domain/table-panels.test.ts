@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PINNED, panelTip, readPinned, splitPanels, togglePinned, TOPBAR_ASIDE, TOPBAR_CORNER } from '@/domain/table-panels'
+import {
+  BAR_PANEL_IDS,
+  barPanelOf,
+  DEFAULT_PINNED,
+  isSheetTab,
+  nextPanel,
+  panelTip,
+  readPinned,
+  splitPanels,
+  togglePinned,
+  TOPBAR_ASIDE,
+  TOPBAR_CORNER,
+} from '@/domain/table-panels'
 
 describe('menus de cima da mesa', () => {
   it('padrão: o jogador não tem Peças, Jogadores nem Mesa na barra; o Mestre não tem Mesa', () => {
@@ -30,9 +42,51 @@ describe('menus de cima da mesa', () => {
     expect(togglePinned(['pieces', 'chat'], 'pieces')).toEqual(['chat'])
   })
 
+  it('Habilidades e Inventário não ficam na barra nem em "Mais" (estão dentro da Ficha)', () => {
+    expect(BAR_PANEL_IDS).toContain('sheet')
+    expect(BAR_PANEL_IDS).not.toContain('skills')
+    expect(BAR_PANEL_IDS).not.toContain('inventory')
+    for (const role of ['master', 'player'] as const) {
+      expect(readPinned(null, role)).not.toContain('skills')
+      expect(readPinned(null, role)).not.toContain('inventory')
+    }
+    // Quem fixou os dois antes continua com o resto do que escolheu
+    expect(readPinned('["sheet","skills","inventory","chat"]', 'player')).toEqual(['sheet', 'chat'])
+    expect(togglePinned(['sheet'], 'skills')).toEqual(['sheet'])
+  })
+
   it('separa os menus em barra e "Mais"', () => {
     const available = [{ value: 'pieces' }, { value: 'chat' }, { value: 'help' }]
     expect(splitPanels(available, ['chat'])).toEqual({ bar: [{ value: 'chat' }], more: [{ value: 'pieces' }, { value: 'help' }] })
+  })
+})
+
+describe('abas da Ficha', () => {
+  it('Atributos, Habilidades e Inventário são abas da Ficha', () => {
+    expect(isSheetTab('sheet')).toBe(true)
+    expect(isSheetTab('skills')).toBe(true)
+    expect(isSheetTab('inventory')).toBe(true)
+    expect(isSheetTab('battle')).toBe(false)
+    expect(isSheetTab(null)).toBe(false)
+  })
+
+  it('com a Ficha aberta em qualquer aba, a Ficha fica acesa na barra', () => {
+    expect(barPanelOf('skills')).toBe('sheet')
+    expect(barPanelOf('inventory')).toBe('sheet')
+    expect(barPanelOf('sheet')).toBe('sheet')
+    expect(barPanelOf('battle')).toBe('battle')
+    expect(barPanelOf(null)).toBeNull()
+  })
+
+  it('a Ficha fecha de qualquer aba; o atalho de uma aba troca para ela e, de novo, fecha', () => {
+    expect(nextPanel('skills', 'sheet')).toBeNull()
+    expect(nextPanel('inventory', 'sheet')).toBeNull()
+    expect(nextPanel('sheet', 'skills')).toBe('skills')
+    expect(nextPanel('skills', 'inventory')).toBe('inventory')
+    expect(nextPanel('skills', 'skills')).toBeNull()
+    expect(nextPanel(null, 'inventory')).toBe('inventory')
+    expect(nextPanel('battle', 'sheet')).toBe('sheet')
+    expect(nextPanel('battle', 'battle')).toBeNull()
   })
 })
 

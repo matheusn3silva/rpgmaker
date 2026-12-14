@@ -8,7 +8,7 @@
     junto dos outros menus.
   -->
   <header
-    class="tips-down relative z-40 flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-surface px-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 sm:px-3"
+    class="tips-down relative z-40 flex h-12 shrink-0 items-center gap-1.5 border-b border-line bg-hud px-2 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-3 sm:px-3"
     data-testid="table-topbar"
   >
     <div class="flex min-w-0 items-center gap-2 max-sm:max-w-[40%] max-sm:shrink-0">

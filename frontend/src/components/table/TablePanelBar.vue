@@ -148,8 +148,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
 
 const BUTTON =
   'hud-btn relative flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
-/** Risco embaixo do ícone do menu aberto (além do fundo azul). */
-const ACTIVE_MARK = 'absolute -bottom-1 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-accent'
+/** Risco azul embaixo do menu aberto, na borda da barra (além do fundo azul suave). */
+const ACTIVE_MARK = 'absolute -bottom-1.5 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-accent'
 const BADGE = 'absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold'
 const TONES: Record<PanelBadge['tone'], string> = {
   danger: 'bg-danger-bg text-on-danger',

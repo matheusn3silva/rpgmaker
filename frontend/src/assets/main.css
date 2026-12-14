@@ -349,10 +349,11 @@
     background-color: var(--c-hud-hover);
     color: var(--c-fg);
   }
+  /* Ativo: fundo azul suave com o ícone e o texto em azul (visual de referência, 2026-12-13) */
   .hud-btn.hud-btn-on,
   .hud-btn.hud-btn-on:hover {
-    background-color: var(--c-accent-bg);
-    color: var(--c-on-accent);
+    background-color: var(--c-accent-soft);
+    color: var(--c-accent);
   }
   .hud-sep {
     background-color: var(--c-line);
@@ -502,16 +503,13 @@
   }
 
   /*
-   * Mensagem do chat na cor de quem escreveu (--who, de domain/chat-colors.ts):
-   * faixa grossa, fundo levemente tingido e o nome numa etiqueta sólida.
+   * Mensagem do chat na cor de quem escreveu (--who, de domain/chat-colors.ts): o nome
+   * nessa cor e o avatar com a inicial num círculo sólido (o do Mestre é a coroa dourada).
    */
-  /* A borda fica toda aqui: a classe `border` do Tailwind (utilities) apagaria a faixa */
-  .chat-card {
-    border: 1px solid var(--c-line-strong);
-    border-left: 5px solid var(--who);
-    background-color: color-mix(in srgb, var(--who) 10%, var(--c-raised));
-  }
   .chat-name {
+    color: var(--who);
+  }
+  .chat-avatar {
     background-color: var(--who);
     color: var(--chat-ink);
   }
@@ -804,116 +802,117 @@
 /*
  * ── Mesa: visual Moderno (pedido do autor em 2026-12-13) ─────────────────
  * A Mesa põe a classe `vtt` no <html> enquanto está aberta (TableView). Aqui as cores
- * do tema são trocadas só nela: grafite azulado nos temas escuros (escuro, roxo e
- * madeira escura) e cinza-azulado claro nos claros (claro e madeira clara). Sem madeira,
- * sem textura e sem a grade de fundo; o destaque é azul e as ações do Mestre, douradas.
+ * do tema são trocadas só nela: azul-marinho nos temas escuros (escuro, roxo e madeira
+ * escura) e cinza-azulado claro nos claros (claro e madeira clara), nas cores da imagem
+ * de referência do autor (2026-12-13). Sem madeira, sem textura e sem a grade de fundo;
+ * o destaque é azul vivo e o Mestre, dourado. Vida vermelha, Centelha azul, Brasa laranja.
  * O seletor `html.vtt` vence o dos temas (`.dark.roxo`, `.dark.madeira`), e o
  * `.frame` repete as cores para os cartões não ficarem "ao contrário" como nos temas
  * de madeira.
- * Contraste: escuro, texto ≈ 12,6:1 (secundário ≈ 7:1; apagado ≥ 4,8:1);
- * claro, texto ≈ 12:1 (secundário ≈ 6,3:1; apagado ≥ 4,7:1).
+ * Contraste (o autor pediu as cores da imagem): escuro, texto ≈ 13,7:1 (secundário ≈ 7,2:1;
+ * apagado ≥ 5:1; azul ≥ 5,3:1); claro, texto ≈ 13:1 (secundário ≈ 7:1; apagado ≥ 5:1).
  */
 html.vtt,
 html.vtt .frame {
-  --c-page: #e4e9ef;
-  --c-surface: #f5f7fa;
-  --c-raised: #ebeff4;
-  --c-line: #cbd3dd;
-  --c-line-strong: #a9b4c2;
+  --c-page: #e6ebf2;
+  --c-surface: #f7f9fc;
+  --c-raised: #edf1f7;
+  --c-line: #d3dbe6;
+  --c-line-strong: #b0bccd;
 
-  --c-fg: #2b3542;
-  --c-fg-muted: #4c5866;
-  --c-fg-faint: #5f6b79;
+  --c-fg: #243044;
+  --c-fg-muted: #4a5669;
+  --c-fg-faint: #5a687c;
 
-  --c-accent: #2a69a5;
-  --c-accent-soft: #dce7f3;
-  --c-accent-bg: #2f6ca6;
-  --c-accent-bg-hover: #295f93;
-  --c-on-accent: #f5f8fb;
+  --c-accent: #1d5bd0;
+  --c-accent-soft: #e0e9fb;
+  --c-accent-bg: #2563eb;
+  --c-accent-bg-hover: #1d4fd0;
+  --c-on-accent: #f7f9fc;
 
-  --c-danger: #a93a32;
-  --c-danger-soft: #f6dedb;
-  --c-danger-bg: #a93a32;
-  --c-danger-bg-hover: #962f28;
-  --c-on-danger: #fbf3f2;
-  --c-success: #2f6b44;
-  --c-success-soft: #dceee1;
-  --c-info: #2a69a5;
-  --c-info-soft: #dce7f3;
+  --c-danger: #c0262d;
+  --c-danger-soft: #fbe3e3;
+  --c-danger-bg: #c0262d;
+  --c-danger-bg-hover: #a91f26;
+  --c-on-danger: #fdf4f4;
+  --c-success: #15803d;
+  --c-success-soft: #dcf3e4;
+  --c-info: #1d5bd0;
+  --c-info-soft: #e0e9fb;
 
-  --c-vitality: #b2433b;
-  --c-spark: #2a69a5;
-  --c-ember: #8c5b0e;
-  --c-soul: #5b4a9c;
-  --c-shield: #5d6977;
-  --c-master: #8a6420;
-  /* Barras: tons mais claros que os do texto (o âmbar do texto, numa barra, vira marrom).
-     O número fica ao lado de cada barra, então a cor não carrega a informação sozinha. */
-  --c-bar-vitality: #cf6159;
-  --c-bar-spark: #3f82c8;
-  --c-bar-ember: #c98a24;
+  --c-vitality: #c92a2f;
+  --c-spark: #1d5bd0;
+  --c-ember: #b45309;
+  --c-soul: #6d4fd8;
+  --c-shield: #64748b;
+  --c-master: #a16207;
+  /* Barras nas cores vivas da imagem (o número fica ao lado de cada barra, então a cor
+     não carrega a informação sozinha) */
+  --c-bar-vitality: #e5484d;
+  --c-bar-spark: #3b82f6;
+  --c-bar-ember: #f59e0b;
 
   --c-ashen: #8c4a2e;
   --c-shard: #5b4a9c;
   --c-lumen: #23707e;
 
-  --c-hud: #f5f7fa;
-  --c-hud-hover: #e3e8ee;
+  --c-hud: #f7f9fc;
+  --c-hud-hover: #e4eaf2;
 
-  --board-line: rgb(43 53 66 / 0.05);
-  --grid-line: rgb(43 53 66 / 0.12);
-  --grid-line-strong: rgb(43 53 66 / 0.24);
+  --board-line: rgb(36 48 68 / 0.05);
+  --grid-line: rgb(36 48 68 / 0.12);
+  --grid-line-strong: rgb(36 48 68 / 0.24);
 
   color-scheme: light;
 }
 html.vtt.dark,
 html.vtt.dark .frame {
-  --c-page: #171b22;
-  --c-surface: #202732;
-  --c-raised: #28313d;
-  --c-line: #354151;
-  --c-line-strong: #465468;
+  --c-page: #0d131c;
+  --c-surface: #121a26;
+  --c-raised: #1a2432;
+  --c-line: #243146;
+  --c-line-strong: #34445e;
 
-  --c-fg: #e7ecf2;
-  --c-fg-muted: #aab4c1;
-  --c-fg-faint: #939eab;
+  --c-fg: #dde4ee;
+  --c-fg-muted: #9aa8ba;
+  --c-fg-faint: #7f8da2;
 
-  --c-accent: #79b8f0;
-  --c-accent-soft: #1f3247;
-  --c-accent-bg: #3474b0;
-  --c-accent-bg-hover: #3b7fbf;
-  --c-on-accent: #f2f6fa;
+  --c-accent: #5b9cff;
+  --c-accent-soft: #16294a;
+  --c-accent-bg: #2563eb;
+  --c-accent-bg-hover: #2f6ff0;
+  --c-on-accent: #f5f8ff;
 
-  --c-danger: #ec9a92;
-  --c-danger-soft: #3a2629;
-  --c-danger-bg: #a8453e;
-  --c-danger-bg-hover: #b5514a;
-  --c-on-danger: #f6eeee;
-  --c-success: #8fc9a0;
-  --c-success-soft: #1f3328;
-  --c-info: #79b8f0;
-  --c-info-soft: #1e3042;
+  --c-danger: #f87171;
+  --c-danger-soft: #3a1d24;
+  --c-danger-bg: #c9373d;
+  --c-danger-bg-hover: #d64349;
+  --c-on-danger: #fff4f4;
+  --c-success: #5cc98a;
+  --c-success-soft: #12302a;
+  --c-info: #5b9cff;
+  --c-info-soft: #16294a;
 
-  --c-vitality: #e8918a;
-  --c-spark: #79b8f0;
-  --c-ember: #e2b15c;
-  --c-soul: #b8a6ec;
-  --c-shield: #a9b4c1;
-  --c-master: #d4ad65;
-  --c-bar-vitality: #e8918a;
-  --c-bar-spark: #79b8f0;
-  --c-bar-ember: #e2b15c;
+  --c-vitality: #f0686c;
+  --c-spark: #5b9cff;
+  --c-ember: #f5a524;
+  --c-soul: #a78bfa;
+  --c-shield: #9ca3af;
+  --c-master: #f5b942;
+  --c-bar-vitality: #e5484d;
+  --c-bar-spark: #3b82f6;
+  --c-bar-ember: #f59e0b;
 
   --c-ashen: #e0a98e;
   --c-shard: #b9ade6;
   --c-lumen: #8dccd8;
 
-  --c-hud: #202732;
-  --c-hud-hover: #2e3846;
+  --c-hud: #0f1621;
+  --c-hud-hover: #1c2738;
 
-  --board-line: rgb(231 236 242 / 0.035);
-  --grid-line: rgb(231 236 242 / 0.08);
-  --grid-line-strong: rgb(231 236 242 / 0.17);
+  --board-line: rgb(221 228 238 / 0.03);
+  --grid-line: rgb(221 228 238 / 0.07);
+  --grid-line-strong: rgb(221 228 238 / 0.15);
 
   color-scheme: dark;
 }
@@ -923,5 +922,5 @@ html.vtt .font-display {
   letter-spacing: normal;
 }
 html.vtt ::selection {
-  background-color: rgb(67 141 208 / 0.35);
+  background-color: rgb(59 130 246 / 0.35);
 }

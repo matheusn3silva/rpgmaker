@@ -20,7 +20,7 @@
           :connected="connected"
           :panels="visiblePanels"
           :shortcuts="shortcutsStore.shortcuts"
-          :open="panel"
+          :open="barPanelOf(panel)"
           :chat-open="chatOpen"
           :badges="panelBadges"
           :members="table.members"
@@ -51,9 +51,11 @@
             @place-from-bestiary="(c) => placeToken({ creatureId: c.id, name: c.name }, `b${c.id}`)"
             @place-npc="(n) => placeToken({ npcId: n.id, name: n.name }, `n${n.id}`)"
           />
+          <!-- Ficha com as abas Atributos, Habilidades e Inventário (os atalhos H e I abrem a aba) -->
           <SheetPanel
-            v-else-if="panel === 'sheet'"
+            v-else-if="sheetPanelOpen"
             v-model:token-id="sheetTokenId"
+            v-model:tab="sheetTab"
             :options="sheetOptions"
             :token="sheetToken"
             :sheet="sheet"
@@ -68,29 +70,11 @@
             @roll-list="rollSheetList"
             @sheet-resource="updateSheetResource"
             @sheet-status="updateSheetStatus"
-          />
-          <SkillsPanel
-            v-else-if="panel === 'skills'"
-            v-model:token-id="sheetTokenId"
-            :options="sheetOptions"
-            :token="sheetToken"
-            :sheet="sheet"
-            :loading="sheetLoading"
-            :busy="rolling"
-            @close="panel = null"
             @use-skill="useSkill"
             @roll-macro="(macroId) => sheetToken && roll({ tokenId: sheetToken.id, macroId })"
             @add-macro="addMacro"
             @remove-macro="removeMacro"
-          />
-          <InventoryPanel
-            v-else-if="panel === 'inventory'"
-            v-model:token-id="sheetTokenId"
-            :options="sheetOptions"
-            :sheet="sheet"
-            :loading="sheetLoading"
-            @close="panel = null"
-            @save="saveInventory"
+            @save-inventory="saveInventory"
           />
           <PlayersPanel
             v-else-if="panel === 'players'"
@@ -492,10 +476,8 @@ import CampaignPanel, { type CampaignTab } from '@/components/table/CampaignPane
 import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
 import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
-import InventoryPanel from '@/components/table/InventoryPanel.vue'
 import RollResultView from '@/components/table/RollResultView.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
-import SkillsPanel from '@/components/table/SkillsPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
 import PlayersPanel from '@/components/table/PlayersPanel.vue'
 import BattlePanel from '@/components/table/BattlePanel.vue'
@@ -548,7 +530,19 @@ import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
 import type { ContentUpdateInput, JournalEntry, JournalInput, TableContent } from '@/types/campaign.types'
 import { topicForPanel, type TutorialTopicId } from '@/domain/tutorial'
-import { MASTER_ONLY_PANELS, PANEL_LABELS, pinnedStorageKey, readPinned, TABLE_PANEL_IDS, type PanelRole, type TablePanelId } from '@/domain/table-panels'
+import {
+  BAR_PANEL_IDS,
+  barPanelOf,
+  isSheetTab,
+  MASTER_ONLY_PANELS,
+  nextPanel,
+  PANEL_LABELS,
+  pinnedStorageKey,
+  readPinned,
+  type PanelRole,
+  type SheetTab,
+  type TablePanelId,
+} from '@/domain/table-panels'
 import { useTableRealtime, type RemoteRuler } from '@/composables/useTableRealtime'
 import { useFogVision } from '@/composables/useFogVision'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -596,7 +590,8 @@ const PANEL_ICONS: Record<TablePanelId, IconName> = {
   table: 'settings',
   help: 'help',
 }
-const PANELS: { value: TablePanelId; label: string; icon: IconName; masterOnly?: boolean }[] = TABLE_PANEL_IDS.map((value) => ({
+/** Menus da barra de cima e de "Mais" (Habilidades e Inventário ficam dentro da Ficha). */
+const PANELS: { value: TablePanelId; label: string; icon: IconName; masterOnly?: boolean }[] = BAR_PANEL_IDS.map((value) => ({
   value,
   label: PANEL_LABELS[value],
   icon: PANEL_ICONS[value],
@@ -768,7 +763,7 @@ function togglePanel(value: Panel | 'chat') {
     if (chatOpen.value && !isWide.value) panel.value = null
     return
   }
-  panel.value = panel.value === value ? null : value
+  panel.value = nextPanel(panel.value, value)
   if (panel.value && !isWide.value) chatOpen.value = false
 }
 
@@ -1082,7 +1077,8 @@ function onShortcutKey(event: KeyboardEvent) {
   if (event.repeat || event.defaultPrevented || isTypingTarget(event.target) || dialog.value) return
   const combo = comboFromEvent(event)
   const id = combo ? actionFor(shortcutsStore.shortcuts, combo) : null
-  if (!id || !visiblePanels.value.some((p) => p.value === id)) return
+  // Habilidades (H) e Inventário (I) não estão na barra, mas abrem a Ficha nessa aba
+  if (!id || !(isSheetTab(id) || visiblePanels.value.some((p) => p.value === id))) return
   event.preventDefault()
   togglePanel(id)
 }
@@ -1613,7 +1609,12 @@ const sheetTokenId = ref<number | null>(null)
 const sheetToken = computed(() => table.value?.board.tokens.find((t) => t.id === sheetTokenId.value) ?? null)
 const sheet = ref<TableSheet | null>(null)
 const sheetLoading = ref(false)
-const sheetPanelOpen = computed(() => panel.value === 'sheet' || panel.value === 'skills' || panel.value === 'inventory')
+const sheetPanelOpen = computed(() => isSheetTab(panel.value))
+/** Aba aberta da Ficha (é o próprio painel: `sheet` = Atributos). */
+const sheetTab = computed<SheetTab>({
+  get: () => (isSheetTab(panel.value) ? panel.value : 'sheet'),
+  set: (tab) => (panel.value = tab),
+})
 
 /** Ao abrir um painel de ficha: a peça selecionada (se for minha) ou o meu primeiro personagem. */
 watch(sheetPanelOpen, (open) => {

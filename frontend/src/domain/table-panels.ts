@@ -21,26 +21,56 @@ export type TablePanelId = (typeof TABLE_PANEL_IDS)[number]
 export type PanelRole = 'master' | 'player'
 
 /**
+ * Abas da Ficha: Atributos (`sheet`), Habilidades e Inventário. Desde 2026-12-13 (pedido
+ * do autor) Habilidades e Inventário ficam só dentro da Ficha: saíram da barra de cima e
+ * de "Mais", mas os atalhos (H e I) continuam e abrem a Ficha nessa aba.
+ */
+export const SHEET_TABS = ['sheet', 'skills', 'inventory'] as const satisfies readonly TablePanelId[]
+export type SheetTab = (typeof SHEET_TABS)[number]
+
+export const isSheetTab = (id: string | null | undefined): id is SheetTab => (SHEET_TABS as readonly (string | null | undefined)[]).includes(id)
+
+/** Menus da barra de cima e de "Mais" (as abas da Ficha entram só como a Ficha). */
+export const BAR_PANEL_IDS: readonly TablePanelId[] = TABLE_PANEL_IDS.filter((id) => id === 'sheet' || !isSheetTab(id))
+
+/** Menu que fica aceso na barra: com a Ficha aberta em qualquer aba, acende a Ficha. */
+export function barPanelOf<T extends string>(open: T | null): T | 'sheet' | null {
+  return isSheetTab(open) ? 'sheet' : open
+}
+
+/**
+ * Painel da esquerda depois de tocar num menu (ou no atalho dele): o mesmo fecha; outro
+ * abre. A Ficha fecha com qualquer aba aberta; o atalho de uma aba troca para ela.
+ */
+export function nextPanel<T extends string>(open: T | null, value: T): T | null {
+  if (value === 'sheet' && isSheetTab(open)) return null
+  return open === value ? null : value
+}
+
+/**
  * Padrão: o jogador quase não usa Peças, Jogadores e Mesa (o Mestre é quem mais
  * mexe); o Mestre configura a mesa poucas vezes. Ajuda fica em "Mais" para os dois.
  */
 export const DEFAULT_PINNED: Record<PanelRole, readonly TablePanelId[]> = {
-  master: ['pieces', 'battle', 'sheet', 'skills', 'inventory', 'chat', 'players', 'campaign', 'scenes'],
-  player: ['battle', 'sheet', 'skills', 'inventory', 'chat', 'campaign'],
+  master: ['pieces', 'battle', 'sheet', 'chat', 'players', 'campaign', 'scenes'],
+  player: ['battle', 'sheet', 'chat', 'campaign'],
 }
 
 export const pinnedStorageKey = (role: PanelRole) => `rpgmaker.table.pinned.${role}`
 
 const isPanelId = (value: unknown): value is TablePanelId => typeof value === 'string' && (TABLE_PANEL_IDS as readonly string[]).includes(value)
 
-/** Lê o que foi salvo (texto JSON); qualquer coisa estranha volta ao padrão do papel. */
+/**
+ * Lê o que foi salvo (texto JSON); qualquer coisa estranha volta ao padrão do papel.
+ * Habilidades e Inventário salvos antes de 2026-12-13 são ignorados (estão na Ficha).
+ */
 export function readPinned(raw: string | null, role: PanelRole): TablePanelId[] {
   if (raw === null) return [...DEFAULT_PINNED[role]]
   try {
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return [...DEFAULT_PINNED[role]]
     // Na ordem da barra, sem repetir
-    return TABLE_PANEL_IDS.filter((id) => parsed.filter(isPanelId).includes(id))
+    return BAR_PANEL_IDS.filter((id) => parsed.filter(isPanelId).includes(id))
   } catch {
     return [...DEFAULT_PINNED[role]]
   }
@@ -49,7 +79,7 @@ export function readPinned(raw: string | null, role: PanelRole): TablePanelId[] 
 /** Fixa ou tira da barra (a barra segue sempre a mesma ordem). */
 export function togglePinned(pinned: readonly TablePanelId[], id: TablePanelId): TablePanelId[] {
   const next = pinned.includes(id) ? pinned.filter((p) => p !== id) : [...pinned, id]
-  return TABLE_PANEL_IDS.filter((p) => next.includes(p))
+  return BAR_PANEL_IDS.filter((p) => next.includes(p))
 }
 
 /** Separa os menus disponíveis em "na barra" e "em Mais", na ordem da barra. */
