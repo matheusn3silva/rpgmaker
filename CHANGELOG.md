@@ -6,7 +6,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão (em revisão)
+## 2.2.0 — 14/12/2026
+
+NPCs com categoria (Vilão, Aliado ou Neutro) e NPCs e Bestiário em cartões, uma cor e um ícone para cada menu, a mãozinha em todos os botões, o fundo animado e a ficha atualizando a mesa na hora.
 
 **Fundo animado de brasas**
 - Atrás das telas do app, brasas sobem devagar, como numa fogueira. Ficam atrás dos cartões e não atrapalham a leitura. A Mesa não tem, para não disputar a atenção com o mapa.

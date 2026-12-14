@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+---
+
+## [2.2.0] — 2026-12-14
+
+### docs: versão 2.2.0  (branch `docs/versao-2.2.0`)
+- **Onde:** `CHANGELOG.md` (a seção "Próxima versão" vira 2.2.0); este arquivo (o que estava em "Não lançado" vira 2.2.0); `CLAUDE.md` (versão atual); `backend/package.json`, `frontend/package.json` e os dois `package-lock.json` (2.1.0 → 2.2.0).
+- **O quê:** marca o lançamento. Os PRs #101 a #104 (ficha em tempo real na mesa, NPCs e Bestiário em cartões com a categoria do NPC, cor por menu e o cursor de mão, fundo animado) foram mesclados na `develop`, em ordem, e a `develop` vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-14 ("junte na develop e na main como 2.2.0"). A produção já roda esse código desde o mesmo dia (`BRANCH=feat/fundo-de-brasas`, com a migration `20261231700000_categoria_dos_npcs`).
+- **Impacto:** só documentação e número de versão.
+
 ### feat: fundo animado de brasas subindo  (branch `feat/fundo-de-brasas`)
 - **Onde:**
   - `domain/embers.ts` (novo): a preferência (`embersEnabled`, `EMBERS_STORAGE_KEY`), quantas brasas cabem na área (`emberCount`: uma a cada 28 mil px², entre 10 e 48), nascimento, passo, balanço, brilho e fim de cada brasa (`spawnEmber`, `stepEmber`, `emberDrawX`, `emberAlpha`, `isEmberGone`), a leitura da cor (`parseRgbTriplet`), o limite de densidade de pixels (`MAX_EMBER_DPR`) e o maior passo de tempo (`MAX_FRAME_SECONDS`).
