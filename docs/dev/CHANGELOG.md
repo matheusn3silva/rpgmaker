@@ -18,7 +18,16 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
-Nada ainda.
+### fix: ficha salva na tela do personagem atualiza a mesa em tempo real  (branch `fix/ficha-em-tempo-real-na-mesa`)
+- **Onde:**
+  - Backend: `tables/table-sheet-sync.service.ts` (novo: `TableSheetSync.characterSaved(characterId, byUserId, { tokens })`, exportado pelo `TablesModule`); `tables/realtime/table-events.ts` (`sheetChanged(..., fromEditor)`); `characters/characters.service.ts` (`update` e `updatePhotoUrl` → `tokens: true`); `characters/character-skills.service.ts` (criar, editar e apagar → `tokens: false`); `characters/characters.module.ts` (comentário).
+  - Frontend: `domain/sheet-sync.ts` (novo: `shouldReloadSheet`, `SHEET_RELOAD_DELAY_MS` = 300); `views/tables/TableView.vue` (`onSheetChanged` usa a regra e `reloadSheetSoon` junta os avisos numa recarga); `composables/useTableRealtime.ts` (tipo `SheetChangedNotice`).
+  - `CLAUDE.md`, `docs/dev/BACKEND.md` (eventos do servidor).
+- **O quê:** salvar a ficha fora da mesa (os dados, a foto e as habilidades) avisa as mesas onde o personagem tem peça: `sheet:changed { characterId, byUserId, fromEditor: true }`, uma vez por mesa, e, menos nas habilidades (que não aparecem na peça), `token:updated` de cada peça (nome, foto, Grau, classe e máximos), com o público da cena (`audienceOf`). Na mesa, a Ficha aberta recarrega com o `fromEditor` até para quem salvou, já que a mesa pode estar noutra aba ou aparelho; sem ele, continua ignorando os próprios avisos (o que se muda na mesa já aparece no painel). O editor salva a ficha, cada habilidade e a foto em chamadas separadas, então a recarga espera 300 ms para juntá-las. Falha ao avisar não desfaz o que foi salvo (só registra no log).
+- **Por quê:** o autor pediu em 2026-12-14 para verificar se a ficha atualiza em tempo real na mesa. Não atualizava: só as ações feitas na própria mesa e a edição de classes avisavam, então a peça e a Ficha ficavam com os dados antigos até recarregar a página. O teste com o WebSocket não recebeu nenhum aviso ao salvar a ficha, criar ou apagar uma habilidade.
+- **Impacto:**
+  - Sem migration. O `sheet:changed` ganha o campo opcional `fromEditor`; quem não o conhece continua funcionando.
+  - Testes: `table-sheet-sync.service.spec.ts` (um aviso por mesa, peças com o público da cena, habilidades só na Ficha, falha sem erro), `test/tables.realtime.e2e-spec.ts` (o Mestre recebe a peça renomeada e o aviso da Ficha; criar habilidade avisa a Ficha) e `sheet-sync.test.ts`.
 
 ---
 

@@ -40,7 +40,7 @@ export const TABLE_EVENTS = {
   ruler: 'ruler',
   /** Mensagem nova no chat (texto ou rolagem): `{ message }`. */
   chatMessage: 'chat:message',
-  /** Ficha de um personagem mudou (inventário, rolagens prontas): `{ characterId }`. */
+  /** Ficha de um personagem mudou (na mesa ou na tela do personagem): `{ characterId, byUserId, fromEditor? }`. */
   sheetChanged: 'sheet:changed',
   /** Conteúdos mudaram: cada um busca de novo a própria lista (`GET /tables/:id/contents`). */
   contentsChanged: 'contents:changed',
@@ -189,8 +189,12 @@ export class TableEvents {
     this.emit(tableId, TABLE_EVENTS.journalRemoved, { id, byUserId })
   }
 
-  sheetChanged(tableId: number, characterId: number, byUserId: number) {
-    this.emit(tableId, TABLE_EVENTS.sheetChanged, { characterId, byUserId })
+  /**
+   * `fromEditor`: a ficha foi salva na tela do personagem (fora da mesa). Aí quem salvou também
+   * recarrega (a mesa pode estar aberta noutra aba ou aparelho); na mesa, quem mudou já vê a mudança.
+   */
+  sheetChanged(tableId: number, characterId: number, byUserId: number, fromEditor = false) {
+    this.emit(tableId, TABLE_EVENTS.sheetChanged, fromEditor ? { characterId, byUserId, fromEditor } : { characterId, byUserId })
   }
 
   /** Mesa excluída: avisa todos e esvazia a sala. */
