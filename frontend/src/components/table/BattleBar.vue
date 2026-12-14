@@ -4,7 +4,7 @@
     <button
       type="button"
       class="flex min-w-0 items-center gap-2 text-left focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-      title="Ver a ordem dos turnos"
+      data-tip="Ver a ordem dos turnos"
       @click="$emit('open')"
     >
       <AppIcon name="swords" :size="18" class="hud-accent shrink-0" />
@@ -15,7 +15,7 @@
       v-if="pending.length"
       size="sm"
       :disabled="busy"
-      :title="`Rolar a iniciativa de ${pending.map((t) => t.name).join(', ')}`"
+      :data-tip="`Rolar a iniciativa de ${pending.map((t) => t.name).join(', ')}`"
       data-testid="bar-roll-initiative"
       @click="$emit('roll', pending.map((t) => t.id))"
     >

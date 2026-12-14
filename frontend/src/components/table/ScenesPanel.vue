@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Cenas" icon="map" @close="$emit('close')">
+  <TableDrawer title="Cenas" icon="map" @close="$emit('close')">
     <p class="mb-3 text-sm text-fg-muted">
       Cada cena tem a sua configuração: mapa, peças, desenhos e névoa (nada passa de uma para outra). Cada jogador vê uma cena só.
       <strong class="text-fg">Abrir</strong> mostra a cena só para você; <strong class="text-fg">Levar jogadores</strong> escolhe quem vai para ela;
@@ -92,7 +92,7 @@
         <AppIcon name="plus" :size="16" /> Criar
       </BaseButton>
     </form>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
@@ -101,7 +101,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import { canShowToAll, playersIn, playersOutside, type ScenePlayer } from '@/domain/scenes'
 import type { SceneSummary } from '@/types/table.types'
 

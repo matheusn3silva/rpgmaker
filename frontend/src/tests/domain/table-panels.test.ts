@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PINNED, readPinned, splitPanels, togglePinned } from '@/domain/table-panels'
+import { DEFAULT_PINNED, panelTip, readPinned, splitPanels, togglePinned, TOPBAR_ASIDE, TOPBAR_CORNER } from '@/domain/table-panels'
 
 describe('menus de cima da mesa', () => {
   it('padrão: o jogador não tem Peças, Jogadores nem Mesa na barra; o Mestre não tem Mesa', () => {
@@ -33,5 +33,22 @@ describe('menus de cima da mesa', () => {
   it('separa os menus em barra e "Mais"', () => {
     const available = [{ value: 'pieces' }, { value: 'chat' }, { value: 'help' }]
     expect(splitPanels(available, ['chat'])).toEqual({ bar: [{ value: 'chat' }], more: [{ value: 'pieces' }, { value: 'help' }] })
+  })
+})
+
+describe('barra de cima', () => {
+  it('a dica mostra o atalho quando há um', () => {
+    expect(panelTip('Ficha', 'F')).toBe('Ficha (atalho: F)')
+    expect(panelTip('Ficha', null)).toBe('Ficha')
+    expect(panelTip('Ficha', undefined)).toBe('Ficha')
+  })
+
+  it('chat, jogadores e mesa ficam no canto direito (no computador)', () => {
+    expect(TOPBAR_ASIDE).toEqual(['chat', 'players', 'table'])
+  })
+
+  it('o chat fica no canto em todas as telas (e é um dos menus do canto do computador)', () => {
+    expect(TOPBAR_CORNER).toEqual(['chat'])
+    expect(TOPBAR_CORNER.every((id) => TOPBAR_ASIDE.includes(id))).toBe(true)
   })
 })

@@ -7,7 +7,7 @@
   -->
   <section
     ref="card"
-    class="wood-panel pointer-events-auto flex max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border shadow-xl sm:w-80"
+    class="vtt-panel pointer-events-auto flex max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border shadow-xl sm:w-80"
     :style="style"
     :aria-label="`Peça: ${token.name}`"
   >
@@ -23,13 +23,13 @@
     >
       <span class="h-1.5 w-10 rounded-full bg-panel-line" />
     </div>
-    <div class="flex shrink-0 items-center gap-3 bg-panel-shade px-3 pt-3 pb-3 sm:cursor-move sm:select-none" data-testid="token-card-header" @pointerdown="startMove">
+    <div class="tips-down flex shrink-0 items-center gap-3 border-b border-line px-3 pt-3 pb-3 sm:cursor-move sm:select-none" data-testid="token-card-header" @pointerdown="startMove">
       <span
         class="-mx-1 hidden self-center rounded p-0.5 text-panel-muted focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:block"
         tabindex="0"
         role="button"
         aria-label="Mover o cartão da peça: arraste ou use as setas"
-        title="Arraste para mover"
+        data-tip="Arraste para mover"
         @keydown="moveKey"
       >
         <AppIcon name="grip" :size="16" class="rotate-90" />
@@ -65,7 +65,7 @@
         type="button"
         class="self-start rounded-md p-1.5 text-panel-muted hover:bg-panel-active hover:text-panel-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
         aria-label="Voltar o cartão ao lugar e tamanho de sempre"
-        title="Voltar ao lugar e tamanho de sempre"
+        data-tip="Voltar ao lugar e tamanho de sempre"
         @click="reset"
       >
         <AppIcon name="reset" :size="16" />
@@ -80,7 +80,7 @@
       </button>
     </div>
 
-    <div class="panel-sheet min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3" data-testid="token-card-body">
+    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3" data-testid="token-card-body">
       <!-- Morte: com a Vida em 0, o Mestre decide (vale só nesta mesa) -->
       <div
         v-if="token.dead || (isMaster && showHp && token.hp === 0)"
@@ -161,7 +161,7 @@
 
       <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
       <div v-if="isMaster" class="mt-3 flex items-center gap-2" data-testid="token-vision">
-        <span class="flex-1 text-sm font-semibold text-fg" title="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
+        <span class="flex-1 text-sm font-semibold text-fg" data-tip="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
         <button
           type="button"
           :class="stepButton"
@@ -224,7 +224,7 @@
           v-if="canControl"
           variant="secondary"
           size="sm"
-          :title="token.character ? 'Criar uma cópia ao lado (clonagem): mesma ficha, Vida própria' : 'Colocar mais uma igual ao lado'"
+          :data-tip="token.character ? 'Criar uma cópia ao lado (clonagem): mesma ficha, Vida própria' : 'Colocar mais uma igual ao lado'"
           @click="$emit('duplicate')"
         >
           <AppIcon name="copy" :size="14" /> Duplicar
@@ -242,7 +242,7 @@
       aria-orientation="horizontal"
       tabindex="0"
       aria-label="Altura do cartão da peça: arraste ou use as setas"
-      title="Arraste para mudar a altura"
+      data-tip="Arraste para mudar a altura"
       @pointerdown="startResize"
       @keydown="resizeKey"
     >

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { nextTick } from 'vue'
-import { BROWSER_BAR_COLORS, isLightWood, toggledTheme, useThemeStore } from '@/stores/theme.store'
+import { BROWSER_BAR_COLORS, toggledTheme, useThemeStore } from '@/stores/theme.store'
 
 describe('theme store', () => {
   beforeEach(() => {
@@ -69,55 +68,12 @@ describe('theme store', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  test('madeira da mesa: escura por padrão; clara liga .wood-light; o clássico fica salvo e liga .hud-classic', async () => {
-    const store = useThemeStore()
-    expect(store.hudStyle).toBe('madeira')
+  test('a "Madeira da mesa" saiu: a escolha antiga é apagada e não liga mais classes', () => {
+    localStorage.setItem('hud-style', 'classico')
+    useThemeStore()
+    expect(localStorage.getItem('hud-style')).toBeNull()
     expect(document.documentElement.classList.contains('hud-classic')).toBe(false)
-
-    store.setHudStyle('classico')
-    await nextTick()
-    expect(document.documentElement.classList.contains('hud-classic')).toBe(true)
-    expect(localStorage.getItem('hud-style')).toBe('classico')
-
-    // Madeira clara: liga .wood-light e desliga o clássico
-    store.setHudStyle('madeira-clara')
-    await nextTick()
-    expect(document.documentElement.classList.contains('wood-light')).toBe(true)
-    expect(document.documentElement.classList.contains('hud-classic')).toBe(false)
-
-    setActivePinia(createPinia())
-    localStorage.setItem('hud-style', 'neon')
-    expect(useThemeStore().hudStyle).toBe('madeira')
-  })
-
-  test('madeira da mesa "acompanha o tema": clara nos temas claros, escura nos escuros', async () => {
-    const store = useThemeStore()
-    const light = () => document.documentElement.classList.contains('wood-light')
-    expect(light()).toBe(false)
-    store.setTheme('light')
-    await nextTick()
-    expect(light()).toBe(true)
-    store.setHudStyle('madeira-escura')
-    await nextTick()
-    expect(light()).toBe(false)
-
-    expect(isLightWood('madeira', 'light')).toBe(true)
-    expect(isLightWood('madeira', 'roxo')).toBe(false)
-    expect(isLightWood('madeira-clara', 'dark')).toBe(true)
-    expect(isLightWood('classico', 'light')).toBe(false)
-  })
-
-  test('nos temas de madeira, as janelas da mesa ficam ao contrário do fundo', async () => {
-    expect(isLightWood('madeira', 'madeira')).toBe(true)
-    expect(isLightWood('madeira', 'madeira-clara')).toBe(false)
-    // Quem escolheu uma madeira fixa continua com ela
-    expect(isLightWood('madeira-escura', 'madeira')).toBe(false)
-    expect(isLightWood('madeira-clara', 'madeira-clara')).toBe(true)
-
-    const store = useThemeStore()
-    store.setTheme('madeira')
-    await nextTick()
-    expect(document.documentElement.classList.contains('wood-light')).toBe(true)
+    expect(document.documentElement.classList.contains('wood-light')).toBe(false)
   })
 
   test('tema de madeira na página toda: a escura é um tema escuro e o ☀/☾ troca com a clara', () => {

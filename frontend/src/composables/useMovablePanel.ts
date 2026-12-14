@@ -3,6 +3,7 @@ import {
   clampHeight,
   clampPlace,
   clampSheetHeight,
+  DESKTOP_QUERY,
   EMPTY_LAYOUT,
   isCustomLayout,
   layoutStorageKey,
@@ -11,11 +12,8 @@ import {
   type PanelLayout,
 } from '@/domain/panel-layout'
 
-/** A partir daqui é "computador" (igual ao `sm:` do Tailwind): janela solta; abaixo, gaveta. */
-const DESKTOP_QUERY = '(min-width: 640px)'
-
 /**
- * Janela da Mesa que a pessoa pode mover (computador) e cuja altura pode mudar
+ * Cartão da peça na Mesa, que a pessoa pode mover (computador) e cuja altura pode mudar
  * (computador e celular). A largura não muda. Lugar e altura ficam no navegador,
  * por janela (`key`), e voltam ao padrão com `reset`.
  */

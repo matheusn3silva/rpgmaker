@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Campanha" icon="book" @close="$emit('close')">
+  <TableDrawer title="Campanha" icon="book" @close="$emit('close')">
     <BaseTabs v-model="tab" :tabs="TABS" class="-mx-1 mb-4" />
 
     <JournalTab
@@ -130,7 +130,7 @@
       </li>
     </ul>
     </div>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
@@ -142,7 +142,7 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTabs, { type TabItem } from '@/components/ui/BaseTabs.vue'
 import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import JournalTab from './JournalTab.vue'
 import { CONTENT_LIMITS, audienceLabel, toggleShared } from '@/domain/contents'
 import { renderMarkdown } from '@/utils/markdown'

@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Mesa" icon="settings" @close="$emit('close')">
+  <TableDrawer title="Mesa" icon="settings" @close="$emit('close')">
     <form v-if="isMaster" class="space-y-3" @submit.prevent="save">
       <BaseInput v-model="name" label="Nome da mesa" required :maxlength="80" :error="nameError" />
       <BaseSelect v-model="systemId" label="Sistema de RPG" :options="options" />
@@ -42,7 +42,7 @@
       <BaseButton v-if="isMaster" variant="danger-ghost" size="sm" @click="$emit('delete')"><AppIcon name="trash" :size="14" /> Excluir mesa</BaseButton>
       <BaseButton v-else variant="danger-ghost" size="sm" @click="$emit('leave')"><AppIcon name="logout" :size="14" /> Sair da mesa</BaseButton>
     </div>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
@@ -51,7 +51,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import { systemsApi } from '@/api/systems.api'
 import { systemOptions } from '@/domain/systems'
 import { worldsApi } from '@/api/worlds.api'

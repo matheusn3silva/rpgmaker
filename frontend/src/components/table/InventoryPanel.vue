@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Inventário" icon="backpack" @close="$emit('close')">
+  <TableDrawer title="Inventário" icon="backpack" @close="$emit('close')">
     <SheetPicker v-model="tokenId" :options="options" />
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo o inventário…</StateMessage>
@@ -20,13 +20,13 @@
         <span class="tabular-nums">{{ text.length }}/{{ MAX }}</span>
       </p>
     </template>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import SheetPicker from './SheetPicker.vue'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken } from '@/types/table.types'

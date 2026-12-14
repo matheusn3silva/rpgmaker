@@ -1,5 +1,5 @@
 <template>
-  <FloatingPanel title="Habilidades" icon="sparkles" @close="$emit('close')">
+  <TableDrawer title="Habilidades" icon="sparkles" @close="$emit('close')">
     <SheetPicker v-model="tokenId" :options="options" />
 
     <StateMessage v-if="loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
@@ -96,7 +96,7 @@
         <BaseButton type="submit" size="icon" aria-label="Salvar rolagem pronta" :disabled="busy"><AppIcon name="plus" :size="18" /></BaseButton>
       </form>
     </template>
-  </FloatingPanel>
+  </TableDrawer>
 </template>
 
 <script setup lang="ts">
@@ -106,7 +106,7 @@ import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
-import FloatingPanel from './FloatingPanel.vue'
+import TableDrawer from './TableDrawer.vue'
 import SheetPicker from './SheetPicker.vue'
 import { looksLikeRoll } from '@/domain/dice'
 import { canUpgrade, skillUseProblem } from '@/domain/skill-use'

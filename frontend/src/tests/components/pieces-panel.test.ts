@@ -37,7 +37,7 @@ function mountPanel(props: Partial<{ isMaster: boolean; npcs: Npc[] | null }> = 
       npcs: [npc(3, 'Capitão Rhys', { occupation: 'Capitão da guarda', importance: 'IMPORTANTE', maxHp: 18 })],
       ...props,
     },
-    global: { stubs: { RouterLink: true, FloatingPanel: { template: '<div><slot /></div>' } } },
+    global: { stubs: { RouterLink: true, TableDrawer: { template: '<div><slot /></div>' } } },
   })
 }
 

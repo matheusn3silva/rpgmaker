@@ -38,6 +38,14 @@ export function worldToScreen(camera: Camera, wx: number, wy: number): Point {
 }
 
 /**
+ * O mapa mudou de lugar na tela (abriu ou fechou o painel da esquerda e o canto dele
+ * andou `dx`, `dy` px): a câmera acompanha, e o que estava à vista fica parado.
+ */
+export function keepOnScreen(camera: Camera, dx: number, dy: number): Camera {
+  return { ...camera, x: camera.x + dx / camera.scale, y: camera.y + dy / camera.scale }
+}
+
+/**
  * Lado (px na tela) da alça de mudar o tamanho da peça: acompanha a peça (30% do
  * lado dela na tela), entre 8 e 18 px. Antes era sempre 18 px e, com pouco zoom,
  * ficava maior que a própria peça.
