@@ -210,6 +210,7 @@
             :busy="busy"
             @attack="(a) => $emit('attack', a)"
             @roll-field="(fieldId) => $emit('roll-field', fieldId)"
+            @roll-list="(fieldId, row, column) => $emit('roll-list', fieldId, row, column)"
           />
         </div>
       </details>
@@ -303,6 +304,7 @@ defineEmits<{
   ability: [ability: CreatureAbility]
   /** NPC: teste de um Atributo ou Perícia da ficha de NPC do sistema. */
   'roll-field': [fieldId: string]
+  'roll-list': [fieldId: string, row: number, column: string]
 }>()
 
 /** Lugar e altura do cartão (um só para todas as peças), salvos no navegador. */

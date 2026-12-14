@@ -68,6 +68,13 @@ export class SheetFieldDto {
   @IsString({ message: 'Escreva a fórmula' })
   @MaxLength(SHEET_LIMITS.formula, { message: `Fórmulas com até ${SHEET_LIMITS.formula} caracteres` })
   formula?: string
+
+  /** Lista: as colunas `{ id?, label, type: TEXTO | NUMERO | ROLAGEM }` (o domínio confere cada uma). */
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  @IsOptional()
+  @IsArray({ message: 'Crie as colunas da lista' })
+  @ArrayMaxSize(SHEET_LIMITS.columns, { message: `Até ${SHEET_LIMITS.columns} colunas em cada lista` })
+  columns?: { id?: string; label: string; type: string }[]
 }
 
 export class CreateSystemDto {

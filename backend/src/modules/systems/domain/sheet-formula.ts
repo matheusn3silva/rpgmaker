@@ -16,6 +16,8 @@ import { ATTRIBUTE_KEYS, ATTRIBUTE_LABELS, DEFAULT_ATTRIBUTE_VALUE, type Attribu
 import { parseFormula } from '../../tables/domain/dice'
 import { readResource, SHEET_LIMITS, type SheetField, type SheetFieldType, type SheetValues } from './sheet-template'
 
+const ROLL_HINT = 'use dados, números e {campos} somados, como 1d20 + {FOR}'
+
 /** Tipos de campo que têm um número para as fórmulas (o Recurso vale o atual; o Marcador, 1 ou 0). */
 const NUMERIC_TYPES: readonly SheetFieldType[] = ['ATRIBUTO', 'PERICIA', 'NUMERO', 'RECURSO', 'MARCAS', 'MARCADOR', 'CALCULADO']
 
@@ -211,6 +213,13 @@ function rollRefs(formula: string): string[] {
   return [...formula.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]!)
 }
 
+/** A rolagem (sem olhar os campos) está certa? Mensagem para o jogador; `null` = certa. */
+function rollSyntaxError(formula: string): string | null {
+  if (formula.split(/\{[^{}]*\}/).some((part) => !ROLL_CHARS.test(part))) return ROLL_HINT
+  const parsed = parseFormula(substituteRoll(formula, () => 1))
+  return parsed.ok ? null : parsed.error
+}
+
 // ── Validação (ao salvar o sistema) ──
 
 /**
@@ -229,12 +238,9 @@ export function formulasError(fields: readonly SheetField[], scope: FormulaScope
       if (!node) return `${field.label}: a conta não está certa (use números, {campos}, + - * / e parênteses)`
       names = calcRefs(node)
     } else {
-      if (formula.split(/\{[^{}]*\}/).some((part) => !ROLL_CHARS.test(part))) {
-        return `${field.label}: use dados, números e {campos} somados, como 1d20 + {FOR}`
-      }
+      const error = rollSyntaxError(formula)
+      if (error) return `${field.label}: ${error}`
       names = rollRefs(formula)
-      const parsed = parseFormula(substituteRoll(formula, () => 1))
-      if (!parsed.ok) return `${field.label}: ${parsed.error}`
     }
     const depends: string[] = []
     for (const name of names) {
@@ -305,6 +311,44 @@ export function sheetNumbers(fields: readonly SheetField[], values: SheetValues,
   for (const field of fields) if (NUMERIC_TYPES.includes(field.type)) valueOfField(field)
   // Sem protótipo: um campo com id "constructor" não pega nada que não seja dele
   return Object.assign(Object.create(null) as Record<string, number>, Object.fromEntries(numbers))
+}
+
+/**
+ * Confere as rolagens escritas nas linhas das Listas (colunas Rolagem) ao salvar a ficha: os
+ * dados certos e cada `{campo}` existindo e com número. Mensagem para o jogador; `null` = certas.
+ */
+export function listRollsError(fields: readonly SheetField[], values: SheetValues, scope: FormulaScope): string | null {
+  for (const field of fields) {
+    const rows = values[field.id]
+    if (field.type !== 'LISTA' || !Array.isArray(rows)) continue
+    for (const [index, row] of rows.entries()) {
+      for (const column of field.columns ?? []) {
+        const formula = row[column.id]
+        if (column.type !== 'ROLAGEM' || typeof formula !== 'string' || !formula) continue
+        const where = `${field.label} (linha ${index + 1}, ${column.label})`
+        const error = rollSyntaxError(formula)
+        if (error) return `${where}: ${error}`
+        for (const name of rollRefs(formula)) {
+          const ref = resolveRef(name, fields, scope)
+          if (!ref) return `${where}: não achei o campo {${name.trim()}}`
+          if (ref.kind === 'field' && !NUMERIC_TYPES.includes(ref.field.type)) return `${where}: {${name.trim()}} não tem número`
+        }
+      }
+    }
+  }
+  return null
+}
+
+/** Rolagem de uma linha da Lista pronta para os dados, com os valores dos `{campos}` da ficha. */
+export function listRollFormula(formula: string, fields: readonly SheetField[], values: SheetValues, base?: BaseAttributes): string {
+  const numbers = sheetNumbers(fields, values, base)
+  const scope: FormulaScope = { baseAttributes: true }
+  return substituteRoll(formula, (name) => {
+    const ref = resolveRef(name, fields, scope)
+    if (!ref) return 0
+    if (ref.kind === 'base') return base?.[ref.key] ?? DEFAULT_ATTRIBUTE_VALUE
+    return numbers[ref.field.id] ?? 0
+  })
 }
 
 /** Rolagem pronta para os dados (`1d20 + {FOR}` com FOR 3 → `1d20+3`); `null` se o campo não é uma Rolagem. */

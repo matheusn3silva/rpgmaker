@@ -74,6 +74,38 @@
             <SheetMarks :marks="marksOf(field)" :value="marksValue(values, field)" :label="field.label" editable @change="values[field.id] = $event" />
           </div>
 
+          <!-- Lista: uma linha por item (Armas, Magias…), com as colunas do sistema -->
+          <div v-else-if="field.type === 'LISTA'" class="space-y-2 rounded-md border border-line p-2 @md:col-span-2" :data-testid="`sheet-list-${field.id}`">
+            <p class="text-sm font-semibold text-fg">{{ field.label }}</p>
+            <div v-for="(row, r) in listRows(values, field)" :key="r" class="flex items-start gap-2" :data-testid="`sheet-list-${field.id}-${r}`">
+              <div class="grid min-w-0 flex-1 grid-cols-1 gap-2 @sm:grid-cols-2 @lg:grid-cols-3">
+                <input
+                  v-for="column in field.columns ?? []"
+                  :key="column.id"
+                  :value="row[column.id!] ?? ''"
+                  :type="column.type === 'NUMERO' ? 'number' : 'text'"
+                  :maxlength="column.type === 'NUMERO' ? undefined : SHEET_LIMITS.cell"
+                  :placeholder="column.type === 'ROLAGEM' ? `${column.label} (ex.: 1d8 + 2)` : column.label"
+                  :aria-label="`${column.label} da linha ${r + 1} de ${field.label}`"
+                  :class="[fieldClasses, 'border-line', column.type === 'ROLAGEM' && 'font-mono']"
+                  @input="setCell(field, r, column, $event)"
+                />
+              </div>
+              <BaseButton variant="danger-ghost" size="icon" :aria-label="`Remover a linha ${r + 1} de ${field.label}`" @click="removeRow(field, r)">
+                <AppIcon name="trash" :size="16" />
+              </BaseButton>
+            </div>
+            <BaseButton
+              v-if="listRows(values, field).length < SHEET_LIMITS.rows"
+              variant="secondary"
+              size="sm"
+              :data-testid="`sheet-list-add-${field.id}`"
+              @click="addRow(field)"
+            >
+              <AppIcon name="plus" :size="15" /> Adicionar linha
+            </BaseButton>
+          </div>
+
           <!-- Calculado: a ficha faz a conta (ninguém digita) -->
           <div
             v-else-if="field.type === 'CALCULADO'"
@@ -123,8 +155,11 @@ import SectionTitle from '@/components/ui/SectionTitle.vue'
 import { fieldClasses } from '@/components/ui/field-classes'
 import SheetMarks from '@/components/system/SheetMarks.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import {
   checkedValue,
+  isResource,
+  listRows,
   fieldAttributeLabel,
   marksOf,
   marksValue,
@@ -136,7 +171,7 @@ import {
   textValue,
 } from '@/domain/system-sheet'
 import type { BaseAttributes } from '@/domain/sheet-formula'
-import type { SavedSheetField, SheetValues } from '@/types/system.types'
+import type { SavedSheetField, SheetColumn, SheetValues } from '@/types/system.types'
 
 const values = defineModel<SheetValues>('values', { required: true })
 /** `systemName` vazio (prévia do editor do sistema) esconde a frase de abertura. */
@@ -158,10 +193,30 @@ function setNumber(id: string, event: Event) {
   values.value[id] = read(event)
 }
 
+// ── Listas: as linhas ficam nos valores (as vazias saem ao salvar) ──
+function addRow(field: SavedSheetField) {
+  values.value[field.id] = [...listRows(values.value, field), {}]
+}
+
+function removeRow(field: SavedSheetField, index: number) {
+  values.value[field.id] = listRows(values.value, field).filter((_, i) => i !== index)
+}
+
+/** Número vazio sai da linha; texto fica como foi digitado (o payload tira os espaços). */
+function setCell(field: SavedSheetField, index: number, column: SheetColumn, event: Event) {
+  const raw = (event.target as HTMLInputElement).value
+  const rows = listRows(values.value, field).map((row, i) => (i === index ? { ...row } : row))
+  const row = rows[index]
+  if (!row || !column.id) return
+  if (column.type === 'NUMERO' && (raw === '' || !Number.isFinite(Number(raw)))) delete row[column.id]
+  else row[column.id] = column.type === 'NUMERO' ? Math.trunc(Number(raw)) : raw
+  values.value[field.id] = rows
+}
+
 /** Mudar o máximo mantém o atual (o payload limita ao novo máximo); recurso novo começa cheio. */
 function setResource(id: string, part: 'current' | 'max', event: Event) {
   const before = values.value[id]
-  const hasValue = !!before && typeof before === 'object'
+  const hasValue = isResource(before)
   const resource = hasValue ? { ...before } : { current: 0, max: 0 }
   const n = Math.max(0, read(event))
   if (part === 'max' && !hasValue) resource.current = n

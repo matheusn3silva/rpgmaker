@@ -191,3 +191,35 @@ describe('SheetPanel — Calculado e Rolagem', () => {
     ])
   })
 })
+
+describe('SheetPanel — Listas', () => {
+  test('mostra as linhas e cada coluna Rolagem rola a sua linha', async () => {
+    const wrapper = mountPanel(
+      sheet({
+        fields: [
+          { id: 'agi', label: 'Agilidade (AGI)', type: 'ATRIBUTO' },
+          {
+            id: 'armas',
+            label: 'Armas',
+            type: 'LISTA',
+            columns: [
+              { id: 'nome', label: 'Nome', type: 'TEXTO' },
+              { id: 'dano', label: 'Dano', type: 'ROLAGEM' },
+              { id: 'alc', label: 'Alcance', type: 'NUMERO' },
+            ],
+          },
+        ],
+        values: { agi: 2, armas: [{ nome: 'Espada', dano: '1d8 + {AGI}', alc: 1 }, { alc: 20 }] },
+      }),
+    )
+    const first = wrapper.get('[data-testid="sheet-list-armas-0"]')
+    expect(first.text()).toContain('Espada')
+    expect(first.text()).toContain('Alcance: 1')
+    expect(first.get('[data-testid="list-roll-armas-0-dano"]').text()).toContain('1d8+2')
+    expect(wrapper.get('[data-testid="sheet-list-armas-1"]').text()).toContain('Armas 2')
+    expect(wrapper.find('[data-testid="list-roll-armas-1-dano"]').exists()).toBe(false)
+
+    await first.get('[data-testid="list-roll-armas-0-dano"]').trigger('click')
+    expect(wrapper.emitted('roll-list')).toEqual([['armas', 0, 'dano']])
+  })
+})

@@ -20,7 +20,7 @@ import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from 
 
 export const SYSTEM_NOT_FOUND = 'Sistema não encontrado'
 
-type FieldInput = { id?: string; label: string; type: string; attribute?: string | null; formula?: string }
+type FieldInput = { id?: string; label: string; type: string; attribute?: string | null; formula?: string; columns?: unknown }
 
 /** Ordem da lista: o oficial, os prontos, os seus e os da comunidade (por nome). */
 const GROUP_ORDER = (s: { official: boolean; builtIn: boolean; isMine: boolean }) => (s.official ? 0 : s.builtIn ? 1 : s.isMine ? 2 : 3)

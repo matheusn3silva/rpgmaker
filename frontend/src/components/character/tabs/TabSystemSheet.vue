@@ -7,6 +7,7 @@
         <template v-for="field in section.fields" :key="field.id">
           <!-- Texto ocupa a linha toda -->
           <InfoField v-if="field.type === 'TEXTO'" class="col-span-full" :label="field.label" :value="textValue(values, field.id) || null" />
+          <SheetListRows v-else-if="field.type === 'LISTA'" class="col-span-full" :field="field" :values="values" :context="context" />
           <div v-else class="flex items-center justify-between gap-2 rounded-md border border-line bg-raised px-3 py-1.5">
             <dt class="truncate text-sm text-fg">{{ field.label }}</dt>
             <dd class="font-semibold text-fg tabular-nums" :title="field.formula">{{ displayValue(field, values, context) }}</dd>
@@ -21,6 +22,7 @@
 import { computed } from 'vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import InfoField from './InfoField.vue'
+import SheetListRows from '@/components/system/SheetListRows.vue'
 import { displayValue, sheetContext, sheetSections, textValue } from '@/domain/system-sheet'
 import type { BaseAttributes } from '@/domain/sheet-formula'
 import type { SavedSheetField, SheetValues } from '@/types/system.types'

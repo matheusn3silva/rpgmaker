@@ -3,6 +3,8 @@ import type { PrismaService } from '../../prisma/prisma.service'
 import type { Prisma } from '@prisma/client'
 import { OFFICIAL_SYSTEM_KEY, SystemPolicy } from './domain/system-policy'
 import { normalizeSheetValues, readSheetFields } from './domain/sheet-template'
+import { listRollsError } from './domain/sheet-formula'
+import { hasPart, readBaseParts } from './domain/base-parts'
 
 export const UNUSABLE_SYSTEM = 'Escolha um sistema de RPG que você possa usar'
 
@@ -40,8 +42,15 @@ export async function systemSheetData(
   input: Record<string, unknown>,
   { npc = false } = {},
 ): Promise<Prisma.InputJsonValue> {
-  const system = await prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { sheetFields: true, npcFields: true } })
-  const result = normalizeSheetValues(readSheetFields(npc ? system.npcFields : system.sheetFields), input)
+  const system = await prisma.rpgSystem.findUniqueOrThrow({
+    where: { id: systemId },
+    select: { sheetFields: true, npcFields: true, baseParts: true },
+  })
+  const fields = readSheetFields(npc ? system.npcFields : system.sheetFields)
+  const result = normalizeSheetValues(fields, input)
   if (!result.ok) throw new BadRequestException(result.error)
+  // Rolagens escritas nas Listas: {FOR}… da ficha base só na ficha de personagem com os Atributos
+  const rollError = listRollsError(fields, result.value, { baseAttributes: !npc && hasPart(readBaseParts(system.baseParts), 'ATRIBUTOS') })
+  if (rollError) throw new BadRequestException(rollError)
   return result.value as Prisma.InputJsonValue
 }
