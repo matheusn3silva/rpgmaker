@@ -1,10 +1,14 @@
 /**
- * NPCs do Mestre (regras puras, sem Vue). O NPC é uma ficha própria, só com a ficha de NPC do
- * RPG Maker (Secundário ou Importante): não é ficha de jogador e não vira uma. Espelha
- * `npcs/domain/npc-sheet.ts` e `npc-rules.ts` do backend, que normalizam de verdade ao salvar.
+ * NPCs do Mestre (regras puras, sem Vue). O NPC é uma ficha própria: não é ficha de jogador e não
+ * vira uma. Cada NPC é de um sistema: no RPG Maker, a ficha de NPC do PDF (Secundário ou
+ * Importante); nos outros, a ficha de NPC que o dono do sistema montou (`npcFields`), com as
+ * notas e os ataques. Espelha `npcs/domain/npc-sheet.ts`, `npc-system-sheet.ts` e `npc-rules.ts`
+ * do backend, que normalizam de verdade ao salvar.
  */
 import type { BadgeTone } from '@/components/ui/BaseBadge.vue'
-import type { Npc, NpcImportance, NpcInput, NpcRelation, NpcSheet } from '@/types/npc.types'
+import { sheetValuesPayload } from '@/domain/system-sheet'
+import type { Npc, NpcImportance, NpcInput, NpcPayload, NpcRelation, NpcSheet, NpcSystem } from '@/types/npc.types'
+import type { BasePart, SavedSheetField } from '@/types/system.types'
 
 export const NPC_IMPORTANCES: NpcImportance[] = ['SECUNDARIO', 'IMPORTANTE']
 export const IMPORTANCE_INFO: Record<NpcImportance, { label: string; short: string; hint: string }> = {
@@ -81,6 +85,8 @@ export function emptyNpcForm(): NpcInput {
     movement: null,
     dexterity: DEFAULT_NPC_DEXTERITY,
     worldId: null,
+    systemId: null,
+    systemSheet: {},
   }
 }
 
@@ -97,6 +103,8 @@ export function npcToForm(npc: Npc): NpcInput {
     movement: npc.movement,
     dexterity: npc.dexterity,
     worldId: npc.world?.id ?? null,
+    systemId: npc.system?.id ?? null,
+    systemSheet: structuredClone(npc.systemSheet ?? {}),
   }
 }
 
@@ -129,9 +137,14 @@ export function sheetPayload(npc: NpcSheet): NpcSheet {
   }
 }
 
-/** O NPC inteiro que vai para o servidor (`POST /npcs`, `PATCH /npcs/:id`). */
-export function npcPayload(form: NpcInput): NpcInput {
+/**
+ * O NPC inteiro que vai para o servidor (`POST /npcs`, `PATCH /npcs/:id`). `fields`: a ficha de NPC
+ * do sistema escolhido (fora do RPG Maker), para mandar só os valores dela.
+ */
+export function npcPayload(form: NpcInput, fields?: SavedSheetField[]): NpcPayload {
   return {
+    ...(form.systemId !== null && { systemId: form.systemId }),
+    ...(fields && { systemSheet: sheetValuesPayload(fields, form.systemSheet) }),
     ...sheetPayload(form),
     name: form.name.trim(),
     occupation: form.occupation.trim(),
@@ -141,6 +154,35 @@ export function npcPayload(form: NpcInput): NpcInput {
     dexterity: Number(form.dexterity),
     worldId: form.worldId,
   }
+}
+
+// ── Sistema do NPC ──────────────────────────────────────────
+
+/** O RPG Maker (ou sistema ainda não escolhido) usa a ficha de NPC do PDF; os outros, a do sistema. */
+export function usesPdfSheet(system: Pick<NpcSystem, 'official'> | null | undefined): boolean {
+  return !system || system.official
+}
+
+/** O que o NPC precisa saber do sistema para o campo de iniciativa. */
+export interface NpcInitiativeSystem {
+  official: boolean
+  sheetFields: SavedSheetField[]
+  npcFields?: SavedSheetField[]
+  baseParts: BasePart[]
+  initiativeField?: string | null
+}
+
+/**
+ * Campo de iniciativa do NPC: a DES (RPG Maker, ou sistema com os Atributos sem um atributo
+ * próprio de iniciativa) ou o Atributo escolhido pelo sistema. `null` = o campo some: o sistema
+ * rola 1d20 para todos, ou a ficha de NPC já tem o Atributo da iniciativa (vale o de lá).
+ */
+export function npcInitiativeInput(system: NpcInitiativeSystem | null): { label: string; hint: string } | null {
+  if (!system || system.official) return { label: 'DES', hint: 'Teste de iniciativa' }
+  const attribute = system.initiativeField ? system.sheetFields.find((f) => f.id === system.initiativeField && f.type === 'ATRIBUTO') : undefined
+  if (!attribute) return system.baseParts.includes('ATRIBUTOS') ? { label: 'DES', hint: 'Teste de iniciativa' } : null
+  const inNpcSheet = (system.npcFields ?? []).some((f) => f.id === attribute.id && f.type === 'ATRIBUTO')
+  return inNpcSheet ? null : { label: attribute.label, hint: 'Teste de iniciativa' }
 }
 
 export type NpcFormErrors = Partial<Record<'name' | 'maxHp' | 'movement' | 'dexterity' | 'defense' | 'notes', string>>
@@ -170,14 +212,16 @@ export const IMPORTANCE_FILTERS: { value: ImportanceFilter; label: string }[] = 
   ...NPC_IMPORTANCES.map((i) => ({ value: i, label: `${IMPORTANCE_INFO[i].short}s` })),
 ]
 
-export function filterByImportance<T extends Pick<NpcSheet, 'importance'>>(list: T[], importance: ImportanceFilter): T[] {
-  return importance === 'ALL' ? list : list.filter((n) => n.importance === importance)
+/** O tipo (Secundário ou Importante) é da ficha de NPC do RPG Maker: os NPCs dos outros sistemas só aparecem em "Todos". */
+export function filterByImportance<T extends Pick<NpcSheet, 'importance'> & { system?: NpcSystem }>(list: T[], importance: ImportanceFilter): T[] {
+  return importance === 'ALL' ? list : list.filter((n) => usesPdfSheet(n.system) && n.importance === importance)
 }
 
 /** Quantos há de cada tipo (para os filtros mostrarem a contagem). */
-export function countByImportance(list: Pick<NpcSheet, 'importance'>[]): Record<ImportanceFilter, number> {
-  const important = list.filter((n) => n.importance === 'IMPORTANTE').length
-  return { ALL: list.length, IMPORTANTE: important, SECUNDARIO: list.length - important }
+export function countByImportance(list: (Pick<NpcSheet, 'importance'> & { system?: NpcSystem })[]): Record<ImportanceFilter, number> {
+  const pdf = list.filter((n) => usesPdfSheet(n.system))
+  const important = pdf.filter((n) => n.importance === 'IMPORTANTE').length
+  return { ALL: list.length, IMPORTANTE: important, SECUNDARIO: pdf.length - important }
 }
 
 const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -189,7 +233,25 @@ export function searchNpcs<T extends Pick<Npc, 'name' | 'occupation' | 'location
   return list.filter((n) => [n.name, n.occupation, n.location, n.notes].some((text) => fold(text).includes(q)))
 }
 
-/** Linha de baixo do nome: ocupação e tipo ("Capitão da guarda · Importante"). */
-export function npcSubtitle(npc: Pick<Npc, 'occupation' | 'importance'>): string {
-  return [npc.occupation, IMPORTANCE_INFO[npc.importance].short].filter(Boolean).join(' · ')
+/**
+ * Filtro de sistema da lista de NPCs: "Todos os sistemas" (0) e os sistemas que os NPCs usam
+ * (o RPG Maker primeiro). Com um sistema só, não há o que filtrar: a lista volta vazia.
+ */
+export function npcSystemFilterOptions(list: { system?: NpcSystem }[]): { value: number; label: string }[] {
+  const systems = new Map<number, NpcSystem>()
+  for (const n of list) if (n.system) systems.set(n.system.id, n.system)
+  if (systems.size < 2) return []
+  const sorted = [...systems.values()].sort((a, b) => Number(b.official) - Number(a.official) || a.name.localeCompare(b.name, 'pt-BR'))
+  return [{ value: 0, label: 'Todos os sistemas' }, ...sorted.map((s) => ({ value: s.id, label: s.name }))]
+}
+
+/** NPC do sistema escolhido no filtro (0 = todos). */
+export function matchesNpcSystem(npc: { system?: NpcSystem }, systemId: number): boolean {
+  return !systemId || npc.system?.id === systemId
+}
+
+/** Linha de baixo do nome: ocupação e tipo ("Capitão da guarda · Importante"); fora do RPG Maker, o sistema. */
+export function npcSubtitle(npc: Pick<Npc, 'occupation' | 'importance'> & { system?: NpcSystem }): string {
+  const kind = usesPdfSheet(npc.system) ? IMPORTANCE_INFO[npc.importance].short : npc.system!.name
+  return [npc.occupation, kind].filter(Boolean).join(' · ')
 }

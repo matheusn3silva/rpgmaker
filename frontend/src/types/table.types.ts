@@ -1,7 +1,7 @@
 import type { TableWorld } from './world.types'
 import type { Archetype } from '@/domain/labels'
 import type { TestOutcome, TestRule } from '@/domain/test-rules'
-import type { QuickRoll } from './system.types'
+import type { QuickRoll, SavedSheetField } from './system.types'
 
 export type TableRole = 'MESTRE' | 'JOGADOR'
 
@@ -228,6 +228,8 @@ export interface TableSystem {
   name: string
   testRule: TestRule
   quickRolls: QuickRoll[]
+  /** Ficha de NPC do sistema (os Atributos e as Perícias dela rolam o teste na peça do NPC). */
+  npcFields?: SavedSheetField[]
 }
 
 export interface TableInput {

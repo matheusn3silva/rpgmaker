@@ -18,6 +18,7 @@ import {
   initiativeFieldOptions,
   lifeFieldOptions,
   newFieldId,
+  npcFieldsFromSheet,
   partsOf,
   toggleBasePart,
   USER_BASE_PARTS,
@@ -45,6 +46,37 @@ describe('sheetFieldsError', () => {
   it('entra na validação do formulário do sistema', () => {
     const form = { ...emptySystemForm(), name: 'Horror', sheetFields: [{ label: '', type: 'NUMERO' as const }] }
     expect(validateSystemForm(form).sheetFields).toBe('Dê um nome para cada campo da ficha')
+  })
+})
+
+describe('ficha de NPC do sistema', () => {
+  it('começa com os campos da ficha de personagem, sem o Recurso da Vida, em cópias independentes', () => {
+    const copy = npcFieldsFromSheet(FIELDS, 'san')
+    expect(copy.map((f) => f.id)).toEqual(['ant', 'for', 'fur'])
+    copy[0]!.label = 'Outro'
+    expect(FIELDS[0]!.label).toBe('Antecedente')
+    expect(npcFieldsFromSheet(FIELDS, null)).toHaveLength(4)
+  })
+
+  it('é validada e enviada como a ficha de personagem', () => {
+    const form = {
+      ...emptySystemForm(),
+      name: 'Horror',
+      npcFields: [
+        { id: 'agi', label: ' Agilidade ', type: 'ATRIBUTO' as const },
+        { id: 'fur', label: 'Furtividade', type: 'PERICIA' as const, attribute: 'agi' },
+        { id: 'x', label: 'Medo', type: 'PERICIA' as const, attribute: 'sumiu' },
+      ],
+    }
+    expect(validateSystemForm(form)).toEqual({})
+    expect(systemPayload(form).npcFields).toEqual([
+      { id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' },
+      { id: 'fur', label: 'Furtividade', type: 'PERICIA', attribute: 'agi' },
+      { id: 'x', label: 'Medo', type: 'PERICIA' },
+    ])
+    expect(validateSystemForm({ ...form, npcFields: [{ label: ' ', type: 'NUMERO' as const }] }).npcFields).toBe('Dê um nome para cada campo da ficha')
+    // A ficha de personagem fica como estava
+    expect(systemPayload(form).sheetFields).toEqual([])
   })
 })
 

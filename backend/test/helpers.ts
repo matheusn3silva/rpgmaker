@@ -31,6 +31,8 @@ export async function clearDatabase(prisma: PrismaService): Promise<void> {
   await prisma.characterStatus.deleteMany()
   await prisma.characterAttributes.deleteMany()
   await prisma.character.deleteMany()
+  // NPCs antes dos usuários: o sistema deles não pode sair antes (onDelete: Restrict)
+  await prisma.npc.deleteMany()
   await prisma.user.deleteMany()
 }
 

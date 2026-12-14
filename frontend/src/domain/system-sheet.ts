@@ -46,6 +46,15 @@ export function sheetFieldsError(fields: SheetField[]): string | null {
   return null
 }
 
+/**
+ * Ponto de partida da ficha de NPC: os campos da ficha de personagem, sem o Recurso que é a
+ * Vida da peça (a Vida do NPC é digitada nele). Os ids ficam iguais: o Atributo da iniciativa
+ * continua valendo para os NPCs.
+ */
+export function npcFieldsFromSheet(fields: readonly SheetField[], lifeField: string | null): SheetField[] {
+  return fields.filter((f) => !f.id || f.id !== lifeField).map((f) => ({ ...f }))
+}
+
 /** Troca de posição com o vizinho (−1 = sobe, +1 = desce); fora da lista não faz nada. */
 export function moveField<T>(list: T[], index: number, direction: -1 | 1): T[] {
   const target = index + direction

@@ -89,6 +89,15 @@ export class CreateSystemDto {
   @Type(() => SheetFieldDto)
   sheetFields?: SheetFieldDto[]
 
+  /** Ficha de NPC do sistema (os mesmos tipos de campo). O RPG Maker usa a ficha de NPC do PDF. */
+  @ApiPropertyOptional({ type: [SheetFieldDto] })
+  @IsOptional()
+  @IsArray({ message: 'Campos da ficha de NPC inválidos' })
+  @ArrayMaxSize(SHEET_LIMITS.fields, { message: `A ficha de NPC pode ter até ${SHEET_LIMITS.fields} campos` })
+  @ValidateNested({ each: true })
+  @Type(() => SheetFieldDto)
+  npcFields?: SheetFieldDto[]
+
   /** Partes da ficha base do RPG Maker que o sistema usa (vazio = só os campos próprios). */
   @ApiPropertyOptional({ enum: BASE_PARTS, isArray: true })
   @IsOptional()

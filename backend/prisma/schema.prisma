@@ -282,6 +282,8 @@ model RpgSystem {
   /// Atributo do sistema (campo ATRIBUTO) usado no teste de iniciativa. null = a DES da ficha
   /// base (com os Atributos) ou 1d20 (sem eles). tables/domain/initiative-roll.ts.
   initiativeField String?  @db.VarChar(20)
+  /// Ficha de NPC do sistema: [{ id, label, type }], como a `sheetFields` (o RPG Maker usa a ficha do PDF, npcs/domain/npc-sheet.ts).
+  npcFields       Json     @default("[]")
   /// Público: aparece para todos em "Da comunidade" e pode ser usado em qualquer mesa.
   isPublic        Boolean  @default(false)
 
@@ -294,6 +296,7 @@ model RpgSystem {
   tables     GameTable[]
   characters Character[]
   classes    RPGClass[]
+  npcs       Npc[]
 
   @@index([ownerId])
   @@index([isPublic])
@@ -588,12 +591,17 @@ model Npc {
   dexterity   Int     @default(10)
   /// Ficha de NPC: tipo, localização, aparência, segredos, conexões, combate… (npcs/domain/npc-sheet.ts).
   sheet       Json    @default("{}")
+  /// Fora do RPG Maker: valores da ficha de NPC do sistema (`RpgSystem.npcFields`).
+  systemSheet Json    @default("{}")
 
-  ownerId Int
-  owner   User   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerId  Int
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Sistema do NPC (padrão: o RPG Maker). A mesa só aceita NPCs do sistema dela.
+  systemId Int
+  system   RpgSystem @relation(fields: [systemId], references: [id], onDelete: Restrict)
   /// Mundo do NPC (opcional; um mundo do dono). Só entra nas mesas desse mundo (ou sem mundo).
-  worldId Int?
-  world   World? @relation(fields: [worldId], references: [id], onDelete: SetNull)
+  worldId  Int?
+  world    World?    @relation(fields: [worldId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -602,6 +610,7 @@ model Npc {
 
   @@index([ownerId])
   @@index([worldId])
+  @@index([systemId])
 }
 
 model TableDrawing {

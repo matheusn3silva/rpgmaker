@@ -4,16 +4,21 @@ import {
   emptyNpc,
   emptyNpcForm,
   filterByImportance,
+  matchesNpcSystem,
   maxSecrets,
   NPC_LIMITS,
+  npcInitiativeInput,
   npcPayload,
   npcSubtitle,
+  npcSystemFilterOptions,
   npcToForm,
   searchNpcs,
   sheetPayload,
+  usesPdfSheet,
   validateNpcForm,
 } from '@/domain/npc'
-import type { Npc, NpcSheet } from '@/types/npc.types'
+import type { Npc, NpcSheet, NpcSystem } from '@/types/npc.types'
+import type { SavedSheetField } from '@/types/system.types'
 
 const full = (extra: Partial<NpcSheet> = {}): NpcSheet => ({
   ...emptyNpc('IMPORTANTE'),
@@ -38,6 +43,8 @@ const RHYS: Npc = {
   movement: 8,
   dexterity: 13,
   world: { id: 2, name: 'Vael' },
+  system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
+  systemSheet: {},
   onBoard: 1,
 }
 
@@ -126,5 +133,66 @@ describe('lista de NPCs', () => {
   it('linha de baixo: ocupação e tipo', () => {
     expect(npcSubtitle(RHYS)).toBe('Capitão da guarda · Importante')
     expect(npcSubtitle({ occupation: '', importance: 'SECUNDARIO' })).toBe('Secundário')
+  })
+})
+
+describe('sistema do NPC', () => {
+  const HORROR: NpcSystem = { id: 7, key: null, name: 'Horror', official: false }
+  const NPC_FIELDS: SavedSheetField[] = [
+    { id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' },
+    { id: 'fol', label: 'Fôlego', type: 'RECURSO' },
+  ]
+  const shade: Npc = { ...RHYS, id: 9, name: 'Sombra', occupation: '', system: HORROR, systemSheet: { agi: 15 } }
+
+  it('só o RPG Maker (ou nenhum sistema escolhido) usa a ficha de NPC do PDF', () => {
+    expect(usesPdfSheet(RHYS.system)).toBe(true)
+    expect(usesPdfSheet(null)).toBe(true)
+    expect(usesPdfSheet(HORROR)).toBe(false)
+  })
+
+  it('formulário: o NPC novo deixa o sistema para o servidor; o salvo traz o dele e os valores', () => {
+    expect(emptyNpcForm()).toMatchObject({ systemId: null, systemSheet: {} })
+    const form = npcToForm(shade)
+    expect(form).toMatchObject({ systemId: 7, systemSheet: { agi: 15 } })
+    ;(form.systemSheet as Record<string, number>).agi = 3
+    expect(shade.systemSheet).toEqual({ agi: 15 })
+  })
+
+  it('o que vai para o servidor: o sistema (se escolhido) e só os valores da ficha de NPC dele', () => {
+    expect(npcPayload({ ...emptyNpcForm(), name: 'Tomé' })).not.toHaveProperty('systemId')
+    expect(npcPayload({ ...emptyNpcForm(), name: 'Tomé' })).not.toHaveProperty('systemSheet')
+    const payload = npcPayload({ ...npcToForm(shade), systemSheet: { agi: 15.7, fol: { current: 9, max: 5 }, sumiu: 1 } }, NPC_FIELDS)
+    expect(payload).toMatchObject({ systemId: 7, systemSheet: { agi: 15, fol: { current: 5, max: 5 } } })
+  })
+
+  it('campo de iniciativa: DES no RPG Maker; o Atributo do sistema; some quando a ficha de NPC já o tem ou o sistema rola 1d20', () => {
+    const system = { official: false, sheetFields: [{ id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' as const }], baseParts: [], initiativeField: 'agi' }
+    expect(npcInitiativeInput(null)).toEqual({ label: 'DES', hint: 'Teste de iniciativa' })
+    expect(npcInitiativeInput({ ...system, official: true, sheetFields: [], initiativeField: null })).toEqual({ label: 'DES', hint: 'Teste de iniciativa' })
+    expect(npcInitiativeInput(system)).toEqual({ label: 'Agilidade', hint: 'Teste de iniciativa' })
+    expect(npcInitiativeInput({ ...system, npcFields: NPC_FIELDS })).toBeNull()
+    // Sem atributo de iniciativa: a DES da ficha base, ou ninguém usa (1d20)
+    expect(npcInitiativeInput({ ...system, initiativeField: null, baseParts: ['ATRIBUTOS'] })).toEqual({ label: 'DES', hint: 'Teste de iniciativa' })
+    expect(npcInitiativeInput({ ...system, initiativeField: null })).toBeNull()
+  })
+
+  it('lista: o tipo é só da ficha do RPG Maker; filtro por sistema quando há mais de um', () => {
+    const list = [RHYS, shade]
+    expect(filterByImportance(list, 'IMPORTANTE').map((n) => n.name)).toEqual(['Capitão Rhys'])
+    expect(filterByImportance(list, 'SECUNDARIO')).toEqual([])
+    expect(countByImportance(list)).toEqual({ ALL: 2, IMPORTANTE: 1, SECUNDARIO: 0 })
+
+    expect(npcSystemFilterOptions([RHYS])).toEqual([])
+    expect(npcSystemFilterOptions([shade, RHYS])).toEqual([
+      { value: 0, label: 'Todos os sistemas' },
+      { value: 1, label: 'RPG Maker' },
+      { value: 7, label: 'Horror' },
+    ])
+    expect(list.filter((n) => matchesNpcSystem(n, 7)).map((n) => n.name)).toEqual(['Sombra'])
+    expect(list.filter((n) => matchesNpcSystem(n, 0))).toHaveLength(2)
+  })
+
+  it('linha de baixo: fora do RPG Maker, o nome do sistema no lugar do tipo', () => {
+    expect(npcSubtitle({ ...shade, occupation: 'Espírito' })).toBe('Espírito · Horror')
   })
 })

@@ -30,10 +30,18 @@ export async function usableSystemId(
   return system.id
 }
 
-/** Valores da ficha própria do sistema, conferidos contra os campos dele (400 se algum estiver errado). */
-export async function systemSheetData(prisma: PrismaService, systemId: number, input: Record<string, unknown>): Promise<Prisma.InputJsonValue> {
-  const system = await prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { sheetFields: true } })
-  const result = normalizeSheetValues(readSheetFields(system.sheetFields), input)
+/**
+ * Valores da ficha própria do sistema, conferidos contra os campos dele (400 se algum estiver
+ * errado). `npc`: a ficha de NPC do sistema (`npcFields`) em vez da de personagem.
+ */
+export async function systemSheetData(
+  prisma: PrismaService,
+  systemId: number,
+  input: Record<string, unknown>,
+  { npc = false } = {},
+): Promise<Prisma.InputJsonValue> {
+  const system = await prisma.rpgSystem.findUniqueOrThrow({ where: { id: systemId }, select: { sheetFields: true, npcFields: true } })
+  const result = normalizeSheetValues(readSheetFields(npc ? system.npcFields : system.sheetFields), input)
   if (!result.ok) throw new BadRequestException(result.error)
   return result.value as Prisma.InputJsonValue
 }

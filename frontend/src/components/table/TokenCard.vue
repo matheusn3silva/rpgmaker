@@ -202,7 +202,15 @@
       <details v-if="npc" class="mt-3 rounded-lg border border-line" open data-testid="token-npc-sheet">
         <summary class="cursor-pointer px-3 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Ficha de NPC</summary>
         <div class="max-h-[40dvh] overflow-y-auto overscroll-contain px-3 pb-3">
-          <NpcSheetView :npc="npc" compact rollable :busy="busy" @attack="(a) => $emit('attack', a)" />
+          <NpcSheetView
+            :npc="npc"
+            :fields="npcFields"
+            compact
+            rollable
+            :busy="busy"
+            @attack="(a) => $emit('attack', a)"
+            @roll-field="(fieldId) => $emit('roll-field', fieldId)"
+          />
         </div>
       </details>
 
@@ -258,6 +266,7 @@ import { stepVision, TOKEN_VISION, visionLabel } from '@/domain/fog'
 import { METERS_PER_CELL } from '@/domain/ruler'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { Npc } from '@/types/npc.types'
+import type { SavedSheetField } from '@/types/system.types'
 import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
 import { useMovablePanel } from '@/composables/useMovablePanel'
 
@@ -274,6 +283,8 @@ defineProps<{
   creature?: Creature | null
   /** Ficha do NPC (só o Mestre tem). */
   npc?: Npc | null
+  /** Ficha de NPC do sistema da mesa (fora do RPG Maker). */
+  npcFields?: SavedSheetField[]
   /** Uma rolagem a caminho (ataques e habilidades esperam). */
   busy?: boolean
 }>()
@@ -290,6 +301,8 @@ defineEmits<{
   'remove-effect': [id: string]
   attack: [attack: CreatureAttack]
   ability: [ability: CreatureAbility]
+  /** NPC: teste de um Atributo ou Perícia da ficha de NPC do sistema. */
+  'roll-field': [fieldId: string]
 }>()
 
 /** Lugar e altura do cartão (um só para todas as peças), salvos no navegador. */

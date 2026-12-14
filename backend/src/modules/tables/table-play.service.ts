@@ -13,7 +13,16 @@ import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-i
 import { sheetStatusChange, sheetStatusKeys } from './domain/sheet-status'
 import { TableEvents } from './realtime/table-events'
 import { TableAccess } from './table-access.service'
-import { isRollable, numericValue, readResource, readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
+import {
+  isRollable,
+  numericValue,
+  readResource,
+  readSheetFields,
+  readSheetValues,
+  type SheetField,
+  type SheetValues,
+} from '../systems/domain/sheet-template'
+import { npcRollableField, readNpcSystemSheet } from '../npcs/domain/npc-system-sheet'
 import { readEffects, testEffectNames, testModeWithEffects } from './domain/token-effects'
 import { DEAD_TOKEN } from './domain/token-death'
 import { BASE_PART_LABELS, hasPart, readBaseParts, readLifeField, type BasePart } from '../systems/domain/base-parts'
@@ -32,6 +41,18 @@ function modeFor(token: { effects: Prisma.JsonValue }, requested: TestMode = 'NO
   const effects = readEffects(token.effects)
   const names = testEffectNames(effects)
   return { mode: testModeWithEffects(requested, effects), ...(names.length ? { effects: names } : {}) }
+}
+
+/** Teste de um Atributo ou Perícia da ficha do sistema (de personagem ou de NPC). */
+function sheetFieldTest(field: SheetField | null, values: SheetValues, mode: Pick<TestRequest, 'mode' | 'effects'>): TestRequest {
+  if (!field) throw new NotFoundException('Campo da ficha não encontrado')
+  return {
+    kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO',
+    name: field.label,
+    value: numericValue(values, field.id),
+    ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
+    ...mode,
+  }
 }
 
 /** Mensagens por página do chat. */
@@ -86,7 +107,16 @@ export class TablePlayService {
     if (dto.tokenId !== undefined) {
       const token = await this.access.controllableToken(userId, tableId, dto.tokenId)
       characterName = toBoardToken(token).name
-      if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
+      if (token.npcId && dto.sheetField !== undefined) {
+        // NPC fora do RPG Maker: Atributos e Perícias da ficha de NPC do sistema rolam o teste
+        if (token.dead) throw new BadRequestException(DEAD_TOKEN)
+        const npc = await this.prisma.npc.findUnique({
+          where: { id: token.npcId },
+          select: { systemSheet: true, system: { select: { npcFields: true } } },
+        })
+        const sheet = readNpcSystemSheet(npc?.system.npcFields, npc?.systemSheet)
+        test = sheetFieldTest(npcRollableField(sheet, dto.sheetField), sheet.values, modeFor(token, dto.mode))
+      } else if (dto.proficiencyId !== undefined || dto.attribute !== undefined || dto.sheetField !== undefined || dto.macroId !== undefined) {
         if (!token.characterId) throw new BadRequestException('Criaturas não têm ficha: use uma rolagem livre')
         if (token.dead) throw new BadRequestException(DEAD_TOKEN)
         const mode = modeFor(token, dto.mode)
@@ -107,14 +137,7 @@ export class TablePlayService {
         } else if (dto.sheetField !== undefined) {
           const { fields, values } = await this.systemSheet(token.characterId)
           const field = fields.find((f) => f.id === dto.sheetField)
-          if (!field || !isRollable(field.type)) throw new NotFoundException('Campo da ficha não encontrado')
-          test = {
-            kind: field.type === 'PERICIA' ? 'PERICIA' : 'ATRIBUTO',
-            name: field.label,
-            value: numericValue(values, field.id),
-            ...(field.attribute ? { attribute: numericValue(values, field.attribute) } : {}),
-            ...mode,
-          }
+          test = sheetFieldTest(field && isRollable(field.type) ? field : null, values, mode)
         } else {
           const macro = await this.prisma.characterMacro.findFirst({ where: { id: dto.macroId, characterId: token.characterId } })
           if (!macro) throw new NotFoundException('Rolagem pronta não encontrada')

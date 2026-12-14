@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Ficha de NPC em cada sistema**
+- Cada NPC agora é de um **sistema**. Escolha em **Sistema**, na tela do NPC (o padrão é o RPG Maker). A mesa só aceita NPCs do sistema dela.
+- No RPG Maker, nada muda: o NPC continua com a ficha de NPC do livro (Secundário ou Importante).
+- Nos outros sistemas, quem criou o sistema monta a **Ficha de NPC** na tela dele, com os mesmos tipos de campo da ficha do sistema (Atributo, Perícia, Recurso, Número e Texto). Dá para começar com os campos da ficha do sistema num toque. O D&D 5ª edição e o Chamado de Cthulhu já vêm com a ficha de NPC pronta.
+- Na mesa, tocando na peça do NPC, o Mestre vê a ficha de NPC do sistema: os **Atributos** e as **Perícias** rolam o teste, e a iniciativa usa o atributo da ficha de NPC, quando ele está preenchido.
+- A lista de NPCs mostra o sistema de cada um e ganhou o filtro por sistema. Os NPCs que já existiam ficaram no RPG Maker.
+
 **Habilidades que gastam Mana, Energia…**
 - Fora do RPG Maker, as habilidades não usam Centelha nem Brasa. Agora cada habilidade pode gastar um **Recurso** da ficha do sistema, como Mana ou Energia.
 - Ao criar ou editar a habilidade (na ficha ou na classe), escolha em **Recurso gasto** e diga o **Custo**. Os Recursos são os que o dono do sistema criou na **Ficha do sistema** (a Vida da peça não entra).

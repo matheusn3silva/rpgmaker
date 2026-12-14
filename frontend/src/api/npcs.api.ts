@@ -1,5 +1,5 @@
 import api from './axios.instance'
-import type { Npc, NpcInput } from '@/types/npc.types'
+import type { Npc, NpcPayload } from '@/types/npc.types'
 
 /** NPCs do Mestre (só o dono vê e mexe). */
 export const npcsApi = {
@@ -11,11 +11,11 @@ export const npcsApi = {
     return api.get<Npc>(`/npcs/${id}`)
   },
 
-  create(input: Pick<NpcInput, 'name'> & Partial<NpcInput>) {
+  create(input: Pick<NpcPayload, 'name'> & Partial<NpcPayload>) {
     return api.post<Npc>('/npcs', input)
   },
 
-  update(id: number, input: Partial<NpcInput>) {
+  update(id: number, input: Partial<NpcPayload>) {
     return api.patch<Npc>(`/npcs/${id}`, input)
   },
 
