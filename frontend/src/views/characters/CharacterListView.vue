@@ -66,8 +66,8 @@
     </StateMessage>
 
     <template v-else>
-      <!-- Galeria: cartões com retrato, quantos couberem na linha (2 no celular, até 6 no computador) -->
-      <ul class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-4" data-testid="character-grid">
+      <!-- Galeria: cartões com retrato, 2 por linha no celular e no tablet, 4 no computador (pedido do autor em 2026-12-14) -->
+      <ul class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-5" data-testid="character-grid">
         <li v-for="character in store.characters" :key="character.id">
           <CharacterCard :character="character" @delete="deleteTargetId = $event" />
         </li>

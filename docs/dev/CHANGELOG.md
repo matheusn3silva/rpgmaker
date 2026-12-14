@@ -24,7 +24,7 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
   - `frontend/src/domain/character-list.ts` (novo): `searchQuery`, `characterSubtitle`, `CHARACTER_SEARCH_MAX`, `CHARACTER_SEARCH_DELAY_MS`.
   - `api/characters.api.ts`: `getAll(..., search)` e `CHARACTERS_PER_PAGE` = 12. `stores/character.store.ts`: `search`.
   - `components/character/CharacterCard.vue`: refeito como cartão de galeria. Em cima, o retrato `aspect-[3/4]` (sem foto, a inicial sobre a cor do arquétipo), o selo do Grau e Editar/Excluir (`z-10`, por cima do link que cobre o cartão). Embaixo, o nome, raça · classe, uma linha da história e o pé com os recursos e os ícones do sistema e do mundo.
-  - `views/characters/CharacterListView.vue`: a busca (`BaseInput`, com espera de 300 ms, volta à página 1), a galeria (`grid-cols-2` no celular e `auto-fill` de 11rem a partir do `sm`) e os filtros lado a lado no celular.
+  - `views/characters/CharacterListView.vue`: a busca (`BaseInput`, com espera de 300 ms, volta à página 1), a galeria (`grid-cols-2` no celular e no tablet, `lg:grid-cols-4` no computador, a pedido do autor) e os filtros lado a lado no celular.
   - `domain/tutorial.ts` (Personagens), `README.md`, `CLAUDE.md`, `docs/dev/BACKEND.md`.
 - **O quê:** a lista de personagens vira uma galeria de cartões com o retrato grande, o nome e uma linha de descrição, com a busca e os botões em cima.
 - **Por quê:** pedido do autor em 2026-12-14 (imagem de referência de uma lista de personagens). Ele escolheu "Personagens nesse estilo". A busca vai ao servidor porque a lista é paginada: no navegador, ela acharia só os da página aberta.

@@ -12,7 +12,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - A lista de personagens virou uma galeria: cada personagem é um cartão com o **retrato grande** em cima (sem foto, a inicial grande na cor da classe), o **Grau** num selo, o nome, a raça e a classe e uma linha da história. No pé, Vida, Centelha, Brasa e Movimento e, em ícones, o sistema e o mundo da ficha.
 - **Editar** e **Excluir** ficam nos botões redondos do canto do retrato; o resto do cartão abre a ficha.
 - **Buscar:** escreva parte do nome e a lista mostra só quem combina, olhando todas as páginas.
-- Agora são **12 personagens por página** (antes, 6). No celular, os cartões ficam dois por linha, e os filtros de sistema e de mundo, lado a lado.
+- Agora são **12 personagens por página** (antes, 6): **4 por linha** no computador e 2 no celular e no tablet. No celular, os filtros de sistema e de mundo ficam lado a lado.
 
 **Mesa: tudo da peça na Ficha, Visão em cima das ferramentas e Ctrl+C / Ctrl+V**
 - **O cartão solto da peça saiu.** Tudo o que ele tinha agora fica na **Ficha** (o painel da esquerda):
