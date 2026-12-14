@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+---
+
+## [2.1.0] — 2026-12-14
+
+### docs: versão 2.1.0  (branch `docs/versao-2.1.0`)
+- **Onde:** `CHANGELOG.md` (a seção "Próxima versão" vira 2.1.0; sai o "Em breve", porque as fichas montadas pela tela e os Mundos já existem); este arquivo (o que estava em "Não lançado" vira 2.1.0); `CLAUDE.md` (versão atual); `backend/package.json`, `frontend/package.json` e os dois `package-lock.json` (2.0.0 → 2.1.0).
+- **O quê:** marca o lançamento. Os PRs #74 a #98 (a pilha desde as regras oficiais até os personagens em cartões) foram mesclados na `develop`, em ordem, e a `develop` vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-14 ("junte os PRs na develop e na main"); ele escolheu o número 2.1.0. A produção já roda esse código desde o mesmo dia (`BRANCH=feat/personagens-em-cartoes`, com as 7 migrations novas).
+- **Impacto:** só documentação e número de versão.
+
 ### feat: Meus personagens em cartões com retrato grande e busca pelo nome  (branch `feat/personagens-em-cartoes`)
 - **Onde:**
   - Backend: `characters/domain/list-filter.ts` (novo, puro: `characterListWhere`, `searchTerm`, `CHARACTER_SEARCH_MAX` = 60), usado em `characters.service.ts` (`list`); `dto/list-characters.query.ts` ganha `search` (`@IsString`, `@MaxLength(60)`); `characters.controller.ts` passa o `search`.
