@@ -2,6 +2,9 @@
 import { describe, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import SheetPanel from '@/components/table/SheetPanel.vue'
+import { emptyNpc } from '@/domain/npc'
+import type { Creature } from '@/types/creature.types'
+import type { Npc } from '@/types/npc.types'
 import type { TableSheet } from '@/types/play.types'
 import type { BoardToken } from '@/types/table.types'
 
@@ -65,6 +68,7 @@ const SYSTEM_SHEET = {
 
 function mountPanel(s: TableSheet) {
   return mount(SheetPanel, {
+    global: { stubs: { RouterLink: true } },
     props: {
       options: [token],
       others: [],
@@ -86,6 +90,7 @@ function mountPanel(s: TableSheet) {
 function mountOther(over: Partial<BoardToken> = {}, props: Partial<{ canControl: boolean; showHp: boolean }> = {}) {
   const wolf: BoardToken = { ...token, id: 9, name: 'Lobo', ownerId: 1, character: null, spark: null, maxSpark: null, embers: null, maxEmbers: null, ...over }
   return mount(SheetPanel, {
+    global: { stubs: { RouterLink: true } },
     props: {
       options: [token],
       others: [wolf],
@@ -329,5 +334,152 @@ describe('SheetPanel — abas Atributos, Habilidades e Inventário', () => {
   test('sistema sem Atributos: a primeira aba se chama Ficha', () => {
     expect(mountPanel(sheet()).get('[data-testid="sheet-tab-sheet"]').text()).toBe('Ficha')
     expect(mountPanel({ ...sheet(), attributes: { strength: 10, dexterity: 10, constitution: 10, intelligence: 10, education: 10, presence: 10, size: 10, power: 10 } }).get('[data-testid="sheet-tab-sheet"]').text()).toBe('Atributos')
+  })
+})
+
+describe('SheetPanel — tudo da peça na Ficha (o cartão solto saiu em 2026-12-14)', () => {
+  const wolf: BoardToken = { ...token, id: 9, name: 'Lobo', ownerId: 1, hp: 6, maxHp: 10, spark: null, maxSpark: null, embers: null, maxEmbers: null, creature: { id: 5, imageUrl: null } }
+  const lobo: Creature = {
+    id: 5,
+    name: 'Lobo',
+    maxHp: 10,
+    dexterity: 12,
+    notes: '',
+    imageUrl: null,
+    world: null,
+    onBoard: 1,
+    kind: 'MONSTRO',
+    description: '',
+    storyRole: '',
+    defense: 11,
+    movement: 9,
+    pulses: 1,
+    emberPulses: 0,
+    spark: null,
+    embers: null,
+    attacks: [{ name: 'Mordida', damage: '1d6', effect: '' }],
+    abilities: [],
+    effects: [],
+  }
+  const rhys: Npc = {
+    ...emptyNpc('IMPORTANTE'),
+    id: 3,
+    name: 'Capitão Rhys',
+    occupation: 'Capitão da guarda',
+    personality: 'Desconfiado',
+    imageUrl: null,
+    maxHp: 18,
+    movement: 8,
+    dexterity: 13,
+    world: null,
+    system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
+    systemSheet: {},
+    onBoard: 1,
+    attacks: [{ name: 'Sabre', damage: '1d8', effect: '' }],
+  }
+
+  function mountMaster(piece: BoardToken, extra: Record<string, unknown> = {}) {
+    return mount(SheetPanel, {
+      global: { stubs: { RouterLink: true } },
+      props: {
+        options: [piece],
+        others: [],
+        token: piece,
+        fullSheet: false,
+        canControl: true,
+        showHp: true,
+        combatBusy: false,
+        sheet: null,
+        loading: false,
+        rolling: false,
+        testRule: 'D20_TABELA',
+        tokenId: piece.id,
+        tab: 'sheet' as const,
+        isMaster: true,
+        isMine: true,
+        ...extra,
+      },
+    })
+  }
+
+  test('criatura do bestiário (Mestre): abas Ficha e Combate; o ataque rola pela Ficha', async () => {
+    const wrapper = mountMaster(wolf, { creature: lobo })
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Ficha', 'Combate'])
+    const sheetView = wrapper.get('[data-testid="sheet-creature"]')
+    await sheetView.findAll('button').find((b) => b.text().includes('Mordida'))!.trigger('click')
+    expect(wrapper.emitted('attack')).toEqual([[lobo.attacks[0]]])
+    // Na aba Combate, o dano e a cura
+    await wrapper.setProps({ tab: 'combat' })
+    expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="sheet-creature"]').exists()).toBe(false)
+  })
+
+  test('NPC do Mestre: a ficha de NPC na aba Ficha, com a ocupação no topo', async () => {
+    const piece = { ...wolf, name: 'Capitão Rhys', creature: null, npc: { id: 3, imageUrl: null } }
+    const wrapper = mountMaster(piece, { npc: rhys })
+    expect(wrapper.get('[data-testid="sheet-hero"]').text()).toContain('NPC · Capitão da guarda')
+    const sheetView = wrapper.get('[data-testid="sheet-npc"]')
+    await sheetView.findAll('button').find((b) => b.text().includes('Sabre'))!.trigger('click')
+    expect(wrapper.emitted('attack')).toEqual([[rhys.attacks[0]]])
+  })
+
+  test('criatura avulsa (sem ficha): só o Combate', () => {
+    const wrapper = mountMaster({ ...wolf, creature: null })
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
+    expect(wrapper.get('[data-testid="sheet-combat-title"]').text()).toBe('Combate')
+  })
+
+  test('ações da peça no topo: tamanho, centralizar, duplicar e tirar', async () => {
+    const wrapper = mountMaster({ ...wolf, size: 2 }, { creature: lobo })
+    const actions = wrapper.get('[data-testid="sheet-token-actions"]')
+    expect(actions.get('[data-testid="sheet-token-size"]').text()).toContain('2 × 2')
+    await actions.get('button[aria-label="Aumentar a peça"]').trigger('click')
+    await actions.get('button[aria-label="Diminuir a peça"]').trigger('click')
+    expect(wrapper.emitted('update')).toEqual([[{ size: 3 }], [{ size: 1 }]])
+    await actions.get('[data-testid="sheet-token-center"]').trigger('click')
+    await actions.get('[data-testid="sheet-token-duplicate"]').trigger('click')
+    await actions.get('[data-testid="sheet-token-remove"]').trigger('click')
+    expect(wrapper.emitted('center')).toHaveLength(1)
+    expect(wrapper.emitted('duplicate')).toHaveLength(1)
+    expect(wrapper.emitted('remove')).toHaveLength(1)
+    // Nos limites (1 a 5 casas), o botão fica desligado
+    const big = mountMaster({ ...wolf, size: 5 }).get('button[aria-label="Aumentar a peça"]')
+    expect(big.attributes('disabled')).toBeDefined()
+  })
+
+  test('peça de outra pessoa: só centralizar (sem tamanho, duplicar nem tirar)', () => {
+    const actions = mountOther().get('[data-testid="sheet-token-actions"]')
+    expect(actions.find('[data-testid="sheet-token-center"]').exists()).toBe(true)
+    expect(actions.find('button[aria-label="Aumentar a peça"]').exists()).toBe(false)
+    expect(actions.find('[data-testid="sheet-token-duplicate"]').exists()).toBe(false)
+    expect(actions.find('[data-testid="sheet-token-remove"]').exists()).toBe(false)
+  })
+
+  test('morte na aba Combate: sem Vida, o Mestre confirma; morta, o selo "Morto" e Reviver', async () => {
+    const wrapper = mountMaster({ ...wolf, hp: 0 }, { creature: lobo, tab: 'combat' })
+    expect(wrapper.get('[data-testid="token-death"]').text()).toContain('Sem Vida. Morreu?')
+    await wrapper.findAll('button').find((b) => b.text() === 'Morreu')!.trigger('click')
+    expect(wrapper.emitted('death')).toEqual([[true]])
+
+    const dead = mountMaster({ ...wolf, hp: 0, dead: true }, { creature: lobo, tab: 'combat' })
+    expect(dead.get('[data-testid="dead-badge"]').text()).toContain('Morto')
+    await dead.findAll('button').find((b) => b.text() === 'Reviver')!.trigger('click')
+    expect(dead.emitted('death')).toEqual([[false]])
+  })
+
+  test('o jogador vê que a peça morreu, sem decidir', () => {
+    const wrapper = mountOther({ hp: 0, dead: true })
+    expect(wrapper.get('[data-testid="token-death"]').text()).toContain('Morreu nesta sessão.')
+    expect(wrapper.findAll('button').some((b) => b.text() === 'Reviver')).toBe(false)
+  })
+
+  test('sem explicação do teste na tela: as dicas ficam no (i) do cabeçalho', async () => {
+    const wrapper = mountPanel(sheet())
+    expect(wrapper.text()).not.toContain('Toque num atributo ou perícia')
+    expect(wrapper.find('[data-testid="panel-tips"]').exists()).toBe(false)
+    await wrapper.get('[data-testid="panel-tips-toggle"]').trigger('click')
+    const tips = wrapper.get('[data-testid="panel-tips"]').text()
+    expect(tips).toContain('Dois toques')
+    expect(tips).toContain('Ctrl+C')
   })
 })

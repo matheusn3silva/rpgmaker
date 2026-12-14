@@ -1,12 +1,16 @@
 <template>
   <TableDrawer title="Batalha" icon="swords" @close="$emit('close')">
+    <!-- Explicações no (i) do cabeçalho (pedido do autor em 2026-12-14: interface limpa) -->
+    <template v-if="(!combat && isMaster) || combat?.rolling" #tips>
+      <p>
+        A iniciativa é um <strong class="text-fg">teste</strong> (no RPG Maker, de DES): cada um rola a da sua peça e o Mestre rola a das criaturas.
+        Quando todos com a mesa aberta rolarem, a ordem sai sozinha (quem não está na mesa, o servidor rola).
+      </p>
+    </template>
+
     <!-- Sem batalha: o Mestre escolhe as peças e começa -->
     <template v-if="!combat">
       <template v-if="isMaster">
-        <p class="mb-3 text-sm text-fg-muted">
-          A iniciativa é um <strong class="text-fg">teste</strong> (no RPG Maker, de DES): cada jogador rola a da sua peça e você rola a das criaturas.
-          Quando todos com a mesa aberta rolarem, a ordem sai sozinha.
-        </p>
         <p v-if="!tokens.length" class="text-sm text-fg-muted">Coloque peças no tabuleiro para começar uma batalha.</p>
         <fieldset v-else class="mb-3">
           <legend class="vtt-label mb-2">Quem entra</legend>
@@ -44,9 +48,6 @@
           Passar rodada
         </BaseButton>
       </div>
-      <p v-if="combat.rolling" class="mb-3 text-sm text-fg-muted">
-        Cada um rola a da sua peça. Quando todos com a mesa aberta rolarem, a ordem sai sozinha (quem não está na mesa, o servidor rola).
-      </p>
 
       <!-- A fila: cada peça num cartão; a da vez fica azul. O nome ganha a linha toda e o
            resultado da iniciativa vai embaixo dele, para não cortar nomes compridos. A faixa da
@@ -151,9 +152,6 @@
         </BaseButton>
         <BaseButton v-if="isMaster" variant="danger-ghost" :disabled="busy" @click="$emit('end-battle')">Finalizar batalha</BaseButton>
       </div>
-      <p v-if="!combat.rolling" class="mt-3 text-xs text-fg-muted">
-        Quando o último da fila finaliza a ação, a próxima rodada começa sozinha. Efeitos por turno (sangramento, veneno…) agem no começo do turno de quem os tem.
-      </p>
     </template>
   </TableDrawer>
 </template>

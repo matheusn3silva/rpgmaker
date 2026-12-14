@@ -4,7 +4,6 @@
     <!-- Convite (só o Mestre vê) -->
     <div v-if="inviteCode" class="vtt-card mb-5 p-3">
       <p class="vtt-label mb-1">Convite</p>
-      <p class="text-sm text-fg-muted">Mande o link (ou o código) para os jogadores entrarem.</p>
       <p class="my-3 rounded-md bg-page py-2 text-center font-mono text-2xl font-bold tracking-[0.2em] text-accent">{{ formatInviteCode(inviteCode) }}</p>
       <div class="grid grid-cols-2 gap-2">
         <BaseButton size="sm" class="whitespace-nowrap" @click="$emit('copy-invite')"><AppIcon name="copy" :size="14" /> Copiar link</BaseButton>

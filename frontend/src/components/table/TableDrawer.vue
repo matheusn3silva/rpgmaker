@@ -8,6 +8,8 @@
     dois alargados), os dois encolhem juntos até o mínimo de cada lado.
     Celular: "gaveta" que sobe de baixo (o mapa continua visível em cima); a alça de
     cima muda a altura.
+    Dicas: o painel que passa o slot `tips` ganha o (i) no cabeçalho; as explicações ficam
+    ali, fechadas, para a interface ficar limpa (pedido do autor em 2026-12-14).
   -->
   <section
     ref="panel"
@@ -38,6 +40,21 @@
       <h2 :id="titleId" class="mr-auto truncate text-base font-semibold text-fg" :class="hideTitle && 'sr-only'">{{ title }}</h2>
       <slot name="actions" />
       <button
+        v-if="$slots.tips"
+        type="button"
+        class="flex size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        :class="tipsOpen ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:bg-panel-active hover:text-fg'"
+        :aria-expanded="tipsOpen"
+        :aria-controls="tipsId"
+        :aria-label="tipsTitle"
+        :data-tip="tipsTitle"
+        data-tip-end
+        data-testid="panel-tips-toggle"
+        @click="tipsOpen = !tipsOpen"
+      >
+        <AppIcon name="info" :size="17" />
+      </button>
+      <button
         v-if="customized"
         type="button"
         :class="ICON_BUTTON"
@@ -55,6 +72,11 @@
     </header>
 
     <div class="min-h-0 flex-1 overscroll-contain" :class="bodyClass ?? 'overflow-y-auto px-4 py-3'" data-testid="panel-body">
+      <!-- Dicas (abre pelo (i) do cabeçalho) -->
+      <div v-if="tipsOpen && $slots.tips" :id="tipsId" class="vtt-card mb-3 shrink-0 p-3 text-sm text-fg-muted" data-testid="panel-tips">
+        <p class="vtt-label mb-1.5">{{ tipsTitle }}</p>
+        <slot name="tips" />
+      </div>
       <slot />
     </div>
 
@@ -78,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { useId, useTemplateRef } from 'vue'
+import { ref, useId, useTemplateRef } from 'vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import { useDockedPanel } from '@/composables/useDockedPanel'
 import type { DockSide } from '@/domain/panel-layout'
@@ -88,10 +110,11 @@ import type { DockSide } from '@/domain/panel-layout'
  * `bodyClass`: troca a rolagem e o espaçamento do corpo (o chat rola só as mensagens).
  * `layoutKey`: nome com que a altura da gaveta do celular fica salva (padrão: o título).
  * `hideTitle`: o título fica só para o leitor de tela (o chat põe as abas no lugar).
+ * `tipsTitle`: nome do (i) das dicas (o slot `tips` é o conteúdo).
  */
 const props = withDefaults(
-  defineProps<{ title: string; icon?: IconName; side?: DockSide; bodyClass?: string; layoutKey?: string; hideTitle?: boolean }>(),
-  { side: 'left' },
+  defineProps<{ title: string; icon?: IconName; side?: DockSide; bodyClass?: string; layoutKey?: string; hideTitle?: boolean; tipsTitle?: string }>(),
+  { side: 'left', tipsTitle: 'Dicas' },
 )
 defineEmits<{ close: [] }>()
 
@@ -99,6 +122,9 @@ const ICON_BUTTON =
   'shrink-0 rounded-md p-1.5 text-fg-muted hover:bg-panel-active hover:text-fg focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
 
 const titleId = useId()
+const tipsId = useId()
+/** Dicas abertas (o (i) do cabeçalho); começam fechadas. */
+const tipsOpen = ref(false)
 const panel = useTemplateRef<HTMLElement>('panel')
 const { width, style, customized, reset, startResize, resizeKey } = useDockedPanel(
   () => props.layoutKey ?? props.title,

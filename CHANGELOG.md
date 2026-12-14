@@ -8,6 +8,19 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa: tudo da peça na Ficha, Visão em cima das ferramentas e Ctrl+C / Ctrl+V**
+- **O cartão solto da peça saiu.** Tudo o que ele tinha agora fica na **Ficha** (o painel da esquerda):
+  - em cima, a Vida, a Centelha e a Brasa;
+  - embaixo delas, os botões da peça: tamanho (**−** e **+**), **Centralizar**, **Duplicar**, a ficha completa e **Tirar da mesa**;
+  - na aba **Combate**, o **Morreu?** / **Reviver** do Mestre.
+- **O Mestre abre criaturas e NPCs na Ficha:** a aba **Ficha** mostra os ataques e as habilidades da criatura do bestiário (ou a ficha do NPC), e a aba **Combate**, o dano, a cura e os efeitos.
+- **Dois toques numa peça abrem a Ficha dela.** Um toque só escolhe a peça; com a Ficha aberta, um toque noutra peça troca a Ficha para ela. No teclado, **Enter** escolhe a peça e, de novo, abre a Ficha.
+- **Ctrl+C e Ctrl+V duplicam as peças escolhidas** (no computador). A cópia vai para a casa livre mais perto da original, como no botão **Duplicar**.
+- **Visão:** com a névoa ligada, escolha uma peça e a barra da **Visão** aparece em cima da barra de ferramentas, com uma marca a cada 12 casas.
+- **Batalha no canto de cima, à direita do mapa:** a barra com a rodada, de quem é a vez e o **Finalizar ação** saiu de baixo.
+- **Telas mais limpas:** as explicações dos painéis (Ficha, Batalha, Cenas, Campanha, Mesa, Jogadores e Peças) foram para o **(i)**, no alto de cada painel. Saíram da tela o texto de como funciona a rodada e o "Toque num atributo ou perícia para fazer um teste".
+- **Dados no chat:** os maiores que o d20 (como o d100 ou um d22) usam o desenho do d20.
+
 **Visual moderno no app todo (temas Claro e Escuro)**
 - Os temas **Claro** e **Escuro** agora têm o mesmo visual da Mesa no app todo: azul-marinho (ou cinza-azulado no claro), botões e destaques em azul, menu lateral liso (sem madeira), fundo sem a grade e títulos na mesma letra do texto, mais fácil de ler.
 - O **Roxo**, a **Madeira escura** e a **Madeira clara** continuam exatamente como eram.

@@ -69,7 +69,6 @@
 
     <!-- Rolagens prontas (macros) -->
     <h3 class="vtt-label mt-6 mb-1">Rolagens prontas</h3>
-    <p class="mb-2 text-xs text-fg-muted">Salve uma conta uma vez (ex.: ataque <code>1d20+3</code>, dano <code>1d8+2</code>, dois ataques <code>2#1d20+3</code>) e role com um toque.</p>
     <ul v-if="sheet.macros.length" class="mb-2 space-y-1">
       <li v-for="m in sheet.macros" :key="m.id" class="vtt-card flex items-center gap-2 px-2.5 py-1">
         <button

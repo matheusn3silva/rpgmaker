@@ -1,5 +1,5 @@
 <template>
-  <!-- Retrato da peça: a foto do personagem, a imagem do NPC ou a da criatura (cartão da peça e Ficha) -->
+  <!-- Retrato da peça: a foto do personagem, a imagem do NPC ou a da criatura (Ficha e listas da Mesa) -->
   <CharacterAvatar
     v-if="token.character"
     :src="token.character.photoUrl"

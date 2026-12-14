@@ -43,7 +43,10 @@
     <p v-if="message" class="mt-3 rounded-md bg-raised px-3 py-2 text-sm text-fg" role="status" data-testid="shortcut-message">{{ message }}</p>
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <p class="text-xs text-fg-muted">Não podem: Ctrl (o navegador usa), Esc, Enter, Tab, Espaço e as setas.</p>
+      <p class="text-xs text-fg-muted">
+        Fixos na mesa: <strong class="text-fg">Ctrl+C</strong> e <strong class="text-fg">Ctrl+V</strong> duplicam as peças escolhidas;
+        <strong class="text-fg">Ctrl+Z</strong> desfaz o último desenho. Não podem: Ctrl, Esc, Enter, Tab, Espaço e as setas.
+      </p>
       <BaseButton variant="secondary" size="sm" data-testid="shortcut-reset" @click="reset">Voltar ao padrão</BaseButton>
     </div>
   </BaseCard>

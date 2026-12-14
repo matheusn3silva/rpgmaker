@@ -50,3 +50,37 @@ export function groupMoveBlocked(moves: readonly TokenMove[], tokens: readonly P
   const staying = tokens.filter((t) => !moving.has(t.id))
   return finals.some((area, i) => staying.some((t) => overlaps(area, t)) || finals.some((other, j) => j !== i && overlaps(area, other)))
 }
+
+// ── Toque duplo e Ctrl+C / Ctrl+V (pedido do autor em 2026-12-14) ──
+
+/** Tempo máximo entre os dois toques de um toque duplo (abre a Ficha da peça). */
+export const DOUBLE_TAP_MS = 350
+
+/** Um toque (ou clique) numa peça. */
+export interface TokenTap {
+  id: number
+  /** Quando foi (ms). */
+  at: number
+}
+
+/** O toque de agora fecha um toque duplo (a mesma peça, a tempo)? */
+export function isDoubleTap(last: TokenTap | null, now: TokenTap, gap = DOUBLE_TAP_MS): boolean {
+  if (!last || last.id !== now.id) return false
+  const elapsed = now.at - last.at
+  return elapsed >= 0 && elapsed <= gap
+}
+
+/** Ctrl+C / Ctrl+V (Cmd no Mac), sem Shift nem Alt: copiar e colar (duplicar) peças. */
+export function copyPasteShortcut(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>): 'copy' | 'paste' | null {
+  if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return null
+  const key = event.key.toLowerCase()
+  return key === 'c' ? 'copy' : key === 'v' ? 'paste' : null
+}
+
+/**
+ * Peças que o Ctrl+V duplica: as copiadas que ainda estão no tabuleiro (da cena que você vê)
+ * e que você controla, na ordem em que foram escolhidas.
+ */
+export function tokensToPaste<T extends { id: number }>(copied: readonly number[], tokens: readonly T[], canControl: (token: T) => boolean): T[] {
+  return copied.map((id) => tokens.find((t) => t.id === id)).filter((t): t is T => !!t && canControl(t))
+}

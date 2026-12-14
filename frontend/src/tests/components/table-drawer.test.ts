@@ -65,4 +65,20 @@ describe('TableDrawer — painéis encaixados da Mesa', () => {
     expect(wrapper.get('h2').classes()).toContain('sr-only')
     expect(wrapper.get('section').attributes('aria-labelledby')).toBe(wrapper.get('h2').attributes('id'))
   })
+
+  test('dicas: o (i) do cabeçalho mostra e esconde as explicações (fechadas ao abrir)', async () => {
+    const wrapper = mount(TableDrawer, { props: { title: 'Batalha', tipsTitle: 'Como funciona' }, slots: { tips: '<p>A ordem sai sozinha.</p>' } })
+    const toggle = wrapper.get('[data-testid="panel-tips-toggle"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('[data-testid="panel-tips"]').exists()).toBe(false)
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-testid="panel-tips"]').text()).toBe('Como funcionaA ordem sai sozinha.')
+    await toggle.trigger('click')
+    expect(wrapper.find('[data-testid="panel-tips"]').exists()).toBe(false)
+  })
+
+  test('sem dicas, sem o (i)', () => {
+    expect(mount(TableDrawer, { props: { title: 'Peças' } }).find('[data-testid="panel-tips-toggle"]').exists()).toBe(false)
+  })
 })

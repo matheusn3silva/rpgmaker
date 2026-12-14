@@ -29,8 +29,13 @@ describe('animação', () => {
   it('formato de cada dado', () => {
     expect(dieShape(20)).toBe('d20')
     expect(dieShape(6)).toBe('d6')
-    expect(dieShape(100)).toBe('d10')
     expect(dieShape(7)).toBe('round')
+    expect(dieShape(3)).toBe('round')
+  })
+
+  it('dados maiores que o d20 usam o desenho do d20', () => {
+    expect(dieShape(22)).toBe('d20')
+    expect(dieShape(100)).toBe('d20')
   })
 
   it('destaca o 20 e o 1 natural do d20 que conta', () => {

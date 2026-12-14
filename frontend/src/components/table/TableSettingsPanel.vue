@@ -5,6 +5,15 @@
     Jogadores, e as bolinhas de quem está online, no alto, também.
   -->
   <TableDrawer title="Mesa" icon="settings" @close="$emit('close')">
+    <!-- Explicações no (i) do cabeçalho (só o Mestre tem o convite e o formulário) -->
+    <template v-if="isMaster" #tips>
+      <p v-if="tab === 'players'">Mande o link (ou o código) do convite para os jogadores entrarem.</p>
+      <ul v-else class="space-y-1">
+        <li>Trocar o sistema muda a regra dos testes e as rolagens rápidas para todos na mesa.</li>
+        <li>Os jogadores da mesa podem ler o livro do mundo.</li>
+      </ul>
+    </template>
+
     <PanelTabs v-model="tab" class="mb-4" :tabs="TABS" label="Partes da mesa" :base-id="tabsId" :panel-id="`${tabsId}-panel`" testid="table-tab" />
 
     <div :id="`${tabsId}-panel`" role="tabpanel" :aria-labelledby="`${tabsId}-${tab}`">
@@ -23,12 +32,8 @@
         <form v-if="isMaster" class="space-y-3" @submit.prevent="save">
           <BaseInput v-model="name" label="Nome da mesa" required :maxlength="80" :error="nameError" />
           <BaseSelect v-model="systemId" label="Sistema de RPG" :options="options" />
-          <p class="text-xs text-fg-muted">Trocar o sistema muda a regra dos testes e as rolagens rápidas para todos na mesa.</p>
           <BaseSelect v-model="worldId" label="Mundo" :options="worldChoices" />
-          <p class="text-xs text-fg-muted">
-            Os jogadores da mesa podem ler o livro do mundo.
-            <RouterLink :to="{ name: 'worlds' }" target="_blank" class="font-semibold text-accent hover:underline">Ver ou criar mundos</RouterLink>
-          </p>
+          <RouterLink :to="{ name: 'worlds' }" target="_blank" class="block text-xs font-semibold text-accent hover:underline">Ver ou criar mundos</RouterLink>
           <BaseButton type="submit" size="sm" class="w-full" :loading="saving">Salvar</BaseButton>
         </form>
         <dl v-else class="vtt-card divide-y divide-line text-sm">

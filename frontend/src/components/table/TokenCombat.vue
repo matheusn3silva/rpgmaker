@@ -6,6 +6,24 @@
     ícones: a dica mostra "Nome - N turnos" e tocar abre os detalhes, com "Tirar".
   -->
   <div class="space-y-3">
+    <!-- Morte: com a Vida em 0, o Mestre decide (vale só nesta mesa; desde 2026-12-14 fica aqui) -->
+    <div
+      v-if="token.dead || (isMaster && showHp && token.hp === 0)"
+      class="flex items-center gap-2 rounded-lg border border-danger/40 bg-danger-soft p-2.5 text-sm text-fg"
+      role="status"
+      data-testid="token-death"
+    >
+      <AppIcon name="skull" :size="18" class="shrink-0 text-danger" />
+      <p class="flex-1">
+        <template v-if="token.dead">Morreu nesta sessão.</template>
+        <template v-else>Sem Vida. Morreu?</template>
+      </p>
+      <template v-if="isMaster">
+        <BaseButton v-if="token.dead" variant="secondary" size="sm" :disabled="busy" @click="$emit('death', false)">Reviver</BaseButton>
+        <BaseButton v-else variant="danger" size="sm" :disabled="busy" @click="$emit('death', true)">Morreu</BaseButton>
+      </template>
+    </div>
+
     <!-- Peça morta: sem dano, cura nem escudo até o Mestre reviver -->
     <div v-if="canHit" class="vtt-card space-y-3 p-2.5">
       <form class="flex items-center gap-2" aria-label="Dano ou cura" @submit.prevent="hit('DANO')">
@@ -144,7 +162,6 @@
         <details class="rounded-md border border-line" data-testid="effect-more">
           <summary class="cursor-pointer px-2.5 py-1.5 text-sm font-semibold text-fg-muted hover:text-fg">Mais opções</summary>
           <div class="space-y-2 px-2.5 pb-2.5">
-            <p class="text-xs text-fg-muted">Enquanto o efeito durar, soma (ou tira) do máximo da peça. Para tirar Vida agora, use Dano.</p>
             <div class="grid gap-2" :class="hasSpark ? 'grid-cols-2' : 'grid-cols-1'">
               <BaseInput v-model="form.maxHp" type="number" label="Vida máx. (±)" :min="-EFFECT_LIMITS.modifier" :max="EFFECT_LIMITS.modifier" />
               <BaseInput v-if="hasSpark" v-model="form.maxSpark" type="number" label="Centelha máx. (±)" :min="-EFFECT_LIMITS.modifier" :max="EFFECT_LIMITS.modifier" />
@@ -191,9 +208,13 @@ const props = defineProps<{
   canControl: boolean
   /** A Vida da peça é visível para quem olha (criaturas e NPCs: só o Mestre). */
   showHp: boolean
+  /** O Mestre decide se a peça sem Vida morreu. */
+  isMaster?: boolean
   busy?: boolean
 }>()
 const emit = defineEmits<{
+  /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
+  death: [dead: boolean]
   hit: [input: TokenHitInput]
   shield: [value: number]
   'add-effect': [input: EffectInput]

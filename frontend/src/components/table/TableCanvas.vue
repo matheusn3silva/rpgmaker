@@ -45,7 +45,7 @@
         data-testid="drop-cell"
       />
 
-      <!-- Prévia da visão (o Mestre escolhendo o raio no cartão da peça), por baixo das peças -->
+      <!-- Prévia da visão (o Mestre escolhendo o raio na barra da Visão), por baixo das peças -->
       <div
         v-if="visionCircle"
         class="pointer-events-none absolute rounded-full border-[3px] border-dashed border-accent bg-accent/10 transition-[left,top,width,height] duration-200 ease-out"
@@ -221,7 +221,7 @@ import EffectBadge from './EffectBadge.vue'
 import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
 import { isTypingTarget } from '@/domain/drawing-history'
-import { groupMoveBlocked, groupMoves, tokensInRect, toggleInSelection, type TokenMove } from '@/domain/selection'
+import { groupMoveBlocked, groupMoves, isDoubleTap, tokensInRect, toggleInSelection, type TokenMove, type TokenTap } from '@/domain/selection'
 import type { Archetype } from '@/domain/labels'
 import { useThemeStore } from '@/stores/theme.store'
 import type { BoardBackground, BoardDrawing, BoardFog, BoardToken, DrawingInput, DrawingShape, FogShape, Wall } from '@/types/table.types'
@@ -276,7 +276,7 @@ const props = defineProps<{
   currentTokenId?: number | null
   /** Modo "Selecionar várias" (celular): tocar põe/tira da seleção e arrastar no vazio faz o retângulo. */
   multiSelect?: boolean
-  /** (Mestre) Raio da visão que ele está escolhendo no cartão da peça: um círculo tracejado no mapa. */
+  /** (Mestre) Raio da visão que ele está escolhendo na barra da Visão: um círculo tracejado no mapa. */
   visionPreview?: { tokenId: number; vision: number | null } | null
 }>()
 
@@ -297,11 +297,13 @@ const emit = defineEmits<{
   'remove-wall': [id: string]
   /** A sua régua mudou de casa (`null` = soltou): quem chama manda para os outros. */
   ruler: [line: { from: Point; to: Point } | null]
+  /** Dois toques numa peça (ou Enter nela já escolhida): abrir a Ficha dela. */
+  open: [id: number]
 }>()
 
 const camera = defineModel<Camera>('camera', { required: true })
 const selected = defineModel<number | null>('selected', { default: null })
-/** Seleção de várias peças (vazia = só `selected`, ou nada). `selected` é a principal (mostra o cartão). */
+/** Seleção de várias peças (vazia = só `selected`, ou nada). `selected` é a principal (a Ficha e a Visão são dela). */
 const selection = defineModel<number[]>('selection', { default: () => [] })
 
 /** Peças escolhidas agora (a seleção múltipla ou a única selecionada). */
@@ -773,7 +775,7 @@ function onUp(event: PointerEvent) {
     } else if (g.additive) {
       pick(toggleInSelection(picked.value, g.id))
     } else {
-      pick(selected.value === g.id && picked.value.length === 1 ? [] : [g.id])
+      tapToken(g.id)
     }
   } else if (g.kind === 'marquee') {
     const area = marquee.value
@@ -955,13 +957,34 @@ function onWheel(event: WheelEvent) {
   camera.value = zoomAt(camera.value, Math.exp(-event.deltaY * intensity), p.x, p.y)
 }
 
+/** Último toque numa peça (para o toque duplo). */
+let lastTap: TokenTap | null = null
+
+/**
+ * Um toque escolhe a peça (outro toque, depois, solta); dois toques seguidos na mesma peça
+ * abrem a Ficha dela (pedido do autor em 2026-12-14, no lugar do cartão solto da peça).
+ */
+function tapToken(id: number) {
+  const now = { id, at: performance.now() }
+  if (isDoubleTap(lastTap, now)) {
+    lastTap = null
+    pick([id])
+    emit('open', id)
+    return
+  }
+  lastTap = now
+  pick(selected.value === id && picked.value.length === 1 ? [] : [id])
+}
+
 function onTokenKey(event: KeyboardEvent, token: BoardToken) {
   if (event.key === 'Escape') {
     pick([])
     return
   }
+  // Enter escolhe a peça; na peça já escolhida, abre a Ficha
   if (event.key === 'Enter') {
-    pick(isPicked(token.id) && picked.value.length === 1 ? [] : [token.id])
+    if (isPicked(token.id) && picked.value.length === 1) emit('open', token.id)
+    else pick([token.id])
     return
   }
   const step = arrowStep(event.key)

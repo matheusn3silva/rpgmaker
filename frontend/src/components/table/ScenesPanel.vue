@@ -1,10 +1,13 @@
 <template>
   <TableDrawer title="Cenas" icon="map" @close="$emit('close')">
-    <p class="mb-3 text-sm text-fg-muted">
-      Cada cena tem a sua configuração: mapa, peças, desenhos e névoa (nada passa de uma para outra). Cada jogador vê uma cena só.
-      <strong class="text-fg">Abrir</strong> mostra a cena só para você; <strong class="text-fg">Levar jogadores</strong> escolhe quem vai para ela;
-      <strong class="text-fg">Mostrar a todos</strong> leva todo mundo.
-    </p>
+    <!-- Explicação no (i) do cabeçalho -->
+    <template #tips>
+      <p>
+        Cada cena tem a sua configuração: mapa, peças, desenhos e névoa (nada passa de uma para outra). Cada jogador vê uma cena só.
+        <strong class="text-fg">Abrir</strong> mostra a cena só para você; <strong class="text-fg">Levar jogadores</strong> escolhe quem vai para ela;
+        <strong class="text-fg">Mostrar a todos</strong> leva todo mundo.
+      </p>
+    </template>
 
     <ul class="space-y-2">
       <li

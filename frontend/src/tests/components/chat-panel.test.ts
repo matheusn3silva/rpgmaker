@@ -49,12 +49,12 @@ describe('ChatPanel', () => {
   test('as dicas de rolagem ficam no (i) do canto: fechadas até tocar', async () => {
     const wrapper = setup()
     expect(wrapper.text()).not.toContain('Dica:')
-    expect(wrapper.find('[data-testid="chat-tips"]').exists()).toBe(false)
-    const toggle = wrapper.get('[data-testid="chat-tips-toggle"]')
+    expect(wrapper.find('[data-testid="panel-tips"]').exists()).toBe(false)
+    const toggle = wrapper.get('[data-testid="panel-tips-toggle"]')
     expect(toggle.attributes('aria-expanded')).toBe('false')
     await toggle.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(wrapper.get('[data-testid="chat-tips"]').text()).toContain('2d20kh1')
+    expect(wrapper.get('[data-testid="panel-tips"]').text()).toContain('2d20kh1')
   })
 
   test('cada pessoa tem a sua cor (avatar e nome); o Mestre em dourado, com a coroa', () => {

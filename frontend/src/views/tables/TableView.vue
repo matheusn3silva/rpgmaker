@@ -65,8 +65,20 @@
             :loading="sheetLoading"
             :rolling="rolling"
             :test-rule="table.system.testRule"
+            :is-master="isMaster"
+            :is-mine="sheetToken?.ownerId === myId"
+            :owner-name="sheetToken ? ownerName(sheetToken.ownerId) : undefined"
+            :creature="sheetCreature"
+            :npc="sheetNpc"
+            :npc-fields="table.system.npcFields"
             @close="panel = null"
             @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
+            @death="(dead) => sheetToken && setDeath(sheetToken.id, dead)"
+            @center="sheetToken && centerOnToken(sheetToken)"
+            @duplicate="sheetToken && copyToken(sheetToken)"
+            @remove="sheetToken && removeToken(sheetToken)"
+            @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
+            @ability="(a) => sheetToken && creatureAbility(sheetToken, a)"
             @roll-proficiency="rollProficiency"
             @roll-attribute="rollAttribute"
             @roll-field="rollSheetField"
@@ -203,14 +215,21 @@
               @erase="eraseDrawing"
               @blocked="toast.error('Essa casa já está ocupada')"
               @ruler="(line) => sendRuler(line && { sceneId: table!.board.sceneId, ...line })"
+              @open="openSheetFor"
             />
 
             <!-- Tudo abaixo flutua sobre o mapa (cliques passam pelos espaços vazios) -->
             <div class="pointer-events-none absolute inset-0">
+              <!--
+                Em cima: os avisos do Mestre à esquerda e a batalha no canto da direita (pedido
+                do autor em 2026-12-14); no celular, a batalha fica em cima dos avisos.
+              -->
+              <div class="absolute inset-x-3 top-3 flex flex-col-reverse items-end gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div class="flex w-full min-w-0 flex-col items-start gap-2 sm:w-auto">
               <!-- Mestre vendo uma cena que não é a principal (cada jogador continua na sua) -->
               <div
                 v-if="previewing"
-                class="pointer-events-auto absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
+                class="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-accent/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
                 role="status"
                 data-testid="scene-preview"
               >
@@ -225,8 +244,7 @@
               <!-- Mestre vendo a névoa como os jogadores (para testar a visão e as paredes) -->
               <div
                 v-if="fogPreviewIds"
-                class="pointer-events-auto absolute left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-info/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
-                :class="previewing ? 'top-24 sm:top-16' : 'top-3'"
+                class="pointer-events-auto flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-info/60 bg-hud px-3 py-2 text-sm text-fg shadow-lg sm:max-w-md"
                 role="status"
                 data-testid="fog-preview-banner"
               >
@@ -235,6 +253,20 @@
                   Vendo como jogador{{ selected ? `: pela peça ${selected.name}` : ': pelas peças dos personagens' }}. Mova as peças para testar.
                 </span>
                 <BaseButton size="sm" variant="ghost" @click="fogPreview = false">Sair</BaseButton>
+              </div>
+              </div>
+              <BattleBar
+                v-if="combat"
+                class="tips-down shrink-0"
+                :combat="combat"
+                :tokens="table.board.tokens"
+                :can-end="canEndMyTurn"
+                :my-id="myId"
+                :busy="busyKey === 'battle'"
+                @open="panel = 'battle'"
+                @end-turn="endTurn"
+                @roll="rollInitiative"
+              />
               </div>
 
               <!-- Dados rolando no meio da mesa (de qualquer pessoa): em 3D (Configurações → Mesa) ou desenhados -->
@@ -258,7 +290,7 @@
                 </li>
               </ol>
 
-              <!-- Embaixo: peça selecionada + ferramentas -->
+              <!-- Embaixo: seleção de várias peças, a Visão da peça (Mestre, com névoa) e as ferramentas -->
               <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
                 <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
                 <div
@@ -292,44 +324,15 @@
                     Soltar
                   </button>
                 </div>
-                <!-- relative z-10: o cartão arrastado fica solto (fixed) e não pode ficar por baixo da barra da batalha -->
-                <TokenCard
-                  v-if="selected && selection.length <= 1"
-                  class="relative z-10 sm:self-start"
-                  :token="selected"
-                  :owner-name="ownerName(selected.ownerId)"
-                  :is-mine="selected.ownerId === authStore.user?.id"
-                  :is-master="isMaster"
-                  :fog-on="table.board.fog.enabled"
-                  :can-control="canControl(selected)"
-                  :show-hp="hpVisible(selected, canControl(selected))"
-                  :creature="selectedCreature"
-                  :npc="selectedNpc"
-                  :npc-fields="table.system.npcFields"
-                  :busy="rolling || combatBusy"
-                  @close="selectedToken = null"
-                  @center="centerOnToken(selected)"
-                  @update="(input) => updateToken(selected!.id, input)"
-                  @death="(dead) => setDeath(selected!.id, dead)"
-                  @remove="removeToken(selected)"
-                  @duplicate="copyToken(selected)"
-                  @attack="(a) => creatureAttack(selected!, a)"
-                  @roll-field="(fieldId) => roll({ tokenId: selected!.id, sheetField: fieldId, mode: 'NORMAL' })"
-                  @roll-list="(fieldId, row, column) => roll({ tokenId: selected!.id, sheetField: fieldId, listRow: row, listColumn: column })"
-                  @ability="(a) => creatureAbility(selected!, a)"
-                  @preview-vision="(vision) => (previewVision = vision)"
-                />
-                <BattleBar
-                  v-if="combat"
+                <!-- Visão (o Mestre define; só com a névoa ligada): a barra ---°---°--- em cima das ferramentas -->
+                <TokenVisionPicker
+                  v-if="isMaster && table.board.fog.enabled && selected && selection.length <= 1"
                   class="sm:self-center"
-                  :combat="combat"
-                  :tokens="table.board.tokens"
-                  :can-end="canEndMyTurn"
-                  :my-id="myId"
-                  :busy="busyKey === 'battle'"
-                  @open="panel = 'battle'"
-                  @end-turn="endTurn"
-                  @roll="rollInitiative"
+                  :vision="selected.vision"
+                  :name="selected.name"
+                  @change="(vision) => updateToken(selected!.id, { vision })"
+                  @preview="(vision) => (previewVision = vision)"
+                  @preview-end="previewVision = undefined"
                 />
                 <BoardToolbar
                   v-model:tool="tool"
@@ -498,9 +501,9 @@ import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
 import type { PanelBadge } from '@/components/table/TablePanelBar.vue'
 import TableTopBar from '@/components/table/TableTopBar.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
-import type { TokenMove } from '@/domain/selection'
+import { copyPasteShortcut, tokensToPaste, type TokenMove } from '@/domain/selection'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
-import TokenCard from '@/components/table/TokenCard.vue'
+import TokenVisionPicker from '@/components/table/TokenVisionPicker.vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -682,7 +685,7 @@ function clearSelection() {
   multiSelect.value = false
 }
 
-/** (Mestre) Raio da visão em prévia no cartão da peça (`undefined` = nenhum). */
+/** (Mestre) Raio da visão em prévia na barra da Visão (`undefined` = nenhum). */
 const previewVision = ref<number | null | undefined>(undefined)
 const visionPreview = computed(() =>
   selected.value && previewVision.value !== undefined ? { tokenId: selected.value.id, vision: previewVision.value } : null,
@@ -919,18 +922,65 @@ function setDeath(id: number, dead: boolean) {
 }
 
 /** Cópia da peça ao lado dela (criatura ou clone de personagem); o servidor copia tudo e numera o nome. */
-async function copyToken(token: BoardToken) {
+/** Duplicar (na Ficha) uma peça: a cópia fica ao lado da original e já vem escolhida. */
+function copyToken(token: BoardToken) {
+  return duplicateTokens([token])
+}
+
+/** Duplica as peças, uma de cada vez (o servidor põe cada cópia na casa livre mais perto da original). */
+async function duplicateTokens(tokens: BoardToken[]) {
+  if (!tokens.length || busyKey.value === 'duplicate') return
   busyKey.value = 'duplicate'
+  const copies: number[] = []
   try {
-    const { data } = await tablesApi.copyToken(tableId.value, token.id)
-    setTokens((tokens) => upsertById(tokens, data))
-    selectedToken.value = data.id
+    for (const token of tokens) {
+      const { data } = await tablesApi.copyToken(tableId.value, token.id)
+      setTokens((list) => upsertById(list, data))
+      copies.push(data.id)
+    }
   } catch (err) {
     toast.error(err instanceof Error ? err.message : 'Não foi possível duplicar a peça.')
   } finally {
     busyKey.value = null
   }
+  // As cópias ficam escolhidas (várias = seleção de várias)
+  if (copies.length) {
+    selection.value = copies.length > 1 ? copies : []
+    selectedToken.value = copies[0]!
+  }
 }
+
+// ── Ctrl+C / Ctrl+V: duplicar as peças escolhidas (pedido do autor em 2026-12-14) ──
+
+/** Peças copiadas com Ctrl+C (o Ctrl+V duplica cada uma ao lado da original). */
+let copiedTokenIds: number[] = []
+
+function onCopyPasteKey(event: KeyboardEvent) {
+  const action = copyPasteShortcut(event)
+  if (!action || event.repeat || isTypingTarget(event.target) || dialog.value || !table.value) return
+  // Texto marcado na tela (no chat, por exemplo): o Ctrl+C é do navegador
+  if (action === 'copy' && window.getSelection()?.toString()) return
+  const tokens = table.value.board.tokens
+  if (action === 'copy') {
+    const ids = selection.value.length ? selection.value : selectedToken.value !== null ? [selectedToken.value] : []
+    const mine = tokensToPaste(ids, tokens, canControl)
+    if (!mine.length) return
+    event.preventDefault()
+    copiedTokenIds = mine.map((t) => t.id)
+    toast.info(mine.length > 1 ? `${mine.length} peças copiadas. Ctrl+V duplica.` : `${mine[0]!.name} copiada. Ctrl+V duplica.`)
+    return
+  }
+  if (!copiedTokenIds.length) return
+  event.preventDefault()
+  const toPaste = tokensToPaste(copiedTokenIds, tokens, canControl)
+  if (!toPaste.length) {
+    toast.error('As peças copiadas não estão nesta cena.')
+    return
+  }
+  void duplicateTokens(toPaste)
+}
+window.addEventListener('keydown', onCopyPasteKey)
+onBeforeUnmount(() => window.removeEventListener('keydown', onCopyPasteKey))
 
 async function removeToken(token: BoardToken) {
   setTokens((tokens) => withoutIds(tokens, [token.id]))
@@ -1143,9 +1193,9 @@ async function loadCreatures() {
   }
 }
 
-/** Ficha da criatura do bestiário da peça escolhida (só o Mestre carrega o bestiário). */
-const selectedCreature = computed(() => {
-  const id = selected.value?.creature?.id
+/** Ficha da criatura do bestiário da peça da Ficha (só o Mestre carrega o bestiário). */
+const sheetCreature = computed(() => {
+  const id = sheetToken.value?.creature?.id
   return id ? (creatures.value?.find((c) => c.id === id) ?? null) : null
 })
 
@@ -1167,9 +1217,9 @@ async function loadNpcs() {
   }
 }
 
-/** Ficha do NPC da peça escolhida (só o Mestre carrega os NPCs dele). */
-const selectedNpc = computed(() => {
-  const id = selected.value?.npc?.id
+/** Ficha do NPC da peça da Ficha (só o Mestre carrega os NPCs dele). */
+const sheetNpc = computed(() => {
+  const id = sheetToken.value?.npc?.id
   return id ? (npcs.value?.find((n) => n.id === id) ?? null) : null
 })
 
@@ -1632,8 +1682,11 @@ function showDiceMotion() {
 
 // ── Ficha, habilidades e inventário ─────────────────────────
 
-/** Personagens cuja ficha inteira posso abrir (os meus; o Mestre, todos). */
-const sheetOptions = computed(() => rollers.value.filter((t) => t.character !== null))
+/**
+ * Peças que controlo (as minhas; o Mestre, todas): os personagens abrem a ficha inteira; as
+ * criaturas do bestiário e os NPCs (Mestre), a aba Ficha com ataques e habilidades.
+ */
+const sheetOptions = rollers
 /**
  * As outras peças que vejo (criaturas, NPCs e os personagens dos outros): abrem a Ficha só
  * na aba Combate, porque dano, cura e efeitos valem para qualquer um da mesa (2026-12-13).
@@ -1644,8 +1697,8 @@ const sheetOthers = computed(() => {
 })
 const sheetTokenId = ref<number | null>(null)
 const sheetToken = computed(() => table.value?.board.tokens.find((t) => t.id === sheetTokenId.value) ?? null)
-/** A peça da Ficha tem a ficha inteira aqui (Atributos, Habilidades e Inventário). */
-const sheetFull = computed(() => sheetOptions.value.some((t) => t.id === sheetTokenId.value))
+/** A peça da Ficha é um personagem que controlo: a ficha inteira aqui (Atributos, Habilidades e Inventário). */
+const sheetFull = computed(() => !!sheetToken.value?.character && sheetOptions.value.some((t) => t.id === sheetTokenId.value))
 const sheet = ref<TableSheet | null>(null)
 const sheetLoading = ref(false)
 const sheetPanelOpen = computed(() => isSheetTab(panel.value))
@@ -1662,26 +1715,33 @@ const tableTab = computed<TableTab>({
   set: (tab) => (panel.value = tab),
 })
 
-/**
- * Ao abrir a Ficha: a peça selecionada (se for minha; no Combate, qualquer uma que eu vejo)
- * ou o meu primeiro personagem.
- */
+/** Peças que a Ficha pode mostrar (as que controlo e as outras que vejo). */
+const sheetChoices = computed(() => [...sheetOptions.value, ...sheetOthers.value])
+
+/** Ao abrir a Ficha: a peça selecionada ou, sem ela, o meu primeiro personagem. */
 watch(sheetPanelOpen, (open) => {
   if (!open) return
-  const choices = panel.value === 'combat' ? [...sheetOptions.value, ...sheetOthers.value] : sheetOptions.value
-  const picked = choices.find((t) => t.id === selectedToken.value)
+  const picked = sheetChoices.value.find((t) => t.id === selectedToken.value)
   if (picked) sheetTokenId.value = picked.id
-  else if (!choices.some((t) => t.id === sheetTokenId.value)) sheetTokenId.value = sheetOptions.value[0]?.id ?? null
+  else if (!sheetChoices.value.some((t) => t.id === sheetTokenId.value))
+    sheetTokenId.value = (sheetOptions.value.find((t) => t.character) ?? sheetOptions.value[0])?.id ?? null
 })
 
 /**
- * Com a Ficha aberta na aba Combate, tocar noutra peça do mapa troca a Ficha para ela
- * (o combate saiu do cartão da peça e fica só na Ficha, pedido do autor em 2026-12-14).
+ * Com a Ficha aberta (em qualquer aba), tocar noutra peça do mapa troca a Ficha para ela.
+ * Desde 2026-12-14 não há mais o cartão solto da peça: tudo fica na Ficha (pedido do autor).
  */
 watch(selectedToken, (id) => {
-  if (panel.value !== 'combat' || id === null) return
-  if ([...sheetOptions.value, ...sheetOthers.value].some((t) => t.id === id)) sheetTokenId.value = id
+  if (!sheetPanelOpen.value || id === null) return
+  if (sheetChoices.value.some((t) => t.id === id)) sheetTokenId.value = id
 })
+
+/** Dois toques numa peça (ou Enter nela já escolhida): abre a Ficha dela, na aba que estava. */
+function openSheetFor(id: number) {
+  if (!sheetChoices.value.some((t) => t.id === id)) return
+  sheetTokenId.value = id
+  if (!sheetPanelOpen.value) togglePanel('sheet')
+}
 
 watch([sheetTokenId, sheetPanelOpen], () => {
   if (sheetPanelOpen.value) void loadSheet()

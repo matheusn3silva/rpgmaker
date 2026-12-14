@@ -1,11 +1,27 @@
 <template>
   <!--
     Ficha da peça na mesa. Em cima, o retrato, o nome e as barras (Vida, Centelha, Brasa)
-    com o Movimento. Embaixo, as abas: Atributos (testes, perícias e a ficha do sistema),
-    Habilidades, Inventário e Combate (dano, cura, escudo e efeitos). Desde 2026-12-13 as
-    três últimas ficam só aqui. Criaturas, NPCs e os personagens dos outros abrem só o Combate.
+    com o Movimento e as ações da peça (tamanho, centralizar, duplicar, tirar). Embaixo, as
+    abas: Atributos (testes, perícias e a ficha do sistema), Habilidades, Inventário e Combate
+    (dano, cura, escudo, efeitos e a morte). Desde 2026-12-14 não há mais o cartão solto da
+    peça: tudo fica aqui. O Mestre abre criaturas e NPCs com a aba Ficha (ataques e
+    habilidades) e o Combate; as peças dos outros abrem só o Combate.
   -->
   <TableDrawer title="Ficha" icon="scroll" @close="$emit('close')">
+    <!-- Explicações no (i) do cabeçalho (pedido do autor em 2026-12-14: interface limpa) -->
+    <template #tips>
+      <ul class="space-y-1">
+        <li>Dois toques numa peça do mapa abrem a Ficha dela; com a Ficha aberta, um toque troca a peça.</li>
+        <li><strong class="text-fg">Ctrl+C</strong> e <strong class="text-fg">Ctrl+V</strong> duplicam as peças selecionadas.</li>
+        <li v-if="shownTab === 'sheet' && sheet?.status">Editar máximos muda os máximos da ficha, para quando o personagem evolui. O dono e o Mestre podem mudar.</li>
+        <li v-if="shownTab === 'skills'">
+          Rolagens prontas: salve uma conta uma vez (ex.: ataque <code class="text-fg">1d20+3</code>, dano <code class="text-fg">1d8+2</code>, dois ataques
+          <code class="text-fg">2#1d20+3</code>) e role com um toque.
+        </li>
+        <li v-if="shownTab === 'combat'">Em Mais opções do efeito, a Vida máx. e a Centelha máx. somam (ou tiram) do máximo enquanto o efeito durar. Para tirar Vida agora, use Dano.</li>
+      </ul>
+    </template>
+
     <SheetPicker v-model="tokenId" :options="options" :others="others" />
 
     <StateMessage v-if="fullSheet && loading && !sheet" tone="loading">Abrindo a ficha…</StateMessage>
@@ -15,7 +31,16 @@
         <div class="flex items-center gap-3" :class="showHp && 'mb-3'">
           <TokenPortrait :token="token" size="card" />
           <div class="min-w-0 flex-1">
-            <p class="truncate text-lg leading-tight font-semibold text-fg" :class="token.dead && 'text-fg-muted line-through'">{{ token.name }}</p>
+            <p class="flex items-center gap-2 text-lg leading-tight font-semibold text-fg">
+              <span class="truncate" :class="token.dead && 'text-fg-muted line-through'">{{ token.name }}</span>
+              <span
+                v-if="token.dead"
+                class="flex shrink-0 items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger"
+                data-testid="dead-badge"
+              >
+                <AppIcon name="skull" :size="12" /> Morto
+              </span>
+            </p>
             <p class="mt-0.5 truncate text-sm text-fg-muted">{{ tokenKind }}</p>
           </div>
         </div>
@@ -39,6 +64,16 @@
             @change="$emit('update', { spark: $event })"
           />
         </div>
+        <SheetTokenActions
+          :token="token"
+          :can-control="canControl"
+          :is-mine="isMine"
+          :busy="combatBusy"
+          @resize="(size) => $emit('update', { size })"
+          @center="$emit('center')"
+          @duplicate="$emit('duplicate')"
+          @remove="$emit('remove')"
+        />
       </div>
 
       <!-- Cartão do personagem: quem é e a Vida, a Centelha e a Brasa da mesa (editáveis) -->
@@ -46,8 +81,19 @@
         <div class="mb-3 flex items-center gap-3">
           <CharacterAvatar :src="sheet.photoUrl" :name="sheet.name" :archetype="sheet.archetype" size="card" />
           <div class="min-w-0 flex-1">
-            <p class="truncate text-lg leading-tight font-semibold text-fg">{{ sheet.name }}</p>
-            <p class="mt-0.5 truncate text-sm text-fg-muted">{{ [sheet.className, `Grau ${sheet.level}`].filter(Boolean).join(' • ') }}</p>
+            <p class="flex items-center gap-2 text-lg leading-tight font-semibold text-fg">
+              <span class="truncate" :class="token.dead && 'text-fg-muted line-through'">{{ token.name }}</span>
+              <span
+                v-if="token.dead"
+                class="flex shrink-0 items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-xs font-bold text-danger"
+                data-testid="dead-badge"
+              >
+                <AppIcon name="skull" :size="12" /> Morto
+              </span>
+            </p>
+            <p class="mt-0.5 truncate text-sm text-fg-muted">
+              {{ [token.clone ? 'Cópia' : '', sheet.className, `Grau ${sheet.level}`, isMine ? '' : ownerName].filter(Boolean).join(' · ') }}
+            </p>
             <!-- Movimento não tem máximo: fica como informação, sem barra -->
             <p v-if="movement !== null" class="mt-2 flex items-center gap-1.5 text-sm" data-testid="sheet-movement">
               <AppIcon name="footprints" :size="15" class="shrink-0 text-fg-muted" />
@@ -86,6 +132,16 @@
             @change="$emit('update', { embers: $event })"
           />
         </div>
+        <SheetTokenActions
+          :token="token"
+          can-control
+          :is-mine="isMine"
+          :busy="combatBusy"
+          @resize="(size) => $emit('update', { size })"
+          @center="$emit('center')"
+          @duplicate="$emit('duplicate')"
+          @remove="$emit('remove')"
+        />
       </div>
 
       <!-- Abas da Ficha (Habilidades, Inventário e Combate também abrem pelos atalhos H, I e X) -->
@@ -100,7 +156,7 @@
         :panel-id="`${tabsId}-panel`"
         testid="sheet-tab"
       />
-      <!-- Só o Combate (criatura, NPC, personagem de outro): um título no lugar das abas -->
+      <!-- Só o Combate (peças dos outros): um título no lugar das abas -->
       <h3 v-else class="vtt-label mt-4 flex items-center gap-1.5" data-testid="sheet-combat-title">
         <AppIcon name="shield" :size="14" /> Combate
       </h3>
@@ -116,11 +172,36 @@
           :token="token"
           :can-control="canControl"
           :show-hp="showHp"
+          :is-master="isMaster"
           :busy="combatBusy"
+          @death="(dead) => $emit('death', dead)"
           @hit="(input) => $emit('hit', input)"
           @shield="(shield) => $emit('update', { shield })"
           @add-effect="(input) => $emit('add-effect', input)"
           @remove-effect="(id) => $emit('remove-effect', id)"
+        />
+        <!-- Mestre: a ficha da criatura do bestiário (ataques e habilidades) ou a do NPC -->
+        <CreatureSheetView
+          v-else-if="shownTab === 'sheet' && !sheet && creature"
+          :creature="creature"
+          :token="token"
+          :busy="rolling || combatBusy"
+          data-testid="sheet-creature"
+          @attack="(a) => $emit('attack', a)"
+          @ability="(a) => $emit('ability', a)"
+          @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
+        />
+        <NpcSheetView
+          v-else-if="shownTab === 'sheet' && !sheet && npc"
+          :npc="npc"
+          :fields="npcFields"
+          compact
+          rollable
+          :busy="rolling || combatBusy"
+          data-testid="sheet-npc"
+          @attack="(a) => $emit('attack', a)"
+          @roll-field="(fieldId) => $emit('roll-field', fieldId, 'NORMAL')"
+          @roll-list="(fieldId, row, column) => $emit('roll-list', fieldId, row, column)"
         />
         <SheetSkillsTab
           v-else-if="shownTab === 'skills' && sheet"
@@ -150,9 +231,6 @@
 
           <!-- Testes pela regra do sistema da mesa; o Mestre pode dar vantagem ou desvantagem -->
           <div class="vtt-card mt-3 p-2.5">
-            <p class="mb-2 text-xs text-fg-muted">
-              Toque num atributo ou perícia para fazer um <strong class="text-fg">teste ({{ rule.dice }})</strong>. O resultado vai para o chat.
-            </p>
             <div class="grid grid-cols-3 gap-1 rounded-md bg-page p-1" role="radiogroup" aria-label="Tipo de teste">
               <button
                 v-for="m in TEST_MODES"
@@ -339,12 +417,15 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
+import NpcSheetView from '@/components/npc/NpcSheetView.vue'
 import StateMessage from '@/components/ui/StateMessage.vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import SheetMarks from '@/components/system/SheetMarks.vue'
 import SheetListRows from '@/components/system/SheetListRows.vue'
 import TableDrawer from './TableDrawer.vue'
+import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
+import SheetTokenActions from './SheetTokenActions.vue'
 import SheetPicker from './SheetPicker.vue'
 import SheetStatusEditor from './SheetStatusEditor.vue'
 import PanelTabs from './PanelTabs.vue'
@@ -379,14 +460,16 @@ import type { CharacterAttributes, Proficiency } from '@/types/character.types'
 import type { SheetSkill, TableSheet } from '@/types/play.types'
 import type { BoardToken, EffectInput, TokenHitInput, TokenUpdateInput } from '@/types/table.types'
 import type { SavedSheetField } from '@/types/system.types'
+import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
+import type { Npc } from '@/types/npc.types'
 
 const props = defineProps<{
-  /** Personagens com a ficha inteira (os seus; o Mestre, todos). */
+  /** Peças que você controla (os seus personagens; o Mestre, todas). */
   options: BoardToken[]
   /** As outras peças que você vê: só a aba Combate. */
   others: BoardToken[]
   token: BoardToken | null
-  /** A peça escolhida é um dos `options` (tem Atributos, Habilidades e Inventário aqui). */
+  /** A peça escolhida é um personagem que você controla (tem Atributos, Habilidades e Inventário aqui). */
   fullSheet: boolean
   /** Quem controla a peça (o dono ou o Mestre): edita a Vida e o escudo. */
   canControl: boolean
@@ -399,6 +482,18 @@ const props = defineProps<{
   rolling: boolean
   /** Regra de teste do sistema da mesa. */
   testRule: string
+  /** O Mestre decide a morte (aba Combate). */
+  isMaster?: boolean
+  /** A peça é de um personagem seu (atalho para a ficha completa). */
+  isMine?: boolean
+  /** Nome de quem é a peça (aparece nos personagens dos outros). */
+  ownerName?: string
+  /** (Mestre) Ficha da criatura do bestiário da peça: a aba Ficha mostra ataques e habilidades. */
+  creature?: Creature | null
+  /** (Mestre) Ficha do NPC da peça. */
+  npc?: Npc | null
+  /** Ficha de NPC do sistema da mesa (fora do RPG Maker). */
+  npcFields?: SavedSheetField[]
 }>()
 const emit = defineEmits<{
   close: []
@@ -424,6 +519,15 @@ const emit = defineEmits<{
   hit: [input: TokenHitInput]
   'add-effect': [input: EffectInput]
   'remove-effect': [id: string]
+  /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
+  death: [dead: boolean]
+  // Ações da peça (no topo)
+  center: []
+  duplicate: []
+  remove: []
+  // Ficha da criatura ou do NPC (Mestre)
+  attack: [attack: CreatureAttack]
+  ability: [ability: CreatureAbility]
 }>()
 const tokenId = defineModel<number | null>('tokenId', { required: true })
 /** Aba aberta (`sheet` = Atributos); na Mesa ela é o próprio painel, para os atalhos H e I. */
@@ -434,21 +538,23 @@ const COMBAT_TAB = { id: 'combat', label: 'Combate', icon: 'shield' } as const
 
 /**
  * Sem os Atributos da ficha base (sistema sem eles), a primeira aba mostra só a ficha do
- * sistema. Peça sem a ficha inteira aqui (criatura, NPC, personagem de outro): só o Combate.
+ * sistema. Criatura do bestiário ou NPC do Mestre: a aba Ficha (ataques e habilidades) e o
+ * Combate. As peças dos outros (e a criatura avulsa, que não tem ficha): só o Combate.
  */
-const tabs = computed<{ id: SheetTab; label: string; icon: IconName }[]>(() =>
-  props.fullSheet
-    ? [
-        { id: 'sheet', label: props.sheet?.attributes ? 'Atributos' : 'Ficha', icon: 'user' },
-        { id: 'skills', label: 'Habilidades', icon: 'sparkles' },
-        { id: 'inventory', label: 'Inventário', icon: 'backpack' },
-        COMBAT_TAB,
-      ]
-    : [COMBAT_TAB],
-)
-/** A aba que aparece: sem a ficha inteira, sempre o Combate (a escolhida volta ao abrir um personagem seu). */
+const tabs = computed<{ id: SheetTab; label: string; icon: IconName }[]>(() => {
+  if (props.fullSheet)
+    return [
+      { id: 'sheet', label: props.sheet?.attributes ? 'Atributos' : 'Ficha', icon: 'user' },
+      { id: 'skills', label: 'Habilidades', icon: 'sparkles' },
+      { id: 'inventory', label: 'Inventário', icon: 'backpack' },
+      COMBAT_TAB,
+    ]
+  if (props.canControl && (props.creature || props.npc)) return [{ id: 'sheet', label: 'Ficha', icon: props.npc ? 'mask' : 'skull' }, COMBAT_TAB]
+  return [COMBAT_TAB]
+})
+/** A aba que aparece: a escolhida, se a peça tiver; senão, a primeira dela (a escolhida volta depois). */
 const shownTab = computed<SheetTab>({
-  get: () => (props.fullSheet ? tab.value : 'combat'),
+  get: () => (tabs.value.some((t) => t.id === tab.value) ? tab.value : tabs.value[0]!.id),
   set: (next) => (tab.value = next),
 })
 
@@ -456,8 +562,8 @@ const shownTab = computed<SheetTab>({
 const tokenKind = computed(() => {
   const t = props.token
   if (!t) return ''
-  if (t.character) return [t.clone ? 'Cópia' : '', t.character.class?.name, `Grau ${t.character.level}`].filter(Boolean).join(' · ')
-  if (t.npc) return 'NPC'
+  if (t.character) return [t.clone ? 'Cópia' : '', t.character.class?.name, `Grau ${t.character.level}`, props.ownerName].filter(Boolean).join(' · ')
+  if (t.npc) return props.npc?.occupation ? `NPC · ${props.npc.occupation}` : 'NPC'
   return t.creature ? 'Criatura do bestiário' : 'Criatura do Mestre'
 })
 
