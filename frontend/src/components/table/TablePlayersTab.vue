@@ -1,5 +1,6 @@
 <template>
-  <TableDrawer title="Jogadores" icon="users" @close="$emit('close')">
+  <!-- Aba Jogadores do menu Mesa: o convite (só o Mestre) e quem está na mesa -->
+  <div data-testid="table-players">
     <!-- Convite (só o Mestre vê) -->
     <div v-if="inviteCode" class="vtt-card mb-5 p-3">
       <p class="vtt-label mb-1">Convite</p>
@@ -45,7 +46,7 @@
       </li>
     </ul>
     <p v-if="isMaster && members.length === 1" class="mt-3 text-sm text-fg-muted">Ninguém entrou ainda. Copie o link do convite e mande para o grupo.</p>
-  </TableDrawer>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -53,7 +54,6 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import TableDrawer from './TableDrawer.vue'
 import { chatColorOf, chatColors } from '@/domain/chat-colors'
 import { formatInviteCode, initialOf } from '@/domain/table'
 import type { BoardToken, TableMember } from '@/types/table.types'
@@ -65,7 +65,7 @@ const props = defineProps<{
   isMaster: boolean
   inviteCode: string | null
 }>()
-defineEmits<{ close: []; 'copy-invite': []; regenerate: []; remove: [member: TableMember] }>()
+defineEmits<{ 'copy-invite': []; regenerate: []; remove: [member: TableMember] }>()
 
 const colors = computed(() => chatColors(props.members))
 const colorOf = (userId: number) => chatColorOf(colors.value, userId)

@@ -119,18 +119,38 @@ describe('TokenCard — cópias', () => {
 })
 
 describe('TokenCard — visão na névoa', () => {
-  test('o Mestre ajusta a visão com − e +; o texto mostra casas e metros', async () => {
+  test('o Mestre escolhe a visão nos botões prontos; o texto mostra casas e metros', async () => {
     const wrapper = mountCard({ hp: 4, vision: 6 })
-    expect(wrapper.find('[data-testid="token-vision"]').text()).toContain('6 casas (9 m)')
-    await wrapper.find('button[aria-label="Aumentar a visão"]').trigger('click')
-    await wrapper.find('button[aria-label="Diminuir a visão"]').trigger('click')
-    expect(wrapper.emitted('update')).toEqual([[{ vision: 7 }], [{ vision: 5 }]])
+    expect(wrapper.get('[data-testid="token-vision-label"]').text()).toBe('6 casas (9 m)')
+    expect(wrapper.get('[data-testid="token-vision-6"]').attributes('aria-pressed')).toBe('true')
+    await wrapper.get('[data-testid="token-vision-12"]').trigger('click')
+    await wrapper.get('[data-testid="token-vision-none"]').trigger('click')
+    expect(wrapper.emitted('update')).toEqual([[{ vision: 12 }], [{ vision: null }]])
   })
 
-  test('sem visão própria: "Só a peça" e o − fica desligado', () => {
+  test('outro valor no campo: vale de 1 a 60; fora disso o campo volta ao que era', async () => {
+    const wrapper = mountCard({ hp: 4, vision: 15 })
+    const input = wrapper.get<HTMLInputElement>('[data-testid="token-vision-custom"]')
+    // 15 não é uma escolha pronta: aparece no campo
+    expect(input.element.value).toBe('15')
+    await input.setValue('30')
+    await input.setValue('99')
+    expect(input.element.value).toBe('15')
+    expect(wrapper.emitted('update')).toEqual([[{ vision: 30 }]])
+  })
+
+  test('passar o mouse numa escolha mostra a prévia no mapa; sair apaga', async () => {
     const wrapper = mountCard({ hp: 4 })
-    expect(wrapper.find('[data-testid="token-vision"]').text()).toContain('Só a peça')
-    expect(wrapper.find('button[aria-label="Diminuir a visão"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="token-vision-8"]').trigger('mouseenter')
+    await wrapper.get('[role="group"]').trigger('mouseleave')
+    expect(wrapper.emitted('preview-vision')).toEqual([[8], [undefined]])
+    expect(wrapper.emitted('update')).toBeUndefined()
+  })
+
+  test('sem visão própria: "Só a peça" escolhido', () => {
+    const wrapper = mountCard({ hp: 4 })
+    expect(wrapper.get('[data-testid="token-vision-label"]').text()).toBe('Só a peça')
+    expect(wrapper.get('[data-testid="token-vision-none"]').attributes('aria-pressed')).toBe('true')
   })
 
   test('o jogador não vê o controle de visão', () => {

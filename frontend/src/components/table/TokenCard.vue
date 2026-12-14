@@ -161,28 +161,14 @@
         </div>
 
         <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
-        <div v-if="isMaster" class="flex items-center gap-2" data-testid="token-vision">
-          <span class="flex-1 text-sm font-semibold text-fg" data-tip="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
-          <button
-            type="button"
-            class="vtt-step"
-            aria-label="Diminuir a visão"
-            :disabled="!token.vision"
-            @click="$emit('update', { vision: stepVision(token.vision, -1) })"
-          >
-            <AppIcon name="minus" :size="16" />
-          </button>
-          <span class="w-28 text-center text-sm text-fg tabular-nums" aria-live="polite">{{ visionLabel(token.vision, METERS_PER_CELL) }}</span>
-          <button
-            type="button"
-            class="vtt-step"
-            aria-label="Aumentar a visão"
-            :disabled="(token.vision ?? 0) >= TOKEN_VISION.max"
-            @click="$emit('update', { vision: stepVision(token.vision, 1) })"
-          >
-            <AppIcon name="plus" :size="16" />
-          </button>
-        </div>
+        <TokenVisionPicker
+          v-if="isMaster"
+          :class="canControl && 'border-t border-line pt-2'"
+          :vision="token.vision"
+          @change="(vision) => $emit('update', { vision })"
+          @preview="(vision) => $emit('preview-vision', vision)"
+          @preview-end="$emit('preview-vision', undefined)"
+        />
       </div>
 
       <!-- Ficha do bestiário: só o Mestre recebe -->
@@ -264,9 +250,8 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
 import TokenCombat from './TokenCombat.vue'
+import TokenVisionPicker from './TokenVisionPicker.vue'
 import { TOKEN_SIZE } from '@/domain/board'
-import { stepVision, TOKEN_VISION, visionLabel } from '@/domain/fog'
-import { METERS_PER_CELL } from '@/domain/ruler'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { Npc } from '@/types/npc.types'
 import type { SavedSheetField } from '@/types/system.types'
@@ -307,6 +292,8 @@ defineEmits<{
   /** NPC: teste de um Atributo ou Perícia da ficha de NPC do sistema. */
   'roll-field': [fieldId: string]
   'roll-list': [fieldId: string, row: number, column: string]
+  /** (Mestre) Raio da visão em prévia no mapa (`undefined` = parou de escolher). */
+  'preview-vision': [vision: number | null | undefined]
 }>()
 
 /** Lugar e altura do cartão (um só para todas as peças), salvos no navegador. */

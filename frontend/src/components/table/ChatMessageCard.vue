@@ -9,11 +9,11 @@
   <li class="flex gap-2.5" :style="{ '--who': color }" data-testid="chat-message">
     <span
       class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold"
-      :class="master ? 'bg-master/15 text-master ring-1 ring-master/45' : 'chat-avatar'"
+      :class="master ? 'text-master' : 'chat-avatar'"
       aria-hidden="true"
       data-testid="chat-avatar"
     >
-      <AppIcon v-if="master" name="crown" :size="16" />
+      <AppIcon v-if="master" name="crown" :size="20" />
       <template v-else>{{ initialOf(name) }}</template>
     </span>
 

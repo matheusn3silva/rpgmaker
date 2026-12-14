@@ -35,7 +35,18 @@ describe('RollResultView', () => {
     // Só o dado e o resultado: o valor e a tabela do teste não aparecem (pedido do autor)
     expect(wrapper.text()).not.toContain('Luta 12')
     expect(wrapper.text()).not.toContain('Normal 9+')
-    expect(wrapper.text()).toContain('Vantagem')
+    // Vantagem ao lado de "Resultado", sem a fórmula; o dado que saiu fica pequeno ao lado
+    expect(wrapper.get('[data-testid="roll-mode"]').text()).toBe('Vantagem')
+    expect(wrapper.get('[data-testid="roll-label"]').text()).toContain('Resultado')
+    expect(wrapper.text()).not.toContain('2d20kh1')
+    expect(wrapper.findAll('[data-testid="dropped-die"]')).toHaveLength(1)
+  })
+
+  test('sem vantagem nem desvantagem, só "Resultado"', () => {
+    const roll: RollResult = { formula: '1d20', terms: [d20([9], [true])], total: 9 }
+    const wrapper = mount(RollResultView, { props: { roll } })
+    expect(wrapper.find('[data-testid="roll-mode"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="roll-label"]').text()).toBe('Resultado')
   })
 
   test('rolagem livre continua destacando o 20 natural', () => {
@@ -138,7 +149,9 @@ describe('RollResultView — rolagem repetida', () => {
   test('3#1d20+3: uma linha numerada por resultado, cada uma com o seu total', () => {
     const roll: RollResult = { ...line(14), formula: '3#1d20+3', repeat: [line(14), line(9), line(20)] }
     const wrapper = mount(RollResultView, { props: { roll } })
-    expect(wrapper.text()).toContain('3#1d20+3 · 3 rolagens')
+    // Sem a fórmula (pedido do autor): só quantas rolagens
+    expect(wrapper.text()).toContain('3 rolagens')
+    expect(wrapper.text()).not.toContain('3#1d20+3')
     const items = wrapper.get('[data-testid="roll-repeat"]').findAll('li')
     expect(items).toHaveLength(3)
     // text() junta os pedaços sem espaço: número, dados, + 3 e o total

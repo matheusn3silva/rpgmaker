@@ -158,12 +158,18 @@ export function visionLabel(vision: number | null, metersPerCell: number): strin
 export const TOKEN_VISION = { min: 1, max: 60 } as const
 
 /**
- * Botões − e + da visão: de 1 em 1 até 10 casas, depois de 5 em 5.
- * Sem visão → 1 casa; abaixo de 1 → sem visão.
+ * Escolhas prontas da visão no cartão da peça (pedido do autor em 2026-12-13, no lugar
+ * do − e +): só a peça e os raios mais usados, em casas. Outro valor vai no campo ao lado.
  */
-export function stepVision(vision: number | null, direction: 1 | -1): number | null {
-  const current = vision ?? 0
-  const step = current > 10 || (current === 10 && direction === 1) ? 5 : 1
-  const next = current + direction * step
-  return next < TOKEN_VISION.min ? null : Math.min(next, TOKEN_VISION.max)
+export const VISION_CHOICES: readonly (number | null)[] = [null, 2, 4, 6, 8, 12, 20]
+
+/**
+ * Raio digitado no campo "Outro": vazio ou 0 = só a peça (`null`); inteiro de 1 a 60 =
+ * esse raio; qualquer outra coisa = `undefined` (não muda nada).
+ */
+export function typedVision(value: unknown): number | null | undefined {
+  const text = String(value ?? '').trim()
+  if (text === '' || Number(text) === 0) return null
+  const n = Number(text)
+  return Number.isInteger(n) && n >= TOKEN_VISION.min && n <= TOKEN_VISION.max ? n : undefined
 }

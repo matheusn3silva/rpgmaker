@@ -30,29 +30,48 @@ export type SheetTab = (typeof SHEET_TABS)[number]
 
 export const isSheetTab = (id: string | null | undefined): id is SheetTab => (SHEET_TABS as readonly (string | null | undefined)[]).includes(id)
 
-/** Menus da barra de cima e de "Mais" (as abas da Ficha entram só como a Ficha). */
-export const BAR_PANEL_IDS: readonly TablePanelId[] = TABLE_PANEL_IDS.filter((id) => id === 'sheet' || !isSheetTab(id))
+/**
+ * Abas da Mesa: Jogadores (`players`) e as configurações (`table`). Desde 2026-12-13
+ * (pedido do autor) os dois ficam juntos no menu Mesa; o atalho J abre a aba Jogadores.
+ */
+export const TABLE_TABS = ['players', 'table'] as const satisfies readonly TablePanelId[]
+export type TableTab = (typeof TABLE_TABS)[number]
 
-/** Menu que fica aceso na barra: com a Ficha aberta em qualquer aba, acende a Ficha. */
-export function barPanelOf<T extends string>(open: T | null): T | 'sheet' | null {
-  return isSheetTab(open) ? 'sheet' : open
+export const isTableTab = (id: string | null | undefined): id is TableTab => (TABLE_TABS as readonly (string | null | undefined)[]).includes(id)
+
+/** Menu da barra que abre cada aba (Ficha ou Mesa); os outros menus são eles mesmos. */
+function parentOf<T extends string>(id: T): T | 'sheet' | 'table' {
+  if (isSheetTab(id)) return 'sheet'
+  if (isTableTab(id)) return 'table'
+  return id
+}
+
+/** Menus da barra de cima e de "Mais" (as abas entram só pelo menu delas: Ficha e Mesa). */
+export const BAR_PANEL_IDS: readonly TablePanelId[] = TABLE_PANEL_IDS.filter((id) => parentOf(id) === id)
+
+/** É uma aba de um menu (Ficha ou Mesa): o atalho dela vale mesmo fora da barra. */
+export const isPanelTab = (id: string | null | undefined): boolean => isSheetTab(id) || isTableTab(id)
+
+/** Menu que fica aceso na barra: com a Ficha (ou a Mesa) aberta em qualquer aba, acende ela. */
+export function barPanelOf<T extends string>(open: T | null): T | 'sheet' | 'table' | null {
+  return open === null ? null : parentOf(open)
 }
 
 /**
  * Painel da esquerda depois de tocar num menu (ou no atalho dele): o mesmo fecha; outro
- * abre. A Ficha fecha com qualquer aba aberta; o atalho de uma aba troca para ela.
+ * abre. A Ficha e a Mesa fecham com qualquer aba aberta; o atalho de uma aba troca para ela.
  */
 export function nextPanel<T extends string>(open: T | null, value: T): T | null {
-  if (value === 'sheet' && isSheetTab(open)) return null
+  if (open !== null && parentOf(value) === value && parentOf(open) === value) return null
   return open === value ? null : value
 }
 
 /**
- * Padrão: o jogador quase não usa Peças, Jogadores e Mesa (o Mestre é quem mais
- * mexe); o Mestre configura a mesa poucas vezes. Ajuda fica em "Mais" para os dois.
+ * Padrão: o jogador quase não usa Peças e Mesa (o Mestre é quem mais mexe). O Mestre
+ * deixa a Mesa na barra, porque ela tem os Jogadores e o convite. Ajuda fica em "Mais".
  */
 export const DEFAULT_PINNED: Record<PanelRole, readonly TablePanelId[]> = {
-  master: ['pieces', 'battle', 'sheet', 'chat', 'players', 'campaign', 'scenes'],
+  master: ['pieces', 'battle', 'sheet', 'chat', 'campaign', 'scenes', 'table'],
   player: ['battle', 'sheet', 'chat', 'campaign'],
 }
 
@@ -62,7 +81,7 @@ const isPanelId = (value: unknown): value is TablePanelId => typeof value === 's
 
 /**
  * Lê o que foi salvo (texto JSON); qualquer coisa estranha volta ao padrão do papel.
- * Habilidades e Inventário salvos antes de 2026-12-13 são ignorados (estão na Ficha).
+ * Uma aba salva antes de 2026-12-13 vira o menu dela (Habilidades → Ficha, Jogadores → Mesa).
  */
 export function readPinned(raw: string | null, role: PanelRole): TablePanelId[] {
   if (raw === null) return [...DEFAULT_PINNED[role]]
@@ -70,7 +89,8 @@ export function readPinned(raw: string | null, role: PanelRole): TablePanelId[] 
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return [...DEFAULT_PINNED[role]]
     // Na ordem da barra, sem repetir
-    return BAR_PANEL_IDS.filter((id) => parsed.filter(isPanelId).includes(id))
+    const saved = parsed.filter(isPanelId).map(parentOf)
+    return BAR_PANEL_IDS.filter((id) => saved.includes(id))
   } catch {
     return [...DEFAULT_PINNED[role]]
   }
@@ -111,8 +131,11 @@ export function panelTip(label: string, shortcut: string | null | undefined): st
   return shortcut ? `${label} (atalho: ${shortcut})` : label
 }
 
-/** Menus que, no computador, ficam no canto direito da barra de cima (e não no meio). */
-export const TOPBAR_ASIDE: readonly TablePanelId[] = ['chat', 'players', 'table']
+/**
+ * Menus que, no computador, ficam no canto direito da barra de cima (e não no meio): o
+ * chat e a Mesa (as bolinhas de quem está online abrem a Mesa na aba Jogadores).
+ */
+export const TOPBAR_ASIDE: readonly TablePanelId[] = ['chat', 'table']
 
 /**
  * Menus que ficam no canto direito em todas as telas (no celular também): o chat, para o

@@ -45,6 +45,15 @@
         data-testid="drop-cell"
       />
 
+      <!-- Prévia da visão (o Mestre escolhendo o raio no cartão da peça), por baixo das peças -->
+      <div
+        v-if="visionCircle"
+        class="pointer-events-none absolute rounded-full border-[3px] border-dashed border-accent bg-accent/10 transition-[left,top,width,height] duration-200 ease-out"
+        :style="visionCircle"
+        aria-hidden="true"
+        data-testid="vision-preview"
+      />
+
       <button
         v-for="token in shownTokens"
         :key="token.id"
@@ -53,7 +62,8 @@
         class="group absolute flex items-center justify-center outline-none"
         :class="[
           tool === 'move' ? (canControl(token) ? 'cursor-grab' : 'cursor-pointer') : 'pointer-events-none',
-          isDragging(token.id) ? 'z-30 cursor-grabbing' : 'transition-[left,top] duration-200 ease-out',
+          // Andar desliza; mudar o tamanho cresce/encolhe com um leve pulo (não ao arrastar a alça)
+          isDragging(token.id) ? 'z-30 cursor-grabbing' : resizeDraft?.id === token.id ? '' : TOKEN_TRANSITION,
           isPicked(token.id) && 'z-20',
         ]"
         :style="tokenStyle(token)"
@@ -269,6 +279,8 @@ const props = defineProps<{
   currentTokenId?: number | null
   /** Modo "Selecionar várias" (celular): tocar põe/tira da seleção e arrastar no vazio faz o retângulo. */
   multiSelect?: boolean
+  /** (Mestre) Raio da visão que ele está escolhendo no cartão da peça: um círculo tracejado no mapa. */
+  visionPreview?: { tokenId: number; vision: number | null } | null
 }>()
 
 const emit = defineEmits<{
@@ -312,6 +324,9 @@ function pick(ids: number[]) {
 
 /** Tamanho-base da casa no plano das peças (o zoom é um `scale` sobre ele). */
 const UNIT = 64
+/** Peça andando (200 ms) e mudando de tamanho (350 ms, passando um pouco do tamanho e voltando). */
+const TOKEN_TRANSITION =
+  '[transition:left_200ms_ease-out,top_200ms_ease-out,width_350ms_cubic-bezier(0.34,1.56,0.64,1),height_350ms_cubic-bezier(0.34,1.56,0.64,1)]'
 /** Abaixo disso (px), o gesto é um toque, não um arraste. */
 const TAP_SLOP = 6
 /** Distância (px) até uma parede para um toque acertá-la. */
@@ -501,6 +516,17 @@ function tokenStyle(token: BoardToken) {
   const side = (resizeDraft.value?.id === token.id ? resizeDraft.value.size : token.size) * UNIT
   return { left: `${pos.x * UNIT}px`, top: `${pos.y * UNIT}px`, width: `${side}px`, height: `${side}px`, padding: '5px' }
 }
+
+/** Círculo da prévia da visão: o mesmo raio que a névoa usa (`visionRadius`), em volta do centro da peça. */
+const visionCircle = computed(() => {
+  const preview = props.visionPreview
+  const token = preview && props.tokens.find((t) => t.id === preview.tokenId)
+  if (!preview || !token) return null
+  const r = visionRadius({ size: token.size, vision: preview.vision }) * UNIT
+  const cx = (token.x + token.size / 2) * UNIT
+  const cy = (token.y + token.size / 2) * UNIT
+  return { left: `${cx - r}px`, top: `${cy - r}px`, width: `${2 * r}px`, height: `${2 * r}px` }
+})
 
 function ringClass(token: BoardToken) {
   if (!token.character) return 'border-danger'

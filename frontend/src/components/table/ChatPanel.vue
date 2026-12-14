@@ -5,7 +5,8 @@
     risco azul embaixo da aberta. As duas listas ficam montadas, uma por cima da outra:
     trocar de aba não perde a rolagem de nenhuma. Cada pessoa tem a sua cor (avatar e
     nome). Embaixo, fixos: o campo da mensagem com o botão de enviar, os dados (dá para
-    minimizar), as rolagens rápidas e em nome de quem rolar.
+    minimizar), as rolagens rápidas e em nome de quem rolar. As dicas de rolagem ficam no
+    (i) do canto de cima.
   -->
   <TableDrawer
     title="Chat e dados"
@@ -37,7 +38,32 @@
           <span v-if="tab === t.id" class="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-accent" aria-hidden="true" />
         </button>
       </div>
+      <button
+        type="button"
+        class="flex size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+        :class="tipsOpen ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:bg-raised hover:text-fg'"
+        :aria-expanded="tipsOpen"
+        :aria-controls="tipsId"
+        aria-label="Dicas de rolagem"
+        data-tip="Dicas de rolagem"
+        data-tip-end
+        data-testid="chat-tips-toggle"
+        @click="tipsOpen = !tipsOpen"
+      >
+        <AppIcon name="info" :size="17" />
+      </button>
     </template>
+
+    <!-- Dicas de rolagem (abre pelo (i) do canto de cima) -->
+    <div v-if="tipsOpen" :id="tipsId" class="vtt-card mb-2 shrink-0 p-3 text-sm text-fg" data-testid="chat-tips">
+      <p class="vtt-label mb-1.5">Dicas de rolagem</p>
+      <ul class="space-y-1 text-fg-muted">
+        <li><code class="text-fg">2d6+3</code> rola os dados.</li>
+        <li><code class="text-fg">/r 1d20+3 Ataque</code> rola com nome.</li>
+        <li><code class="text-fg">2d20kh1</code> = vantagem; <code class="text-fg">2d20kl1</code> = desvantagem.</li>
+        <li><code class="text-fg">3#1d20+3</code> rola 3 vezes.</li>
+      </ul>
+    </div>
 
     <div class="flex min-h-0 flex-1 flex-col">
       <!-- As duas listas ficam montadas (a escondida fica invisível, sem perder a rolagem) -->
@@ -168,7 +194,6 @@
             <AppIcon :name="diceOpen ? 'chevron-down' : 'chevron-up'" :size="14" />
           </button>
         </div>
-        <p class="mt-1 text-xs text-fg-muted">Dica: <code>2d6+3</code> rola. <code>/r 1d20+3 Ataque</code> rola com nome. <code>2d20kh1</code> = vantagem. <code>3#1d20+3</code> = rola 3 vezes.</p>
       </div>
     </div>
   </TableDrawer>
@@ -222,6 +247,9 @@ const rollAs = ref(0)
 const asId = useId()
 const inputId = useId()
 const diceId = useId()
+const tipsId = useId()
+/** Dicas de rolagem abertas (o (i) do canto de cima). */
+const tipsOpen = ref(false)
 
 /** Cor de cada pessoa (Mestre em dourado; jogadores na ordem da mesa). */
 const colors = computed(() => chatColors(props.members ?? []))

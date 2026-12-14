@@ -8,7 +8,6 @@ import type { TableMember } from '@/types/table.types'
 const panels: { value: TablePanelId; label: string; icon: 'layers' | 'message' | 'settings' | 'users' }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
   { value: 'chat', label: 'Chat', icon: 'message' },
-  { value: 'players', label: 'Jogadores', icon: 'users' },
   { value: 'table', label: 'Mesa', icon: 'settings' },
 ]
 const members: TableMember[] = [
@@ -24,7 +23,7 @@ function setup(extra: Record<string, unknown> = {}) {
       role: 'MESTRE',
       connected: true,
       panels,
-      pinned: ['pieces', 'chat', 'players', 'table'],
+      pinned: ['pieces', 'chat', 'table'],
       open: null,
       chatOpen: true,
       badges: {},
@@ -74,11 +73,11 @@ describe('TableTopBar — barra de cima da Mesa', () => {
     wrapper.unmount()
   })
 
-  test('no meio, os menus; jogadores e mesa vão ao canto no computador; o chat fica no canto sempre', async () => {
+  test('no meio, os menus; a mesa vai ao canto no computador; o chat fica no canto sempre', async () => {
     const wrapper = setup()
     const bar = wrapper.get('[data-testid="panel-bar"]')
     expect(bar.get('button[aria-label="Peças"]').classes()).not.toContain('sm:hidden')
-    for (const label of ['Jogadores', 'Mesa']) expect(bar.get(`button[aria-label="${label}"]`).classes()).toContain('sm:hidden')
+    expect(bar.get('button[aria-label="Mesa"]').classes()).toContain('sm:hidden')
     // O chat some da fileira em todas as telas: no celular também fica no canto
     expect(bar.get('button[aria-label="Chat"]').classes()).toContain('hidden')
     expect(wrapper.get('[data-testid="topbar-chat"]').classes()).not.toContain('max-sm:hidden')

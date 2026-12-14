@@ -85,7 +85,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'A Mesa é onde a sessão acontece: tabuleiro, peças, chat e dados.',
     steps: [
       'Em **Mesas**, toque em **Criar mesa**, dê um nome e escolha o **Sistema de RPG**. Quem cria a mesa é o **Mestre**.',
-      'Abra a mesa e, no painel **Jogadores**, toque em **Copiar link** (só o Mestre vê o convite).',
+      'Abra a mesa e, no menu **Mesa**, aba **Jogadores**, toque em **Copiar link** (só o Mestre vê o convite).',
       'Mande o link para o grupo. Quem abrir o link entra como **Jogador**.',
       'Também dá para entrar digitando o código em **Mesas → Entrar com código**.',
     ],
@@ -242,12 +242,12 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Zoom:** use a rodinha do mouse, o gesto de pinça com dois dedos ou os botões **−** e **+**.',
       'O botão de **mira** mostra todas as peças de uma vez.',
       'O menu do app fica guardado no botão do canto superior esquerdo, ao lado do nome da mesa.',
-      '**Menus de cima:** são só ícones. Pare o mouse em cima de um para ver o nome e o atalho; o aberto fica azul, com um risco embaixo. Os que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo. **Habilidades** e **Inventário** ficam dentro da **Ficha**, em abas.',
+      '**Menus de cima:** são só ícones. Pare o mouse em cima de um para ver o nome e o atalho; o aberto fica azul, com um risco embaixo. Os que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo. **Habilidades** e **Inventário** ficam dentro da **Ficha**, em abas, e os **Jogadores**, dentro da **Mesa**.',
       '**Painéis:** o painel aberto fica à esquerda, o chat fica à direita e o mapa ocupa o meio, sem nada por cima. No computador, arraste a borda de dentro de um painel para mudar a largura (duplo clique volta ao tamanho de sempre). No celular, o painel sobe de baixo.',
     ],
     tips: [
       'Cada mesa lembra onde você parou da última vez.',
-      '**Atalhos de teclado:** **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades e **I** Inventário (abrem a Ficha nessa aba), **C** Chat, **J** Jogadores, **A** Campanha, **E** Cenas, **M** Mesa e **?** Ajuda. Troque em **Configurações → Atalhos**.',
+      '**Atalhos de teclado:** **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades e **I** Inventário (abrem a Ficha nessa aba), **C** Chat, **A** Campanha, **E** Cenas, **M** Mesa, **J** Jogadores (abre a Mesa nessa aba) e **?** Ajuda. Troque em **Configurações → Atalhos**.',
     ],
   },
   {
@@ -388,7 +388,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** define quantas casas ela enxerga na névoa. **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** escolhe quantas casas ela enxerga na névoa (**Só a peça**, 2, 4, 6, 8, 12 ou 20, ou outro valor em **Outro**). **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
   },
   {
     id: 'walls',
@@ -399,7 +399,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'Com a névoa ligada, cada peça enxerga em volta dela. Paredes cortam essa visão: o que está atrás fica escondido.',
     steps: [
       'As paredes só valem com a **névoa ligada** (ferramenta **Névoa**, botão **Névoa ligada**).',
-      'Dê visão às peças: toque na peça e, no cartão, use **Visão** − e + para dizer quantas casas ela enxerga. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
+      'Dê visão às peças: toque na peça e, no cartão, escolha em **Visão** quantas casas ela enxerga (**Só a peça**, 2, 4, 6, 8, 12 ou 20) ou digite outro valor em **Outro** (até 60). Ao passar o mouse num botão, o círculo da visão aparece no mapa. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
       'Na barra de baixo, toque em **Névoa** e depois em **Paredes**.',
       'Arraste no tabuleiro de uma ponta a outra para pôr uma parede (ela encaixa nos cantos e no meio das casas). Toque numa parede para tirar; **Tirar todas** limpa a cena.',
       'Para testar, toque em **Ver como jogador**: você passa a ver a névoa como os jogadores. Mova a peça e veja a parede esconder o que está atrás. **Sair** volta ao normal.',
@@ -470,11 +470,12 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Em **Rolar como**, embaixo dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
       'Os botões abaixo dos dados são as **rolagens rápidas** do sistema da mesa (quando o sistema tiver). Toque em **Esconder dados** (ao lado de **Rolar como**) para esconder ou mostrar essa área.',
       'No alto do chat, a aba **Dados** mostra só as rolagens, uma embaixo da outra; a aba **Chat** volta para a conversa. Trocar de aba não perde onde você estava.',
+      'Esqueceu uma fórmula? Toque no **(i)**, no canto de cima do chat, para ver as dicas de rolagem.',
     ],
     tips: [
       '`2d20kh1` rola dois d20 e fica com o **maior** (vantagem). `2d20kl1` fica com o **menor**.',
       'Toda rolagem (sua ou de outra pessoa) aparece com os dados rolando no meio da mesa. Toque nela para fechar antes.',
-      'Cada rolagem mostra o dado e o **Resultado** em azul; o 20 natural aparece em verde, e o 1, em vermelho.',
+      'Cada rolagem mostra o dado desenhado e o **Resultado** grande em azul; nos testes, o nível (Sucesso Bom, Fracasso…) fica ao lado. Com **Vantagem** ou **Desvantagem**, isso aparece junto de "Resultado". O 20 natural aparece em verde, e o 1, em vermelho.',
       'Cada pessoa tem uma cor no chat (a bolinha com a inicial e o nome); o Mestre tem a coroa dourada.',
       'No computador, o chat fica à direita, de cima a baixo, e pode ficar aberto junto com outro painel (que abre à esquerda). Ele abre e fecha pelo botão de balão, no alto, à direita.',
       'Com o chat fechado, as rolagens aparecem num aviso no canto, e o botão mostra as mensagens novas.',
@@ -502,7 +503,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Veja quem faz parte da mesa e quem está com ela aberta agora.',
     steps: [
-      'Abra **Jogadores**: no computador, são as bolinhas com as iniciais no alto, à direita (quem está com a mesa aberta agora); no celular, fica na barra de cima (para os jogadores, em **Mais**). A **bolinha verde** mostra quem está online.',
+      'Abra o menu **Mesa** (a engrenagem) e toque na aba **Jogadores** (ou aperte **J**). No computador, as bolinhas com as iniciais no alto, à direita (quem está com a mesa aberta agora), também abrem essa aba. A **bolinha verde** mostra quem está online.',
       'O selo **Mestre** mostra quem conduz a mesa.',
       'Embaixo de cada nome aparecem as peças da pessoa no tabuleiro.',
     ],
@@ -534,9 +535,10 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Configurar a mesa',
     icon: 'settings',
     group: 'mesa',
-    summary: 'Nome, sistema de RPG, mundo e saída da mesa.',
+    summary: 'Jogadores, nome, sistema de RPG, mundo e saída da mesa.',
     steps: [
-      'Abra o painel **Mesa** (a engrenagem). No computador, ela fica no alto, à direita; no celular, em **Mais** (os três pontinhos).',
+      'Abra o menu **Mesa** (a engrenagem). No computador, ele fica no alto, à direita; no celular, na barra de cima (para os jogadores, em **Mais**, os três pontinhos).',
+      'A Mesa tem duas abas: **Jogadores** (quem está na mesa e o convite; veja o tema **Jogadores**) e **Mesa** (as configurações abaixo).',
       'O Mestre muda o **nome**, o **Sistema de RPG** e o **Mundo** e toca em **Salvar**.',
       'Toque em **Ver as regras do sistema** para abrir o livro de regras e em **Ler o livro do mundo** para abrir o livro do mundo da mesa.',
       'O jogador encontra aqui o botão **Sair da mesa**.',
