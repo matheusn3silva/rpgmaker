@@ -6,6 +6,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## Próxima versão (em revisão)
+
+**Ficha atualizada na hora na mesa**
+- Quando alguém salva a ficha na tela do personagem (nome, Grau, atributos, Vida, foto ou habilidades), a mesa aberta muda na hora para todos: a peça no mapa e a **Ficha** aberta mostram a novidade sem precisar recarregar a página.
+- Vale também para você: se a mesa estiver aberta em outra aba ou no celular, ela atualiza sozinha quando você salva a ficha.
+
+---
+
 ## 2.1.0 — 14/12/2026
 
 Classes e NPCs com menus próprios, fichas montadas pela tela, a Mesa com visual novo (com tudo da peça na Ficha e dados 3D), o visual moderno no app todo e os personagens em cartões.

@@ -513,6 +513,7 @@ import { creaturesApi } from '@/api/creatures.api'
 import { npcsApi } from '@/api/npcs.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink } from '@/domain/table'
+import { SHEET_RELOAD_DELAY_MS, shouldReloadSheet } from '@/domain/sheet-sync'
 import { tableFieldValue } from '@/domain/system-sheet'
 import { charactersOfSystem } from '@/domain/systems'
 import { fitsTableWorld } from '@/domain/worlds'
@@ -1766,6 +1767,14 @@ async function loadSheet() {
   }
 }
 
+/** Ficha salva noutro lugar: junta os avisos de um salvamento (ficha, habilidades, foto) numa recarga só. */
+let sheetReloadTimer = 0
+function reloadSheetSoon() {
+  window.clearTimeout(sheetReloadTimer)
+  sheetReloadTimer = window.setTimeout(() => void loadSheet(), SHEET_RELOAD_DELAY_MS)
+}
+onBeforeUnmount(() => window.clearTimeout(sheetReloadTimer))
+
 /** Testes da ficha: 1d20 (ou 2d20 com vantagem/desvantagem) contra a tabela; o servidor decide o resultado. */
 function rollProficiency(proficiencyId: number, mode: TestMode) {
   if (sheetToken.value) void roll({ tokenId: sheetToken.value.id, proficiencyId, mode })
@@ -1931,8 +1940,8 @@ const { connected, online, sendRuler } = useTableRealtime(tableId, {
   onJournalRemoved({ id }) {
     journal.value = withoutIds(journal.value, [id])
   },
-  onSheetChanged({ characterId, byUserId }) {
-    if (byUserId !== myId.value && sheetPanelOpen.value && sheet.value?.characterId === characterId) void loadSheet()
+  onSheetChanged(notice) {
+    if (sheetPanelOpen.value && shouldReloadSheet(notice, { myId: myId.value, openCharacterId: sheet.value?.characterId ?? null })) reloadSheetSoon()
   },
   onChanged() {
     void refresh()
