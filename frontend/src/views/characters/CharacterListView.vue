@@ -1,7 +1,7 @@
 <template>
   <AppLayout gallery>
     <div class="flex flex-col">
-    <header class="mb-6 flex items-center justify-between gap-4">
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
       <PageTitle section="characters" title="Meus personagens" :subtitle="store.pagination ? totalLabel : undefined" />
       <div class="flex shrink-0 gap-2">
         <!-- Importar: lê um .json exportado e abre o formulário de novo personagem preenchido -->
