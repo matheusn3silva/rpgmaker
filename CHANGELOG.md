@@ -8,6 +8,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**NPCs e Bestiário em cartões, como os personagens**
+- A lista de **NPCs** virou uma galeria de cartões, no estilo de **Meus personagens**: a imagem grande em cima (sem imagem, a máscara), o nome, a ocupação e uma linha da motivação ou das notas. No pé ficam a Vida e, em ícones, quantas peças dele estão nas mesas e o mundo.
+- **Categoria do NPC:** no formulário, escolha **Vilão**, **Aliado** ou **Neutro**. O cartão ganha a cor da categoria, no selo, na borda e numa faixa: **vermelho** para o vilão, **azul** para o aliado e **âmbar** para o neutro. Os NPCs que você já tinha começam como Neutro. Só você vê a categoria; os jogadores não.
+- A busca dos NPCs também acha pela categoria: escreva "vilão" e aparecem os vilões.
+- O **Bestiário** também virou uma galeria de cartões, com a foto mais baixa que a dos personagens. O tipo (Monstro, Mini-chefe ou Chefão) fica no selo, e no pé aparecem a Vitalidade, a Defesa e os Pulsos.
+- Nas três listas: 4 cartões por linha no computador, 3 no tablet e 2 no celular.
+
 **Ficha atualizada na hora na mesa**
 - Quando alguém salva a ficha na tela do personagem (nome, Grau, atributos, Vida, foto ou habilidades), a mesa aberta muda na hora para todos: a peça no mapa e a **Ficha** aberta mostram a novidade sem precisar recarregar a página.
 - Vale também para você: se a mesa estiver aberta em outra aba ou no celular, ela atualiza sozinha quando você salva a ficha.

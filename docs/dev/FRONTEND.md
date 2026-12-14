@@ -54,6 +54,8 @@ Muitos jogadores usam só o celular. Por isso:
 | `BaseTabs` | Abas com `v-model` e navegação por setas. `badge` marca aba pendente |
 | `BaseCard`, `BaseBadge`, `BaseAlert`, `SectionTitle`, `OrnamentDivider` | Blocos visuais e ornamentos |
 | `StateMessage` | Carregando / erro / vazio, com slot `action` |
+| `GalleryCard` / `GalleryGrid` | Galerias (Personagens, NPCs, Bestiário): cartão com a imagem grande (`aspect` portrait 3:4 ou landscape 4:3), selo, Editar/Excluir no canto, link que cobre o cartão, slot e `#footer`; `accent` pinta a borda e a faixa. A grade usa `@container` (2/3/4 colunas) e a página `AppLayout gallery` (no máximo 4 cartões de 18rem) |
+| `ChoiceCards` | Escolha única em cartões; cada opção pode ter `selectedClass` e `dotClass` (cor própria, como a categoria do NPC) |
 | `AppIcon` | Ícones SVG inline (`name="edit"`…); adicione novos no mapa `ICONS` |
 | `ThemeToggle`, `AppWordmark`, `AppToast` | Tema, marca e notificações |
 

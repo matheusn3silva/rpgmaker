@@ -18,6 +18,13 @@ export const NPC_ENTITY_LIMITS = {
 
 export const DEFAULT_NPC_MAX_HP = 10
 
+/** Categoria do NPC (papel na história): a lista de NPCs pinta o cartão com a cor dela. Só o Mestre vê. */
+export const NPC_CATEGORIES = ['VILAO', 'ALIADO', 'NEUTRO'] as const
+export type NpcCategory = (typeof NPC_CATEGORIES)[number]
+
+/** NPC novo (e os que já existiam): Neutro. */
+export const DEFAULT_NPC_CATEGORY: NpcCategory = 'NEUTRO'
+
 /** DES de um NPC novo (a mesma dos atributos de um personagem novo). */
 export const DEFAULT_NPC_DEXTERITY = 10
 

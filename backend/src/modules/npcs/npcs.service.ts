@@ -6,7 +6,7 @@ import { TableEvents } from '../tables/realtime/table-events'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { ownedWorldId } from '../worlds/world-access'
-import { DEFAULT_NPC_DEXTERITY, DEFAULT_NPC_MAX_HP, NPC_ENTITY_LIMITS } from './domain/npc-rules'
+import { DEFAULT_NPC_CATEGORY, DEFAULT_NPC_DEXTERITY, DEFAULT_NPC_MAX_HP, NPC_ENTITY_LIMITS } from './domain/npc-rules'
 import { normalizeNpcSheet, npcSheetOf, pickSheetFields, type NpcSheet } from './domain/npc-sheet'
 import type { CreateNpcDto, UpdateNpcDto } from './dto/npc-input.dto'
 import { NPC_INCLUDE, toNpc } from './npc.mapper'
@@ -57,6 +57,7 @@ export class NpcsService {
         maxHp: dto.maxHp ?? DEFAULT_NPC_MAX_HP,
         movement: dto.movement ?? null,
         dexterity: dto.dexterity ?? DEFAULT_NPC_DEXTERITY,
+        category: dto.category ?? DEFAULT_NPC_CATEGORY,
         sheet: sheetJson(pickSheetFields(dto)),
       },
       include: NPC_INCLUDE,
@@ -89,6 +90,7 @@ export class NpcsService {
         maxHp: dto.maxHp,
         movement: dto.movement,
         dexterity: dto.dexterity,
+        category: dto.category,
         sheet: sheetJson({ ...npcSheetOf(current.sheet), ...pickSheetFields(dto) }),
       },
       include: NPC_INCLUDE,

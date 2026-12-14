@@ -18,6 +18,17 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: NPCs e Bestiário em cartões, com a categoria do NPC  (branch `feat/npcs-e-bestiario-em-cartoes`)
+- **Onde:**
+  - Backend: migration `20261231700000_categoria_dos_npcs` (enum `NpcCategory` VILAO/ALIADO/NEUTRO, `Npc.category` com padrão NEUTRO); `npcs/domain/npc-rules.ts` (`NPC_CATEGORIES`, `DEFAULT_NPC_CATEGORY`); `dto/npc-input.dto.ts` (`category`, `@IsIn`); `npcs.service.ts` (criar com o padrão; editar sem ela mantém); `npc.mapper.ts` (`category`).
+  - Frontend: `components/ui/GalleryCard.vue` e `GalleryGrid.vue` (novos, saíram do `CharacterCard`: imagem `portrait` 3:4 ou `landscape` 4:3, selo, Editar/Excluir, `accent` na borda e na faixa; a grade com `@container`); `layouts/AppLayout.vue` (`gallery`: `max-w-[80.75rem]`, 4 cartões de 18rem + as margens); `CharacterCard.vue` refeito sobre o `GalleryCard` (o selo passou a `character-badge`); `components/npc/NpcCard.vue` e `components/bestiary/CreatureCard.vue` (novos); `views/npcs/NpcListView.vue`, `views/bestiary/BestiaryView.vue` e `views/characters/CharacterListView.vue` (`AppLayout gallery` + `GalleryGrid`); `views/npcs/NpcEditView.vue` (Categoria em `ChoiceCards`); `components/ui/ChoiceCards.vue` (`selectedClass` e `dotClass` por opção); `components/npc/NpcSheetView.vue` (selo da categoria); `domain/npc.ts` (`NPC_CATEGORIES`, `CATEGORY_INFO`, `npcCategory`; formulário e envio; a busca acha pela categoria); `domain/bestiary.ts` (`KIND_STYLE`); `assets/main.css` (`--color-npc-villain|ally|neutral` = perigo, informação e Brasa de cada tema); `types/npc.types.ts`.
+  - `domain/tutorial.ts` (NPCs e Bestiário), `README.md`, `CLAUDE.md`, `docs/dev/BACKEND.md`, `docs/dev/FRONTEND.md`.
+- **O quê:** os NPCs e o bestiário viram galerias como a de Meus personagens (2, 3 ou 4 por linha, cartão de até 18rem); o bestiário com a foto mais baixa (4:3). O NPC ganha uma categoria (Vilão, Aliado ou Neutro), escolhida no formulário, que pinta o selo, a borda e a faixa do cartão (vermelho, azul e âmbar) e aparece na ficha de NPC (só o Mestre vê). A categoria não vai para a peça.
+- **Por quê:** pedido do autor em 2026-12-14 ("na aba npc, faça o mesmo estilo dos personagens, coloque categoria de vilão, aliado, neutro… com cores específicas"; "a parte de monstros também, mas deixe a altura das fotos menores"). Ele escolheu as cores vermelho, azul e âmbar. A categoria é separada da "Relação com o grupo" da ficha do RPG Maker: ela é o papel do NPC na história e vale para todos os sistemas.
+- **Impacto:**
+  - Migration nova (coluna com padrão, sem perda de dados). A API aceita e devolve `category` nos NPCs.
+  - Testes: `npc-rules.spec.ts`, `test/npcs.e2e-spec.ts` (padrão, edição, 400), `npc.test.ts` (formulário, envio, busca, cores), `gallery-cards.test.ts` (NpcCard e CreatureCard) e `CharacterCard.test.ts`.
+
 ### fix: ficha salva na tela do personagem atualiza a mesa em tempo real  (branch `fix/ficha-em-tempo-real-na-mesa`)
 - **Onde:**
   - Backend: `tables/table-sheet-sync.service.ts` (novo: `TableSheetSync.characterSaved(characterId, byUserId, { tokens })`, exportado pelo `TablesModule`); `tables/realtime/table-events.ts` (`sheetChanged(..., fromEditor)`); `characters/characters.service.ts` (`update` e `updatePhotoUrl` → `tokens: true`); `characters/character-skills.service.ts` (criar, editar e apagar → `tokens: false`); `characters/characters.module.ts` (comentário).

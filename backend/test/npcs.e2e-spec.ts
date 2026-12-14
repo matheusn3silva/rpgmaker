@@ -23,6 +23,7 @@ interface Npc {
   imageUrl: string | null
   onBoard: number
   secrets: string[]
+  category: string
 }
 
 const rhys = {
@@ -78,7 +79,21 @@ describe('NPCs do Mestre', () => {
   it('padrões: Secundário, Vida 10, DES 10, Movimento em branco', async () => {
     const cookie = await loginAs(app, prisma, 'mestre@test.com')
     const npc = await createNpc(cookie, { name: '  Velho Tomé  ' })
-    expect(npc).toMatchObject({ name: 'Velho Tomé', importance: 'SECUNDARIO', relation: 'DESCONHECIDA', maxHp: 10, dexterity: 10, movement: null, occupation: '' })
+    expect(npc).toMatchObject({ name: 'Velho Tomé', importance: 'SECUNDARIO', relation: 'DESCONHECIDA', maxHp: 10, dexterity: 10, movement: null, occupation: '', category: 'NEUTRO' })
+  })
+
+  it('categoria: Vilão, Aliado ou Neutro; a edição sem ela mantém a atual', async () => {
+    const cookie = await loginAs(app, prisma, 'mestre@test.com')
+    const npc = await createNpc(cookie, { name: 'Morgana', category: 'VILAO' })
+    expect(npc.category).toBe('VILAO')
+
+    const kept = await http().patch(`/npcs/${npc.id}`).set('Cookie', cookie).send({ maxHp: 30 }).expect(200)
+    expect(kept.body.category).toBe('VILAO')
+    const ally = await http().patch(`/npcs/${npc.id}`).set('Cookie', cookie).send({ category: 'ALIADO' }).expect(200)
+    expect(ally.body.category).toBe('ALIADO')
+
+    const bad = await http().patch(`/npcs/${npc.id}`).set('Cookie', cookie).send({ category: 'HEROI' }).expect(400)
+    expect(bad.body.message).toContain('Vilão, Aliado ou Neutro')
   })
 
   it('lista por nome, edita só o que veio e exclui', async () => {

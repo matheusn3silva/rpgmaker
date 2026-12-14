@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CATEGORY_INFO,
+  npcCategory,
   countByImportance,
   emptyNpc,
   emptyNpcForm,
@@ -42,6 +44,7 @@ const RHYS: Npc = {
   maxHp: 18,
   movement: 8,
   dexterity: 13,
+  category: 'VILAO',
   world: { id: 2, name: 'Vael' },
   system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
   systemSheet: {},
@@ -82,7 +85,7 @@ describe('ficha de NPC', () => {
 
 describe('formulário do NPC', () => {
   it('NPC novo: Secundário, Vida 10, DES 10, Movimento em branco, sem mundo', () => {
-    expect(emptyNpcForm()).toMatchObject({ name: '', importance: 'SECUNDARIO', maxHp: 10, dexterity: 10, movement: null, worldId: null })
+    expect(emptyNpcForm()).toMatchObject({ name: '', importance: 'SECUNDARIO', maxHp: 10, dexterity: 10, movement: null, worldId: null, category: 'NEUTRO' })
   })
 
   it('do NPC salvo: cópia independente, com o mundo e sem o que é só da lista', () => {
@@ -116,7 +119,7 @@ describe('formulário do NPC', () => {
 })
 
 describe('lista de NPCs', () => {
-  const list = [RHYS, { ...RHYS, id: 4, name: 'Dona Mara', occupation: 'Taverneira', importance: 'SECUNDARIO' as const, location: 'Taverna do Corvo', notes: '' }]
+  const list = [RHYS, { ...RHYS, id: 4, name: 'Dona Mara', occupation: 'Taverneira', importance: 'SECUNDARIO' as const, location: 'Taverna do Corvo', notes: '', category: 'ALIADO' as const }]
 
   it('filtra e conta por tipo', () => {
     expect(filterByImportance(list, 'ALL')).toHaveLength(2)
@@ -128,6 +131,11 @@ describe('lista de NPCs', () => {
     expect(searchNpcs(list, 'capitao').map((n) => n.name)).toEqual(['Capitão Rhys'])
     expect(searchNpcs(list, 'TAVERNA').map((n) => n.name)).toEqual(['Dona Mara'])
     expect(searchNpcs(list, '  ')).toHaveLength(2)
+  })
+
+  it('busca também pela categoria: "vilão" acha os vilões', () => {
+    expect(searchNpcs(list, 'vilao').map((n) => n.name)).toEqual(['Capitão Rhys'])
+    expect(searchNpcs(list, 'Aliado').map((n) => n.name)).toEqual(['Dona Mara'])
   })
 
   it('linha de baixo: ocupação e tipo', () => {
@@ -194,5 +202,24 @@ describe('sistema do NPC', () => {
 
   it('linha de baixo: fora do RPG Maker, o nome do sistema no lugar do tipo', () => {
     expect(npcSubtitle({ ...shade, occupation: 'Espírito' })).toBe('Espírito · Horror')
+  })
+})
+
+describe('categoria do NPC', () => {
+  it('o formulário leva a categoria e ela vai para o servidor', () => {
+    const form = npcToForm(RHYS)
+    expect(form.category).toBe('VILAO')
+    expect(npcPayload({ ...form, category: 'ALIADO' }).category).toBe('ALIADO')
+  })
+
+  it('sem categoria (ou uma desconhecida), vale Neutro', () => {
+    expect(npcCategory({})).toBe('NEUTRO')
+    expect(npcCategory({ category: 'HEROI' })).toBe('NEUTRO')
+    expect(npcCategory({ category: 'VILAO' })).toBe('VILAO')
+  })
+
+  it('cada categoria tem nome e a sua cor: Vilão vermelho, Aliado azul, Neutro âmbar', () => {
+    expect(Object.values(CATEGORY_INFO).map((c) => c.label)).toEqual(['Vilão', 'Aliado', 'Neutro'])
+    expect([CATEGORY_INFO.VILAO.bar, CATEGORY_INFO.ALIADO.bar, CATEGORY_INFO.NEUTRO.bar]).toEqual(['bg-npc-villain', 'bg-npc-ally', 'bg-npc-neutral'])
   })
 })

@@ -16,7 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
-import { NPC_ENTITY_LIMITS as E } from '../domain/npc-rules'
+import { NPC_CATEGORIES, NPC_ENTITY_LIMITS as E, type NpcCategory } from '../domain/npc-rules'
 import {
   NPC_IMPORTANCES,
   NPC_LIMITS as L,
@@ -154,6 +154,12 @@ export class CreateNpcDto extends NpcSheetDto {
   @IsOptional()
   @IsObject({ message: 'Ficha de NPC do sistema inválida' })
   systemSheet?: Record<string, unknown>
+
+  /** Vilão, Aliado ou Neutro (sem ela, Neutro; na edição, continua a mesma). */
+  @ApiPropertyOptional({ enum: NPC_CATEGORIES })
+  @IsOptional()
+  @IsIn(NPC_CATEGORIES, { message: 'Escolha a categoria: Vilão, Aliado ou Neutro' })
+  category?: NpcCategory
 
   @Trim()
   @IsString({ message: 'Dê um nome ao NPC' })
