@@ -1,6 +1,6 @@
 {
   "name": "rpgmaker-backend",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "API do RPG Maker (NestJS + Prisma)",
   "private": true,
   "license": "MIT",

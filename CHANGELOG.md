@@ -6,7 +6,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão (em revisão)
+## 2.1.0 — 14/12/2026
+
+Classes e NPCs com menus próprios, fichas montadas pela tela, a Mesa com visual novo (com tudo da peça na Ficha e dados 3D), o visual moderno no app todo e os personagens em cartões.
 
 **Meus personagens em cartões com retrato**
 - A lista de personagens virou uma galeria: cada personagem é um cartão com o **retrato grande** em cima (sem foto, a inicial grande na cor da classe), o **Grau** num selo, o nome, a raça e a classe e uma linha da história. No pé, Vida, Centelha, Brasa e Movimento e, em ícones, o sistema e o mundo da ficha.
@@ -541,12 +543,6 @@ A maior atualização até agora: Mesas com tabuleiro, Sistemas de RPG, bestiár
 - As fotos e os mapas ficam guardados no mesmo lugar, com cópia de segurança de todos os dados todo dia.
 - Na mudança, cada um precisa **entrar de novo** uma vez. Contas, fichas e mesas continuam as mesmas.
 - No começo, o app vai rodar num computador do Mestre. Se ele estiver desligado, o site fica fora do ar até ser ligado de novo.
-
----
-
-## Em breve
-- **Fichas montadas pela tela:** escolher e arrumar os campos da ficha sem precisar de um sistema novo.
-- **Mundos separados:** cada campanha com o seu próprio mundo.
 
 ---
 
