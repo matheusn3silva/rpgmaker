@@ -18,7 +18,16 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
-Nada ainda.
+### feat: fundo animado com runas, dados e mapas no lugar das brasas  (branch `feat/fundo-de-runas`)
+- **Onde:**
+  - `domain/embers.ts` → `domain/backdrop.ts`: os desenhos (`GLYPHS`: 13 runas do alfabeto rúnico antigo, d20, d8 e d6 com os pontos, mapa com trilha pontilhada e X, rosa dos ventos; caminhos SVG numa caixa 24 × 24), o sorteio por tipo (`GLYPH_KIND_WEIGHTS`: metade runas, 30% dados, 20% mapas; `pickGlyph`), quantos cabem (`markCount`: um a cada 70 mil px², entre 6 e 18), o nascimento num lugar livre (`spawnMark`, tamanho por tipo em `MARK_SIZES`), a deriva (`stepMark`), o aparecer e sumir (`markAlpha`, suave nas pontas) e a preferência (`backdropEnabled`, `savedBackdropChoice`, que lê também a chave antiga `rpgmaker.embers`).
+  - `components/ui/EmberBackground.vue` → `components/ui/RpgBackdrop.vue`: `Path2D` montados uma vez, traço de 1,5 px, pontilhado na trilha do mapa, 30 quadros por segundo (`BACKDROP_FRAME_MS`), parado com a aba escondida.
+  - `stores/embers.store.ts` → `stores/backdrop.store.ts` (`useBackdropStore`, `rpgmaker.backdrop`).
+  - `assets/main.css`: `--c-embers`/`--embers-opacity` → `--c-backdrop`/`--backdrop-opacity` (dourado, lilás no Roxo, entalhe nas madeiras).
+  - `layouts/AppLayout.vue`, `layouts/AuthLayout.vue`, `views/settings/AccountSettingsView.vue` (texto da chave; `backdrop-switch`), `domain/tutorial.ts`, `README.md`, `CLAUDE.md` e `docs/dev/FRONTEND.md`.
+- **O quê:** o fundo animado deixa de ser brasas subindo e passa a ser runas, dados e mapas que aparecem num lugar livre, ficam alguns segundos (7 a 12 s de vida) e somem, derivando um pouco para cima; os dados giram devagar.
+- **Por quê:** pedido do autor em 2026-12-14 ("não gostei da brasa, altere para runas, dados e mapas RPG aparecendo e sumindo").
+- **Impacto:** só visual. A escolha salva na versão com brasas continua valendo. Testes: `tests/domain/backdrop.test.ts` (desenhos, sorteio, lugar livre, ciclo, preferência, store e `BaseSwitch`).
 
 ---
 
