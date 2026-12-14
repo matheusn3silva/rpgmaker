@@ -54,14 +54,15 @@ describe('POST /characters', () => {
     expect(saved?.proficiencies[0].value).toBe(7)
   })
 
-  it('calcula a Centelha no servidor e ignora o valor enviado', async () => {
+  it('calcula a Centelha e a Brasa no servidor e ignora os valores enviados', async () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')
 
-    // Ashen: (FOR 15 + POD 10) / 2 = 12,5 → 12
-    const id = await createCharacter(cookie, { strength: 15, power: 10, spark: 999 })
+    // Ashen: (CON 15 + POD 10) / 2 = 12,5 → 12 · Brasa: POD 10 ÷ 2 = 5
+    const id = await createCharacter(cookie, { constitution: 15, strength: 30, power: 10, spark: 999, embers: 40 })
 
     const status = await prisma.characterStatus.findUnique({ where: { characterId: id } })
     expect(status?.spark).toBe(12)
+    expect(status?.embers).toBe(5)
   })
 
   it('usa o atributo do arquétipo da classe (Lumen → Inteligência)', async () => {
@@ -195,7 +196,7 @@ describe('PUT /characters/:id', () => {
     const res = await http()
       .put(`/characters/${id}`)
       .set('Cookie', cookie)
-      .send({ name: 'Aragorn II', race: 'Humano', classId: rpgClass.id, strength: 20, power: 14 })
+      .send({ name: 'Aragorn II', race: 'Humano', classId: rpgClass.id, constitution: 20, power: 14 })
 
     expect(res.status).toBe(200)
     expect(res.body.message).toBe('Personagem atualizado')
@@ -203,7 +204,7 @@ describe('PUT /characters/:id', () => {
     const saved = await prisma.character.findUnique({ where: { id }, include: { status: true } })
     expect(saved?.name).toBe('Aragorn II')
     expect(saved?.personality).toBeNull() // antes não era possível apagar
-    expect(saved?.status?.spark).toBe(17)
+    expect(saved?.status).toMatchObject({ spark: 17, embers: 7 }) // (CON 20 + POD 14) / 2 · POD 14 ÷ 2
   })
 
   it('não atualiza personagem de outro usuário', async () => {

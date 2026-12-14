@@ -10,12 +10,12 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 
 | Arquétipo | Foco | Centelha |
 |---|---|---|
-| **Ashen** | Força | (FOR + POD) / 2 |
+| **Ashen** | Resistência | (CON + POD) / 2 |
 | **Shard** | Velocidade | (DES + POD) / 2 |
 | **Lumen** | Magia | (INT + POD) / 2 |
 
 - **Atributos:** Força, Destreza, Constituição, Inteligência, Educação, Presença, Tamanho e Poder.
-- **Recursos:** **Centelha** é gasta para usar habilidades, **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Alma e Movimento são calculados a partir dos atributos).
+- **Recursos:** **Centelha** é gasta para usar habilidades (que não falham), **Brasa** para aprimorá-las, e há ainda Vida, Alma, Iniciativa e Movimento (Vida, Centelha, Brasa, Alma e Movimento são calculados a partir dos atributos).
 - **Testes:** 1d20 contra a tabela do sistema (Normal, Bom e Extremo), com vantagem e desvantagem.
 - **Progressão:** o **Grau** é o nível do personagem e começa em 0. A moeda do mundo é o **Luminar**.
 - **Perícias:** 31, agrupadas em Combate, Sobrenatural, Investigação, Social, Prática e Especial.
@@ -32,7 +32,7 @@ Ambientação sombria em um **mundo em queda**. Todo personagem pertence a um de
 - Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
 - **Combate:** dano e cura, escudo, efeitos (buffs/debuffs com vantagem/desvantagem) e morte decidida pelo Mestre
 - **Batalha:** fila de **iniciativa** pela ficha, rodadas que viram sozinhas, **Finalizar ação** na sua vez e efeitos que agem a cada turno (sangramento, veneno, regeneração…)
-- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa, rolagens prontas
+- Testes ao tocar num atributo ou perícia, habilidades que gastam Centelha e Brasa e rolam o dano, rolagens prontas
 - **Desenhos** (com **Ctrl+Z**) e **régua** de distância que todos veem enquanto alguém mede
 - Interface sob medida: **atalhos de teclado** para cada aba (configuráveis), madeira escura, clara ou clássica nas barras e janelas, menus de cima que cada um fixa ou guarda em **Mais**, janelas que dá para mover e mudar de altura, e **Ver como jogador** para o Mestre testar a névoa
 - Painel **Campanha**: conteúdos revelados pelo Mestre e registro da aventura escrito por todos

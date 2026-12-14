@@ -59,7 +59,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
       'Nos atributos, a sugestão é distribuir **8, 10, 10, 10, 12, 12, 14, 16** (total 92). O Tamanho (TAM) mostra a altura e o peso típicos.',
-      'Toque em **Salvar**. **Vida**, **Centelha**, **Alma** e **Movimento** são calculados sozinhos pelos atributos.',
+      'Toque em **Salvar**. **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** são calculados sozinhos pelos atributos.',
       'Toque no cartão do personagem para ver a ficha completa ou editá-la.',
     ],
     tips: [
@@ -372,7 +372,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     tips: [
       'Segure o dedo (ou passe o mouse) numa perícia para ver quanto precisa tirar. No RPG Maker, valor 10: Normal 11+, Bom 16+, Extremo 19+.',
       'Por padrão aparecem só as perícias com pontos. Toque em **Mostrar todas** para ver o resto.',
-      'Dano Extra e Corpo saem de FOR + TAM e aparecem junto com os status.',
+      'O Dano Extra sai de FOR + TAM e aparece junto com os status.',
     ],
     master: 'O Mestre abre a ficha de qualquer personagem da mesa.',
   },
@@ -385,14 +385,14 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'As habilidades do arquétipo e as suas, prontas para usar.',
     steps: [
       'Abra **Habilidades** e toque numa habilidade para ler a descrição e o aprimoramento.',
-      'Toque em **Usar**: a Centelha é gasta e o app rola um teste do atributo do seu arquétipo (**Força** no Ashen, **Destreza** no Shard, **Inteligência** no Lumen).',
-      'Se o teste der certo e a descrição tiver um dado de dano (como `Dano 1d8`), o dano é rolado junto. Tudo aparece no chat.',
+      'Toque em **Usar**: a Centelha é gasta. Habilidades não falham, então não há teste.',
+      'Se a descrição tiver um dado de dano (como `Dano 1d8`), o dano é rolado na hora. Tudo aparece no chat.',
       'Se a habilidade tiver aprimoramento, toque em **Aprimorar**: além da Centelha, gasta a **Brasa** do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado).',
       'Em **Rolagens prontas**, dê um nome e uma fórmula (como `Espada` e `1d20+3`). Depois é só tocar para rolar.',
     ],
     tips: [
       'Se faltar Centelha (ou Brasa, para aprimorar), o app avisa e não usa a habilidade.',
-      'A Centelha e a Brasa são gastas mesmo quando o teste falha.',
+      'Anular uma habilidade (com outra habilidade ou a resistência do alvo) fica com o Mestre.',
       'Para o app achar o dano, escreva na descrição da habilidade algo como `Dano 1d8+2`.',
     ],
   },

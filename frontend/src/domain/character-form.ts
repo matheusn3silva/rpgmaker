@@ -41,8 +41,7 @@ export interface CharacterForm {
   presence: number
   size: number
   power: number
-  // Status digitados (Vida, Centelha, Alma e Movimento saem dos atributos, no servidor)
-  embers: number
+  // Status digitado (Vida, Centelha, Brasa, Alma e Movimento saem dos atributos, no servidor)
   initiative: number
   history: string
 }
@@ -72,7 +71,6 @@ export function emptyForm(kind: CharacterKind = 'PERSONAGEM'): CharacterForm {
     presence: 10,
     size: 10,
     power: 10,
-    embers: 1,
     initiative: 0,
     history: '',
   }
@@ -101,7 +99,6 @@ export function formFromCharacter(character: Character): CharacterForm {
     ...(character.attributes &&
       Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key] ?? base[key]]))),
     ...(character.status && {
-      embers: character.status.embers,
       initiative: character.status.initiative,
     }),
     history: character.history ?? '',

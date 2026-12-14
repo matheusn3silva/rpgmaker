@@ -1,24 +1,15 @@
-import type { ArchetypeType } from '@prisma/client'
-import type { AttributeKey } from '../../characters/domain/attributes'
-import { ARCHETYPE_PRIMARY_ATTRIBUTE } from '../../characters/domain/spark-calculator'
-import type { TestOutcome } from '../../systems/domain/test-rules'
-
 /**
- * Usar uma habilidade na Mesa (regra definida a partir do que o sistema RPG Maker já diz;
- * confirmada pelo autor em 2026-12-05):
- *  1. gasta a Centelha da habilidade (gasta mesmo se falhar, como diz o livro);
- *  2. rola um teste do ATRIBUTO DO ARQUÉTIPO (FOR no Ashen, DES no Shard, INT no Lumen,
- *     o mesmo que entra na fórmula da Centelha) pela regra de teste do sistema da mesa;
- *  3. se deu certo e a descrição traz um dado (ex.: "Dano 1d8"), rola esse dano também.
- * Aprimorada: gasta ainda a Brasa da habilidade (`emberCost`), mesmo se
- * falhar, como a Centelha; o dano vem do texto do aprimoramento (se ele tiver um dado) ou da
- * descrição.
+ * Usar uma habilidade na Mesa. Regra do livro (texto da Centelha, 2026-12-10): "Habilidades não
+ * têm chance de erro, apenas podem ser anuladas por outras habilidades ou resistência do oponente".
+ *  1. gasta a Centelha da habilidade;
+ *  2. NÃO há teste: se a descrição traz um dado (ex.: "Dano 1d8"), o dano é rolado direto.
+ *     Anular (outra habilidade, resistência do alvo) fica com o Mestre.
+ * Aprimorada: gasta ainda a Brasa da habilidade (`emberCost`); o dano vem do texto do
+ * aprimoramento (se ele tiver um dado) ou da descrição.
+ *
+ * Até 2026-12-10 havia um teste do atributo do arquétipo, e o dano só saía se ele desse certo.
+ * As mensagens antigas do chat ainda guardam esse teste (`roll.test`).
  */
-
-/** Atributo testado ao usar uma habilidade. */
-export function skillTestAttribute(archetype: ArchetypeType): AttributeKey {
-  return ARCHETYPE_PRIMARY_ATTRIBUTE[archetype]
-}
 
 interface UsableSkill {
   type: string
@@ -51,9 +42,4 @@ export function skillDamageFormula(description: string): string | null {
   const match = description.match(/(?<![\p{L}\d])(\d*d\d+)((?:\s*[+-]\s*(?:\d*d\d+|\d+)(?![\p{L}\d]))*)/iu)
   if (!match) return null
   return (match[1] + match[2]).replace(/\s+/g, '').toLowerCase()
-}
-
-/** O dano só é rolado quando o teste dá certo (regras sem nível, como d20 + valor: sempre). */
-export function damageApplies(outcome: TestOutcome | null): boolean {
-  return outcome !== 'FRACASSO' && outcome !== 'DESASTRE'
 }

@@ -39,15 +39,13 @@ export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
 export const DEFAULT_ATTRIBUTE_VALUE = 10
 
 /**
- * Status digitados pelo jogador. Vida, Centelha, Alma e Movimento são
+ * Status digitados pelo jogador. Vida, Centelha, Brasa, Alma e Movimento são
  * calculados a partir dos atributos (ver `derived-stats.ts`).
  */
 export interface ManualStatusValues {
-  embers: number
   initiative: number
 }
 
 export const DEFAULT_STATUS: ManualStatusValues = {
-  embers: 1,
   initiative: 0,
 }

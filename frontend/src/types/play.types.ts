@@ -34,9 +34,13 @@ export interface RollResult {
   terms: RolledTerm[]
   total: number
   test?: RollTest
-  /** Habilidade usada (o teste é do atributo do arquétipo). */
+  /**
+   * Habilidade usada. Desde 2026-12-10 não há teste: a rolagem da mensagem É o dano
+   * (sem dano na descrição: `terms` vazio). Mensagens antigas trazem o teste do atributo do
+   * arquétipo em `test` e o dano em `damage`.
+   */
   skill?: { name: string; sparkCost: number; damageFormula: string | null; upgraded?: boolean; emberCost?: number }
-  /** Dano da habilidade (`null`: sem dano na descrição, ou o teste falhou). */
+  /** Só nas mensagens antigas de habilidade: o dano (`null`: sem dano, ou o teste falhou). */
   damage?: Omit<RollResult, 'test' | 'skill' | 'damage'> | null
   /** Rolagem repetida (`3#1d20+3`): cada resultado, em ordem. Em cima fica o primeiro. */
   repeat?: RollResult[]
@@ -96,8 +100,8 @@ export interface TableSheet {
   attributes: CharacterAttributes | null
   /** Brasa vem do Arquétipo; Alma, Iniciativa e Movimento, dos Atributos. */
   status: { embers: number | null; soul: number | null; initiative: number | null; movement: number | null } | null
-  /** Dano Extra e Corpo (FOR + TAM). */
-  derived: { damageBonus: string | null; build: number } | null
+  /** Dano Extra (FOR + TAM). */
+  derived: { damageBonus: string | null } | null
   proficiencies: { id: number; name: string; category: ProficiencyCategory; value: number }[]
   skills: SheetSkill[]
   macros: SheetMacro[]

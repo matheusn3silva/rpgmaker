@@ -18,7 +18,7 @@ enum SkillType {
 }
 
 enum ArchetypeType {
-  ASHEN // Strength — Spark: (FOR + POD) / 2
+  ASHEN // Body — Spark: (CON + POD) / 2
   SHARD // Speed — Spark: (DES + POD) / 2
   LUMEN // Magic — Spark: (INT + POD) / 2
 }
@@ -159,7 +159,7 @@ model CharacterAttributes {
 model CharacterStatus {
   id Int @id @default(autoincrement())
 
-  // Vida, Centelha, Alma e Movimento são calculados pelo servidor (characters/domain/derived-stats.ts)
+  // Vida, Centelha, Brasa (POD / 2), Alma e Movimento são calculados pelo servidor (characters/domain/derived-stats.ts)
   vitality   Int @default(10)
   spark      Int @default(1)
   embers     Int @default(1)

@@ -10,7 +10,7 @@ export type Archetype = RPGClass['archetype']
 export type SkillType = 'PASSIVA' | 'ATIVA_ACAO' | 'ATIVA_BONUS' | 'ATIVA_REACAO'
 
 export const ARCHETYPES: Record<Archetype, { label: string; focus: string; colorClass: string }> = {
-  ASHEN: { label: 'Ashen', focus: 'Força', colorClass: 'text-ashen' },
+  ASHEN: { label: 'Ashen', focus: 'Resistência', colorClass: 'text-ashen' },
   SHARD: { label: 'Shard', focus: 'Velocidade', colorClass: 'text-shard' },
   LUMEN: { label: 'Lumen', focus: 'Magia', colorClass: 'text-lumen' },
 }

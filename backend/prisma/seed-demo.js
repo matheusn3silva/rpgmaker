@@ -11,7 +11,7 @@ const bcrypt = require('bcrypt')
 const DEMO_EMAIL = 'teste@rpgmaker.local'
 const DEMO_PASSWORD = 'teste123'
 
-const PRIMARY_ATTRIBUTE = { ASHEN: 'strength', SHARD: 'dexterity', LUMEN: 'intelligence' }
+const PRIMARY_ATTRIBUTE = { ASHEN: 'constitution', SHARD: 'dexterity', LUMEN: 'intelligence' }
 
 const CHARACTERS = [
   {
@@ -26,7 +26,7 @@ const CHARACTERS = [
     height: 1.88,
     weight: 97,
     attributes: { strength: 16, dexterity: 11, constitution: 15, intelligence: 9, education: 10, presence: 12, size: 16, power: 13 },
-    status: { embers: 2, initiative: 1 },
+    status: { initiative: 1 },
     proficiencies: { 'Lutar (Briga)': 14, 'Atletismo': 12, 'Fortitude': 13, 'Intimidação': 10 },
     skill: {
       name: 'Golpe de Brasa',
@@ -49,7 +49,7 @@ const CHARACTERS = [
     height: 1.63,
     weight: 54,
     attributes: { strength: 9, dexterity: 17, constitution: 11, intelligence: 12, education: 11, presence: 10, size: 12, power: 12 },
-    status: { embers: 1, initiative: 3 },
+    status: { initiative: 3 },
     proficiencies: { 'Furtividade': 15, 'Esquivar': 14, 'Percepção (Visual)': 12, 'Dirigir / Cavalgar': 10 },
     skill: null,
     history: null,
@@ -66,7 +66,7 @@ const CHARACTERS = [
     height: 1.7,
     weight: 62,
     attributes: { strength: 8, dexterity: 10, constitution: 10, intelligence: 17, education: 16, presence: 11, size: 12, power: 12 },
-    status: { embers: 1, initiative: 0 },
+    status: { initiative: 0 },
     proficiencies: { 'Ocultismo': 16, 'Usar Bibliotecas': 15, 'História': 13, 'Psicologia': 9 },
     skill: {
       name: 'Sussurro Astral',
@@ -109,6 +109,7 @@ async function seedDemo(prisma) {
     const a = c.attributes
     const calculated = {
       spark: Math.floor((a[PRIMARY_ATTRIBUTE[c.archetype]] + a.power) / 2),
+      embers: Math.floor(a.power / 2),
       vitality: Math.floor((a.constitution + a.size) / 2),
       soul: a.power * 12,
       movement: a.strength > a.size && a.dexterity > a.size ? 9 : a.strength < a.size && a.dexterity < a.size ? 7 : 8,

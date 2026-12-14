@@ -41,13 +41,18 @@ describe('CharacterMapper', () => {
     expect(Object.keys(attributes)).toHaveLength(8)
   })
 
-  it('monta o status: Brasa e Iniciativa digitadas, o resto calculado', () => {
+  it('monta o status: Iniciativa digitada, o resto calculado', () => {
     const status = CharacterMapper.toStatus(
-      { ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11, embers: 3, initiative: 2 },
+      { ...minimal, dexterity: 17, power: 12, constitution: 13, size: 11, initiative: 2 },
       'SHARD',
     )
-    // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
-    expect(status).toEqual({ embers: 3, initiative: 2, vitality: 12, spark: 14, soul: 144, movement: 8 })
+    // Vida (13+11)/2 = 12 · Centelha (17+12)/2 = 14 · Brasa 12/2 = 6 · Alma 12×12 = 144 · Movimento: FOR 10 < TAM 11 < DES 17 → 8
+    expect(status).toEqual({ initiative: 2, vitality: 12, spark: 14, embers: 6, soul: 144, movement: 8 })
+  })
+
+  it('ignora a Brasa enviada: ela é calculada (POD ÷ 2)', () => {
+    const dto = { ...minimal, power: 15, embers: 40 } as CharacterInputDto
+    expect(CharacterMapper.toStatus(dto, 'LUMEN').embers).toBe(7)
   })
 
   it('remove perícias duplicadas mantendo o último valor', () => {

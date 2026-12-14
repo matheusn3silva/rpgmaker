@@ -24,7 +24,7 @@
 
     <section>
       <SectionTitle>Status</SectionTitle>
-      <p class="-mt-1 mb-4 text-xs text-fg-muted">Vida, Centelha, Alma e Movimento saem dos atributos e são calculados sozinhos.</p>
+      <p class="-mt-1 mb-4 text-xs text-fg-muted">Vida, Centelha, Brasa, Alma e Movimento saem dos atributos e são calculados sozinhos.</p>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <CalculatedStat label="Vida" formula="(CON + TAM) ÷ 2" :value="preview.vitality" tone="text-vitality" />
         <CalculatedStat
@@ -35,11 +35,17 @@
           empty="Escolha uma classe"
           data-testid="spark-preview"
         />
+        <CalculatedStat
+          label="Brasa"
+          :formula="selectedClass ? 'POD ÷ 2' : ''"
+          :value="selectedClass ? preview.embers : null"
+          tone="text-ember"
+          empty="Escolha uma classe"
+          data-testid="embers-preview"
+        />
         <CalculatedStat label="Alma" formula="POD × 12" :value="preview.soul" tone="text-soul" />
         <CalculatedStat label="Movimento" formula="FOR e DES × TAM" :value="preview.movement" />
         <CalculatedStat label="Dano Extra" formula="FOR + TAM" :value="damageBonusLabel(preview.combat.damageBonus)" />
-        <CalculatedStat label="Corpo" formula="FOR + TAM" :value="preview.combat.build" />
-        <BaseInput v-model="form.embers" label="Brasa" type="number" :min="0" />
         <BaseInput v-model="form.initiative" label="Iniciativa" type="number" />
       </div>
     </section>
@@ -57,6 +63,7 @@ import {
   ATTRIBUTE_ARRAY_TOTAL,
   damageBonus,
   damageBonusLabel,
+  maxEmbers,
   maxVitality,
   movement,
   sizeHint,
@@ -76,6 +83,7 @@ const total = computed(() => ATTRIBUTES.reduce((sum, { key }) => sum + (Number(f
 /** Prévia dos valores calculados (quem salva é o servidor, com a mesma regra). */
 const preview = computed(() => ({
   vitality: maxVitality(form.value),
+  embers: maxEmbers(form.value),
   soul: soul(form.value),
   movement: movement(form.value),
   combat: damageBonus(form.value),

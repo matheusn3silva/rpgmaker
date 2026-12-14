@@ -3,7 +3,7 @@ import type { AttributeValues } from './attributes'
 
 /** Atributo principal de cada arquétipo, que entra na fórmula da Centelha junto com o Poder. */
 export const ARCHETYPE_PRIMARY_ATTRIBUTE: Record<ArchetypeType, keyof AttributeValues> = {
-  ASHEN: 'strength', // Força
+  ASHEN: 'constitution', // Corpo e resistência (PDF Ashen: CON + POD ÷ 2)
   SHARD: 'dexterity', // Velocidade
   LUMEN: 'intelligence', // Magia
 }

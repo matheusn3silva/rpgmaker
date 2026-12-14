@@ -1635,8 +1635,8 @@ async function updateSheetResource(fieldId: string, current: number) {
 }
 
 /**
- * Usar habilidade: o servidor gasta a Centelha (e a Brasa, se aprimorada), rola o teste do
- * atributo do arquétipo e, se der certo, o dano (ver `skill-use.ts` no backend).
+ * Usar habilidade: o servidor gasta a Centelha (e a Brasa, se aprimorada) e rola o dano,
+ * sem teste: habilidades não falham (ver `skill-use.ts` no backend).
  */
 async function useSkill(skill: SheetSkill, upgrade = false) {
   const token = sheetToken.value

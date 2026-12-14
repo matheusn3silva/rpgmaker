@@ -287,7 +287,7 @@ const statusList = computed(() => {
     { label: 'Alma', value: s.soul },
     { label: 'Inic.', value: s.initiative },
     { label: 'Mov.', value: s.movement },
-    ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus) }, { label: 'Corpo', value: d.build }] : []),
+    ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus) }] : []),
   ]
   return list.filter((item) => item.value !== null)
 })
