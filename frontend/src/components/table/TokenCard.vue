@@ -120,18 +120,11 @@
         />
       </div>
 
-      <!-- Combate (dano, cura, escudo e efeitos) fica na Ficha, na aba Combate (pedido do autor,
-           2026-12-13); aqui, os efeitos num relance e o botão que abre a aba -->
-      <div class="mt-3 flex items-center gap-2" data-testid="token-combat-row">
-        <EffectList v-if="token.effects.length" class="min-w-0 flex-1" :effects="token.effects" size="sm" />
-        <span v-else class="flex-1 text-sm text-fg-muted">Nenhum efeito.</span>
-        <BaseButton variant="secondary" size="sm" data-testid="token-open-combat" @click="$emit('combat')">
-          <AppIcon name="shield" :size="14" /> Combate
-        </BaseButton>
-      </div>
+      <!-- Combate (dano, cura, escudo e efeitos) fica só na Ficha, na aba Combate (pedido do autor,
+           2026-12-14: nada de combate no cartão da peça) -->
 
       <!-- Tamanho (lado da peça em casas) e visão na névoa, juntos num cartão -->
-      <div v-if="canControl || isMaster" class="vtt-card mt-3 space-y-2 p-2.5" data-testid="token-piece">
+      <div v-if="canControl || (isMaster && fogOn)" class="vtt-card mt-3 space-y-2 p-2.5" data-testid="token-piece">
         <div v-if="canControl" class="flex items-center gap-2">
           <span class="flex-1 text-sm font-semibold text-fg">Tamanho</span>
           <button type="button" class="vtt-step" aria-label="Diminuir a peça" :disabled="token.size <= TOKEN_SIZE.min" @click="$emit('update', { size: token.size - 1 })">
@@ -143,9 +136,9 @@
           </button>
         </div>
 
-        <!-- Visão na névoa (o Mestre define): o jogador enxerga esse raio em volta da peça -->
+        <!-- Visão na névoa (o Mestre define; só com a névoa ligada): o jogador enxerga esse raio em volta da peça -->
         <TokenVisionPicker
-          v-if="isMaster"
+          v-if="isMaster && fogOn"
           :class="canControl && 'border-t border-line pt-2'"
           :vision="token.vision"
           @change="(vision) => $emit('update', { vision })"
@@ -229,7 +222,6 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import CreatureSheetView from './CreatureSheetView.vue'
 import ResourceBar from './ResourceBar.vue'
-import EffectList from './EffectList.vue'
 import TokenPortrait from './TokenPortrait.vue'
 import TokenVisionPicker from './TokenVisionPicker.vue'
 import { TOKEN_SIZE } from '@/domain/board'
@@ -246,6 +238,8 @@ defineProps<{
   canControl: boolean
   /** O Mestre decide se a peça sem Vida morreu. */
   isMaster?: boolean
+  /** Névoa ligada na cena: só então a Visão da peça aparece (sem névoa, todos veem tudo). */
+  fogOn?: boolean
   /** Criaturas: só o Mestre vê a Vida. */
   showHp: boolean
   /** Ficha da criatura no bestiário (só o Mestre tem). */
@@ -263,8 +257,6 @@ defineEmits<{
   remove: []
   duplicate: []
   update: [input: TokenUpdateInput]
-  /** Abrir a Ficha desta peça na aba Combate (dano, cura, escudo e efeitos). */
-  combat: []
   /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
   death: [dead: boolean]
   attack: [attack: CreatureAttack]

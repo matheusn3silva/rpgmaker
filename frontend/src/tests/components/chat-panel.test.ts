@@ -80,11 +80,11 @@ describe('ChatPanel', () => {
     expect(card.get('[data-testid="roll-total"]').text()).toContain('17')
   })
 
-  test('os dados cabem numa linha só (sem o d6)', () => {
+  test('os dados cabem numa linha só: do d4 ao d20', () => {
     const titles = setup()
       .findAll('[data-testid="dice-buttons"] [role="group"][aria-label="Dados"] button')
       .map((b) => b.attributes('aria-label'))
-    expect(titles).toEqual(['Rolar 1d4', 'Rolar 1d8', 'Rolar 1d10', 'Rolar 1d12', 'Rolar 1d20', 'Rolar 1d100'])
+    expect(titles).toEqual(['Rolar 1d4', 'Rolar 1d6', 'Rolar 1d8', 'Rolar 1d10', 'Rolar 1d12', 'Rolar 1d20'])
   })
 
   test('"rolar como" fica embaixo, junto dos dados; no alto, só as abas', () => {

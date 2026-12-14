@@ -1,66 +1,57 @@
 <template>
   <!--
-    Visão na névoa (o Mestre define): escolhas prontas em casas e um campo para outro valor.
-    Passar o mouse (ou focar) numa escolha mostra o círculo no mapa antes de escolher.
+    Visão na névoa (o Mestre define; só aparece com a névoa ligada): uma barra de arrastar de
+    "Só a peça" (0) até 60 casas, com o número ao lado para digitar (pedido do autor em
+    2026-12-14, no lugar das escolhas prontas). Enquanto arrasta ou digita, o mapa mostra o
+    círculo em volta da peça; ao soltar, a visão é salva.
   -->
   <div data-testid="token-vision">
     <div class="flex items-baseline gap-2">
-      <span class="flex-1 text-sm font-semibold text-fg" data-tip="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</span>
-      <span class="text-xs text-fg-muted tabular-nums" aria-live="polite" data-testid="token-vision-label">{{ visionLabel(vision, METERS_PER_CELL) }}</span>
+      <label :for="sliderId" class="flex-1 text-sm font-semibold text-fg" data-tip="Com a névoa ligada, o dono da peça enxerga esse raio em volta dela">Visão</label>
+      <span class="text-xs text-fg-muted tabular-nums" aria-live="polite" data-testid="token-vision-label">{{ visionLabel(shown, METERS_PER_CELL) }}</span>
     </div>
-    <!-- Uma linha só: "Só a peça" no tamanho do texto e os raios dividindo o resto -->
-    <div
-      class="mt-1.5 grid gap-1"
-      :style="{ gridTemplateColumns: `auto repeat(${VISION_CHOICES.length - 1}, minmax(0, 1fr))` }"
-      role="group"
-      aria-label="Raio da visão, em casas"
-      @mouseleave="emit('preview-end')"
-    >
-      <button
-        v-for="choice in VISION_CHOICES"
-        :key="choice ?? 'none'"
-        type="button"
-        class="h-8 rounded-md border px-1.5 text-xs font-semibold tabular-nums transition-colors"
-        :class="vision === choice ? 'border-accent/60 bg-accent-soft text-accent' : 'border-line text-fg-muted hover:bg-raised hover:text-fg'"
-        :aria-pressed="vision === choice"
-        :aria-label="visionLabel(choice, METERS_PER_CELL)"
-        :title="visionLabel(choice, METERS_PER_CELL)"
-        :disabled="busy"
-        :data-testid="`token-vision-${choice ?? 'none'}`"
-        @mouseenter="emit('preview', choice)"
-        @focus="emit('preview', choice)"
-        @blur="emit('preview-end')"
-        @click="emit('change', choice)"
-      >
-        {{ choice === null ? 'Só a peça' : choice }}
-      </button>
-    </div>
-    <label class="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted">
-      Outro valor
+    <div class="mt-1.5 flex items-center gap-2.5">
       <input
-          type="number"
-          inputmode="numeric"
-          :min="TOKEN_VISION.min"
-          :max="TOKEN_VISION.max"
-          step="1"
-          :value="custom"
-          class="h-8 w-14 rounded-md border border-line bg-surface px-1.5 text-center text-xs text-fg tabular-nums"
-          :class="custom !== '' && 'border-accent/60'"
-          aria-label="Outro raio da visão, em casas"
-          :disabled="busy"
-          data-testid="token-vision-custom"
-          @input="onInput"
-          @blur="emit('preview-end')"
-          @change="onChange"
-        />
-      casas (até {{ TOKEN_VISION.max }})
-    </label>
+        :id="sliderId"
+        type="range"
+        min="0"
+        :max="TOKEN_VISION.max"
+        step="1"
+        :value="shown ?? 0"
+        class="h-2 min-w-0 flex-1 cursor-pointer accent-(--c-accent-bg) disabled:cursor-default"
+        :aria-valuetext="visionLabel(shown, METERS_PER_CELL)"
+        :disabled="busy"
+        data-testid="token-vision-slider"
+        @input="slide"
+        @change="save"
+        @blur="endPreview"
+      />
+      <input
+        type="number"
+        inputmode="numeric"
+        min="0"
+        :max="TOKEN_VISION.max"
+        step="1"
+        :value="shown ?? 0"
+        class="h-8 w-14 shrink-0 rounded-md border border-line bg-surface px-1.5 text-center text-sm text-fg tabular-nums"
+        aria-label="Raio da visão, em casas (0 = só a peça)"
+        :disabled="busy"
+        data-testid="token-vision-custom"
+        @input="slide"
+        @change="save"
+        @blur="endPreview"
+      />
+    </div>
+    <div class="mt-1 flex justify-between pr-16 text-[11px] text-fg-muted" aria-hidden="true">
+      <span>Só a peça</span>
+      <span>{{ TOKEN_VISION.max }} casas</span>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { TOKEN_VISION, typedVision, VISION_CHOICES, visionLabel } from '@/domain/fog'
+import { computed, ref, useId, watch } from 'vue'
+import { TOKEN_VISION, typedVision, visionLabel } from '@/domain/fog'
 import { METERS_PER_CELL } from '@/domain/ruler'
 
 const props = defineProps<{
@@ -71,24 +62,41 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   change: [vision: number | null]
-  /** Mostrar no mapa como ficaria esse raio (enquanto o Mestre escolhe). */
+  /** Mostrar no mapa como ficaria esse raio (enquanto o Mestre arrasta ou digita). */
   preview: [vision: number | null]
   'preview-end': []
 }>()
 
-/** O campo "Outro" mostra o raio só quando ele não é uma das escolhas prontas. */
-const custom = computed(() => (props.vision !== null && !VISION_CHOICES.includes(props.vision) ? String(props.vision) : ''))
+const sliderId = useId()
+/** Raio enquanto o Mestre arrasta ou digita (`undefined` = mostra o que vale). */
+const draft = ref<number | null | undefined>(undefined)
+const shown = computed(() => (draft.value === undefined ? props.vision : draft.value))
+// A visão salva chegou (ou mudou por outra pessoa): a barra volta a mostrar o que vale
+watch(
+  () => props.vision,
+  () => (draft.value = undefined),
+)
 
-function onInput(event: Event) {
+function slide(event: Event) {
   const vision = typedVision((event.target as HTMLInputElement).value)
-  if (vision !== undefined) emit('preview', vision)
+  if (vision === undefined) return
+  draft.value = vision
+  emit('preview', vision)
 }
 
-function onChange(event: Event) {
+function save(event: Event) {
   const input = event.target as HTMLInputElement
   const vision = typedVision(input.value)
   if (vision !== undefined && vision !== props.vision) emit('change', vision)
-  // Valor fora do limite (ou igual ao de agora): o campo volta a mostrar o que vale
-  else input.value = custom.value
+  else {
+    // Valor fora do limite (ou igual ao de agora): volta a mostrar o que vale
+    draft.value = undefined
+    input.value = String(props.vision ?? 0)
+  }
+  emit('preview-end')
+}
+
+function endPreview() {
+  emit('preview-end')
 }
 </script>

@@ -1,28 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { clampDiceCount, dieShape, faceTone, pendingFaces, randomFace, rollFaces, rollLines, trayFormula } from '@/domain/dice-tray'
+import { dieShape, faceTone, randomFace, rollFaces, rollLines } from '@/domain/dice-tray'
 import type { RollResult } from '@/types/play.types'
-
-describe('bandeja de dados', () => {
-  it('quantidade fica entre 1 e 20', () => {
-    expect(clampDiceCount(3)).toBe(3)
-    expect(clampDiceCount(0)).toBe(1)
-    expect(clampDiceCount(99)).toBe(20)
-    expect(clampDiceCount('2.6')).toBe(3)
-    expect(clampDiceCount('abc')).toBe(1)
-  })
-
-  it('monta a fórmula', () => {
-    expect(trayFormula(3, 6)).toBe('3d6')
-    expect(trayFormula(50, 20)).toBe('20d20')
-  })
-
-  it('dados em branco enquanto o servidor sorteia', () => {
-    expect(pendingFaces(2, 8)).toEqual([
-      { sides: 8, value: 8, kept: true },
-      { sides: 8, value: 8, kept: true },
-    ])
-  })
-})
 
 describe('animação', () => {
   const roll: RollResult = {

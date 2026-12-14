@@ -2,9 +2,6 @@
   <!-- Barra de ferramentas do mapa (embaixo, no meio): ícones com o nome embaixo no computador
        (só o ícone no celular), com dica; a ativa fica com o fundo azul suave -->
   <div class="pointer-events-auto flex max-w-full flex-col items-center gap-2">
-    <!-- Bandeja de dados -->
-    <DiceTray v-if="dice" :busy="rolling" @roll="(count, sides) => $emit('roll-dice', count, sides)" />
-
     <!-- Opções do desenho: lápis ou borracha; formas, cores e traços do lápis -->
     <div
       v-if="drawGroup"
@@ -245,7 +242,13 @@
       <p class="hud-muted w-full px-1 text-center text-xs">{{ fogHint }}</p>
     </div>
 
-    <div class="hud flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl p-1.5 shadow-lg" role="toolbar" aria-label="Ferramentas do tabuleiro">
+    <!-- Celular: uma linha só, sem quebrar (pedido do autor, 2026-12-14); se não couber, rola para o lado -->
+    <div
+      class="hud flex max-w-full items-center justify-center-safe gap-0.5 rounded-xl p-1.5 shadow-lg max-sm:overflow-x-auto max-sm:scrollbar-none sm:flex-wrap sm:gap-1"
+      role="toolbar"
+      aria-label="Ferramentas do tabuleiro"
+      data-testid="board-toolbar"
+    >
       <button
         v-for="t in tools"
         :key="t.value"
@@ -259,23 +262,10 @@
         <AppIcon :name="t.icon" :size="18" />
         <span :class="MAIN_LABEL" aria-hidden="true">{{ t.label }}</span>
       </button>
-      <!-- No celular a barra não teria espaço: fica sem esta divisória -->
-      <span :class="[SEP, 'max-sm:hidden']" aria-hidden="true" />
-      <button
-        type="button"
-        :class="[mainButton, dice && toolOn]"
-        :aria-pressed="dice"
-        data-tip="Dados: escolha quantos e de quantos lados"
-        aria-label="Dados"
-        @click="dice = !dice"
-      >
-        <AppIcon name="dice" :size="18" />
-        <span :class="MAIN_LABEL" aria-hidden="true">Dados</span>
-      </button>
       <button
         v-if="canUndo"
         type="button"
-        :class="toolButton"
+        :class="rowButton"
         data-tip="Desfazer o último desenho, borracha ou limpeza (Ctrl+Z)"
         aria-label="Desfazer"
         @click="$emit('undo')"
@@ -283,16 +273,16 @@
         <AppIcon name="undo" :size="18" />
       </button>
 
-      <span :class="SEP" aria-hidden="true" />
+      <span :class="SEP" class="shrink-0" aria-hidden="true" />
 
-      <button type="button" :class="toolButton" data-tip="Afastar" aria-label="Afastar" @click="$emit('zoom', -1)">
+      <button type="button" :class="rowButton" data-tip="Afastar" aria-label="Afastar" @click="$emit('zoom', -1)">
         <AppIcon name="minus" :size="18" />
       </button>
       <span class="hud-muted hidden w-12 text-center text-sm font-semibold tabular-nums sm:block" aria-live="polite">{{ zoomPercent }}%</span>
-      <button type="button" :class="toolButton" data-tip="Aproximar" aria-label="Aproximar" @click="$emit('zoom', 1)">
+      <button type="button" :class="rowButton" data-tip="Aproximar" aria-label="Aproximar" @click="$emit('zoom', 1)">
         <AppIcon name="plus" :size="18" />
       </button>
-      <button type="button" :class="toolButton" data-tip="Mostrar todas as peças" aria-label="Mostrar todas as peças" @click="$emit('fit')">
+      <button type="button" :class="rowButton" data-tip="Mostrar todas as peças" aria-label="Mostrar todas as peças" @click="$emit('fit')">
         <AppIcon name="locate" :size="18" />
       </button>
     </div>
@@ -307,7 +297,6 @@ import { DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { FOG_BRUSHES } from '@/domain/fog'
 import type { BoardBackground, DrawingShape } from '@/types/table.types'
 import type { BoardTool } from './TableCanvas.vue'
-import DiceTray from './DiceTray.vue'
 
 const props = defineProps<{
   isMaster: boolean
@@ -318,8 +307,6 @@ const props = defineProps<{
   fogEnabled: boolean
   /** Paredes na cena (ferramenta Paredes). */
   wallCount?: number
-  /** Uma rolagem a caminho do servidor (a bandeja espera). */
-  rolling: boolean
   /** Há desenho seu para desfazer (Ctrl+Z). */
   canUndo?: boolean
 }>()
@@ -335,15 +322,12 @@ const emit = defineEmits<{
   'toggle-fog': []
   'reset-fog': []
   'clear-walls': []
-  'roll-dice': [count: number, sides: number]
 }>()
 
 const tool = defineModel<BoardTool>('tool', { required: true })
 const shape = defineModel<DrawingShape>('shape', { required: true })
 const color = defineModel<string>('color', { required: true })
 const width = defineModel<number>('width', { required: true })
-/** Bandeja de dados aberta. */
-const dice = defineModel<boolean>('dice', { default: false })
 /** Ferramenta névoa: revelar (true) ou cobrir (false). */
 const fogReveal = defineModel<boolean>('fogReveal', { default: true })
 /** Ferramenta névoa: raio do pincel em casas (`null` = retângulo). */
@@ -414,9 +398,15 @@ const SHAPES: { value: DrawingShape; label: string; icon: IconName }[] = [
 
 const toolButton =
   'hud-btn flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none'
-/** Botões principais: no computador, o ícone com o nome embaixo. */
+/**
+ * Botões principais: no computador, o ícone com o nome embaixo. No celular, mais estreitos,
+ * para a barra caber numa linha só em 360px.
+ */
 const mainButton =
-  'hud-btn flex h-9 min-w-9 items-center justify-center rounded-lg px-2 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:h-12 sm:min-w-14 sm:flex-col sm:gap-1'
+  'hud-btn flex h-9 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:h-12 sm:min-w-14 sm:flex-col sm:gap-1 sm:px-2'
+/** Desfazer e zoom, na mesma linha: estreitos no celular, como os principais. */
+const rowButton =
+  'hud-btn flex h-9 min-w-8 shrink-0 items-center justify-center rounded-lg px-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none sm:min-w-9 sm:px-2'
 const MAIN_LABEL = 'hidden text-[0.7rem] leading-none font-semibold sm:block'
 const toolOn = 'hud-btn-on'
 const SEP = 'hud-sep mx-1 h-6 w-px'

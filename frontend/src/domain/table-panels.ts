@@ -3,6 +3,8 @@
  * ficam guardados em "Mais". Cada pessoa escolhe; a escolha vale para todas as
  * mesas em que ela tem o mesmo papel (Mestre ou jogador) e fica no navegador.
  */
+import type { IconName } from '@/components/ui/AppIcon.vue'
+
 export const TABLE_PANEL_IDS = [
   'pieces',
   'battle',
@@ -41,6 +43,24 @@ export const TABLE_TABS = ['players', 'table'] as const satisfies readonly Table
 export type TableTab = (typeof TABLE_TABS)[number]
 
 export const isTableTab = (id: string | null | undefined): id is TableTab => (TABLE_TABS as readonly (string | null | undefined)[]).includes(id)
+
+/**
+ * Abas do painel Peças, lado a lado com ícone (pedido do autor em 2026-12-14, no lugar das
+ * seções uma embaixo da outra): Personagens, NPCs, Bestiário e Na mesa (todas as peças da
+ * cena). NPCs e Bestiário são só do Mestre; a Criatura avulsa fica embaixo de todas.
+ */
+export type PiecesTab = 'characters' | 'npcs' | 'bestiary' | 'board'
+export const PIECES_TABS: readonly { id: PiecesTab; label: string; icon: IconName; masterOnly: boolean }[] = [
+  { id: 'characters', label: 'Personagens', icon: 'user', masterOnly: false },
+  { id: 'npcs', label: 'NPCs', icon: 'mask', masterOnly: true },
+  { id: 'bestiary', label: 'Bestiário', icon: 'skull', masterOnly: true },
+  { id: 'board', label: 'Na mesa', icon: 'map-pin', masterOnly: false },
+]
+
+/** Abas do painel Peças que a pessoa vê (o jogador: Personagens e Na mesa). */
+export function piecesTabs(isMaster: boolean): { id: PiecesTab; label: string; icon: IconName }[] {
+  return PIECES_TABS.filter((t) => isMaster || !t.masterOnly).map(({ id, label, icon }) => ({ id, label, icon }))
+}
 
 /** Menu da barra que abre cada aba (Ficha ou Mesa); os outros menus são eles mesmos. */
 function parentOf<T extends string>(id: T): T | 'sheet' | 'table' {

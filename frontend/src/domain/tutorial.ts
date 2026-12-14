@@ -179,7 +179,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Escolha o **tipo de ficha**: **Monstro comum** (sem habilidades), **Mini-chefe** (1 habilidade, 1 Pulso por combate) ou **Chefão** (2 a 3 Pulsos; pode ter Pulso de Brasa, Centelha e Brasa).',
       'Preencha **Vitalidade**, **DES** (o teste de iniciativa na batalha), **Defesa** e **Movimento**, os **ataques** (nome, dano e efeito) e as **habilidades**. Em **Efeitos especiais**, marque os da referência e troque o X pelo número.',
       'As **Notas do Mestre** (comportamento, fraquezas, fase 2) e a ficha inteira só você vê.',
-      'Na mesa, abra **Peças**: em **Do bestiário**, toque em **Colocar**. Cada nova peça ganha um número ("Lobo 2").',
+      'Na mesa, abra **Peças**: na aba **Bestiário**, toque em **Colocar**. Cada nova peça ganha um número ("Lobo 2").',
       'Toque na peça para ver a **Ficha**: toque num ataque para rolar o dano e em **Usar** numa habilidade para gastar um Pulso.',
     ],
     tips: [
@@ -205,7 +205,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Na **Ficha de NPC** do RPG Maker: localização, aparência, motivação, segredo, relação com os jogadores e notas. O Importante tem também vários segredos, papel na história, histórico, conexões, ganchos e arco.',
       'Nos outros sistemas, a **Ficha de NPC** tem os campos que o dono do sistema montou (como Atributos, Perícias e Defesa), além das notas e dos ataques.',
       'Se ele luta, abra **Combate (opcional)**: Defesa (no RPG Maker) e ataques (nome, dano e efeito).',
-      'Na mesa, abra **Peças**: em **NPCs**, toque em **Colocar**. Toque na peça para ver a **Ficha de NPC**, num ataque para rolar o dano e, fora do RPG Maker, num Atributo ou numa Perícia para rolar o teste.',
+      'Na mesa, abra **Peças**: na aba **NPCs**, toque em **Colocar**. Toque na peça para ver a **Ficha de NPC**, num ataque para rolar o dano e, fora do RPG Maker, num Atributo ou numa Perícia para rolar o teste.',
     ],
     tips: [
       'Os jogadores veem só a peça: sem a ficha e sem a Vida.',
@@ -241,7 +241,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Andar:** arraste o fundo com o mouse ou o dedo. No computador, também dá para **segurar Espaço** e mover o mouse.',
       '**Zoom:** use a rodinha do mouse, o gesto de pinça com dois dedos ou os botões **−** e **+**.',
       'O botão de **mira** mostra todas as peças de uma vez.',
-      'O menu do app fica guardado no botão do canto superior esquerdo, ao lado do nome da mesa.',
+      'O menu do app fica guardado no botão do canto superior esquerdo (no computador, ao lado do nome da mesa; no celular, o nome não aparece, para os menus caberem).',
       '**Menus de cima:** são só ícones. Pare o mouse em cima de um para ver o nome e o atalho; o aberto fica azul, com um risco embaixo. Os que você menos usa ficam em **Mais** (os três pontinhos). Lá, toque no **alfinete** para deixar um menu na barra ou guardá-lo. **Habilidades**, **Inventário** e **Combate** ficam dentro da **Ficha**, em abas, e os **Jogadores**, dentro da **Mesa**.',
       '**Painéis:** o painel aberto fica à esquerda, o chat fica à direita e o mapa ocupa o meio, sem nada por cima. No computador, arraste a borda de dentro de um painel para mudar a largura (duplo clique volta ao tamanho de sempre). No celular, o painel sobe de baixo.',
     ],
@@ -258,7 +258,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Cada peça é um personagem ou uma criatura no tabuleiro.',
     steps: [
-      'Abra **Peças** (para os jogadores, ela fica em **Mais**, os três pontinhos) e toque num dos seus personagens. Ele aparece no meio da tela.',
+      'Abra **Peças** (para os jogadores, ela fica em **Mais**, os três pontinhos) e, na aba **Personagens**, toque num dos seus. Ele aparece no meio da tela. A aba **Na mesa** lista todas as peças da cena: toque numa para ir até ela.',
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       '**Várias de uma vez (como no Windows):** segure **Ctrl** ou **Shift** e clique nas peças, ou segure e arraste no vazio para fazer um retângulo. No celular, toque numa peça e depois em **Selecionar várias**. Arrastar uma das escolhidas leva todas juntas; **Soltar** desfaz a seleção.',
       'Toque na peça para ver a Vida, a Centelha e a Brasa, centralizar ou tirar do tabuleiro.',
@@ -269,7 +269,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Você pode colocar mais de um personagem. Cada um entra uma vez por mesa; para ter mais, use **Duplicar**.',
       'Só aparecem as fichas do sistema de RPG da mesa. Toque em **Criar uma** para fazer uma ficha já nesse sistema.',
     ],
-    master: 'O Mestre coloca criaturas **do bestiário** ou cria uma na hora (nome e Vida), move qualquer peça e pode **Duplicar** qualquer uma ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre. Em **Peças**, o Mestre coloca também os seus **NPCs** e, no bestiário, filtra entre **Monstro**, **Mini-chefe** e **Chefão**; na **Ficha de NPC** da peça, toque num ataque para rolar o dano.',
+    master: 'Em **Peças**, o Mestre tem também as abas **NPCs** e **Bestiário** (no bestiário, filtra entre **Monstro**, **Mini-chefe** e **Chefão**) e, embaixo de todas as abas, a **Criatura avulsa** (nome e Vida, criada na hora). Ele move qualquer peça e pode **Duplicar** qualquer uma ("Lobo" → "Lobo 2"). A Vida das criaturas e dos NPCs só aparece para o Mestre; na **Ficha de NPC** da peça, toque num ataque para rolar o dano.',
   },
   {
     id: 'combat',
@@ -279,7 +279,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Aplique dano e cura, dê escudo e marque buffs e debuffs nas peças.',
     steps: [
-      'Toque na peça e em **Combate**, no cartão dela: a **Ficha** abre na aba **Combate** (ou aperte **X**). Criaturas, NPCs e os personagens dos outros também abrem a Ficha, só com o Combate.',
+      'Toque na peça e abra a **Ficha** na aba **Combate** (ou aperte **X**). Com a aba aberta, tocar noutra peça do mapa troca a Ficha para ela. Criaturas, NPCs e os personagens dos outros também abrem a Ficha, só com o Combate.',
       '**Dano:** digite quantos pontos e toque em **Dano**. O **escudo** absorve primeiro; o que sobrar sai da Vida. **Cura** devolve Vida até o máximo. Qualquer pessoa da mesa dá dano e cura em qualquer peça, até nos monstros.',
       '**Escudo:** use **−** e **+** ou digite o valor (só o dono da peça e o Mestre). Ele aparece em cinza logo depois da barra de Vida.',
       '**Efeitos:** toque em **Efeito** e escolha um **ícone** (ele traz o nome e se é bom ou ruim; dá para mudar). Depois, se quiser, ponha a **Duração** em turnos e o **dano ou cura por turno**, e toque em **Pôr efeito**. Quem põe decide os números.',
@@ -305,6 +305,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Quando o Mestre pede a iniciativa, aparece a barra da batalha embaixo com **Rolar iniciativa**: toque para rolar o teste do seu personagem (no RPG Maker, de **DES**). O resultado vai para o chat.',
       'Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**; no empate, o maior dado vai antes. A barra passa a mostrar **Rodada · Vez de…**, e a peça da vez ganha um anel tracejado.',
+      'Na fila do painel **Batalha**, cada personagem tem a cor do jogador dono (a mesma do chat); as criaturas ficam em **vermelho** e os NPCs em **laranja**.',
       'Na sua vez, faça a sua ação e toque em **Finalizar ação**. A vez passa para o próximo.',
       'Depois do último da fila, a próxima rodada começa sozinha.',
       'Efeitos por turno (**Sangrando**, **Envenenado**, **Regenerando**…) agem no começo do turno de quem os tem, e o chat conta o que aconteceu. A duração conta os turnos dessa peça.',
@@ -389,7 +390,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
     tips: ['A névoa esconde só a imagem: não é uma trava. Combine com a mesa não espiar pelo código da página.'],
     master:
-      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. No cartão de cada peça, **Visão** escolhe quantas casas ela enxerga na névoa (**Só a peça**, 2, 4, 6, 8, 12 ou 20, ou outro valor em **Outro**). **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
+      'No painel **Cenas** (o mapa dobrado): **Criar** uma cena nova, **Abrir** para montar mapa, peças e névoa sem os jogadores verem, **Levar jogadores** para escolher quem vai para ela (cada jogador vê uma cena só; o grupo pode se separar) e **Mostrar a todos** para levar todo mundo. Cada cena guarda a sua configuração: as peças não mudam de cena sozinhas. Na barra de baixo, a ferramenta **Névoa** liga/desliga a névoa, **Revelar** ou **Cobrir** arrastando um retângulo ou pintando com o **pincel** (pequeno, médio ou grande) e **Cobrir tudo**. Com a névoa ligada, o cartão de cada peça mostra a **Visão**: arraste a barra para escolher quantas casas ela enxerga (de **Só a peça** até 60). **Paredes** (dentro de **Névoa**) põe obstáculos que cortam a visão: veja o tema **Paredes**. **Cobrir tudo** também faz os jogadores esquecerem o que já tinham visto. Você vê através da névoa; os jogadores não.',
   },
   {
     id: 'walls',
@@ -400,7 +401,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'Com a névoa ligada, cada peça enxerga em volta dela. Paredes cortam essa visão: o que está atrás fica escondido.',
     steps: [
       'As paredes só valem com a **névoa ligada** (ferramenta **Névoa**, botão **Névoa ligada**).',
-      'Dê visão às peças: toque na peça e, no cartão, escolha em **Visão** quantas casas ela enxerga (**Só a peça**, 2, 4, 6, 8, 12 ou 20) ou digite outro valor em **Outro** (até 60). Ao passar o mouse num botão, o círculo da visão aparece no mapa. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
+      'Dê visão às peças (com a névoa ligada): toque na peça e, no cartão, arraste a barra da **Visão** (de **Só a peça** até 60 casas) ou digite o número ao lado. Enquanto arrasta, o círculo da visão aparece no mapa; ao soltar, fica salvo. Sem Visão, a peça só vê a si mesma e a parede não muda nada.',
       'Na barra de baixo, toque em **Névoa** e depois em **Paredes**.',
       'Arraste no tabuleiro de uma ponta a outra para pôr uma parede (ela encaixa nos cantos e no meio das casas). Toque numa parede para tirar; **Tirar todas** limpa a cena.',
       'Para testar, toque em **Ver como jogador**: você passa a ver a névoa como os jogadores. Mova a peça e veja a parede esconder o que está atrás. **Sair** volta ao normal.',
@@ -466,8 +467,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     summary: 'O chat guarda a conversa e todas as rolagens da mesa.',
     steps: [
       'Escreva e aperte **Enter** (ou toque em enviar).',
-      'O jeito mais rápido de rolar: toque em **Dados** na barra de baixo, escolha **quantos dados** (− e +) e **de quantos lados** (d4 a d100) e toque em **Rolar**.',
-      'No chat, toque num dado rápido (**d4** a **d100**) ou escreva a fórmula: `2d6+3`, `/r 1d20+5 Ataque`. Para rolar a mesma coisa várias vezes, ponha o número e `#` na frente: `3#1d20+3` mostra três resultados.',
+      'No chat, toque num dado rápido (**d4**, **d6**, **d8**, **d10**, **d12** ou **d20**) ou escreva a fórmula: `2d6+3`, `3d6`, `1d100`, `/r 1d20+5 Ataque`. Para rolar a mesma coisa várias vezes, ponha o número e `#` na frente: `3#1d20+3` mostra três resultados.',
       'Em **Rolar como**, embaixo dos dados, escolha se a rolagem sai em seu nome (**Você**) ou no de um personagem.',
       'Os botões abaixo dos dados são as **rolagens rápidas** do sistema da mesa (quando o sistema tiver). Toque em **Esconder dados** (ao lado de **Rolar como**) para esconder ou mostrar essa área.',
       'No alto do chat, a aba **Dados** mostra só as rolagens, uma embaixo da outra; a aba **Chat** volta para a conversa. Trocar de aba não perde onde você estava.',
@@ -504,7 +504,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Veja quem faz parte da mesa e quem está com ela aberta agora.',
     steps: [
-      'Abra o menu **Mesa** (a engrenagem) e toque na aba **Jogadores** (ou aperte **J**). No computador, as bolinhas com as iniciais no alto, à direita (quem está com a mesa aberta agora), também abrem essa aba. A **bolinha verde** mostra quem está online.',
+      'Abra o menu **Mesa** (a engrenagem) e toque na aba **Jogadores** (ou aperte **J**). A **bolinha verde** mostra quem está com a mesa aberta agora.',
       'O selo **Mestre** mostra quem conduz a mesa.',
       'Embaixo de cada nome aparecem as peças da pessoa no tabuleiro.',
     ],

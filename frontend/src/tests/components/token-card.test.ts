@@ -32,9 +32,9 @@ const base: BoardToken = {
   effects: [],
 }
 
-function mountCard(token: Partial<BoardToken> = {}, props: Partial<{ isMaster: boolean; canControl: boolean; showHp: boolean }> = {}) {
+function mountCard(token: Partial<BoardToken> = {}, props: Partial<{ isMaster: boolean; canControl: boolean; showHp: boolean; fogOn: boolean }> = {}) {
   return mount(TokenCard, {
-    props: { token: { ...base, ...token }, ownerName: 'Mestre', isMine: true, canControl: true, showHp: true, isMaster: true, ...props },
+    props: { token: { ...base, ...token }, ownerName: 'Mestre', isMine: true, canControl: true, showHp: true, isMaster: true, fogOn: true, ...props },
     global: { stubs: { RouterLink: true } },
   })
 }
@@ -74,21 +74,15 @@ describe('TokenCard — morte', () => {
 })
 
 describe('TokenCard — combate', () => {
-  test('o combate fica na Ficha: o cartão mostra os efeitos como ícones e o botão Combate', async () => {
+  test('o combate fica só na Ficha: o cartão não tem dano, efeitos nem o botão Combate', () => {
     const wrapper = mountCard({
       hp: 4,
       effects: [{ id: 'e1', name: 'Sangrando', kind: 'DEBUFF', icon: 'bleed', maxHp: 0, maxSpark: 0, test: null, perTurn: -3, turns: 3 }],
     })
     expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="effect-e1"]').attributes('data-tip')).toBe('Sangrando - 3 turnos')
-    await wrapper.get('[data-testid="token-open-combat"]').trigger('click')
-    expect(wrapper.emitted('combat')).toHaveLength(1)
-  })
-
-  test('o botão Combate aparece para todos (qualquer um dá dano, cura e efeitos)', () => {
-    const wrapper = mountCard({ hp: 4 }, { isMaster: false, canControl: false, showHp: false })
-    expect(wrapper.find('[data-testid="token-open-combat"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Nenhum efeito.')
+    expect(wrapper.find('[data-testid="effect-e1"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="token-open-combat"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Combate')
   })
 })
 
@@ -138,19 +132,37 @@ describe('TokenCard — cópias', () => {
 })
 
 describe('TokenCard — visão na névoa', () => {
-  test('o Mestre escolhe a visão nos botões prontos; o texto mostra casas e metros', async () => {
+  test('o Mestre arrasta a barra (0 a 60): o mapa mostra a prévia e, ao soltar, a visão é salva', async () => {
     const wrapper = mountCard({ hp: 4, vision: 6 })
+    const slider = wrapper.get<HTMLInputElement>('[data-testid="token-vision-slider"]')
     expect(wrapper.get('[data-testid="token-vision-label"]').text()).toBe('6 casas (9 m)')
-    expect(wrapper.get('[data-testid="token-vision-6"]').attributes('aria-pressed')).toBe('true')
-    await wrapper.get('[data-testid="token-vision-12"]').trigger('click')
-    await wrapper.get('[data-testid="token-vision-none"]').trigger('click')
-    expect(wrapper.emitted('update')).toEqual([[{ vision: 12 }], [{ vision: null }]])
+    expect(slider.attributes('max')).toBe('60')
+    expect(slider.element.value).toBe('6')
+
+    slider.element.value = '12'
+    await slider.trigger('input')
+    // Enquanto arrasta: o texto acompanha e o mapa mostra o círculo, sem salvar
+    expect(wrapper.get('[data-testid="token-vision-label"]').text()).toBe('12 casas (18 m)')
+    expect(wrapper.emitted('preview-vision')).toEqual([[12]])
+    expect(wrapper.emitted('update')).toBeUndefined()
+
+    await slider.trigger('change')
+    expect(wrapper.emitted('update')).toEqual([[{ vision: 12 }]])
+    expect(wrapper.emitted('preview-vision')).toEqual([[12], [undefined]])
   })
 
-  test('outro valor no campo: vale de 1 a 60; fora disso o campo volta ao que era', async () => {
+  test('no começo da barra (0): só a peça', async () => {
+    const wrapper = mountCard({ hp: 4, vision: 6 })
+    const slider = wrapper.get<HTMLInputElement>('[data-testid="token-vision-slider"]')
+    slider.element.value = '0'
+    await slider.trigger('input')
+    await slider.trigger('change')
+    expect(wrapper.emitted('update')).toEqual([[{ vision: null }]])
+  })
+
+  test('o número ao lado da barra: vale de 0 a 60; fora disso volta ao que era', async () => {
     const wrapper = mountCard({ hp: 4, vision: 15 })
     const input = wrapper.get<HTMLInputElement>('[data-testid="token-vision-custom"]')
-    // 15 não é uma escolha pronta: aparece no campo
     expect(input.element.value).toBe('15')
     await input.setValue('30')
     await input.setValue('99')
@@ -158,18 +170,23 @@ describe('TokenCard — visão na névoa', () => {
     expect(wrapper.emitted('update')).toEqual([[{ vision: 30 }]])
   })
 
-  test('passar o mouse numa escolha mostra a prévia no mapa; sair apaga', async () => {
-    const wrapper = mountCard({ hp: 4 })
-    await wrapper.get('[data-testid="token-vision-8"]').trigger('mouseenter')
-    await wrapper.get('[role="group"]').trigger('mouseleave')
-    expect(wrapper.emitted('preview-vision')).toEqual([[8], [undefined]])
-    expect(wrapper.emitted('update')).toBeUndefined()
+  test('a visão salva chega: a barra mostra o valor novo', async () => {
+    const wrapper = mountCard({ hp: 4, vision: 6 })
+    const slider = wrapper.get<HTMLInputElement>('[data-testid="token-vision-slider"]')
+    slider.element.value = '20'
+    await slider.trigger('input')
+    await wrapper.setProps({ token: { ...base, hp: 4, vision: 8 } })
+    expect(wrapper.get('[data-testid="token-vision-label"]').text()).toBe('8 casas (12 m)')
   })
 
-  test('sem visão própria: "Só a peça" escolhido', () => {
+  test('sem visão própria: "Só a peça", com a barra no começo', () => {
     const wrapper = mountCard({ hp: 4 })
     expect(wrapper.get('[data-testid="token-vision-label"]').text()).toBe('Só a peça')
-    expect(wrapper.get('[data-testid="token-vision-none"]').attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get<HTMLInputElement>('[data-testid="token-vision-slider"]').element.value).toBe('0')
+  })
+
+  test('sem névoa na cena, a Visão não aparece (sem névoa, todos veem tudo)', () => {
+    expect(mountCard({ hp: 4 }, { fogOn: false }).find('[data-testid="token-vision"]').exists()).toBe(false)
   })
 
   test('o jogador não vê o controle de visão', () => {

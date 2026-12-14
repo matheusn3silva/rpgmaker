@@ -8,6 +8,7 @@ import {
   isTableTab,
   nextPanel,
   panelTip,
+  piecesTabs,
   readPinned,
   splitPanels,
   togglePinned,
@@ -130,5 +131,20 @@ describe('barra de cima', () => {
   it('o chat fica no canto em todas as telas (e é um dos menus do canto do computador)', () => {
     expect(TOPBAR_CORNER).toEqual(['chat'])
     expect(TOPBAR_CORNER.every((id) => TOPBAR_ASIDE.includes(id))).toBe(true)
+  })
+})
+
+describe('abas do painel Peças (pedido do autor, 2026-12-14)', () => {
+  it('o Mestre: Personagens, NPCs, Bestiário e Na mesa, cada uma com ícone', () => {
+    expect(piecesTabs(true).map((t) => [t.id, t.label, t.icon])).toEqual([
+      ['characters', 'Personagens', 'user'],
+      ['npcs', 'NPCs', 'mask'],
+      ['bestiary', 'Bestiário', 'skull'],
+      ['board', 'Na mesa', 'map-pin'],
+    ])
+  })
+
+  it('o jogador: só Personagens e Na mesa (NPCs e Bestiário são do Mestre)', () => {
+    expect(piecesTabs(false).map((t) => t.id)).toEqual(['characters', 'board'])
   })
 })

@@ -158,14 +158,8 @@ export function visionLabel(vision: number | null, metersPerCell: number): strin
 export const TOKEN_VISION = { min: 1, max: 60 } as const
 
 /**
- * Escolhas prontas da visão no cartão da peça (pedido do autor em 2026-12-13, no lugar
- * do − e +): só a peça e os raios mais usados, em casas. Outro valor vai no campo ao lado.
- */
-export const VISION_CHOICES: readonly (number | null)[] = [null, 2, 4, 6, 8, 12, 20]
-
-/**
- * Raio digitado no campo "Outro": vazio ou 0 = só a peça (`null`); inteiro de 1 a 60 =
- * esse raio; qualquer outra coisa = `undefined` (não muda nada).
+ * Raio da barra de arrastar (ou do número ao lado dela) no cartão da peça: vazio ou 0 = só a
+ * peça (`null`); inteiro de 1 a 60 = esse raio; qualquer outra coisa = `undefined` (não muda nada).
  */
 export function typedVision(value: unknown): number | null | undefined {
   const text = String(value ?? '').trim()

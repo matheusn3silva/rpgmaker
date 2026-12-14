@@ -2,11 +2,15 @@ import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
-import type { BoardCombat, BoardToken } from '@/types/table.types'
+import type { BoardCombat, BoardToken, TableMember } from '@/types/table.types'
 
 const token = (id: number, name: string, over: Partial<BoardToken> = {}) => ({ id, name, ownerId: 1, dead: false, character: null, ...over }) as BoardToken
 /** Iris é do jogador 7; Lobo e Corvo, do Mestre (1). */
 const tokens = [token(1, 'Iris', { ownerId: 7 }), token(2, 'Lobo'), token(3, 'Corvo', { dead: true })]
+const members: TableMember[] = [
+  { userId: 1, name: 'Ana', role: 'MESTRE', isMe: true },
+  { userId: 7, name: 'Bruno', role: 'JOGADOR', isMe: false },
+]
 const combat: BoardCombat = {
   round: 1,
   turn: 0,
@@ -28,12 +32,29 @@ const rolling: BoardCombat = {
   ],
 }
 
-function mountPanel(props: Partial<{ combat: BoardCombat | null; isMaster: boolean; canEnd: boolean; myId: number }> = {}) {
+function mountPanel(props: Partial<{ combat: BoardCombat | null; isMaster: boolean; canEnd: boolean; myId: number; tokens: BoardToken[] }> = {}) {
   return mount(BattlePanel, {
-    props: { combat, tokens, isMaster: true, canEnd: true, myId: 1, testRule: 'D20_TABELA' as const, ...props },
+    props: { combat, tokens, isMaster: true, canEnd: true, myId: 1, testRule: 'D20_TABELA' as const, members, ...props },
     global: { stubs: { Teleport: true } },
   })
 }
+
+describe('BattlePanel — cores da fila', () => {
+  test('personagem na cor do jogador com o nome dele; criatura vermelha; NPC laranja', () => {
+    const iris = token(1, 'Iris', { ownerId: 7, character: { id: 9 } as BoardToken['character'] })
+    const rhys = token(2, 'Capitão Rhys', { npc: { id: 3, imageUrl: null } as BoardToken['npc'] })
+    const wrapper = mountPanel({ tokens: [iris, rhys] })
+    const rows = wrapper.findAll('[data-testid="combatant"]')
+    expect(rows.map((r) => r.get('[data-testid="combatant-who"]').text())).toEqual(['Bruno', 'NPC'])
+    expect(rows.map((r) => r.attributes('style'))).toEqual([
+      expect.stringContaining('var(--chat-1)'),
+      expect.stringContaining('var(--c-ember)'),
+    ])
+    const lobo = mountPanel({ tokens: [token(1, 'Lobo')] }).get('[data-testid="combatant"]')
+    expect(lobo.get('[data-testid="combatant-who"]').text()).toBe('Criatura')
+    expect(lobo.attributes('style')).toContain('var(--c-danger)')
+  })
+})
 
 describe('BattlePanel', () => {
   test('sem batalha: o Mestre marca quem entra (as vivas) e pede a iniciativa', async () => {

@@ -154,6 +154,14 @@
   color-scheme: light;
 }
 
+/* Fileiras que rolam para o lado (menus da Mesa no celular) sem a barra de rolagem aparecendo */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Dados da Mesa: rolando (chacoalha) e caindo na mesa (quica e para). Só com movimento permitido (motion-safe). */
 @theme {
   --animate-dice-roll: dice-roll 0.32s ease-in-out infinite;

@@ -3,17 +3,11 @@ import { describe, expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import TableTopBar from '@/components/table/TableTopBar.vue'
 import type { TablePanelId } from '@/domain/table-panels'
-import type { TableMember } from '@/types/table.types'
 
 const panels: { value: TablePanelId; label: string; icon: 'layers' | 'message' | 'settings' | 'users' }[] = [
   { value: 'pieces', label: 'Peças', icon: 'layers' },
   { value: 'chat', label: 'Chat', icon: 'message' },
   { value: 'table', label: 'Mesa', icon: 'settings' },
-]
-const members: TableMember[] = [
-  { userId: 1, name: 'Ana', role: 'MESTRE', isMe: true },
-  { userId: 2, name: 'Bruno', role: 'JOGADOR', isMe: false },
-  { userId: 3, name: 'Caio', role: 'JOGADOR', isMe: false },
 ]
 
 function setup(extra: Record<string, unknown> = {}) {
@@ -27,8 +21,6 @@ function setup(extra: Record<string, unknown> = {}) {
       open: null,
       chatOpen: true,
       badges: {},
-      members,
-      online: [1, 3],
       ...extra,
     },
     attachTo: document.body,
@@ -51,13 +43,15 @@ describe('TableTopBar — barra de cima da Mesa', () => {
     wrapper.unmount()
   })
 
-  test('à direita: quem está na mesa agora (bolinhas com a inicial) abre Jogadores', async () => {
+  test('no celular, sem o nome da mesa (os menus cabem); desconectado, um ponto no menu', () => {
+    expect(setup().get('[data-testid="topbar-title"]').classes()).toContain('max-sm:hidden')
+    expect(setup().find('[data-testid="topbar-connecting"]').exists()).toBe(false)
+    expect(setup({ connected: false }).get('[data-testid="topbar-connecting"]').classes()).toContain('sm:hidden')
+  })
+
+  test('sem as bolinhas de quem está online (ficam na Mesa, aba Jogadores)', () => {
     const wrapper = setup()
-    const players = wrapper.get('[data-testid="topbar-players"]')
-    expect(players.text().replace(/\s+/g, '')).toBe('AC')
-    expect(players.attributes('aria-label')).toBe('Jogadores: 2 pessoas na mesa agora')
-    await players.trigger('click')
-    expect(wrapper.emitted('toggle')).toEqual([['players']])
+    expect(wrapper.find('[data-testid="topbar-players"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -81,7 +75,6 @@ describe('TableTopBar — barra de cima da Mesa', () => {
     // O chat some da fileira em todas as telas: no celular também fica no canto
     expect(bar.get('button[aria-label="Chat"]').classes()).toContain('hidden')
     expect(wrapper.get('[data-testid="topbar-chat"]').classes()).not.toContain('max-sm:hidden')
-    expect(wrapper.get('[data-testid="topbar-players"]').classes()).toContain('max-sm:hidden')
     expect(wrapper.get('[data-testid="topbar-table"]').classes()).toContain('max-sm:hidden')
 
     await bar.get('button[aria-label="Peças"]').trigger('click')

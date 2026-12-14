@@ -23,8 +23,6 @@
           :open="barPanelOf(panel)"
           :chat-open="chatOpen"
           :badges="panelBadges"
-          :members="table.members"
-          :online="online"
           @open-menu="openMenu"
           @toggle="togglePanel"
         />
@@ -149,6 +147,7 @@
             :can-end="canEndMyTurn"
             :my-id="myId"
             :test-rule="table.system.testRule"
+            :members="table.members"
             :busy="busyKey === 'battle'"
             @close="panel = null"
             @start="startBattle"
@@ -242,7 +241,7 @@
               <DiceRollOverlay v-if="diceShow" :show="diceShow" :still="diceStill" :motion="motionAllowed" @close="hideDice" @motion="showDiceMotion" />
 
               <!-- Rolagens que chegam com o chat fechado -->
-              <ol v-if="!chatOpen && popups.length" class="absolute right-3 z-35 flex w-72 flex-col gap-2" :class="diceOpen ? 'bottom-60 sm:bottom-40' : 'bottom-24'" aria-live="polite">
+              <ol v-if="!chatOpen && popups.length" class="absolute right-3 bottom-24 z-35 flex w-72 flex-col gap-2" aria-live="polite">
                 <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
                   <p class="mb-1 truncate text-xs text-fg-muted">
                     <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
@@ -285,13 +284,15 @@
                     Soltar
                   </button>
                 </div>
+                <!-- relative z-10: o cartão arrastado fica solto (fixed) e não pode ficar por baixo da barra da batalha -->
                 <TokenCard
                   v-if="selected && selection.length <= 1"
-                  class="sm:self-start"
+                  class="relative z-10 sm:self-start"
                   :token="selected"
                   :owner-name="ownerName(selected.ownerId)"
                   :is-mine="selected.ownerId === authStore.user?.id"
                   :is-master="isMaster"
+                  :fog-on="table.board.fog.enabled"
                   :can-control="canControl(selected)"
                   :show-hp="hpVisible(selected, canControl(selected))"
                   :creature="selectedCreature"
@@ -301,7 +302,6 @@
                   @close="selectedToken = null"
                   @center="centerOnToken(selected)"
                   @update="(input) => updateToken(selected!.id, input)"
-                  @combat="openCombat(selected!)"
                   @death="(dead) => setDeath(selected!.id, dead)"
                   @remove="removeToken(selected)"
                   @duplicate="copyToken(selected)"
@@ -328,7 +328,6 @@
                   v-model:shape="drawShape"
                   v-model:color="drawColor"
                   v-model:width="drawWidth"
-                  v-model:dice="diceOpen"
                   v-model:fog-reveal="fogReveal"
                   v-model:fog-brush="fogBrush"
                   v-model:fog-preview="fogPreview"
@@ -340,9 +339,7 @@
                   :map-busy="busyKey === 'map'"
                   :fog-enabled="table.board.fog.enabled"
                   :wall-count="table.board.walls.length"
-                  :rolling="rolling"
                   :can-undo="undoStack.length > 0"
-                  @roll-dice="rollTray"
                   @undo="undoDrawing"
                   @zoom="zoom"
                   @fit="fitAll"
@@ -527,7 +524,7 @@ import { canEraseDrawing, DRAW_COLORS, DRAW_WIDTHS } from '@/domain/drawing'
 import { isTypingTarget, isUndoShortcut, pushUndo, replaceUndoId, type DrawingUndo } from '@/domain/drawing-history'
 import type { RulerLine } from '@/domain/ruler'
 import { readImageAspect } from '@/utils/image'
-import { pendingFaces, RESULT_MS, rollFaces, rollLines, trayFormula, TUMBLE_MS } from '@/domain/dice-tray'
+import { RESULT_MS, rollFaces, rollLines, TUMBLE_MS } from '@/domain/dice-tray'
 import { skillUseProblem } from '@/domain/skill-use'
 import { isBrush, pushFogShape } from '@/domain/fog'
 import { newlyRevealed } from '@/domain/contents'
@@ -1557,11 +1554,8 @@ async function roll(input: RollInput): Promise<boolean> {
 
 // ── Dados rolando (animação) ────────────────────────────────
 
-const diceOpen = ref(false)
 const diceShow = ref<DiceShow | null>(null)
 let diceKey = 0
-/** Até quando os dados da bandeja ficam rolando, no mínimo (mesmo que o servidor responda antes). */
-let tumbleUntil = 0
 let diceTimer = 0
 /** Aparelho com "reduzir movimento": os dados param na hora, até a pessoa tocar em "Ver animação". */
 const { still: diceStill, motionAllowed, allowMotion } = useReducedMotion()
@@ -1572,23 +1566,13 @@ function hideDice() {
 }
 onBeforeUnmount(() => clearTimeout(diceTimer))
 
-/** Bandeja: os dados já começam a rolar enquanto o servidor sorteia. */
-async function rollTray(count: number, sides: number) {
-  clearTimeout(diceTimer)
-  tumbleUntil = Date.now() + (diceStill.value ? 0 : TUMBLE_MS)
-  diceShow.value = { key: ++diceKey, title: 'Você', label: trayFormula(count, sides), faces: pendingFaces(count, sides), total: null, outcome: null, damage: null, rolling: true }
-  if (!(await roll({ formula: trayFormula(count, sides) })) && diceShow.value?.rolling) hideDice()
-}
-
 /** Toda rolagem nova (minha ou de outra pessoa) passa rolando pelo meio da mesa e para no resultado. */
 function animateRoll(message: ChatMessage) {
   if (!message.roll) return
   const faces = rollFaces(message.roll)
   if (!faces.length) return
-  const alreadyRolling = diceShow.value?.rolling === true
-  const wait = diceStill.value ? 0 : alreadyRolling ? Math.max(0, tumbleUntil - Date.now()) : TUMBLE_MS * 0.7
   land({
-    key: alreadyRolling ? diceShow.value!.key : ++diceKey,
+    key: ++diceKey,
     title: message.characterName ?? message.authorName,
     label: message.text,
     faces,
@@ -1597,7 +1581,7 @@ function animateRoll(message: ChatMessage) {
     outcome: message.roll.test?.outcome ?? null,
     damage: message.roll.damage?.total ?? null,
     rolling: true,
-  }, wait)
+  }, diceStill.value ? 0 : TUMBLE_MS * 0.7)
 }
 
 /** Dados rolando por `wait` ms; depois param no resultado e somem sozinhos. */
@@ -1661,11 +1645,14 @@ watch(sheetPanelOpen, (open) => {
   else if (!choices.some((t) => t.id === sheetTokenId.value)) sheetTokenId.value = sheetOptions.value[0]?.id ?? null
 })
 
-/** Botão Combate do cartão da peça: a Ficha dela, na aba Combate. */
-function openCombat(token: BoardToken) {
-  sheetTokenId.value = token.id
-  panel.value = 'combat'
-}
+/**
+ * Com a Ficha aberta na aba Combate, tocar noutra peça do mapa troca a Ficha para ela
+ * (o combate saiu do cartão da peça e fica só na Ficha, pedido do autor em 2026-12-14).
+ */
+watch(selectedToken, (id) => {
+  if (panel.value !== 'combat' || id === null) return
+  if ([...sheetOptions.value, ...sheetOthers.value].some((t) => t.id === id)) sheetTokenId.value = id
+})
 
 watch([sheetTokenId, sheetPanelOpen], () => {
   if (sheetPanelOpen.value) void loadSheet()

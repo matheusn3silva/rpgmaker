@@ -11,7 +11,6 @@ import {
   pushFogShape,
   TOKEN_VISION,
   typedVision,
-  VISION_CHOICES,
   visionLabel,
   visionRadius,
 } from '@/domain/fog'
@@ -79,11 +78,9 @@ describe('visão das peças', () => {
     expect(visionLabel(null, 1.5)).toBe('Só a peça')
   })
 
-  it('visão: escolhas prontas e o campo "Outro" (vazio ou 0 = só a peça)', () => {
-    // Escolhas prontas: só a peça e os raios mais usados, dentro do limite
-    expect(VISION_CHOICES[0]).toBeNull()
-    expect(VISION_CHOICES.every((v) => v === null || (v >= TOKEN_VISION.min && v <= TOKEN_VISION.max))).toBe(true)
-    // Campo "Outro": vazio ou 0 = só a peça; fora do limite ou quebrado = não muda
+  it('visão da barra (ou do número ao lado): vazio ou 0 = só a peça; de 1 a 60', () => {
+    expect(TOKEN_VISION.max).toBe(60)
+    // Fora do limite ou quebrado = não muda
     expect(typedVision('')).toBeNull()
     expect(typedVision('0')).toBeNull()
     expect(typedVision(' 15 ')).toBe(15)
