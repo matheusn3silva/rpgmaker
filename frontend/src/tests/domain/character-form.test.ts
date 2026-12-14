@@ -152,3 +152,19 @@ describe('tipo da habilidade', () => {
     expect(toSkillPayload(draft)).toMatchObject({ type: 'ATIVA_MOVIMENTO', name: 'Salto' })
   })
 })
+
+describe('status editáveis (o cálculo vale só na criação)', () => {
+  test('ficha nova: sem status no formulário nem no envio (o servidor calcula)', () => {
+    const form = emptyForm()
+    expect(form.status).toBeNull()
+    const payload = toCharacterPayload(form, {}) as Record<string, unknown>
+    for (const key of ['status', 'vitality', 'spark', 'embers', 'soul', 'movement']) expect(payload).not.toHaveProperty(key)
+  })
+
+  test('ficha salva: traz os status e envia os valores editados (inteiros, entre 0 e o máximo)', () => {
+    const form = formFromCharacter(character)
+    expect(form.status).toEqual({ vitality: 18, spark: 14, embers: 1, soul: 0, movement: 1 })
+    form.status = { ...form.status!, vitality: 25.7, soul: -4 }
+    expect(toCharacterPayload(form, {})).toMatchObject({ vitality: 25, spark: 14, embers: 1, soul: 0, movement: 1 })
+  })
+})

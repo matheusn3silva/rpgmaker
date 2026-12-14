@@ -24,7 +24,35 @@
 
     <section>
       <SectionTitle>Status</SectionTitle>
-      <p class="-mt-1 mb-4 text-xs text-fg-muted">Vida, Centelha, Brasa, Alma e Movimento saem dos atributos e são calculados sozinhos.</p>
+      <!-- Ficha já criada (ou importada): os status são editados à mão; o cálculo é só uma sugestão -->
+      <template v-if="form.status">
+        <div class="-mt-1 mb-4 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-fg-muted">
+            Depois da criação, Vida, Centelha, Brasa, Alma e Movimento são seus: mude quando o personagem evoluir.
+            Mudar os atributos não recalcula.
+          </p>
+          <BaseButton variant="ghost" size="sm" data-testid="use-calculation" @click="useCalculation">Usar o cálculo dos atributos</BaseButton>
+        </div>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="editable-status">
+          <BaseInput
+            v-for="key in editableKeys"
+            :key="key"
+            v-model="form.status[key]"
+            :label="STATUS_LABELS[key]"
+            type="number"
+            :min="0"
+            :max="MAX_STATUS_VALUE"
+            :hint="`Pelo cálculo: ${calculated[key]}`"
+            :data-testid="`status-${key}`"
+          />
+          <CalculatedStat label="Dano Extra" formula="FOR + TAM" :value="damageBonusLabel(preview.combat.damageBonus)" />
+          <BaseInput v-model="form.initiative" label="Iniciativa" type="number" />
+        </div>
+      </template>
+      <template v-else>
+      <p class="-mt-1 mb-4 text-xs text-fg-muted">
+        Na criação, Vida, Centelha, Brasa, Alma e Movimento saem dos atributos. Depois de salvar, você pode mudá-los à mão.
+      </p>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <CalculatedStat label="Vida" formula="(CON + TAM) ÷ 2" :value="preview.vitality" tone="text-vitality" />
         <CalculatedStat
@@ -48,12 +76,14 @@
         <CalculatedStat label="Dano Extra" formula="FOR + TAM" :value="damageBonusLabel(preview.combat.damageBonus)" />
         <BaseInput v-model="form.initiative" label="Iniciativa" type="number" />
       </div>
+      </template>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import SectionTitle from '@/components/ui/SectionTitle.vue'
 import CalculatedStat from './CalculatedStat.vue'
@@ -70,6 +100,7 @@ import {
   soul,
 } from '@/domain/derived-stats'
 import { ARCHETYPE_PRIMARY_ATTRIBUTE, SPARK_FORMULA_LABEL } from '@/utils/spark'
+import { calculatedStatus, EDITABLE_STATUS_KEYS, MAX_STATUS_VALUE, needsArchetype, STATUS_LABELS } from '@/domain/editable-status'
 import type { CharacterForm } from '@/domain/character-form'
 import type { CharacterAttributes, RPGClass } from '@/types/character.types'
 
@@ -88,6 +119,16 @@ const preview = computed(() => ({
   movement: movement(form.value),
   combat: damageBonus(form.value),
 }))
+
+/** O cálculo pelos atributos (sugestão depois da criação). */
+const calculated = computed(() => calculatedStatus(props.selectedClass?.archetype ?? null, form.value))
+
+/** Centelha e Brasa só aparecem com uma classe. */
+const editableKeys = computed(() => EDITABLE_STATUS_KEYS.filter((key) => props.selectedClass || !needsArchetype(key)))
+
+function useCalculation() {
+  form.value.status = { ...calculated.value }
+}
 
 /** Destaca os campos que entram no cálculo da Centelha. */
 function isSparkAttribute(key: keyof CharacterAttributes) {

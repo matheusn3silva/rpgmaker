@@ -5,7 +5,7 @@ import {
   DEFAULT_ATTRIBUTE_VALUE,
   DEFAULT_STATUS,
 } from './domain/attributes'
-import { calculatedStatus } from './domain/derived-stats'
+import { calculatedStatus, resolveStatus, type EditableStatus } from './domain/derived-stats'
 import { normalizeNpc } from './domain/npc-sheet'
 import { readBaseParts } from '../systems/domain/base-parts'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
@@ -50,11 +50,14 @@ export class CharacterMapper {
     ) as unknown as AttributeValues
   }
 
-  /** A Iniciativa é digitada; Vida, Centelha, Brasa, Alma e Movimento saem dos atributos. */
-  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null) {
+  /**
+   * A Iniciativa é digitada. Vida, Centelha, Brasa, Alma e Movimento: o que veio no pedido ou `base`
+   * (na criação, o cálculo pelos atributos; na edição, o valor salvo). Ver `resolveStatus`.
+   */
+  static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null, base?: EditableStatus) {
     return {
       initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
-      ...calculatedStatus(archetype, CharacterMapper.toAttributes(dto)),
+      ...resolveStatus(dto, base ?? calculatedStatus(archetype, CharacterMapper.toAttributes(dto)), archetype !== null),
     }
   }
 

@@ -49,6 +49,7 @@
           <dd class="text-lg font-bold text-fg tabular-nums">{{ s.value }}</dd>
         </div>
       </dl>
+      <SheetStatusEditor v-if="sheet.status" :status="sheet.status" :busy="rolling" @save="$emit('sheet-status', $event)" />
 
       <!-- NPC: a ficha de NPC (segredos, notas) — este painel só abre para o dono e o Mestre -->
       <details v-if="sheet.npc" class="mt-3 rounded-lg border border-line" open>
@@ -191,8 +192,10 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import FloatingPanel from './FloatingPanel.vue'
 import ResourceBar from './ResourceBar.vue'
 import SheetPicker from './SheetPicker.vue'
+import SheetStatusEditor from './SheetStatusEditor.vue'
 import { proficienciesApi } from '@/api/proficiencies.api'
 import { damageBonusLabel } from '@/domain/derived-stats'
+import type { EditableStatus } from '@/domain/editable-status'
 import { ATTRIBUTES, groupByCategory } from '@/domain/labels'
 import { describeTest, TEST_MODE_LABELS, TEST_MODES, testRuleInfo, type TestContext, type TestMode } from '@/domain/test-rules'
 import { ALL_BASE_PARTS, fieldAttribute, fieldAttributeShort, groupSheetFields, hasPart, isRollable, numberValue, resourceValue, textValue } from '@/domain/system-sheet'
@@ -220,6 +223,8 @@ const emit = defineEmits<{
   'roll-field': [fieldId: string, mode: TestMode]
   /** Novo valor atual de um recurso da ficha do sistema. */
   'sheet-resource': [fieldId: string, current: number]
+  /** Máximos novos da ficha (Vida, Centelha, Brasa, Alma, Movimento). */
+  'sheet-status': [change: Partial<EditableStatus>]
   /** Ataque do NPC (rola o dano). */
   attack: [attack: NpcSheet['attacks'][number]]
 }>()

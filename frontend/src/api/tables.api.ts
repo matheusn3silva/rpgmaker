@@ -1,4 +1,5 @@
 import api from './axios.instance'
+import type { EditableStatus } from '@/domain/editable-status'
 import type {
   BackgroundInput,
   Board,
@@ -252,6 +253,11 @@ export const tablePlayApi = {
 
   saveInventory(id: number, tokenId: number, inventory: string) {
     return api.put<{ inventory: string }>(`/tables/${id}/tokens/${tokenId}/inventory`, { inventory })
+  },
+
+  /** Máximos da ficha: Vida, Centelha, Brasa, Alma e Movimento (dono ou Mestre). */
+  updateSheetStatus(id: number, tokenId: number, change: Partial<EditableStatus>) {
+    return api.put<EditableStatus>(`/tables/${id}/tokens/${tokenId}/sheet-status`, change)
   },
 
   /** Valor atual de um recurso da ficha do sistema (ex.: Sanidade). */

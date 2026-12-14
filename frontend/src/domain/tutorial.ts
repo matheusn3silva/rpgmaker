@@ -60,7 +60,8 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e o arquétipo são obrigatórios.',
       'Nos atributos, a sugestão é distribuir **8, 10, 10, 10, 12, 12, 14, 16** (total 92). O Tamanho (TAM) mostra a altura e o peso típicos.',
       'Na aba **Habilidades**, toque em **Criar nova habilidade** e escolha o **Tipo**: **Ativa** (ação, movimento, reação ou ação bônus) ou **Passiva**, que vale o tempo todo e não gasta Centelha.',
-      'Toque em **Salvar**. **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** são calculados sozinhos pelos atributos.',
+      'Toque em **Salvar**. Na criação, **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** são calculados pelos atributos.',
+      'Quando o personagem evoluir, edite a ficha: em **Atributos e status**, esses valores viram campos para mudar à mão (mudar os atributos não recalcula). **Usar o cálculo dos atributos** volta para o cálculo.',
       'Toque no cartão do personagem para ver a ficha completa ou editá-la.',
     ],
     tips: [
@@ -365,6 +366,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Abra **Ficha**. Se tiver mais de um personagem na mesa, escolha qual.',
       '**Vida, Centelha e Brasa:** use **−** e **+** ou digite o valor. Todos veem a barra mudar.',
+      '**Editar máximos:** o dono e o Mestre mudam a Vida, a Centelha e a Brasa máximas, a Alma e o Movimento da ficha. A peça recebe os máximos novos na hora.',
       '**Testes:** toque num atributo ou numa perícia. O app rola os dados pela regra do **sistema da mesa** (no RPG Maker, **1d20** contra o valor: quanto maior o valor, mais fácil).',
       'O chat mostra o resultado: **Sucesso Normal**, **Bom** ou **Extremo**, **Fracasso**, **Crítico** (20) ou **Desastre** (1).',
       'Se o Mestre der **Vantagem** (rola um dado a mais e fica com o melhor) ou **Desvantagem** (fica com o pior), escolha antes de tocar.',

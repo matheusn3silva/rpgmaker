@@ -201,3 +201,17 @@ describe('fromCharacterFile (preencher o formulário)', () => {
     expect(data.warnings[1]).toContain('Alquimia')
   })
 })
+
+describe('status na importação', () => {
+  test('arquivo v5: Vida, Centelha, Brasa, Alma e Movimento vêm como estão', () => {
+    const file = toCharacterFile(IRIS)
+    expect(file.version).toBe(5)
+    const data = fromCharacterFile(file, CLASSES, PROFICIENCIES)
+    expect(data.form.status).toEqual({ vitality: 20, spark: 14, embers: 1, soul: 0, movement: 2 })
+  })
+
+  test('arquivo antigo (v4 ou menos): o servidor calcula pelos atributos', () => {
+    const file = { ...toCharacterFile(IRIS), version: 4 }
+    expect(fromCharacterFile(file, CLASSES, PROFICIENCIES).form.status).toBeNull()
+  })
+})

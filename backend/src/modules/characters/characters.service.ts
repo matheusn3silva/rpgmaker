@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { CharacterMapper, SUMMARY_INCLUDE, toCharacterSummary } from './character.mapper'
 import type { CharacterInputDto } from './dto/character-input.dto'
+import { calculatedStatus } from './domain/derived-stats'
 import { npcOf, type CharacterKind } from './domain/npc-sheet'
 import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
@@ -108,7 +109,10 @@ export class CharactersService {
   }
 
   async update(userId: number, id: number, input: CharacterInputDto): Promise<void> {
-    const current = await this.prisma.character.findFirst({ where: { id, userId }, select: { systemId: true, worldId: true } })
+    const current = await this.prisma.character.findFirst({
+      where: { id, userId },
+      select: { systemId: true, worldId: true, classId: true, status: { select: { vitality: true, spark: true, embers: true, soul: true, movement: true } } },
+    })
     if (!current) throw new NotFoundException(CHARACTER_NOT_FOUND)
     // Trocar de sistema exige um que o usuário possa usar; manter o mesmo sempre vale (mesmo que tenha virado privado)
     const systemId =
@@ -121,7 +125,13 @@ export class CharactersService {
 
     const systemSheet = dto.systemSheet === undefined ? undefined : await systemSheetData(this.prisma, systemId, dto.systemSheet)
     const attributes = CharacterMapper.toAttributes(dto)
-    const status = CharacterMapper.toStatus(dto, archetype)
+    // Depois da criação, mudar os atributos não recalcula os status: o que não veio continua como está.
+    // Só a Centelha e a Brasa de quem ganhou um arquétipo agora (antes não tinha) saem do cálculo.
+    const calculated = calculatedStatus(archetype, attributes)
+    const base = current.status
+      ? { ...current.status, ...(current.classId === null && archetype ? { spark: calculated.spark, embers: calculated.embers } : {}) }
+      : calculated
+    const status = CharacterMapper.toStatus(dto, archetype, base)
 
     await this.withFriendlyErrors(() =>
       this.prisma.$transaction([

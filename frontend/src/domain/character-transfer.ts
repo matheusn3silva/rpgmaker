@@ -12,6 +12,7 @@
 import type { Character, CharacterKind, NpcSheet, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 import { emptyForm, type CharacterForm } from './character-form'
 import { emptyNpc, npcFromUnknown } from './npc'
+import { statusFrom } from './editable-status'
 import { ARCHETYPES, ATTRIBUTES, DEFAULT_SKILL_TYPE, isSkillType, type Archetype, type SkillType } from './labels'
 
 export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
@@ -19,9 +20,13 @@ export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
  * v2: atributo Tamanho (TAM). Arquivos v1 continuam abrindo (TAM fica 10).
  * v3: Tipo (Personagem ou NPC) e ficha de NPC. Arquivos v1 e v2 abrem como Personagem.
  * v4: tipo de cada habilidade (Ativa: ação, movimento, reação, ação bônus; Passiva). Arquivos antigos: Ativa (ação).
- * Vida, Centelha, Alma e Movimento vão no arquivo só como informação: ao salvar, o servidor recalcula.
+ * v5: Vida, Centelha, Brasa, Alma e Movimento são importados como estão no arquivo (desde 2026-12-12 eles
+ *     são editados à mão depois da criação). Nos arquivos v1–v4 eram só informação: o servidor recalcula.
  */
-export const CHARACTER_FILE_VERSION = 4
+export const CHARACTER_FILE_VERSION = 5
+
+/** Primeira versão em que os status do arquivo valem na importação. */
+const STATUS_KEPT_FROM = 5
 /** Um personagem com história longa ainda fica bem abaixo disso. */
 export const MAX_CHARACTER_FILE_BYTES = 512 * 1024
 
@@ -53,7 +58,7 @@ export interface PortableCharacter {
   coins: number
   history: string
   attributes: Record<(typeof ATTRIBUTES)[number]['key'], number>
-  /** Só a Iniciativa é usada na importação; o resto (inclusive a Brasa) o servidor recalcula. */
+  /** Iniciativa e (a partir da v5) Vida, Centelha, Brasa, Alma e Movimento são importados. */
   status: { vitality: number; spark: number; embers: number; soul: number; initiative: number; movement: number }
   proficiencies: { name: string; value: number }[]
   skills: PortableSkill[]
@@ -281,6 +286,8 @@ export function fromCharacterFile(
     coins: c.coins,
     ...c.attributes,
     initiative: c.status.initiative,
+    // Arquivos antigos: o servidor calcula pelos atributos (como na época)
+    status: file.version >= STATUS_KEPT_FROM ? statusFrom(c.status) : null,
     history: c.history,
   }
 

@@ -6,6 +6,7 @@ import type { Character, CharacterKind, CharacterSkill, NpcSheet, SkillDraft } f
 import { ATTRIBUTES, DEFAULT_SKILL_TYPE } from './labels'
 import { emptyNpc, npcPayload, npcToForm } from './npc'
 import { ALL_BASE_PARTS, hasPart } from './system-sheet'
+import { statusFrom, type EditableStatus } from './editable-status'
 import type { BasePart } from '@/types/system.types'
 
 /** Limites do backend (CharacterInputDto), repetidos aqui para avisar antes de salvar. */
@@ -41,8 +42,12 @@ export interface CharacterForm {
   presence: number
   size: number
   power: number
-  // Status digitado (Vida, Centelha, Brasa, Alma e Movimento saem dos atributos, no servidor)
   initiative: number
+  /**
+   * Vida, Centelha, Brasa, Alma e Movimento. `null` = ficha nova: o servidor calcula pelos atributos.
+   * Depois da criação (ou ao importar), os valores são editados à mão e enviados como estão.
+   */
+  status: EditableStatus | null
   history: string
 }
 
@@ -72,6 +77,7 @@ export function emptyForm(kind: CharacterKind = 'PERSONAGEM'): CharacterForm {
     size: 10,
     power: 10,
     initiative: 0,
+    status: null,
     history: '',
   }
 }
@@ -100,6 +106,7 @@ export function formFromCharacter(character: Character): CharacterForm {
       Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key] ?? base[key]]))),
     ...(character.status && {
       initiative: character.status.initiative,
+      status: statusFrom(character.status),
     }),
     history: character.history ?? '',
   }
@@ -134,8 +141,11 @@ export function validateForm(form: CharacterForm, parts: readonly BasePart[] = A
  * Todas as perícias do catálogo são enviadas (0 nas não preenchidas).
  */
 export function toCharacterPayload(form: CharacterForm, proficiencyValues: Record<number, number>, parts: readonly BasePart[] = ALL_BASE_PARTS) {
+  const { status, ...rest } = form
   return {
-    ...form,
+    ...rest,
+    // Ficha nova: sem os status (o servidor calcula). Depois: os valores editados.
+    ...(status ? statusFrom(status) : {}),
     // Sistema sem Arquétipo: a ficha fica sem classe (o servidor também descarta)
     classId: hasPart(parts, 'ARQUETIPO') ? form.classId : null,
     personality: form.personality.trim() || undefined,

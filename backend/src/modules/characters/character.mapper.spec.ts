@@ -50,9 +50,16 @@ describe('CharacterMapper', () => {
     expect(status).toEqual({ initiative: 2, vitality: 12, spark: 14, embers: 6, soul: 144, movement: 8 })
   })
 
-  it('ignora a Brasa enviada: ela é calculada (POD ÷ 2)', () => {
-    const dto = { ...minimal, power: 15, embers: 40 } as CharacterInputDto
-    expect(CharacterMapper.toStatus(dto, 'LUMEN').embers).toBe(7)
+  it('sem valores enviados, calcula (criação); com valores, eles valem (edição ou importação)', () => {
+    expect(CharacterMapper.toStatus({ ...minimal, power: 15 } as CharacterInputDto, 'LUMEN').embers).toBe(7)
+    const sent = { ...minimal, power: 15, embers: 40, vitality: 25 } as CharacterInputDto
+    expect(CharacterMapper.toStatus(sent, 'LUMEN')).toMatchObject({ embers: 40, vitality: 25 })
+  })
+
+  it('na edição, o que não veio fica com o valor salvo (mudar atributos não recalcula)', () => {
+    const saved = { vitality: 30, spark: 20, embers: 9, soul: 200, movement: 9 }
+    const dto = { ...minimal, power: 2, constitution: 2, spark: 21 } as CharacterInputDto
+    expect(CharacterMapper.toStatus(dto, 'ASHEN', saved)).toMatchObject({ vitality: 30, spark: 21, embers: 9, soul: 200, movement: 9 })
   })
 
   it('remove perícias duplicadas mantendo o último valor', () => {

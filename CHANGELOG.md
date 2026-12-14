@@ -8,6 +8,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Status que evoluem com o personagem**
+- Na criação da ficha, **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** continuam saindo dos atributos.
+- Depois de salvar, esses valores passam a ser seus: em **Editar → Atributos e status**, mude à mão quando o personagem evoluir. Mudar os atributos depois não recalcula nada. O botão **Usar o cálculo dos atributos** volta para o cálculo, se você quiser.
+- Na mesa, a **Ficha** tem **Editar máximos**: o dono e o Mestre mudam a Vida, a Centelha e a Brasa máximas, a Alma e o Movimento. A peça muda na hora para todos.
+- A ficha exportada leva esses valores, e eles voltam iguais ao importar.
+
 **Tipos de habilidade**
 - Ao criar uma habilidade do personagem, escolha o **Tipo**: **Ativa (ação)**, **Ativa (movimento)**, **Ativa (reação)**, **Ativa (ação bônus)** ou **Passiva**. Antes, toda habilidade criada era de ação.
 - A **Passiva** vale o tempo todo: não gasta Centelha nem Brasa e não tem o botão **Usar** na mesa.

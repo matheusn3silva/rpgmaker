@@ -270,6 +270,26 @@ describe('usar habilidade', () => {
 })
 
 describe('ficha na mesa', () => {
+  it('dono e Mestre mudam os máximos (Vida, Centelha, Brasa, Alma, Movimento); a peça recebe o máximo novo', async () => {
+    const { master, player, outsider, tableId, tokenId, wolfId, characterId } = await setup()
+    const url = `/tables/${tableId}/tokens/${tokenId}/sheet-status`
+    const mine = await http().put(url).set('Cookie', player).send({ vitality: 22, spark: 15 }).expect(200)
+    expect(mine.body).toMatchObject({ vitality: 22, spark: 15 })
+    const byMaster = await http().put(url).set('Cookie', master).send({ embers: 9, soul: 200, movement: 10 }).expect(200)
+    expect(byMaster.body).toEqual({ vitality: 22, spark: 15, embers: 9, soul: 200, movement: 10 })
+    expect(await prisma.characterStatus.findUnique({ where: { characterId } })).toMatchObject({ vitality: 22, spark: 15, embers: 9 })
+
+    const sheet = await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', master).expect(200)
+    expect(sheet.body.status).toMatchObject({ vitality: 22, spark: 15, embers: 9, soul: 200, movement: 10 })
+    const board = await http().get(`/tables/${tableId}`).set('Cookie', master).expect(200)
+    const token = (board.body.board.tokens as { id: number; maxHp: number; maxSpark: number }[]).find((t) => t.id === tokenId)
+    expect(token).toMatchObject({ maxHp: 22, maxSpark: 15 })
+
+    await http().put(url).set('Cookie', outsider).send({ vitality: 1 }).expect(404)
+    await http().put(url).set('Cookie', player).send({}).expect(400)
+    await http().put(url).set('Cookie', player).send({ vitality: -1 }).expect(400)
+    await http().put(`/tables/${tableId}/tokens/${wolfId}/sheet-status`).set('Cookie', master).send({ vitality: 5 }).expect(404)
+  })
   it('dono e Mestre veem a ficha; outro jogador não; criatura não tem ficha', async () => {
     const { master, player, tableId, tokenId, wolfId } = await setup()
     const res = await http().get(`/tables/${tableId}/tokens/${tokenId}/sheet`).set('Cookie', player).expect(200)
