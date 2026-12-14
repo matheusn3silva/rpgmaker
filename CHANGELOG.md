@@ -8,6 +8,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Fundo animado de brasas**
+- Atrás das telas do app, brasas sobem devagar, como numa fogueira. Ficam atrás dos cartões e não atrapalham a leitura. A Mesa não tem, para não disputar a atenção com o mapa.
+- A cor acompanha o tema: laranja no Escuro, mais suave no Claro e no Roxo, dourada na madeira.
+- Para ligar ou desligar, use **Configurações → Tema → Fundo animado**. A escolha vale só para o aparelho em que você mudou.
+- Se o seu aparelho pede menos movimento (acessibilidade), o fundo animado começa desligado; você pode ligar mesmo assim. Quando a aba do navegador fica escondida, as brasas param, para não gastar bateria.
+
 **Cada menu com a sua cor**
 - Cada menu tem agora uma cor e um ícone próprios: **Personagens** azul, **Mesas** verde, **Mundos** turquesa, **Sistemas** roxo, **Classes** dourado, **NPCs** laranja e **Bestiário** vermelho (Tutorial e Configurações ficam em cinza).
 - A cor aparece no ícone grande ao lado do título de cada página, nos ícones do menu lateral (o menu aberto ganha um fundo e um risco nessa cor) e nos detalhes dos cartões: o ícone dos cartões de Mesas, Mundos e Sistemas, a faixa de cima das Classes, o selo do Grau dos personagens, a borda ao passar o mouse e os títulos das seções.

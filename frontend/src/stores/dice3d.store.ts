@@ -1,11 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { prefersReducedMotion } from '@/composables/useReducedMotion'
 import { DICE3D_STORAGE_KEY, dice3DEnabled } from '@/domain/dice-3d'
-
-/** O aparelho pede "reduzir movimento" (sem `matchMedia`, como nos testes, trata como não). */
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 /**
  * "Dados 3D" (Configurações → Mesa), salvo no aparelho. Sem escolha, ligado, menos em quem
