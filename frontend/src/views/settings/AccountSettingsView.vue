@@ -77,16 +77,16 @@
           Claro e Escuro têm o visual moderno da Mesa (azul-marinho), no app todo. No Roxo e nas madeiras, só a Mesa fica moderna: clara nos temas claros e escura nos escuros.
         </p>
 
-        <!-- Fundo animado: brasas subindo atrás das telas (menos na Mesa); vale só para este aparelho -->
+        <!-- Fundo animado: runas, dados e mapas atrás das telas (menos na Mesa); vale só para este aparelho -->
         <div class="mt-6 border-t border-line pt-5">
           <BaseSwitch
-            :model-value="embersStore.enabled"
+            :model-value="backdropStore.enabled"
             label="Fundo animado"
-            hint="Brasas subindo devagar atrás das telas, como numa fogueira (a Mesa não tem). Vale só para este aparelho."
-            testid="embers-switch"
-            @update:model-value="embersStore.set"
+            hint="Runas, dados e mapas aparecendo e sumindo devagar atrás das telas (a Mesa não tem). Vale só para este aparelho."
+            testid="backdrop-switch"
+            @update:model-value="backdropStore.set"
           />
-          <p v-if="reduced" class="mt-3 flex gap-2 text-sm text-fg-muted" data-testid="embers-reduced">
+          <p v-if="reduced" class="mt-3 flex gap-2 text-sm text-fg-muted" data-testid="backdrop-reduced">
             <AppIcon name="info" :size="16" class="mt-0.5 shrink-0 text-info" />
             O seu aparelho pede menos movimento (acessibilidade): por isso o fundo animado começa desligado. Pode ligar se quiser.
           </p>
@@ -115,7 +115,7 @@ import ShortcutSettings from '@/components/settings/ShortcutSettings.vue'
 import TableSettings from '@/components/settings/TableSettings.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { useEmbersStore } from '@/stores/embers.store'
+import { useBackdropStore } from '@/stores/backdrop.store'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { userApi } from '@/api/user.api'
 import { useToast } from '@/composables/useToast'
@@ -123,7 +123,7 @@ import { useToast } from '@/composables/useToast'
 const toast = useToast()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
-const embersStore = useEmbersStore()
+const backdropStore = useBackdropStore()
 const { reduced } = useReducedMotion()
 
 type TabId = 'account' | 'theme' | 'table' | 'shortcuts'

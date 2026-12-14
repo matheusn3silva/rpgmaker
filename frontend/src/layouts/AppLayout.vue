@@ -77,9 +77,9 @@
       <slot :open-menu="openMenu" />
     </main>
 
-    <!-- Conteúdo de cada tela, sobre o "tabuleiro" (com as brasas subindo atrás, se ligadas; a Mesa não tem) -->
+    <!-- Conteúdo de cada tela, sobre o "tabuleiro" (com o fundo animado atrás, se ligado: runas, dados e mapas; a Mesa não tem) -->
     <main v-else class="board min-h-screen min-w-0 flex-1" :data-section="section ?? undefined">
-      <EmberBackground v-if="embersStore.enabled" class="fixed inset-y-0 right-0 left-0 md:left-64" />
+      <RpgBackdrop v-if="backdropStore.enabled" class="fixed inset-y-0 right-0 left-0 md:left-64" />
       <div class="relative mx-auto px-3 py-5 sm:px-6 sm:py-8 lg:px-10" :class="gallery ? 'max-w-[80.75rem]' : wide ? 'max-w-none' : 'max-w-4xl'">
         <slot :open-menu="openMenu" />
       </div>
@@ -94,8 +94,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import AppWordmark from '@/components/ui/AppWordmark.vue'
-import EmberBackground from '@/components/ui/EmberBackground.vue'
-import { useEmbersStore } from '@/stores/embers.store'
+import RpgBackdrop from '@/components/ui/RpgBackdrop.vue'
+import { useBackdropStore } from '@/stores/backdrop.store'
 import { NAV_SECTIONS, SECTIONS, sectionForPath } from '@/domain/sections'
 
 /**
@@ -122,7 +122,7 @@ const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
-const embersStore = useEmbersStore()
+const backdropStore = useBackdropStore()
 
 const menuOpen = ref(false)
 function openMenu() {

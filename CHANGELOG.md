@@ -6,6 +6,14 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## Próxima versão (em revisão)
+
+**Fundo animado com runas, dados e mapas**
+- As brasas do fundo animado saíram. No lugar, **runas**, **dados** (d20, d8 e d6) e **mapas** (um mapa com trilha e um X, e uma rosa dos ventos) aparecem devagar em lugares diferentes da tela, ficam um pouco e somem, desenhados em traço fino na cor do tema (dourado no Escuro, como um entalhe nas madeiras).
+- Continua atrás dos cartões e longe da Mesa, e a chave é a mesma: **Configurações → Tema → Fundo animado**. Quem já tinha desligado continua com ele desligado.
+
+---
+
 ## 2.2.0 — 14/12/2026
 
 NPCs com categoria (Vilão, Aliado ou Neutro) e NPCs e Bestiário em cartões, uma cor e um ícone para cada menu, a mãozinha em todos os botões, o fundo animado e a ficha atualizando a mesa na hora.
