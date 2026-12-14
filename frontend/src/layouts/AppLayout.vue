@@ -1,6 +1,6 @@
 <template>
   <div :class="immersive ? 'h-dvh overflow-hidden' : 'min-h-screen md:flex'">
-    <!-- Celular: barra superior de madeira com o botão do menu (a Mesa em tela cheia tem o próprio botão) -->
+    <!-- Celular: barra superior (lisa no Claro e no Escuro; de madeira no Roxo e nas madeiras) com o botão do menu (a Mesa em tela cheia tem o próprio botão) -->
     <header v-if="!immersive" class="wood sticky top-0 z-40 flex items-center gap-2 px-2 py-2 shadow-md md:hidden">
       <button
         type="button"
@@ -25,13 +25,13 @@
       <div v-if="menuOpen" class="fixed inset-0 z-40 bg-black/55" :class="!immersive && 'md:hidden'" aria-hidden="true" @click="menuOpen = false" />
     </Transition>
 
-    <!-- Menu lateral (madeira). No celular vira uma gaveta. -->
+    <!-- Menu lateral (`.wood`: liso no Claro e no Escuro, de madeira no Roxo e nas madeiras). No celular vira uma gaveta. -->
     <aside
       id="app-sidebar"
       class="wood fixed inset-y-0 left-0 z-50 flex w-64 flex-col shadow-2xl transition-transform duration-200"
       :class="[
         menuOpen ? 'translate-x-0' : '-translate-x-full',
-        !immersive && 'md:sticky md:top-0 md:z-auto md:h-dvh md:shrink-0 md:translate-x-0 md:shadow-[inset_-1px_0_0_rgb(0_0_0/0.35)]',
+        !immersive && 'md:sticky md:top-0 md:z-auto md:h-dvh md:shrink-0 md:translate-x-0 md:shadow-[inset_-1px_0_0_var(--wood-edge)]',
       ]"
       aria-label="Menu principal"
     >
@@ -126,7 +126,8 @@ const navItem =
   'flex items-center gap-3 rounded-md px-3 py-2.5 font-display text-sm font-semibold tracking-wide transition-colors ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bg'
 const navIdle = 'text-wood-fg-muted hover:bg-wood-active hover:text-wood-fg'
-const navActive = 'bg-wood-active text-wood-fg shadow-[inset_3px_0_0_var(--c-accent-bg)]'
+// Ativo: no Claro e no Escuro, o texto e o ícone em azul (como os menus da Mesa)
+const navActive = 'bg-wood-active text-[var(--wood-on-active)] shadow-[inset_3px_0_0_var(--c-accent-bg)]'
 const woodIconButton =
   'rounded-md p-2 text-wood-fg hover:bg-wood-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bg'
 

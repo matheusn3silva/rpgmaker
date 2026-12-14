@@ -225,7 +225,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Abra **Configurações** no menu.',
       'Troque o **nome** que aparece para a mesa ou a **senha**.',
       'Em **Aparência**, escolha o tema **Escuro**, **Claro**, **Roxo**, **Madeira escura** ou **Madeira clara** (o app todo em madeira, com os cartões ao contrário do fundo). O ícone de sol e lua no menu alterna entre claro e escuro: na madeira, troca a escura pela clara.',
-      'A **Mesa** tem um visual próprio, moderno: fica clara nos temas claros e escura nos escuros (inclusive no Roxo e nas madeiras).',
+      'O **Claro** e o **Escuro** têm o visual moderno da Mesa (azul-marinho, sem madeira) no app todo. No **Roxo** e nas madeiras, só a **Mesa** fica moderna: clara nos temas claros e escura nos escuros.',
       'Em **Mesa**, ligue ou desligue os **Dados 3D** (os dados girando no meio da mesa). Vale só para o aparelho em que você mudou.',
       'Em **Atalhos**, troque a tecla que abre cada aba da mesa: toque no atalho e aperte a tecla nova.',
     ],

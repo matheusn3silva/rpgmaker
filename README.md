@@ -44,7 +44,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - **NPCs** do Mestre, com menu próprio e a ficha de NPC do sistema (no RPG Maker, Secundário ou Importante: segredos, relação, ganchos…; nos outros, os campos que o dono do sistema montou), colocados na mesa pela aba Peças
 - **Bestiário** do Mestre: criaturas salvas, colocadas na mesa com um toque
 - Login com e-mail/senha ou Google, verificação de e-mail e recuperação de senha
-- Temas claro, escuro, roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
+- Temas claro e escuro (o visual moderno da Mesa, em azul-marinho, no app todo), roxo e madeira (clara e escura); tutorial animado; feito primeiro para o celular
 
 ---
 

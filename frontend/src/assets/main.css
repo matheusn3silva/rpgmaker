@@ -28,8 +28,9 @@
  */
 @theme inline {
   --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Cinzel', ui-serif, Georgia, serif;
-  --font-decorative: 'Cinzel Decorative', 'Cinzel', ui-serif, Georgia, serif;
+  /* Títulos e logo: a fonte do texto nos temas Claro e Escuro; Cinzel no Roxo e nas madeiras */
+  --font-display: var(--f-display);
+  --font-decorative: var(--f-decorative);
 
   --color-page: var(--c-page);
   --color-surface: var(--c-surface);
@@ -98,60 +99,88 @@
   --color-bar-ember: var(--c-bar-ember, var(--c-ember));
 }
 
-/* Tema claro: tabuleiro cinza-claro, papel off-white (sem branco puro), madeira de carvalho */
-:root {
-  --c-page: #e3e5e3;
-  --c-surface: #f5f5f2;
-  --c-raised: #ebece9;
-  --c-line: #d4d7d4;
-  --c-line-strong: #babfbc;
+/*
+ * Tema CLARO = visual Moderno (decisão do autor em 2026-12-14: "replique o estilo no app
+ * todo"). As mesmas cores da Mesa (`html.vtt`, que também vale na Mesa dos outros temas):
+ * cinza-azulado claro, painéis quase brancos (sem branco puro), destaque azul e o Mestre
+ * dourado. Sem madeira, sem a grade de fundo e sem a fonte decorativa (ver o bloco "só na
+ * página" logo abaixo). O Roxo e as madeiras continuam como estavam.
+ * Contraste: texto ≈ 13:1 (secundário ≈ 7:1; apagado ≥ 5:1; azul ≥ 5,3:1).
+ */
+:root,
+html.vtt,
+html.vtt .frame {
+  --c-page: #e6ebf2;
+  --c-surface: #f7f9fc;
+  --c-raised: #edf1f7;
+  --c-line: #d3dbe6;
+  --c-line-strong: #b0bccd;
 
-  --c-fg: #363b40;
-  --c-fg-muted: #4e555b;
-  --c-fg-faint: #636a70;
+  --c-fg: #243044;
+  --c-fg-muted: #4a5669;
+  --c-fg-faint: #5a687c;
 
-  --c-accent: #75633e;
-  --c-accent-soft: #ede7da;
-  --c-accent-bg: #c8b997;
-  --c-accent-bg-hover: #d1c3a5;
-  --c-on-accent: #2a261d;
+  --c-accent: #1d5bd0;
+  --c-accent-soft: #e0e9fb;
+  --c-accent-bg: #2563eb;
+  --c-accent-bg-hover: #1d4fd0;
+  --c-on-accent: #f7f9fc;
 
-  --c-danger: #9a4f48;
-  --c-danger-soft: #f1e3e0;
-  --c-danger-bg: #9a4f48;
-  --c-danger-bg-hover: #874540;
-  --c-on-danger: #f5f5f2;
-  --c-success: #52704a;
-  --c-success-soft: #e3eadf;
-  --c-info: #476679;
-  --c-info-soft: #e1e8ec;
+  --c-danger: #c0262d;
+  --c-danger-soft: #fbe3e3;
+  --c-danger-bg: #c0262d;
+  --c-danger-bg-hover: #a91f26;
+  --c-on-danger: #fdf4f4;
+  --c-success: #15803d;
+  --c-success-soft: #dcf3e4;
+  --c-info: #1d5bd0;
+  --c-info-soft: #e0e9fb;
 
-  --c-vitality: #95564f;
-  --c-spark: #4a6c82;
-  --c-ember: #866443;
-  --c-soul: #675f85;
-  --c-shield: #8b9099;
+  --c-vitality: #c92a2f;
+  --c-spark: #1d5bd0;
+  --c-ember: #b45309;
+  --c-soul: #6d4fd8;
+  --c-shield: #64748b;
+  --c-master: #a16207;
+  /* Barras nas cores vivas da imagem de referência (o número fica ao lado de cada barra,
+     então a cor não carrega a informação sozinha) */
+  --c-bar-vitality: #e5484d;
+  --c-bar-spark: #3b82f6;
+  --c-bar-ember: #f59e0b;
 
-  --c-ashen: #8a604a;
-  --c-shard: #655e85;
-  --c-lumen: #4a7480;
+  --c-ashen: #8c4a2e;
+  --c-shard: #5b4a9c;
+  --c-lumen: #23707e;
 
-  --c-hud: #fbfbf9;
-  --c-hud-hover: #e6e8e5;
+  --c-hud: #f7f9fc;
+  --c-hud-hover: #e4eaf2;
 
-  --board-line: rgb(30 40 50 / 0.05);
-  --grid-line: rgb(30 40 50 / 0.11);
-  /* Linha a cada 5 casas no tabuleiro da Mesa */
-  --grid-line-strong: rgb(30 40 50 / 0.22);
-
-  --wood-base: #7a5a3c;
-  /* Madeira das barras da Mesa: um tom abaixo do menu, para o texto passar de 6:1 */
-  --wood-fg: #f6f0e7;
-  --wood-fg-muted: #ecdfcf;
-  --wood-line: rgb(255 255 255 / 0.16);
-  --wood-active: rgb(255 255 255 / 0.16);
+  --grid-line: rgb(36 48 68 / 0.12);
+  --grid-line-strong: rgb(36 48 68 / 0.24);
 
   color-scheme: light;
+}
+/*
+ * Só na página dos temas Moderno (fora deste bloco a Mesa não mexe: no Roxo e nas madeiras,
+ * o menu do app continua de madeira, inclusive dentro da Mesa). O menu lateral vira uma
+ * barra lisa (os tokens --wood-* continuam com o nome antigo), o fundo perde a grade e os
+ * títulos usam a fonte do texto.
+ */
+:root {
+  --board-line: transparent;
+
+  --wood-base: #f7f9fc;
+  --wood-fg: #243044;
+  --wood-fg-muted: #4a5669;
+  --wood-line: #d3dbe6;
+  --wood-active: #e0e9fb;
+  /* Borda do menu lateral e o logo (branco) escurecido para aparecer no menu claro */
+  --wood-edge: #d3dbe6;
+  --wood-logo: invert(0.82);
+  --wood-on-active: #1d5bd0;
+
+  --f-display: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+  --f-decorative: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Fileiras que rolam para o lado (menus da Mesa no celular) sem a barra de rolagem aparecendo */
@@ -179,58 +208,73 @@
   }
 }
 
-/* Tema escuro: grafite suave (sem preto puro), texto cinza-claro (sem branco puro), madeira de nogueira */
-.dark {
-  --c-page: #1d1f22;
-  --c-surface: #26292d;
-  --c-raised: #2e3136;
-  --c-line: #3b3f45;
-  --c-line-strong: #4d5259;
+/*
+ * Tema ESCURO = visual Moderno (2026-12-14), o mesmo da Mesa: azul-marinho `#0D131C`
+ * (fundo), `#0F1621` (barras e menu), `#121A26` (painéis) e `#1A2432` (cartões), azul
+ * `#5B9CFF` no texto e `#2563EB` no fundo dos botões, dourado para o Mestre.
+ * Contraste: texto ≈ 13,7:1 (secundário ≈ 7,2:1; apagado ≥ 5:1; azul ≥ 5,3:1).
+ */
+.dark,
+html.vtt.dark,
+html.vtt.dark .frame {
+  --c-page: #0d131c;
+  --c-surface: #121a26;
+  --c-raised: #1a2432;
+  --c-line: #243146;
+  --c-line-strong: #34445e;
 
-  --c-fg: #d8dbde;
-  --c-fg-muted: #b5babf;
-  --c-fg-faint: #969ca3;
+  --c-fg: #dde4ee;
+  --c-fg-muted: #9aa8ba;
+  --c-fg-faint: #7f8da2;
 
-  --c-accent: #cdbd9b;
-  --c-accent-soft: #322f29;
-  --c-accent-bg: #b6a684;
-  --c-accent-bg-hover: #c2b393;
-  --c-on-accent: #1f1d18;
+  --c-accent: #5b9cff;
+  --c-accent-soft: #16294a;
+  --c-accent-bg: #2563eb;
+  --c-accent-bg-hover: #2f6ff0;
+  --c-on-accent: #f5f8ff;
 
-  --c-danger: #d39d96;
-  --c-danger-soft: #3b2b29;
-  --c-danger-bg: #8d4c45;
-  --c-danger-bg-hover: #9c574f;
-  --c-on-danger: #ece7e4;
-  --c-success: #a7bd9e;
-  --c-success-soft: #29322c;
-  --c-info: #a3b9ca;
-  --c-info-soft: #28323b;
+  --c-danger: #f87171;
+  --c-danger-soft: #3a1d24;
+  --c-danger-bg: #c9373d;
+  --c-danger-bg-hover: #d64349;
+  --c-on-danger: #fff4f4;
+  --c-success: #5cc98a;
+  --c-success-soft: #12302a;
+  --c-info: #5b9cff;
+  --c-info-soft: #16294a;
 
-  --c-vitality: #cea39e;
-  --c-spark: #a3bccd;
-  --c-ember: #cdb497;
-  --c-soul: #b5aecb;
-  --c-shield: #a3a9b2;
+  --c-vitality: #f0686c;
+  --c-spark: #5b9cff;
+  --c-ember: #f5a524;
+  --c-soul: #a78bfa;
+  --c-shield: #9ca3af;
+  --c-master: #f5b942;
+  --c-bar-vitality: #e5484d;
+  --c-bar-spark: #3b82f6;
+  --c-bar-ember: #f59e0b;
 
-  --c-ashen: #cba792;
-  --c-shard: #b2abca;
-  --c-lumen: #a1c0c8;
+  --c-ashen: #e0a98e;
+  --c-shard: #b9ade6;
+  --c-lumen: #8dccd8;
 
-  --c-hud: #383c43;
-  --c-hud-hover: #454a52;
+  --c-hud: #0f1621;
+  --c-hud-hover: #1c2738;
 
-  --board-line: rgb(255 255 255 / 0.035);
-  --grid-line: rgb(255 255 255 / 0.08);
-  --grid-line-strong: rgb(255 255 255 / 0.17);
-
-  --wood-base: #3b2c20;
-  --wood-fg: #e6ded3;
-  --wood-fg-muted: #cbbfb0;
-  --wood-line: rgb(255 255 255 / 0.1);
-  --wood-active: rgb(255 255 255 / 0.1);
+  --grid-line: rgb(221 228 238 / 0.07);
+  --grid-line-strong: rgb(221 228 238 / 0.15);
 
   color-scheme: dark;
+}
+/* Só na página (ver o bloco do tema claro) */
+.dark {
+  --wood-base: #0f1621;
+  --wood-fg: #dde4ee;
+  --wood-fg-muted: #9aa8ba;
+  --wood-line: #243146;
+  --wood-active: #16294a;
+  --wood-edge: #243146;
+  --wood-logo: none;
+  --wood-on-active: #5b9cff;
 }
 
 /*
@@ -324,16 +368,23 @@
   /* Grade de combate da Mesa: quadrados maiores e linhas mais visíveis que o fundo. */
 
   /*
-   * Madeira: veios verticais desenhados só com CSS/SVG (sem imagem para baixar).
-   * Usada no menu lateral e na barra superior do celular.
+   * Menu lateral e barra superior do celular. Nos temas Claro e Escuro é uma barra lisa
+   * (visual Moderno); no Roxo e nas madeiras, madeira com veios verticais desenhados só com
+   * CSS/SVG (sem imagem para baixar).
    */
   .wood {
     background-color: var(--wood-base);
+    color: var(--wood-fg);
+  }
+  :is(.roxo, .madeira, .madeira-clara) .wood {
     background-image:
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='480'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.45 0.012' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
       linear-gradient(90deg, rgb(0 0 0 / 0.18), transparent 18%, transparent 82%, rgb(0 0 0 / 0.22));
     background-size: 240px 480px, 100% 100%;
-    color: var(--wood-fg);
+  }
+  /* Logo (branco) no menu: escurecido no menu claro do tema Claro */
+  .wood-logo {
+    filter: var(--wood-logo, none);
   }
 
   /*
@@ -545,7 +596,7 @@
     margin-top: 0;
   }
   .prose-rpg h1 {
-    font-family: var(--font-display);
+    font-family: var(--f-display);
     font-size: 1.35rem;
     font-weight: 700;
     color: var(--c-fg);
@@ -554,14 +605,14 @@
     border-bottom: 1px solid var(--c-line);
   }
   .prose-rpg h2 {
-    font-family: var(--font-display);
+    font-family: var(--f-display);
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--c-fg);
     margin: 1rem 0 0.4rem;
   }
   .prose-rpg h3 {
-    font-family: var(--font-display);
+    font-family: var(--f-display);
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--c-fg-muted);
@@ -576,7 +627,7 @@
   /* Letra capitular no primeiro parágrafo, como num livro antigo */
   .prose-rpg > p:first-of-type::first-letter {
     float: left;
-    font-family: var(--font-display);
+    font-family: var(--f-display);
     font-weight: 700;
     font-size: 2.6em;
     line-height: 0.85;
@@ -794,12 +845,30 @@
   --wood-base: #2b1f16;
   --wood-fg: #eee4d6;
   --wood-fg-muted: #d6c8b6;
+  --wood-line: rgb(255 255 255 / 0.1);
+  --wood-active: rgb(255 255 255 / 0.1);
 }
 .madeira-clara {
   --wood-base: #6b4a2c;
   --wood-fg: #f6f0e7;
   --wood-fg-muted: #ecdfcf;
+  --wood-line: rgb(255 255 255 / 0.16);
+  --wood-active: rgb(255 255 255 / 0.16);
   color-scheme: light;
+}
+/*
+ * Roxo e madeiras continuam como sempre (decisão do autor em 2026-12-14): menu de madeira
+ * com a borda escura, o logo branco e os títulos em Cinzel. (Os temas Claro e Escuro, que
+ * vêm antes no arquivo, trocam isso para o visual Moderno.)
+ */
+.roxo,
+.madeira,
+.madeira-clara {
+  --wood-edge: rgb(0 0 0 / 0.35);
+  --wood-logo: none;
+  --wood-on-active: var(--wood-fg);
+  --f-display: 'Cinzel', ui-serif, Georgia, serif;
+  --f-decorative: 'Cinzel Decorative', 'Cinzel', ui-serif, Georgia, serif;
 }
 
 @layer components {
@@ -816,126 +885,20 @@
 
 /*
  * ── Mesa: visual Moderno (pedido do autor em 2026-12-13) ─────────────────
- * A Mesa põe a classe `vtt` no <html> enquanto está aberta (TableView). Aqui as cores
- * do tema são trocadas só nela: azul-marinho nos temas escuros (escuro, roxo e madeira
- * escura) e cinza-azulado claro nos claros (claro e madeira clara), nas cores da imagem
- * de referência do autor (2026-12-13). Sem madeira, sem textura e sem a grade de fundo;
- * o destaque é azul vivo e o Mestre, dourado. Vida vermelha, Centelha azul, Brasa laranja.
- * O seletor `html.vtt` vence o dos temas (`.dark.roxo`, `.dark.madeira`), e o
- * `.frame` repete as cores para os cartões não ficarem "ao contrário" como nos temas
- * de madeira.
- * Contraste (o autor pediu as cores da imagem): escuro, texto ≈ 13,7:1 (secundário ≈ 7,2:1;
- * apagado ≥ 5:1; azul ≥ 5,3:1); claro, texto ≈ 13:1 (secundário ≈ 7:1; apagado ≥ 5:1).
+ * A Mesa põe a classe `vtt` no <html> enquanto está aberta (TableView). As cores dela são as
+ * dos temas Claro e Escuro (blocos do começo do arquivo, com `html.vtt` junto de `:root` e
+ * `.dark`): o seletor vence o dos outros temas (`.dark.roxo`, `.dark.madeira`), então no
+ * Roxo e nas madeiras a Mesa também fica Moderna, clara nos claros e escura nos escuros.
  */
-html.vtt,
-html.vtt .frame {
-  --c-page: #e6ebf2;
-  --c-surface: #f7f9fc;
-  --c-raised: #edf1f7;
-  --c-line: #d3dbe6;
-  --c-line-strong: #b0bccd;
-
-  --c-fg: #243044;
-  --c-fg-muted: #4a5669;
-  --c-fg-faint: #5a687c;
-
-  --c-accent: #1d5bd0;
-  --c-accent-soft: #e0e9fb;
-  --c-accent-bg: #2563eb;
-  --c-accent-bg-hover: #1d4fd0;
-  --c-on-accent: #f7f9fc;
-
-  --c-danger: #c0262d;
-  --c-danger-soft: #fbe3e3;
-  --c-danger-bg: #c0262d;
-  --c-danger-bg-hover: #a91f26;
-  --c-on-danger: #fdf4f4;
-  --c-success: #15803d;
-  --c-success-soft: #dcf3e4;
-  --c-info: #1d5bd0;
-  --c-info-soft: #e0e9fb;
-
-  --c-vitality: #c92a2f;
-  --c-spark: #1d5bd0;
-  --c-ember: #b45309;
-  --c-soul: #6d4fd8;
-  --c-shield: #64748b;
-  --c-master: #a16207;
-  /* Barras nas cores vivas da imagem (o número fica ao lado de cada barra, então a cor
-     não carrega a informação sozinha) */
-  --c-bar-vitality: #e5484d;
-  --c-bar-spark: #3b82f6;
-  --c-bar-ember: #f59e0b;
-
-  --c-ashen: #8c4a2e;
-  --c-shard: #5b4a9c;
-  --c-lumen: #23707e;
-
-  --c-hud: #f7f9fc;
-  --c-hud-hover: #e4eaf2;
-
-  --board-line: rgb(36 48 68 / 0.05);
-  --grid-line: rgb(36 48 68 / 0.12);
-  --grid-line-strong: rgb(36 48 68 / 0.24);
-
-  color-scheme: light;
+html.vtt {
+  --f-display: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
 }
-html.vtt.dark,
-html.vtt.dark .frame {
-  --c-page: #0d131c;
-  --c-surface: #121a26;
-  --c-raised: #1a2432;
-  --c-line: #243146;
-  --c-line-strong: #34445e;
-
-  --c-fg: #dde4ee;
-  --c-fg-muted: #9aa8ba;
-  --c-fg-faint: #7f8da2;
-
-  --c-accent: #5b9cff;
-  --c-accent-soft: #16294a;
-  --c-accent-bg: #2563eb;
-  --c-accent-bg-hover: #2f6ff0;
-  --c-on-accent: #f5f8ff;
-
-  --c-danger: #f87171;
-  --c-danger-soft: #3a1d24;
-  --c-danger-bg: #c9373d;
-  --c-danger-bg-hover: #d64349;
-  --c-on-danger: #fff4f4;
-  --c-success: #5cc98a;
-  --c-success-soft: #12302a;
-  --c-info: #5b9cff;
-  --c-info-soft: #16294a;
-
-  --c-vitality: #f0686c;
-  --c-spark: #5b9cff;
-  --c-ember: #f5a524;
-  --c-soul: #a78bfa;
-  --c-shield: #9ca3af;
-  --c-master: #f5b942;
-  --c-bar-vitality: #e5484d;
-  --c-bar-spark: #3b82f6;
-  --c-bar-ember: #f59e0b;
-
-  --c-ashen: #e0a98e;
-  --c-shard: #b9ade6;
-  --c-lumen: #8dccd8;
-
-  --c-hud: #0f1621;
-  --c-hud-hover: #1c2738;
-
-  --board-line: rgb(221 228 238 / 0.03);
-  --grid-line: rgb(221 228 238 / 0.07);
-  --grid-line-strong: rgb(221 228 238 / 0.15);
-
-  color-scheme: dark;
-}
-/* Títulos da Mesa na fonte do texto: moderna e legível (o Cinzel fica no resto do app) */
+/* Títulos na fonte do texto, sem o espaçamento largo do Cinzel (temas Claro e Escuro e a Mesa) */
+:root:not(.roxo, .madeira, .madeira-clara) .font-display,
 html.vtt .font-display {
-  font-family: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: normal;
 }
+:root:not(.roxo, .madeira, .madeira-clara) ::selection,
 html.vtt ::selection {
   background-color: rgb(59 130 246 / 0.35);
 }

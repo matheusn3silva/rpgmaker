@@ -28,6 +28,14 @@ describe('theme store', () => {
     expect(barColor()).toBe(BROWSER_BAR_COLORS.light)
   })
 
+  test('Claro e Escuro (visual Moderno): a barra do celular na cor da barra de cima, sem madeira', () => {
+    expect(BROWSER_BAR_COLORS.dark).toBe('#0f1621')
+    expect(BROWSER_BAR_COLORS.light).toBe('#f7f9fc')
+    // O Roxo e as madeiras continuam com a madeira de sempre
+    expect(BROWSER_BAR_COLORS.roxo).toBe('#3d2838')
+    expect(BROWSER_BAR_COLORS.madeira).toBe('#2b1f16')
+  })
+
   test('roxo é um tema escuro: mantém .dark e acrescenta .roxo', () => {
     const store = useThemeStore()
     store.setTheme('roxo')
