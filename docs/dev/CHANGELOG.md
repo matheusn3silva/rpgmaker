@@ -18,6 +18,26 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Mesa com dados 3D (three.js) e cada dado desenhado no chat  (branch `feat/mesa-dados-3d`)
+- **Onde:**
+  - `frontend/package.json`: `three` 0.187 (e `@types/three` no dev).
+  - `domain/dice-3d.ts` (novo, puro): tipos dos dados (`d10t`/`d10u` = o d100 em dois d10), números de cada face (`DICE3D_LABELS`), `toDice3D` (faces do servidor → dados 3D, no máximo `MAX_DICE3D` = 12), `allIn3D`, posições (`dice3DLayout`/`dice3DBounds`), tempos (`DICE3D_THROW_MS`, `DICE3D_STAGGER_MS`, `dice3DSettleMs`), curvas (`easeOutCubic`, `bounceHeight`) e a preferência (`dice3DEnabled`, chave `rpgmaker.dice3d`).
+  - `components/table/dice3d/dice-geometry.ts` (novo): os sólidos (tetraedro, cubo, octaedro, trapezoedro pentagonal montado à mão para o d10, dodecaedro e icosaedro), faces agrupadas pela normal, coordenadas do atlas por face e `faceUpRotation` (a face sorteada para a câmera, com o número em pé).
+  - `components/table/dice3d/dice-scene.ts` (novo): `WebGLRenderer` transparente, câmera que enquadra os dados, atlas dos números num `<canvas>` por tipo e cor (6 e 9 sublinhados, menos no d6), animação do arremesso (entra por baixo, quica e desacelera até a rotação final) e para o `requestAnimationFrame` quando todos param.
+  - `components/table/Dice3DOverlay.vue` (novo): `<canvas>` `pointer-events-none` sobre o mapa; `import()` do three.js quando a Mesa abre (pedaço separado no build) e a cena só na primeira rolagem; sem WebGL, emite `failed`.
+  - `stores/dice3d.store.ts` (novo) e `components/settings/TableSettings.vue` (novo, aba **Mesa** em `AccountSettingsView`, chave `role="switch"`).
+  - `views/tables/TableView.vue`: `dice3DOn` (preferência e sem falha), `dice3DRoll`; em 3D, o cartão espera `dice3DSettleMs`; `hideDice` limpa o 3D; se o 3D falhar no meio, o cartão volta aos dados desenhados.
+  - `components/table/DiceRollOverlay.vue`: `DiceShow.dice3d` (`all`/`some`): some enquanto o 3D rola e depois fica em `top-[74%]`, sem a fileira de dados quando todos estão em 3D; sem o aviso de "reduzir movimento" em 3D.
+  - `components/table/DieFaceView.vue`: um contorno e as facetas por formato (d4, d6, d8, d10, d12, d20), com `label=""` para o desenho sem número. `RollResultView.vue`: vários dados viram um desenho com "×N". `domain/dice-tray.ts`: `dieShape(100)` = `d10`.
+  - `domain/tutorial.ts` (Conta e Chat), `README.md`, `CLAUDE.md`, `docs/dev/FRONTEND.md`.
+- **O quê:** as rolagens da mesa passam a mostrar dados 3D girando sobre o mapa, que param na face sorteada pelo servidor; o cartão do resultado aparece embaixo deles. Configurações ganha a aba Mesa com a chave Dados 3D. No chat, cada dado ganha o desenho do seu formato.
+- **Por quê:** pedido do autor em 2026-12-14 ("um dado 3D rodando na tela", com todos os dados do d20 para baixo; "os outros dados no chat ficou feio"). A chave em Configurações foi a opção escolhida por ele.
+- **Impacto:**
+  - Sem backend nem migration. O sorteio continua no servidor (o 3D só gira até a face sorteada).
+  - O three.js fica num pedaço à parte (`dice-scene-*.js`, ≈ 535 kB, 135 kB gzip), baixado só ao abrir a Mesa com os Dados 3D ligados; o Vite avisa do tamanho do pedaço, sem efeito no resto do app.
+  - Sem WebGL (aparelho antigo ou bloqueado), a Mesa volta sozinha aos dados desenhados.
+  - Testes: `dice-3d.test.ts`, `dice-geometry.test.ts` (faces de cada sólido, atlas dentro da imagem, cada face virada para a câmera com o número em pé), `dice3d-overlay.test.ts` (sem WebGL → `failed`), `table-settings.test.ts` (chave e "reduzir movimento"), `dice-roll-overlay.test.ts` (cartão com 3D) e `roll-result.test.ts` (formatos e ×N).
+
 ### feat: Mesa com Peças em abas, cores na fila da batalha, Visão em barra (só com névoa) e ajustes do celular  (branch `feat/mesa-ajustes-pecas-visao`)
 - **Onde:**
   - `components/table/TokenCard.vue`: sem a linha de combate (`token-combat-row`, o emit `combat` e o `EffectList`); prop `fogOn`, e a Visão só com ela.

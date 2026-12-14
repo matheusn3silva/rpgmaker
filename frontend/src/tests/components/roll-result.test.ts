@@ -158,3 +158,38 @@ describe('RollResultView — rolagem repetida', () => {
     expect(items.map((li) => li.text().replace(/\s+/g, ''))).toEqual(['1.14+317', '2.9+312', '3.20+32320natural!'])
   })
 })
+
+describe('RollResultView — desenho de cada dado (pedido do autor, 2026-12-14)', () => {
+  const dice = (sides: number, rolls: number[]): RollResult['terms'][number] => ({
+    kind: 'dice',
+    sign: 1,
+    count: rolls.length,
+    sides,
+    rolls,
+    kept: rolls.map(() => true),
+    subtotal: rolls.reduce((a, b) => a + b, 0),
+  })
+
+  test.each([4, 6, 8, 10, 12, 20])('d%i: o dado desenhado com as faces e o número', (sides) => {
+    const wrapper = mount(RollResultView, { props: { roll: { formula: `1d${sides}`, terms: [dice(sides, [3])], total: 3 } } })
+    expect(wrapper.find(`[data-testid="d${sides}-facets"]`).exists()).toBe(true)
+    expect(wrapper.get('[data-testid="roll-total"] svg text').text()).toBe('3')
+  })
+
+  test('d100: a forma do d10 (dado de porcentagem), com o número de dois algarismos', () => {
+    const wrapper = mount(RollResultView, { props: { roll: { formula: '1d100', terms: [dice(100, [83])], total: 83 } } })
+    expect(wrapper.find('[data-testid="d10-facets"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="roll-total"] svg text').text()).toBe('83')
+  })
+
+  test('vários dados (2d100, 3d6): o desenho do dado, sem número, com "×N" no canto', () => {
+    const two = mount(RollResultView, { props: { roll: { formula: '2d100', terms: [dice(100, [49, 9])], total: 58 } } })
+    const many = two.get('[data-testid="many-dice"]')
+    expect(many.find('[data-testid="d10-facets"]').exists()).toBe(true)
+    expect(many.find('svg text').exists()).toBe(false)
+    expect(many.text()).toBe('×2')
+    const three = mount(RollResultView, { props: { roll: { formula: '3d6', terms: [dice(6, [1, 4, 6])], total: 11 } } })
+    expect(three.get('[data-testid="many-dice"]').text()).toBe('×3')
+    expect(three.find('[data-testid="d6-facets"]').exists()).toBe(true)
+  })
+})

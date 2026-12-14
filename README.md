@@ -27,7 +27,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 - Exportar e importar personagens em arquivo
 
 **Mesas (tabuleiro virtual em tempo real)**
-- Convite por link; papéis de **Mestre** e jogador; chat (uma cor por jogador) e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`)
+- Convite por link; papéis de **Mestre** e jogador; chat (uma cor por jogador) e rolagens de dados calculadas no servidor (com vantagem `2d20kh1` e repetição `3#1d20+3`), com **dados 3D** girando no meio da mesa (d4 a d20; dá para desligar em Configurações) e cada dado desenhado com o seu formato no chat
 - Tabuleiro infinito com **cenas** (cada uma com a sua configuração; o Mestre escolhe quais jogadores veem cada cena), mapa de fundo, grade opcional e **névoa de guerra** (retângulo ou pincel redondo, raio de **visão** de cada peça, **paredes** que bloqueiam a visão e **penumbra** do que já foi visto)
 - Peças de personagens e criaturas: mover (uma ou **várias de uma vez**, como no Windows), **redimensionar** (1×1 a 5×5), **duplicar** (clonagem), Vida/Centelha/Brasa na peça
 - **Combate:** na aba Combate da Ficha, qualquer jogador dá dano e cura e põe efeitos (ícones com duração e dano/cura por turno) em qualquer peça; escudo e morte decidida pelo Mestre; fila da batalha com a cor de cada jogador (criaturas em vermelho, NPCs em laranja)
@@ -52,7 +52,7 @@ Ambientação sombria em um **mundo em queda**. As classes oficiais são três *
 
 | Camada | Tecnologias |
 |---|---|
-| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4, axios, marked + DOMPurify |
+| Frontend | Vue 3, TypeScript, Vite, Pinia, Vue Router, Tailwind CSS v4, axios, marked + DOMPurify, three.js (dados 3D) |
 | Backend | Node.js 22, NestJS 11, TypeScript, Prisma, PostgreSQL 16 |
 | Tempo real | Socket.IO (avisos da mesa, a batalha e a régua) |
 | Auth | JWT (cookie HttpOnly), Passport, Google OAuth |

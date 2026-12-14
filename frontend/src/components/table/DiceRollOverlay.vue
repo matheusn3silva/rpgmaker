@@ -4,8 +4,15 @@
     Fica acima dos painéis (no celular, as gavetas cobrem a mesa): z-35, abaixo só do menu e das janelas.
     Com "reduzir movimento" no aparelho (`still`), os dados aparecem parados, com o aviso e o botão
     "Ver animação" embaixo; `motion` anima mesmo assim.
+    Com os Dados 3D (`show.dice3d`), o cartão espera os dados pararem e aparece embaixo deles,
+    sem repetir os dados que já estão na tela.
   -->
-  <div class="pointer-events-none absolute top-[40%] left-1/2 z-35 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2" data-testid="dice-overlay">
+  <div
+    v-if="!(show.rolling && show.dice3d)"
+    class="pointer-events-none absolute left-1/2 z-35 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2"
+    :class="show.dice3d ? 'top-[74%]' : 'top-[40%]'"
+    data-testid="dice-overlay"
+  >
     <button
       type="button"
       class="pointer-events-auto flex max-w-full flex-col items-center gap-2 rounded-2xl border border-line-strong bg-hud px-5 py-4 shadow-2xl"
@@ -36,7 +43,7 @@
         <li v-if="lines.length > shownLines.length" class="text-center text-xs text-fg-muted">+{{ lines.length - shownLines.length }} no chat</li>
       </ol>
 
-      <div v-else class="flex max-w-[26rem] flex-wrap items-center justify-center gap-1.5" aria-hidden="true">
+      <div v-else-if="show.dice3d !== 'all'" class="flex max-w-[26rem] flex-wrap items-center justify-center gap-1.5" aria-hidden="true" data-testid="dice-faces">
         <span
           v-for="(face, i) in visible"
           :key="`${show.key}-${i}`"
@@ -54,7 +61,7 @@
         <span v-if="hidden > 0" class="text-sm font-semibold text-fg-muted">+{{ hidden }}</span>
       </div>
 
-      <p v-if="!show.rolling && !lines" class="flex items-baseline gap-2" :class="animation.land">
+      <p v-if="!show.rolling && !lines" class="flex items-baseline gap-2" :class="animation.land" data-testid="dice-total">
         <span class="text-sm text-fg-muted">Total</span>
         <span class="font-display text-3xl font-bold text-fg tabular-nums">{{ show.total }}</span>
       </p>
@@ -103,6 +110,11 @@ export interface DiceShow {
   /** Dano da habilidade (quando houve). */
   damage: number | null
   rolling: boolean
+  /**
+   * Dados 3D na tela: `all` = todos os dados estão lá (o cartão mostra só o total); `some` = parte
+   * deles (d3, d7… ou dados demais: o cartão mostra todos). Sem isso, os dados são os desenhados.
+   */
+  dice3d?: 'all' | 'some'
 }
 
 /**

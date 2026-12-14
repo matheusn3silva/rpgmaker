@@ -26,6 +26,13 @@
           <DieFaceView v-for="(value, i) in face.dropped" :key="i" :sides="face.sides" :value="value" tone="dropped" :size="24" data-testid="dropped-die" />
         </span>
       </span>
+      <!-- Vários dados (2d6, 1d20+1d4): o desenho do primeiro dado, sem número, com "×N" no canto -->
+      <span v-else-if="many" class="relative mr-2 shrink-0" aria-hidden="true" data-testid="many-dice">
+        <DieFaceView :sides="many.sides" :value="0" label="" :size="48" plain />
+        <span class="absolute -right-3 -bottom-1 rounded-full border border-line-strong bg-surface px-1.5 text-xs leading-5 font-bold text-fg tabular-nums">
+          ×{{ many.count }}
+        </span>
+      </span>
       <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-lg border-2 border-fg/70 text-fg" aria-hidden="true">
         <AppIcon name="dice" :size="24" />
       </span>
@@ -162,6 +169,13 @@ const face = computed(() => {
   /** Os descartados (vantagem/desvantagem): desenhados pequenos e apagados ao lado. */
   const dropped = term.rolls.filter((_, i) => !term.kept[i])
   return { sides: term.sides, value, tone, dropped }
+})
+/** Vários dados que contam: o desenho do primeiro e quantos foram rolados ao todo. */
+const many = computed(() => {
+  const dice = props.roll.terms.filter((t) => t.kind === 'dice')
+  const first = dice[0]
+  if (!first || first.kind !== 'dice') return null
+  return { sides: first.sides, count: dice.reduce((sum, t) => sum + (t.kind === 'dice' ? t.rolls.length : 0), 0) }
 })
 /** Os números de cada dado só aparecem quando dizem algo além do desenho (mais dados ou somas). */
 const showDice = computed(() => !face.value || props.roll.terms.length > 1)
