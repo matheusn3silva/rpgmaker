@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-3">
     <p class="text-xs text-fg-faint">
-      Habilidades ativas exclusivas deste personagem. Elas aparecem na ficha junto às habilidades da classe.
+      Habilidades exclusivas deste personagem: ativas (ação, movimento, reação ou ação bônus) ou passivas. Elas aparecem na ficha junto às habilidades da classe.
     </p>
 
     <SkillCard v-for="skill in skills" :key="skill.tempId" :skill="skill">

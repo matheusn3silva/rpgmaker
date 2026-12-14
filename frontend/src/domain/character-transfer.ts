@@ -12,21 +12,23 @@
 import type { Character, CharacterKind, NpcSheet, Proficiency, RPGClass, SkillDraft } from '@/types/character.types'
 import { emptyForm, type CharacterForm } from './character-form'
 import { emptyNpc, npcFromUnknown } from './npc'
-import { ARCHETYPES, ATTRIBUTES, type Archetype } from './labels'
+import { ARCHETYPES, ATTRIBUTES, DEFAULT_SKILL_TYPE, isSkillType, type Archetype, type SkillType } from './labels'
 
 export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
 /**
  * v2: atributo Tamanho (TAM). Arquivos v1 continuam abrindo (TAM fica 10).
  * v3: Tipo (Personagem ou NPC) e ficha de NPC. Arquivos v1 e v2 abrem como Personagem.
+ * v4: tipo de cada habilidade (Ativa: ação, movimento, reação, ação bônus; Passiva). Arquivos antigos: Ativa (ação).
  * Vida, Centelha, Alma e Movimento vão no arquivo só como informação: ao salvar, o servidor recalcula.
  */
-export const CHARACTER_FILE_VERSION = 3
+export const CHARACTER_FILE_VERSION = 4
 /** Um personagem com história longa ainda fica bem abaixo disso. */
 export const MAX_CHARACTER_FILE_BYTES = 512 * 1024
 
 const MAX_SKILLS = 50
 
 export interface PortableSkill {
+  type: SkillType
   name: string
   description: string
   sparkCost: number
@@ -105,6 +107,7 @@ export function toCharacterFile(character: Character, now: Date = new Date()): C
         .filter((p) => p.value > 0)
         .map((p) => ({ name: p.proficiency.name, value: p.value })),
       skills: (character.skills ?? []).map((s) => ({
+        type: s.type ?? DEFAULT_SKILL_TYPE,
         name: s.name,
         description: s.description,
         sparkCost: s.sparkCost ?? 0,
@@ -207,6 +210,7 @@ export function parseCharacterFile(raw: string): ParseResult {
         skills: (Array.isArray(c.skills) ? c.skills : [])
           .filter(isObject)
           .map((s) => ({
+            type: isSkillType(s.type) ? s.type : DEFAULT_SKILL_TYPE,
             name: text(s.name).trim(),
             description: text(s.description),
             sparkCost: count(s.sparkCost, 0),

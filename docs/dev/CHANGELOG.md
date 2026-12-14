@@ -18,6 +18,15 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: tipos de habilidade do personagem (ação, movimento, reação, ação bônus, passiva)  (branch `feat/tipos-de-habilidade`)
+- **Onde:**
+  - migration `20261231100000_tipo_de_habilidade_movimento`: `SkillType` ganha `ATIVA_MOVIMENTO`;
+  - backend: `characters/domain/skill-types.ts` (+ spec: `SKILL_TYPES` na ordem da tela, `DEFAULT_SKILL_TYPE`, `isSkillType`), `dto/skill-input.dto.ts` (`type` opcional, `@IsIn`), `character-skills.service.ts` (cria com o tipo escolhido, padrão Ação; a edição troca o tipo); `test/characters.e2e-spec.ts`;
+  - frontend: `domain/labels.ts` (`SKILL_TYPES` com `label` curto e `option` "Ativa (…)", `SKILL_TYPE_OPTIONS`, `DEFAULT_SKILL_TYPE`, `isSkillType`), `types/character.types.ts` (`SkillDraft.type`), `character-form.ts` (`skillDraftFrom`/`toSkillPayload` levam o tipo), `SkillModal.vue` (select **Tipo**; passiva esconde custos e salva 0/0/sem aprimoramento), `SkillCard.vue`, `FormSkills.vue`, `character-transfer.ts` (formato **v4**: `skills[].type`; arquivos v1–v3 e tipos desconhecidos viram Ação), tutorial.
+- **O quê:** o jogador escolhe o tipo da habilidade que cria. Antes toda `CharacterSkill` era `ATIVA_ACAO`.
+- **Por quê:** pedido do autor (lista "coisas a melhorar 2.0" e resposta A3 de 2026-12-12: Ativa (ação), Ativa (movimento), Ativa (reação), Ativa (ação bônus) e Passiva; o RPG Maker usa ação bônus).
+- **Impacto:** migration nova (só um valor no enum). Contrato: `POST/PUT /characters/:id/skills` aceitam `type` (inválido = 400 "Tipo de habilidade inválido"). Arquivo exportado v4. Na mesa nada muda: passiva continua sem "Usar". Testes: `skill-types.spec.ts`, `test/characters.e2e-spec.ts`, `labels.test.ts`, `character-form.test.ts`, `character-transfer.test.ts`, `character-sheet.test.ts`, `useCharacterForm.test.ts`.
+
 ### feat: regras oficiais dos PDFs de 2026-12-10 (Brasa calculada, Ashen com CON, habilidades sem teste)  (branch `feat/regras-oficiais`)
 - **Onde:**
   - backend `characters/domain`: `spark-calculator.ts` (ASHEN → `constitution`), `derived-stats.ts` (`maxEmbers` = ⌊POD/2⌋; `calculatedStatus` devolve `embers`, 0 sem arquétipo; `DamageBonus` sem `build`), `attributes.ts` (`ManualStatusValues` só com `initiative`); `character.mapper.ts` e `dto/character-input.dto.ts` (`embers` saiu do payload: o `whitelist` descarta se vier);

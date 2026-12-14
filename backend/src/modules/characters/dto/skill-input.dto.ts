@@ -1,11 +1,17 @@
 import { PartialType } from '@nestjs/swagger'
-import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator'
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
+import { SKILL_TYPES, type SkillTypeKey } from '../domain/skill-types'
 
 const SKILL_REQUIRED_MESSAGE = 'Nome e descrição são obrigatórios'
 
-/** Habilidade própria do personagem (sempre do tipo Ação). */
+/** Habilidade própria do personagem. */
 export class CreateSkillDto {
+  /** Ativa (ação, movimento, reação ou ação bônus) ou Passiva. Sem ele: Ativa (ação). */
+  @IsOptional()
+  @IsIn(SKILL_TYPES as unknown as string[], { message: 'Tipo de habilidade inválido' })
+  type?: SkillTypeKey
+
   @Trim()
   @IsString({ message: SKILL_REQUIRED_MESSAGE })
   @IsNotEmpty({ message: SKILL_REQUIRED_MESSAGE })

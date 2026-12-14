@@ -259,10 +259,23 @@ describe('Habilidades do personagem', () => {
     return { cookie, characterId, skillId: skill.body.id as number }
   }
 
-  it('cria habilidade do tipo Ação', async () => {
+  it('sem tipo, cria habilidade do tipo Ação', async () => {
     const { skillId } = await setupOwnerWithSkill('dono@test.com')
     const skill = await prisma.characterSkill.findUnique({ where: { id: skillId } })
     expect(skill).toMatchObject({ type: 'ATIVA_ACAO', sparkCost: 2, emberCost: 0 })
+  })
+
+  it('o jogador escolhe o tipo (movimento, reação, ação bônus, passiva) e pode trocar depois', async () => {
+    const { cookie, characterId, skillId } = await setupOwnerWithSkill('dono@test.com')
+    const url = `/characters/${characterId}/skills`
+    const moving = await http().post(url).set('Cookie', cookie).send({ name: 'Salto', description: 'Pula longe', type: 'ATIVA_MOVIMENTO' }).expect(201)
+    expect(moving.body.type).toBe('ATIVA_MOVIMENTO')
+
+    const edited = await http().put(`${url}/${skillId}`).set('Cookie', cookie).send({ type: 'PASSIVA' }).expect(200)
+    expect(edited.body).toMatchObject({ type: 'PASSIVA', name: 'Golpe' })
+
+    const invalid = await http().post(url).set('Cookie', cookie).send({ name: 'X', description: 'Y', type: 'LIVRE' }).expect(400)
+    expect(invalid.body.message).toBe('Tipo de habilidade inválido')
   })
 
   it('exige nome e descrição', async () => {

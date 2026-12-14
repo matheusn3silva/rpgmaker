@@ -3,6 +3,8 @@ import {
   emptyForm,
   formFromCharacter,
   planSkillChanges,
+  skillDraftFrom,
+  toSkillPayload,
   proficiencyValuesFrom,
   toCharacterPayload,
   validateForm,
@@ -141,4 +143,12 @@ test('planSkillChanges separa novas, existentes e removidas', () => {
   expect(plan.create.map((s) => s.name)).toEqual(['Nova'])
   expect(plan.update.map((s) => s.id)).toEqual([5])
   expect(plan.remove).toEqual([7])
+})
+
+describe('tipo da habilidade', () => {
+  test('a habilidade salva traz o tipo para o formulário e o envia de volta', () => {
+    const draft = skillDraftFrom({ id: 7, name: 'Salto', type: 'ATIVA_MOVIMENTO', description: 'Pula', sparkCost: 1, emberCost: 0, upgradeDescription: null })
+    expect(draft).toMatchObject({ id: 7, type: 'ATIVA_MOVIMENTO', upgradeDescription: '' })
+    expect(toSkillPayload(draft)).toMatchObject({ type: 'ATIVA_MOVIMENTO', name: 'Salto' })
+  })
 })

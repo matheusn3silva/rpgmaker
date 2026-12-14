@@ -8,6 +8,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Tipos de habilidade**
+- Ao criar uma habilidade do personagem, escolha o **Tipo**: **Ativa (ação)**, **Ativa (movimento)**, **Ativa (reação)**, **Ativa (ação bônus)** ou **Passiva**. Antes, toda habilidade criada era de ação.
+- A **Passiva** vale o tempo todo: não gasta Centelha nem Brasa e não tem o botão **Usar** na mesa.
+- O tipo aparece no cartão da habilidade e vai junto ao **exportar** a ficha.
+
 **Regras novas do RPG Maker**
 - **Habilidades não falham mais.** Ao tocar em **Usar**, a Centelha é gasta e, se a descrição tiver um dado de dano, ele é rolado na hora, sem teste. Só outra habilidade ou a resistência do alvo podem anular uma habilidade, e quem decide é o Mestre.
 - A **Brasa** agora é calculada sozinha: **Poder ÷ 2**, arredondado para baixo. Ela aparece com a Vida e a Centelha no formulário da ficha e não é mais digitada. As fichas que já existem foram atualizadas.
