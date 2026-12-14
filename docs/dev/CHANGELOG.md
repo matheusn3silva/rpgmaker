@@ -18,6 +18,18 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+---
+
+## [2.3.0] — 2026-12-14
+
+### docs: versão 2.3.0  (branch `docs/versao-2.3.0`)
+- **Onde:** `CHANGELOG.md` (a seção "Próxima versão" vira 2.3.0); este arquivo (o que estava em "Não lançado" vira 2.3.0); `CLAUDE.md` (versão atual); `backend/package.json`, `frontend/package.json` e os dois `package-lock.json` (2.2.0 → 2.3.0).
+- **O quê:** marca o lançamento. Os PRs #107 a #109 (fundo com runas, dados e mapas; efeito "Perde a vez"; habilidades com alvos) foram mesclados na `develop`, em ordem, e a `develop` vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-14, depois de testar ("junta as PR e poste do main"). A produção é atualizada a partir da `main`.
+- **Impacto:** só documentação e número de versão. A atualização da produção aplica a migration `20261231800000_alvos_das_habilidades`.
+
 ### feat: habilidades com alvos (dano, cura e efeito nas peças escolhidas)  (branch `feat/efeitos-nas-habilidades`)
 - **Onde:**
   - Banco: migration `20261231800000_alvos_das_habilidades` (`Skill.targeting` e `CharacterSkill.targeting`, JSONB, nulo = sem alvos).

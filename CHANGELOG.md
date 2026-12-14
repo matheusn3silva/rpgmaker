@@ -6,7 +6,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão (em revisão)
+## 2.3.0 — 14/12/2026
+
+Habilidades com alvos (dano, cura e efeito em várias peças de uma vez), o efeito que faz perder a vez na batalha e o fundo animado com runas, dados e mapas.
 
 **Habilidades com alvos: dano, cura e efeito de uma vez**
 - Ao criar ou editar uma habilidade (do personagem ou de uma classe), a parte **Alvos na mesa** deixa ligar **Escolher alvos ao usar**. Ali você diz o que o dado da habilidade faz nas peças (**tira Vida**, **devolve Vida** ou **só aparece no chat**) e pode **pôr um efeito pronto** nelas, como **Atordoado** com **Perde a vez**.
