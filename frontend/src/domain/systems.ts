@@ -3,7 +3,7 @@
  * As permissões de verdade ficam no servidor (`systems/domain/system-policy.ts`).
  */
 import { DEFAULT_TEST_RULE, isTestRule } from './test-rules'
-import { ALL_BASE_PARTS, fieldAttribute, sheetFieldsError, validLifeField } from './system-sheet'
+import { ALL_BASE_PARTS, fieldAttribute, sheetFieldsError, validInitiativeField, validLifeField } from './system-sheet'
 import type { QuickRoll, SystemDetail, SystemInput, SystemSummary } from '@/types/system.types'
 
 /** Iguais ao servidor. */
@@ -94,6 +94,7 @@ export function emptySystemForm(): SystemInput {
     sheetFields: [],
     baseParts: [...ALL_BASE_PARTS],
     lifeField: null,
+    initiativeField: null,
     isPublic: false,
   }
 }
@@ -108,6 +109,7 @@ export function systemToForm(s: SystemDetail): SystemInput {
     sheetFields: (s.sheetFields ?? []).map((f) => ({ ...f })),
     baseParts: [...(s.baseParts ?? ALL_BASE_PARTS)],
     lifeField: s.lifeField ?? null,
+    initiativeField: s.initiativeField ?? null,
     isPublic: s.isPublic,
   }
 }
@@ -166,6 +168,8 @@ export function systemPayload(form: SystemInput): SystemInput {
     baseParts: [...form.baseParts],
     // Com os Atributos (ou sem um Recurso válido), a Vida vem da ficha base
     lifeField: validLifeField(form.sheetFields, form.baseParts, form.lifeField),
+    // Atributo que sumiu da lista volta para o padrão (a DES, ou 1d20 sem os Atributos)
+    initiativeField: validInitiativeField(form.sheetFields, form.initiativeField),
     isPublic: form.isPublic,
   }
 }

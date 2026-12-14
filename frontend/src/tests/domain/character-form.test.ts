@@ -36,7 +36,7 @@ const character = {
     size: 12,
     power: 12,
   },
-  status: { vitality: 18, spark: 14, embers: 1, soul: 0, initiative: 0, movement: 1 },
+  status: { vitality: 18, spark: 14, embers: 1, soul: 0, movement: 1 },
   proficiencies: [
     { id: 1, value: 16, proficiencyId: 9, proficiency: { id: 9, name: 'Ocultismo', category: 'SOBRENATURAL' } },
   ],
@@ -68,7 +68,7 @@ describe('formFromCharacter', () => {
     const form = formFromCharacter({ ...character, attributes: null, status: null })
     expect(form.strength).toBe(10)
     expect(form.size).toBe(10)
-    expect(form.initiative).toBe(0)
+    expect(form).not.toHaveProperty('initiative')
   })
 })
 

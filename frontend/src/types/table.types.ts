@@ -1,6 +1,6 @@
 import type { TableWorld } from './world.types'
 import type { Archetype } from '@/domain/labels'
-import type { TestRule } from '@/domain/test-rules'
+import type { TestOutcome, TestRule } from '@/domain/test-rules'
 import type { QuickRoll } from './system.types'
 import type { CharacterKind } from './character.types'
 
@@ -273,15 +273,26 @@ export interface TokenHitInput {
 
 export type EffectInput = Omit<TokenEffect, 'id'>
 
+/** Teste de iniciativa de uma peça (`outcome` = nível; `null` na regra sem níveis ou sem atributo). */
+export interface InitiativeRoll {
+  /** O dado que valeu. */
+  natural: number
+  total: number
+  outcome: TestOutcome | null
+}
+
 /** Batalha da cena: fila de iniciativa, rodada e de quem é a vez. */
 export interface BoardCombat {
+  /** 0 = rolando a iniciativa. */
   round: number
   /** Posição na fila de quem está na vez. */
   turn: number
-  /** Peça na vez (`null` = fila vazia). */
+  /** Rolando a iniciativa: a batalha começa quando todos rolarem. */
+  rolling: boolean
+  /** Peça na vez (`null` = fila vazia ou rolando a iniciativa). */
   currentTokenId: number | null
-  /** Fila, na ordem em que agem. */
-  entries: { tokenId: number; initiative: number }[]
+  /** Fila, na ordem em que agem (quem ainda não rolou fica no fim). */
+  entries: { tokenId: number; rolled: boolean; roll: InitiativeRoll | null }[]
 }
 
 export type DrawingInput = Omit<BoardDrawing, 'id' | 'authorId' | 'sceneId'> & { sceneId?: number }

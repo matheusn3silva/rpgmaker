@@ -254,7 +254,6 @@ export class TablePlayService {
             spark: has('ARQUETIPO') ? character.status.spark : null,
             embers: has('ARQUETIPO') ? character.status.embers : null,
             soul: has('ATRIBUTOS') ? character.status.soul : null,
-            initiative: has('ATRIBUTOS') ? character.status.initiative : null,
             movement: has('ATRIBUTOS') ? character.status.movement : null,
           }
         : null,

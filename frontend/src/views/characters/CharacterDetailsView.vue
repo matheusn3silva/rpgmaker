@@ -38,8 +38,8 @@
               </div>
             </div>
 
-            <!-- Só o que o sistema da ficha usa: Vida, Alma, Iniciativa e Movimento vêm dos Atributos; Centelha e Brasa, do Arquétipo -->
-            <div v-if="character.status && (uses('ATRIBUTOS') || uses('ARQUETIPO'))" class="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <!-- Só o que o sistema da ficha usa: Vida, Alma e Movimento vêm dos Atributos; Centelha e Brasa, do Arquétipo -->
+            <div v-if="character.status && (uses('ATRIBUTOS') || uses('ARQUETIPO'))" class="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-5">
               <ResourceStat v-if="uses('ATRIBUTOS')" label="Vida" :value="character.status.vitality" icon="heart" color-class="text-vitality" />
               <template v-if="uses('ARQUETIPO')">
                 <ResourceStat
@@ -53,7 +53,6 @@
               </template>
               <template v-if="uses('ATRIBUTOS')">
                 <ResourceStat label="Alma" :value="character.status.soul" color-class="text-soul" />
-                <ResourceStat label="Iniciativa" :value="character.status.initiative" />
                 <ResourceStat label="Movimento" :value="character.status.movement" />
               </template>
             </div>

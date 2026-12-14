@@ -90,9 +90,8 @@ const archetype = computed(() => (props.character.archetype ? ARCHETYPES[props.c
 const excerpt = computed(() => markdownExcerpt(props.character.history, 280))
 
 /**
- * Vida, Centelha e Brasa sempre; Iniciativa e Movimento só a partir do tablet. Só o que
- * o sistema da ficha usa: Vida, Iniciativa e Movimento vêm dos Atributos; Centelha e
- * Brasa, do Arquétipo.
+ * Vida, Centelha e Brasa sempre; Movimento só a partir do tablet. Só o que o sistema da
+ * ficha usa: Vida e Movimento vêm dos Atributos; Centelha e Brasa, do Arquétipo.
  */
 const stats = computed(() => {
   const s = props.character.status
@@ -104,7 +103,6 @@ const stats = computed(() => {
     { label: 'Vida', value: s.vitality, icon: 'heart', color: 'text-vitality', wide: true, on: attributes },
     { label: 'Centelha', value: s.spark, icon: 'sparkles', color: 'text-spark', wide: true, on: archetypeOn },
     { label: 'Brasa', value: s.embers, icon: 'flame', color: 'text-ember', wide: true, on: archetypeOn },
-    { label: 'Iniciativa', value: s.initiative, wide: false, on: attributes },
     { label: 'Movimento', value: s.movement, wide: false, on: attributes },
   ]
   return list.filter((stat) => stat.on)

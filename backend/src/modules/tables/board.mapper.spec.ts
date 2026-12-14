@@ -12,6 +12,7 @@ const base = {
   characterId: null,
   name: null,
   maxHp: null,
+  dexterity: 10,
   createdAt: new Date(),
   updatedAt: new Date(),
   character: null,

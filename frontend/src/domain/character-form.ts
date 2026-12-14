@@ -42,7 +42,6 @@ export interface CharacterForm {
   presence: number
   size: number
   power: number
-  initiative: number
   /**
    * Vida, Centelha, Brasa, Alma e Movimento. `null` = ficha nova: o servidor calcula pelos atributos.
    * Depois da criação (ou ao importar), os valores são editados à mão e enviados como estão.
@@ -76,7 +75,6 @@ export function emptyForm(kind: CharacterKind = 'PERSONAGEM'): CharacterForm {
     presence: 10,
     size: 10,
     power: 10,
-    initiative: 0,
     status: null,
     history: '',
   }
@@ -104,10 +102,7 @@ export function formFromCharacter(character: Character): CharacterForm {
     // Só as chaves de atributo (o objeto do backend também traz id/characterId)
     ...(character.attributes &&
       Object.fromEntries(ATTRIBUTES.map(({ key }) => [key, character.attributes![key] ?? base[key]]))),
-    ...(character.status && {
-      initiative: character.status.initiative,
-      status: statusFrom(character.status),
-    }),
+    ...(character.status && { status: statusFrom(character.status) }),
     history: character.history ?? '',
   }
 }

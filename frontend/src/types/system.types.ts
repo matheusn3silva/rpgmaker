@@ -35,6 +35,8 @@ export interface SystemDetail extends SystemSummary {
   baseParts: BasePart[]
   /** Sem os Atributos: o campo Recurso que é a Vida da peça na mesa. */
   lifeField: string | null
+  /** Atributo do sistema no teste de iniciativa (`null` = a DES, ou 1d20 sem os Atributos). */
+  initiativeField?: string | null
   canEdit: boolean
   /** Pode escolher para uma mesa (o privado de outra pessoa só aparece por causa de uma mesa). */
   canUse: boolean
@@ -49,6 +51,7 @@ export interface SystemInput {
   sheetFields: SheetField[]
   baseParts: BasePart[]
   lifeField: string | null
+  initiativeField: string | null
   isPublic: boolean
 }
 

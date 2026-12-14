@@ -46,7 +46,6 @@
             :data-testid="`status-${key}`"
           />
           <CalculatedStat label="Dano Extra" formula="FOR + TAM" :value="damageBonusLabel(preview.combat.damageBonus)" />
-          <BaseInput v-model="form.initiative" label="Iniciativa" type="number" />
         </div>
       </template>
       <template v-else>
@@ -74,7 +73,6 @@
         <CalculatedStat label="Alma" formula="POD × 12" :value="preview.soul" tone="text-soul" />
         <CalculatedStat label="Movimento" formula="FOR e DES × TAM" :value="preview.movement" />
         <CalculatedStat label="Dano Extra" formula="FOR + TAM" :value="damageBonusLabel(preview.combat.damageBonus)" />
-        <BaseInput v-model="form.initiative" label="Iniciativa" type="number" />
       </div>
       </template>
     </section>

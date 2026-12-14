@@ -134,9 +134,6 @@ export class CharacterInputDto {
   power?: number
 
   // ── Status ───────────────────────────────────────────────────────────
-  @IsOptional() @IsInt({ message: 'Status inválido' })
-  initiative?: number
-
   // Vida, Centelha, Brasa, Alma e Movimento: o app calcula na criação; depois, o jogador edita.
   // Sem eles: na criação, o cálculo; na edição, o valor salvo continua.
   @IsOptional() @IsInt({ message: 'Status inválido' }) @Min(0, { message: 'Status não pode ser negativo' }) @Max(MAX_STATUS_VALUE, { message: `Status deve ser no máximo ${MAX_STATUS_VALUE}` })

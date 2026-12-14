@@ -127,7 +127,7 @@ export function sheetValuesPayload(fields: SavedSheetField[], values: SheetValue
 
 export const BASE_PARTS: { part: BasePart; label: string; hint: string }[] = [
   { part: 'ARQUETIPO', label: 'Arquétipo', hint: 'Ashen, Shard ou Lumen, habilidades de classe, Centelha e Brasa.' },
-  { part: 'ATRIBUTOS', label: 'Atributos', hint: 'FOR, DES, CON, INT, EDU, PRE, TAM e POD, com Vida, Alma, Movimento e Iniciativa.' },
+  { part: 'ATRIBUTOS', label: 'Atributos', hint: 'FOR, DES, CON, INT, EDU, PRE, TAM e POD, com Vida, Alma e Movimento (a DES é a iniciativa).' },
   { part: 'PERICIAS', label: 'Perícias', hint: 'As 31 perícias do RPG Maker.' },
   { part: 'HABILIDADES', label: 'Habilidades', hint: 'Habilidades criadas pelo jogador (gastam Centelha).' },
 ]
@@ -176,6 +176,27 @@ export function lifeFieldOptions(fields: readonly SheetField[]): { id: string; l
 export function validLifeField(fields: readonly SheetField[], parts: readonly BasePart[], lifeField: string | null): string | null {
   if (!lifeField || hasPart(parts, 'ATRIBUTOS')) return null
   return lifeFieldOptions(fields).some((o) => o.id === lifeField) ? lifeField : null
+}
+
+/** Atributos do sistema que podem ser o teste de iniciativa. */
+export function initiativeFieldOptions(fields: readonly SheetField[]): { id: string; label: string }[] {
+  return fields.filter((f): f is SavedSheetField => f.type === 'ATRIBUTO' && !!f.id && !!f.label.trim()).map((f) => ({ id: f.id, label: f.label.trim() }))
+}
+
+/** Atributo da iniciativa que ainda vale para estes campos (senão, nenhum: a DES ou 1d20). */
+export function validInitiativeField(fields: readonly SheetField[], initiativeField: string | null): string | null {
+  if (!initiativeField) return null
+  return initiativeFieldOptions(fields).some((o) => o.id === initiativeField) ? initiativeField : null
+}
+
+/**
+ * O que o teste de iniciativa usa (espelha `initiativeSource` do backend): o Atributo escolhido,
+ * a DES (com os Atributos da ficha base) ou nada (`null`: cada um rola 1d20).
+ */
+export function initiativeAttributeLabel(fields: readonly SheetField[], parts: readonly BasePart[], initiativeField: string | null): string | null {
+  const chosen = initiativeFieldOptions(fields).find((o) => o.id === initiativeField)
+  if (chosen) return chosen.label
+  return hasPart(parts, 'ATRIBUTOS') ? 'DES' : null
 }
 
 /** Id para um campo novo, criado no navegador (para a Vida na mesa poder apontar para ele antes de salvar). */

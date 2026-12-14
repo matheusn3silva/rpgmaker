@@ -37,15 +37,3 @@ export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
 
 /** Valor inicial de todo atributo (mesmo default do banco). */
 export const DEFAULT_ATTRIBUTE_VALUE = 10
-
-/**
- * Status digitados pelo jogador. Vida, Centelha, Brasa, Alma e Movimento são
- * calculados a partir dos atributos (ver `derived-stats.ts`).
- */
-export interface ManualStatusValues {
-  initiative: number
-}
-
-export const DEFAULT_STATUS: ManualStatusValues = {
-  initiative: 0,
-}

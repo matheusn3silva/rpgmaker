@@ -1,23 +1,30 @@
 /**
  * Batalha na Mesa (regras puras): fila de iniciativa, turnos e rodadas.
  *
- * Decisões do autor (2026-12-05):
- * - a ordem vem da **Iniciativa da ficha**; empate: maior **DES**. Criaturas não têm
- *   Iniciativa: o Mestre digita. O Mestre também pode reordenar à mão;
+ * Decisões do autor:
+ * - (2026-12-12) a iniciativa é um **teste** do atributo de iniciativa do sistema (no RPG
+ *   Maker, DES): o Mestre escolhe as peças, cada um rola a da sua peça e, quando todos
+ *   rolaram, a ordem sai sozinha (`initiative-roll.ts`). Enquanto isso, a batalha fica na
+ *   **rodada 0** ("rolando a iniciativa"). O Mestre também pode reordenar à mão;
  * - **1 rodada = todos os combatentes agiram**: quando o último finaliza a ação,
  *   a próxima rodada começa sozinha. O Mestre também pode passar a rodada;
- * - peças mortas ficam na fila (podem reviver), mas a vez pula por elas.
+ * - peças mortas ficam na fila (podem reviver), mas a vez pula por elas. Peças que entram
+ *   no meio da batalha esperam no fim da fila (sem vez) até rolarem a iniciativa.
  */
+import type { InitiativeRoll } from './initiative-roll'
 
 export interface CombatEntry {
   tokenId: number
-  initiative: number
-  /** Desempate (DES da ficha; criaturas: 0). */
+  /** Número que ordena a fila (maior age antes). `null` = ainda não rolou a iniciativa. */
+  initiative: number | null
+  /** Desempate: o valor do atributo de iniciativa (DES). */
   dexterity: number
+  /** O teste de iniciativa, para mostrar. Filas antigas (Iniciativa digitada) não têm. */
+  roll?: InitiativeRoll
 }
 
 export interface CombatState {
-  /** Rodada atual (começa em 1). */
+  /** Rodada atual (começa em 1). 0 = rolando a iniciativa. */
   round: number
   /** Posição na fila de quem está na vez. */
   turn: number
@@ -28,8 +35,10 @@ export interface CombatState {
 export const COMBAT_LIMITS = {
   /** Combatentes numa batalha. */
   entries: 60,
-  /** Iniciativa, para cada lado. */
-  initiative: 999,
+  /** Número que ordena a fila, para cada lado (`initiative-roll.ts` fica bem abaixo). */
+  initiative: 10_000_000,
+  /** Atributo de iniciativa (desempate). */
+  dexterity: 9999,
 } as const
 
 /** A peça ainda age? (peça morta: a vez pula por ela) */
@@ -40,9 +49,27 @@ const clampInt = (value: unknown, limit: number) => {
   return Math.min(Math.max(n, -limit), limit)
 }
 
-/** Ordem da fila: maior Iniciativa primeiro; empate, maior DES. */
+/** Rolando a iniciativa (a batalha ainda não começou). */
+export const isRolling = (state: CombatState) => state.round === 0
+
+/** Já rolou a iniciativa? */
+export const hasRolled = (entry: CombatEntry) => entry.initiative !== null
+
+/** Ordem da fila: maior número primeiro; empate, maior DES. Quem não rolou vai para o fim. */
 export function compareEntries(a: CombatEntry, b: CombatEntry): number {
+  if (a.initiative === null || b.initiative === null) {
+    return (a.initiative === null ? 1 : 0) - (b.initiative === null ? 1 : 0) || b.dexterity - a.dexterity
+  }
   return b.initiative - a.initiative || b.dexterity - a.dexterity
+}
+
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
+function readRoll(raw: unknown): InitiativeRoll | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const { natural, total, outcome } = raw as Record<string, unknown>
+  if (!isNumber(natural) || !isNumber(total)) return undefined
+  return { natural, total, outcome: typeof outcome === 'string' ? (outcome as InitiativeRoll['outcome']) : null }
 }
 
 /** Lê a fila do banco (JSON): sem repetidos, números dentro dos limites. */
@@ -52,22 +79,29 @@ export function readEntries(json: unknown): CombatEntry[] {
   const entries: CombatEntry[] = []
   for (const raw of json) {
     if (!raw || typeof raw !== 'object') continue
-    const { tokenId, initiative, dexterity } = raw as Record<string, unknown>
+    const { tokenId, initiative, dexterity, roll } = raw as Record<string, unknown>
     if (typeof tokenId !== 'number' || !Number.isInteger(tokenId) || seen.has(tokenId)) continue
     seen.add(tokenId)
-    entries.push({ tokenId, initiative: clampInt(initiative, COMBAT_LIMITS.initiative), dexterity: clampInt(dexterity, COMBAT_LIMITS.initiative) })
+    const read = readRoll(roll)
+    entries.push({
+      tokenId,
+      initiative: initiative === null ? null : clampInt(initiative, COMBAT_LIMITS.initiative),
+      dexterity: clampInt(dexterity, COMBAT_LIMITS.dexterity),
+      ...(read ? { roll: read } : {}),
+    })
   }
   return entries.slice(0, COMBAT_LIMITS.entries)
 }
 
-/** Quem está na vez (`null` = fila vazia). */
+/** Quem está na vez (`null` = fila vazia ou rolando a iniciativa). */
 export function currentTokenId(state: CombatState): number | null {
+  if (isRolling(state)) return null
   return state.entries[state.turn]?.tokenId ?? null
 }
 
-/** Primeira posição a partir de `from` (inclusive) de quem ainda age, ou `null`. */
+/** Primeira posição a partir de `from` (inclusive) de quem ainda age (vivo e já rolou), ou `null`. */
 function nextActive(entries: CombatEntry[], from: number, isActive: IsActive): number | null {
-  for (let i = from; i < entries.length; i++) if (isActive(entries[i]!.tokenId)) return i
+  for (let i = from; i < entries.length; i++) if (hasRolled(entries[i]!) && isActive(entries[i]!.tokenId)) return i
   return null
 }
 
@@ -76,9 +110,19 @@ function roundStart(entries: CombatEntry[], round: number, isActive: IsActive): 
   return { round, turn: nextActive(entries, 0, isActive) ?? 0, entries }
 }
 
-/** Começa a batalha: fila em ordem de Iniciativa (empate: DES), rodada 1. */
-export function startCombat(entries: CombatEntry[], isActive: IsActive): CombatState {
-  return roundStart([...entries].sort(compareEntries).slice(0, COMBAT_LIMITS.entries), 1, isActive)
+/** O Mestre escolheu as peças: rodada 0, todos ainda vão rolar a iniciativa. */
+export function rollingCombat(entries: CombatEntry[]): CombatState {
+  return { round: 0, turn: 0, entries: entries.slice(0, COMBAT_LIMITS.entries).map((e) => ({ ...e, initiative: null })) }
+}
+
+/** Quem ainda não rolou a iniciativa. */
+export function pendingEntries(state: CombatState): CombatEntry[] {
+  return state.entries.filter((e) => !hasRolled(e))
+}
+
+/** Todos rolaram: a fila sai do resultado e começa a rodada 1. */
+export function beginCombat(state: CombatState, isActive: IsActive): CombatState {
+  return roundStart([...state.entries].sort(compareEntries), 1, isActive)
 }
 
 /**
@@ -98,14 +142,15 @@ export function nextRound(state: CombatState, isActive: IsActive): CombatState {
 
 /** Mantém a vez com a mesma peça depois de a fila mudar. */
 function keepCurrent(state: CombatState, entries: CombatEntry[]): CombatState {
+  if (isRolling(state)) return { ...state, entries }
   const current = currentTokenId(state)
   const turn = entries.findIndex((e) => e.tokenId === current)
   return { ...state, entries, turn: turn === -1 ? 0 : turn }
 }
 
 /**
- * Entra na batalha: na posição da Iniciativa dela (depois dos que têm mais, ou empatam
- * com DES maior ou igual). Quem está na vez continua na vez.
+ * Entra na batalha: na posição do número dela (depois dos que têm mais, ou empatam
+ * com DES maior ou igual); quem ainda não rolou vai para o fim. Quem está na vez continua na vez.
  */
 export function addEntry(state: CombatState, entry: CombatEntry): CombatState {
   if (state.entries.some((e) => e.tokenId === entry.tokenId) || state.entries.length >= COMBAT_LIMITS.entries) return state
@@ -122,7 +167,7 @@ export function removeEntry(state: CombatState, tokenId: number, isActive: IsAct
   const index = state.entries.findIndex((e) => e.tokenId === tokenId)
   if (index === -1) return state
   const entries = state.entries.filter((e) => e.tokenId !== tokenId)
-  if (index !== state.turn) return keepCurrent(state, entries)
+  if (isRolling(state) || index !== state.turn) return keepCurrent(state, entries)
   const next = nextActive(entries, index, isActive)
   return next !== null ? { ...state, entries, turn: next } : roundStart(entries, state.round + 1, isActive)
 }
@@ -142,14 +187,17 @@ export function moveEntry(state: CombatState, tokenId: number, position: number)
   return keepCurrent(state, entries)
 }
 
-/** (Mestre) Muda a Iniciativa: a peça vai para a posição do novo valor; o resto da fila fica igual. */
-export function setInitiative(state: CombatState, tokenId: number, initiative: number): CombatState {
+/**
+ * A peça rolou a iniciativa: guarda o resultado e, com a batalha andando, ela vai para a
+ * posição do resultado (a vez continua com quem estava). Rolando, a ordem sai no fim.
+ */
+export function recordInitiative(state: CombatState, tokenId: number, initiative: number, roll: InitiativeRoll): CombatState {
   const entry = state.entries.find((e) => e.tokenId === tokenId)
   if (!entry) return state
+  const rolled: CombatEntry = { ...entry, initiative: clampInt(initiative, COMBAT_LIMITS.initiative), roll }
+  if (isRolling(state)) return { ...state, entries: state.entries.map((e) => (e.tokenId === tokenId ? rolled : e)) }
   const others = keepCurrent(state, state.entries.filter((e) => e.tokenId !== tokenId))
-  const placed = addEntry({ ...others, entries: others.entries }, { ...entry, initiative: clampInt(initiative, COMBAT_LIMITS.initiative) })
-  // Se era a vez dela, continua sendo
-  return currentTokenId(state) === tokenId ? keepCurrent(state, placed.entries) : placed
+  return keepCurrent(state, addEntry(others, rolled).entries)
 }
 
 /** A vez mudou de dono (ou a rodada virou)? Então começa o turno de alguém. */
@@ -159,6 +207,7 @@ export function turnChanged(before: CombatState, after: CombatState): boolean {
 
 /** Textos do chat. */
 export const combatMessages = {
+  rolling: (attribute: string | null) => `Rolem a iniciativa${attribute ? ` (teste de ${attribute})` : ''}. A batalha começa quando todos rolarem.`,
   started: (first: string | null) => `A batalha começou. Rodada 1${first ? `: vez de ${first}` : ''}.`,
   round: (round: number, first: string | null) => `Rodada ${round}${first ? `: vez de ${first}` : ''}.`,
   ended: (round: number) => `A batalha terminou${round > 1 ? ` depois de ${round} rodadas` : ''}.`,

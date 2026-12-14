@@ -4,7 +4,7 @@
  * raça, história…) e os campos próprios do sistema (`sheet-template.ts`).
  *
  *  - ARQUETIPO: Ashen/Shard/Lumen, habilidades de classe, Centelha e Brasa;
- *  - ATRIBUTOS: os 8 atributos e o que sai deles (Vida, Alma, Movimento, Iniciativa);
+ *  - ATRIBUTOS: os 8 atributos e o que sai deles (Vida, Alma, Movimento; a DES é a iniciativa);
  *  - PERICIAS: as 31 perícias;
  *  - HABILIDADES: as habilidades criadas pelo jogador.
  *
@@ -82,4 +82,35 @@ export function sheetMaxLife(parts: readonly BasePart[], vitality: number, lifeF
   if (hasPart(parts, 'ATRIBUTOS')) return vitality
   if (!lifeField) return 0
   return readResource(values[lifeField])?.max ?? 0
+}
+
+// ── Iniciativa ────────────────────────────────────────────
+// A iniciativa é um teste de atributo (decisão do autor em 2026-12-12). No RPG Maker (e em
+// qualquer sistema com os Atributos), a DES; o sistema pode trocar por um Atributo seu
+// (`initiativeField`). Sem nenhum dos dois, cada um rola 1d20.
+
+/** De onde vem o valor do teste de iniciativa. `null` = sem atributo (1d20). */
+export type InitiativeSource = { kind: 'DES' } | { kind: 'CAMPO'; id: string; label: string } | null
+
+/** Atributo escolhido para a iniciativa: precisa ser um campo Atributo do sistema. */
+export function normalizeInitiativeField(fields: readonly SheetField[], initiativeField: string | null | undefined): Result<string | null> {
+  if (!initiativeField) return { ok: true, value: null }
+  const field = fields.find((f) => f.id === initiativeField)
+  if (!field || field.type !== 'ATRIBUTO') return { ok: false, error: 'A iniciativa precisa ser um campo do tipo Atributo' }
+  return { ok: true, value: field.id }
+}
+
+/** Atributo da iniciativa guardado, se ainda for válido (o campo pode ter sido removido ou trocado de tipo). */
+export function readInitiativeField(fields: readonly SheetField[], stored: unknown): string | null {
+  if (typeof stored !== 'string') return null
+  const result = normalizeInitiativeField(fields, stored)
+  return result.ok ? result.value : null
+}
+
+/** O que o teste de iniciativa usa neste sistema. */
+export function initiativeSource(fields: readonly SheetField[], parts: readonly BasePart[], initiativeField: unknown): InitiativeSource {
+  const id = readInitiativeField(fields, initiativeField)
+  const field = id ? fields.find((f) => f.id === id) : undefined
+  if (field) return { kind: 'CAMPO', id: field.id, label: field.label }
+  return hasPart(parts, 'ATRIBUTOS') ? { kind: 'DES' } : null
 }

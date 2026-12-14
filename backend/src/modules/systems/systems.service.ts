@@ -4,7 +4,15 @@ import { PrismaService } from '../../prisma/prisma.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { copyName, normalizeQuickRolls, SYSTEM_LIMITS, SystemPolicy } from './domain/system-policy'
 import { normalizeSheetFields, readSheetFields, type SheetField } from './domain/sheet-template'
-import { normalizeBaseParts, normalizeLifeField, readBaseParts, readLifeField, type BasePart } from './domain/base-parts'
+import {
+  normalizeBaseParts,
+  normalizeInitiativeField,
+  normalizeLifeField,
+  readBaseParts,
+  readInitiativeField,
+  readLifeField,
+  type BasePart,
+} from './domain/base-parts'
 import type { CreateSystemDto, UpdateSystemDto } from './dto/system-input.dto'
 import { SYSTEM_INCLUDE, type SystemRow, toSystemDetail, toSystemSummary } from './system.mapper'
 
@@ -111,6 +119,7 @@ export class SystemsService {
         sheetFields: source.sheetFields ?? [],
         baseParts: readBaseParts(source.baseParts),
         lifeField: source.lifeField,
+        initiativeField: source.initiativeField,
         isPublic: false,
         ownerId: userId,
       },
@@ -145,14 +154,15 @@ export class SystemsService {
   }
 
   /**
-   * Forma da ficha do sistema: campos próprios, partes da ficha base e o campo da Vida.
-   * Na edição, o que não veio fica como estava; um campo de Vida que deixou de valer
-   * (removido, trocado de tipo ou com os Atributos ligados) cai sozinho, sem erro.
+   * Forma da ficha do sistema: campos próprios, partes da ficha base, o campo da Vida e o
+   * atributo da iniciativa. Na edição, o que não veio fica como estava; um campo de Vida ou
+   * de iniciativa que deixou de valer (removido, trocado de tipo ou com os Atributos
+   * ligados) cai sozinho, sem erro.
    */
   private sheetShape(
-    dto: { sheetFields?: { id?: string; label: string; type: string }[]; baseParts?: string[]; lifeField?: string | null },
+    dto: { sheetFields?: { id?: string; label: string; type: string }[]; baseParts?: string[]; lifeField?: string | null; initiativeField?: string | null },
     current?: SystemRow,
-  ): { sheetFields?: Prisma.InputJsonValue; baseParts?: BasePart[]; lifeField?: string | null } {
+  ): { sheetFields?: Prisma.InputJsonValue; baseParts?: BasePart[]; lifeField?: string | null; initiativeField?: string | null } {
     let fields: SheetField[] = current ? readSheetFields(current.sheetFields) : []
     if (dto.sheetFields || !current) {
       const result = normalizeSheetFields(dto.sheetFields ?? [])
@@ -171,10 +181,17 @@ export class SystemsService {
       if (!result.ok) throw new BadRequestException(result.error)
       lifeField = result.value
     }
+    let initiativeField = readInitiativeField(fields, current?.initiativeField)
+    if (dto.initiativeField !== undefined) {
+      const result = normalizeInitiativeField(fields, dto.initiativeField)
+      if (!result.ok) throw new BadRequestException(result.error)
+      initiativeField = result.value
+    }
     return {
       ...((dto.sheetFields || !current) && { sheetFields: fields as unknown as Prisma.InputJsonValue }),
       baseParts: parts,
       lifeField,
+      initiativeField,
     }
   }
 

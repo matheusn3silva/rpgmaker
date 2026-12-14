@@ -29,6 +29,8 @@ export function toCreature(row: CreatureRow) {
     id: row.id,
     name: row.name,
     maxHp: row.maxHp,
+    /** DES (teste de iniciativa). */
+    dexterity: row.dexterity,
     notes: row.notes,
     imageUrl: row.imageUrl,
     /** Mundo da criatura (opcional). */

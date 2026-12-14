@@ -21,8 +21,8 @@ import type { CreatureInput } from '@/types/creature.types'
 const wolf = (extra: Partial<CreatureInput> = {}): CreatureInput => ({ ...emptyCreatureForm(), name: 'Lobo', maxHp: 14, ...extra })
 
 describe('formulário da criatura', () => {
-  it('começa como Monstro comum, com Vitalidade 10 e sem Pulsos', () => {
-    expect(emptyCreatureForm()).toMatchObject({ name: '', maxHp: 10, notes: '', kind: 'MONSTRO', pulses: 0, attacks: [], abilities: [] })
+  it('começa como Monstro comum, com Vitalidade 10, DES 10 e sem Pulsos', () => {
+    expect(emptyCreatureForm()).toMatchObject({ name: '', maxHp: 10, dexterity: 10, notes: '', kind: 'MONSTRO', pulses: 0, attacks: [], abilities: [] })
     expect(emptyCreatureForm('CHEFE').pulses).toBe(2)
   })
 
@@ -31,6 +31,9 @@ describe('formulário da criatura', () => {
     expect(validateCreatureForm(wolf({ name: 'x'.repeat(51) }))).toHaveProperty('name')
     expect(validateCreatureForm(wolf({ maxHp: 0 }))).toHaveProperty('maxHp')
     expect(validateCreatureForm(wolf({ maxHp: 2.5 }))).toHaveProperty('maxHp')
+    expect(validateCreatureForm(wolf({ dexterity: -1 }))).toHaveProperty('dexterity')
+    expect(validateCreatureForm(wolf({ dexterity: CREATURE_LIMITS.dexterity + 1 }))).toHaveProperty('dexterity')
+    expect(validateCreatureForm(wolf({ dexterity: 0 }))).not.toHaveProperty('dexterity')
     expect(validateCreatureForm(wolf({ defense: -1 }))).toHaveProperty('defense')
     expect(validateCreatureForm(wolf({ movement: NaN }))).toHaveProperty('movement')
     expect(validateCreatureForm(wolf({ notes: 'x'.repeat(CREATURE_LIMITS.notes + 1) }))).toHaveProperty('notes')

@@ -55,8 +55,19 @@
 
       <BaseCard class="space-y-3">
         <SectionTitle>Atributos</SectionTitle>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <BaseInput v-model="hp" type="number" label="Vitalidade" required :min="CREATURE_LIMITS.minHp" :max="CREATURE_LIMITS.maxHp" :error="errors.maxHp" />
+          <BaseInput
+            v-model="dexterity"
+            type="number"
+            label="DES"
+            hint="Teste de iniciativa"
+            required
+            :min="0"
+            :max="CREATURE_LIMITS.dexterity"
+            :error="errors.dexterity"
+            data-testid="creature-dexterity"
+          />
           <BaseInput v-model="defense" type="number" label="Defesa" :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.defense" />
           <BaseInput v-model="movement" type="number" label="Movimento" :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.movement" />
         </div>
@@ -215,6 +226,10 @@ const name = computed({
 const hp = computed({
   get: () => form.value.maxHp,
   set: (value: string | number) => (form.value.maxHp = Number(value)),
+})
+const dexterity = computed({
+  get: () => form.value.dexterity,
+  set: (value: string | number) => (form.value.dexterity = Number(value)),
 })
 /** Números opcionais da ficha (em branco = não tem). */
 function statModel(key: 'defense' | 'movement' | 'spark' | 'embers') {

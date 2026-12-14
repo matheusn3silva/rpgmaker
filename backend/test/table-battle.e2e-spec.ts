@@ -15,28 +15,37 @@ beforeEach(() => clearDatabase(prisma))
 
 afterAll(() => app.close())
 
+type Outcome = 'CRITICO' | 'EXTREMO' | 'BOM' | 'NORMAL' | 'FRACASSO' | 'DESASTRE' | null
+
 interface Combat {
   round: number
   turn: number
+  rolling: boolean
   currentTokenId: number | null
-  entries: { tokenId: number; initiative: number }[]
+  entries: { tokenId: number; rolled: boolean; roll: { natural: number; total: number; outcome: Outcome } | null }[]
 }
 
-/** Mestre + jogador. Iris (Iniciativa 12) é do jogador; Lobo e Corvo são criaturas do Mestre. */
+/**
+ * Mestre + jogador numa mesa de um sistema "d20 + valor" (a ordem da iniciativa fica
+ * previsível): Iris (DES 200, 201–220) é do jogador; o Lobo (bestiário, DES 100, 101–120)
+ * e o Corvo (avulso, DES 10, 11–30) são do Mestre. Ninguém está com a mesa aberta (sem
+ * WebSocket), então o servidor rola a iniciativa de todos e a batalha começa na hora.
+ */
 async function setup() {
   const master = await loginAs(app, prisma, 'mestre@test.com')
   const player = await loginAs(app, prisma, 'jogador@test.com')
   const outsider = await loginAs(app, prisma, 'fora@test.com')
-  const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa' }).expect(201)).body as { id: number; inviteCode: string }
+  const system = (await http().post('/systems').set('Cookie', master).send({ name: 'd20 + valor', testRule: 'D20_MAIS_VALOR', baseParts: ['ATRIBUTOS'] }).expect(201))
+    .body as { id: number }
+  const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa', systemId: system.id }).expect(201)).body as { id: number; inviteCode: string }
   await http().post('/tables/join').set('Cookie', player).send({ code: table.inviteCode }).expect(200)
 
-  const rpgClass = await ensureClass(prisma)
-  const character = (
-    await http().post('/characters').set('Cookie', player).send({ name: 'Iris', race: 'Humana', classId: rpgClass.id, initiative: 12, dexterity: 14 }).expect(201)
-  ).body as { id: number }
+  const character = (await http().post('/characters').set('Cookie', player).send({ name: 'Iris', race: 'Humana', systemId: system.id, dexterity: 200 }).expect(201))
+    .body as { id: number }
+  const creature = (await http().post('/creatures').set('Cookie', master).send({ name: 'Lobo', maxHp: 12, dexterity: 100 }).expect(201)).body as { id: number }
   const tokens = `/tables/${table.id}/tokens`
   const iris = (await http().post(tokens).set('Cookie', player).send({ characterId: character.id, x: 0, y: 0 }).expect(201)).body as { id: number; maxHp: number }
-  const wolf = (await http().post(tokens).set('Cookie', master).send({ name: 'Lobo', maxHp: 12, x: 3, y: 0 }).expect(201)).body as { id: number }
+  const wolf = (await http().post(tokens).set('Cookie', master).send({ creatureId: creature.id, x: 3, y: 0 }).expect(201)).body as { id: number }
   const crow = (await http().post(tokens).set('Cookie', master).send({ name: 'Corvo', maxHp: 4, x: 5, y: 0 }).expect(201)).body as { id: number }
   return { master, player, outsider, tableId: table.id, iris, wolfId: wolf.id, crowId: crow.id, combat: `/tables/${table.id}/combat` }
 }
@@ -49,22 +58,55 @@ async function chat(tableId: number, cookie: string[]) {
 
 const order = (c: Combat) => c.entries.map((e) => e.tokenId)
 
-describe('batalha: começar e passar a vez', () => {
-  it('só o Mestre começa; a fila segue a Iniciativa da ficha; o tabuleiro mostra a batalha', async () => {
+describe('batalha: iniciativa por teste', () => {
+  it('só o Mestre começa; ninguém com a mesa aberta: o servidor rola por todos e a ordem sai do teste', async () => {
     const { master, player, outsider, tableId, iris, wolfId, crowId, combat } = await setup()
     await http().post(combat).set('Cookie', player).send({}).expect(403)
     await http().post(combat).set('Cookie', outsider).send({}).expect(404)
 
     const started = (await http().post(combat).set('Cookie', master).send({}).expect(201)).body as Combat
     expect(order(started)).toEqual([iris.id, wolfId, crowId])
-    expect(started).toMatchObject({ round: 1, turn: 0, currentTokenId: iris.id })
-    expect(started.entries[0]!.initiative).toBe(12)
+    expect(started).toMatchObject({ round: 1, turn: 0, rolling: false, currentTokenId: iris.id })
+    expect(started.entries.every((e) => e.rolled)).toBe(true)
+    expect(started.entries[0]!.roll!.total).toBeGreaterThan(200)
     await http().post(combat).set('Cookie', master).send({}).expect(409)
 
     const board = (await http().get(`/tables/${tableId}`).set('Cookie', player).expect(200)).body.board
     expect(board.combat).toMatchObject({ round: 1, currentTokenId: iris.id })
-    expect(await chat(tableId, player)).toContain('A batalha começou. Rodada 1: vez de Iris.')
+    const messages = await chat(tableId, player)
+    expect(messages).toContain('Rolem a iniciativa (teste de DES). A batalha começa quando todos rolarem.')
+    expect(messages.filter((m) => m === 'Iniciativa (DES)')).toHaveLength(3)
+    expect(messages.at(-1)).toBe('A batalha começou. Rodada 1: vez de Iris.')
   })
+
+  it('já rolada: rolar de novo é conflito; só quem controla a peça rola; o Mestre não espera ninguém', async () => {
+    const { master, player, outsider, iris, wolfId, combat } = await setup()
+    await http().post(`${combat}/initiative`).set('Cookie', player).send({ tokenIds: [iris.id] }).expect(404)
+    await http().post(combat).set('Cookie', master).send({}).expect(201)
+    await http().post(`${combat}/initiative`).set('Cookie', player).send({ tokenIds: [iris.id] }).expect(409)
+    await http().post(`${combat}/initiative`).set('Cookie', player).send({ tokenIds: [wolfId] }).expect(403)
+    await http().post(`${combat}/initiative`).set('Cookie', player).send({ tokenIds: [999999] }).expect(404)
+    await http().post(`${combat}/initiative`).set('Cookie', player).send({ tokenIds: [] }).expect(400)
+    await http().post(`${combat}/initiative`).set('Cookie', outsider).send({ tokenIds: [iris.id] }).expect(404)
+    await http().post(`${combat}/initiative/finish`).set('Cookie', player).expect(403)
+    await http().post(`${combat}/initiative/finish`).set('Cookie', master).expect(409)
+  })
+
+  it('no RPG Maker: teste de DES na tabela; a fila vai do melhor nível ao pior (empate, o maior dado)', async () => {
+    const master = await loginAs(app, prisma, 'mestre@test.com')
+    const table = (await http().post('/tables').set('Cookie', master).send({ name: 'Mesa' }).expect(201)).body as { id: number }
+    const tokens = `/tables/${table.id}/tokens`
+    for (let i = 1; i <= 6; i++) await http().post(tokens).set('Cookie', master).send({ name: `Lobo ${i}`, maxHp: 5, x: i * 2, y: 0 }).expect(201)
+    const started = (await http().post(`/tables/${table.id}/combat`).set('Cookie', master).send({}).expect(201)).body as Combat
+    const levels: Outcome[] = ['DESASTRE', 'FRACASSO', 'NORMAL', 'BOM', 'EXTREMO', 'CRITICO']
+    const rank = (e: Combat['entries'][number]) => levels.indexOf(e.roll!.outcome) * 100 + e.roll!.natural
+    const ranks = started.entries.map(rank)
+    expect(started.entries.every((e) => e.roll && levels.includes(e.roll.outcome))).toBe(true)
+    expect([...ranks].sort((a, b) => b - a)).toEqual(ranks)
+  })
+})
+
+describe('batalha: começar e passar a vez', () => {
 
   it('quem está na vez finaliza a ação; depois do último a rodada vira sozinha', async () => {
     const { master, player, tableId, iris, wolfId, crowId, combat } = await setup()
@@ -99,17 +141,20 @@ describe('batalha: começar e passar a vez', () => {
 })
 
 describe('batalha: organizar a fila', () => {
-  it('o Mestre muda a Iniciativa, reordena, tira e põe peças; a vez continua com quem estava', async () => {
+  it('o Mestre reordena, tira e põe peças (quem entra rola a iniciativa); a vez continua com quem estava', async () => {
     const { master, player, iris, wolfId, crowId, combat } = await setup()
-    await http().post(combat).set('Cookie', master).send({ tokenIds: [iris.id, wolfId] }).expect(201)
+    await http().post(combat).set('Cookie', master).send({ tokenIds: [iris.id, crowId] }).expect(201)
 
-    await http().patch(`${combat}/entries/${wolfId}`).set('Cookie', player).send({ initiative: 20 }).expect(403)
-    let c = (await http().patch(`${combat}/entries/${wolfId}`).set('Cookie', master).send({ initiative: 20 }).expect(200)).body as Combat
-    expect(order(c)).toEqual([wolfId, iris.id])
+    await http().patch(`${combat}/entries/${crowId}`).set('Cookie', player).send({ position: 0 }).expect(403)
+    let c = (await http().patch(`${combat}/entries/${crowId}`).set('Cookie', master).send({ position: 0 }).expect(200)).body as Combat
+    expect(order(c)).toEqual([crowId, iris.id])
     expect(c.currentTokenId).toBe(iris.id)
 
-    c = (await http().post(`${combat}/entries`).set('Cookie', master).send({ tokenId: crowId, initiative: 15 }).expect(201)).body as Combat
+    // O Lobo entra no meio: o dono (o Mestre) não está com a mesa aberta, o servidor rola na hora
+    c = (await http().post(`${combat}/entries`).set('Cookie', master).send({ tokenId: wolfId }).expect(201)).body as Combat
     expect(order(c)).toEqual([wolfId, crowId, iris.id])
+    expect(c.entries[0]).toMatchObject({ rolled: true })
+    expect(c.currentTokenId).toBe(iris.id)
     await http().post(`${combat}/entries`).set('Cookie', master).send({ tokenId: crowId }).expect(409)
 
     c = (await http().patch(`${combat}/entries/${iris.id}`).set('Cookie', master).send({ position: 0 }).expect(200)).body as Combat

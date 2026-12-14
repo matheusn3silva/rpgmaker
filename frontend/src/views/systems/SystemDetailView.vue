@@ -57,6 +57,10 @@
             </div>
           </dl>
           <p class="mt-3 text-xs text-fg-muted">Na mesa, os testes dos atributos e das perícias da ficha seguem esta regra.</p>
+          <p class="mt-1 text-xs text-fg-muted" data-testid="initiative-label">
+            Iniciativa na batalha: <strong class="text-fg">{{ initiativeLabel ? `teste de ${initiativeLabel}` : 'cada um rola 1d20' }}</strong>
+            (a ordem sai do resultado).
+          </p>
         </BaseCard>
 
         <BaseCard v-if="!system.official" data-testid="system-base-parts">
@@ -137,7 +141,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { systemsApi } from '@/api/systems.api'
 import { useToast } from '@/composables/useToast'
 import { systemBadge } from '@/domain/systems'
-import { basePartLabel, fieldAttributeLabel, groupSheetFields, partsOf } from '@/domain/system-sheet'
+import { basePartLabel, fieldAttributeLabel, groupSheetFields, initiativeAttributeLabel, partsOf } from '@/domain/system-sheet'
 import { TEST_MODE_LABELS, TEST_MODES, testRuleInfo } from '@/domain/test-rules'
 import { renderMarkdown } from '@/utils/markdown'
 import type { SystemDetail } from '@/types/system.types'
@@ -156,6 +160,9 @@ const deleting = ref(false)
 const rule = computed(() => testRuleInfo(system.value?.testRule))
 const parts = computed(() => partsOf(system.value))
 const lifeLabel = computed(() => system.value?.sheetFields.find((f) => f.id === system.value?.lifeField)?.label ?? null)
+const initiativeLabel = computed(() =>
+  system.value ? initiativeAttributeLabel(system.value.sheetFields ?? [], parts.value, system.value.initiativeField ?? null) : null,
+)
 const rulesHtml = computed(() => renderMarkdown(system.value?.rules))
 
 async function load(id: number) {

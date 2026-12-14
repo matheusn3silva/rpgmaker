@@ -290,7 +290,6 @@ const statusList = computed(() => {
   const list: { label: string; value: number | string | null }[] = [
     { label: 'Brasa', value: s.embers },
     { label: 'Alma', value: s.soul },
-    { label: 'Inic.', value: s.initiative },
     { label: 'Mov.', value: s.movement },
     ...(d ? [{ label: 'Dano Extra', value: damageBonusLabel(d.damageBonus) }] : []),
   ]

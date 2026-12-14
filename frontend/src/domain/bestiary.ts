@@ -6,7 +6,10 @@
 import type { AbilityKind, Creature, CreatureAbility, CreatureInput, CreatureKind, CreatureSheet } from '@/types/creature.types'
 import { looksLikeFormula } from './dice'
 
-export const CREATURE_LIMITS = { name: 50, notes: 5000, minHp: 1, maxHp: 9999, perUser: 200 } as const
+export const CREATURE_LIMITS = { name: 50, notes: 5000, minHp: 1, maxHp: 9999, dexterity: 999, perUser: 200 } as const
+
+/** DES de uma criatura nova (a mesma de um personagem novo). */
+export const DEFAULT_CREATURE_DEXTERITY = 10
 
 export const SHEET_LIMITS = {
   description: 1000,
@@ -100,7 +103,7 @@ export const SPECIAL_EFFECTS: { group: string; effects: { name: string; text: st
   },
 ]
 
-export type CreatureFormErrors = Partial<Record<'name' | 'maxHp' | 'notes' | 'defense' | 'movement' | 'spark' | 'embers', string>>
+export type CreatureFormErrors = Partial<Record<'name' | 'maxHp' | 'dexterity' | 'notes' | 'defense' | 'movement' | 'spark' | 'embers', string>>
 
 const clamp = (value: number, [min, max]: [number, number]) => Math.min(Math.max(value, min), max)
 
@@ -135,6 +138,7 @@ export function emptyCreatureForm(kind: CreatureKind = 'MONSTRO'): CreatureInput
   return normalizeSheet({
     name: '',
     maxHp: 10,
+    dexterity: DEFAULT_CREATURE_DEXTERITY,
     notes: '',
     kind,
     description: '',
@@ -198,6 +202,10 @@ export function validateCreatureForm(form: CreatureInput): CreatureFormErrors {
   if (!Number.isInteger(hp) || hp < CREATURE_LIMITS.minHp || hp > CREATURE_LIMITS.maxHp) {
     errors.maxHp = `A Vitalidade vai de ${CREATURE_LIMITS.minHp} a ${CREATURE_LIMITS.maxHp}.`
   }
+  const dexterity = Number(form.dexterity)
+  if (!Number.isInteger(dexterity) || dexterity < 0 || dexterity > CREATURE_LIMITS.dexterity) {
+    errors.dexterity = `A DES vai de 0 a ${CREATURE_LIMITS.dexterity}.`
+  }
   for (const key of Object.keys(STAT_LABELS) as (keyof typeof STAT_LABELS)[]) {
     const value = form[key]
     if (value !== null && (!Number.isInteger(value) || value < 0 || value > SHEET_LIMITS.maxStat)) {
@@ -214,6 +222,7 @@ export function creaturePayload(form: CreatureInput): CreatureInput {
     ...form,
     name: form.name.trim(),
     maxHp: Number(form.maxHp),
+    dexterity: Number(form.dexterity),
     notes: form.notes.trim(),
     description: form.description.trim(),
     storyRole: form.storyRole.trim(),

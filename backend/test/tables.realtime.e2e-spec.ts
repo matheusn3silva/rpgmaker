@@ -217,14 +217,24 @@ describe('tempo real da Mesa (/tables)', () => {
     expect(echo).toBe(false)
   })
 
-  it('batalha: começar e passar a vez chegam para todos (combat:changed)', async () => {
+  it('batalha: com o jogador na mesa, a iniciativa espera a rolagem dele; tudo chega para todos (combat:changed)', async () => {
     const { master, player, tableId, tokenId } = await setup()
     const playerSocket = connect(player)
     await next(playerSocket, 'connect')
     await watch(playerSocket, tableId)
+    const combat = `/tables/${tableId}/combat`
 
+    // O Mestre escolhe as peças: o pedido de rolagem chega ao jogador (rodada 0)
+    const asked = next<{ combat: { round: number; rolling: boolean; entries: { tokenId: number; rolled: boolean }[] } }>(playerSocket, 'combat:changed')
+    const rolling = (await http().post(combat).set('Cookie', master).send({}).expect(201)).body
+    expect(rolling).toMatchObject({ round: 0, rolling: true, currentTokenId: null, entries: [{ tokenId, rolled: false }] })
+    expect((await asked).combat).toMatchObject({ round: 0, rolling: true, entries: [{ tokenId, rolled: false }] })
+    await http().post(`${combat}/end-turn`).set('Cookie', master).send({ tokenId }).expect(409)
+
+    // O jogador rola: era o último, a batalha começa
     const started = next<{ combat: { round: number; currentTokenId: number } }>(playerSocket, 'combat:changed')
-    await http().post(`/tables/${tableId}/combat`).set('Cookie', master).send({}).expect(201)
+    const rolled = (await http().post(`${combat}/initiative`).set('Cookie', player).send({ tokenIds: [tokenId] }).expect(200)).body
+    expect(rolled).toMatchObject({ round: 1, rolling: false, currentTokenId: tokenId, entries: [{ tokenId, rolled: true }] })
     expect((await started).combat).toMatchObject({ round: 1, currentTokenId: tokenId })
 
     const ended = next<{ combat: null }>(playerSocket, 'combat:changed')

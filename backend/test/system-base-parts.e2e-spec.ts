@@ -75,6 +75,22 @@ describe('partes da ficha base no sistema', () => {
     expect(edited.lifeField).toBeNull()
   })
 
+  it('o sistema escolhe o Atributo da iniciativa (padrão: a DES); a cópia leva; campo que some cai sozinho', async () => {
+    const ana = await loginAs(app, prisma, 'ana@test.com')
+    const fields = [
+      { id: 'agi', label: 'Agilidade', type: 'ATRIBUTO' },
+      { id: 'pv', label: 'Pontos de Vida', type: 'RECURSO' },
+    ]
+    const system = (await http().post('/systems').set('Cookie', ana).send({ name: 'Ágil', sheetFields: fields, initiativeField: 'agi' }).expect(201)).body
+    expect(system.initiativeField).toBe('agi')
+    expect((await http().post(`/systems/${system.id}/copy`).set('Cookie', ana).expect(201)).body.initiativeField).toBe('agi')
+    const bad = await http().patch(`/systems/${system.id}`).set('Cookie', ana).send({ initiativeField: 'pv' }).expect(400)
+    expect(bad.body.message).toBe('A iniciativa precisa ser um campo do tipo Atributo')
+    const dropped = (await http().patch(`/systems/${system.id}`).set('Cookie', ana).send({ sheetFields: [fields[1]] }).expect(200)).body
+    expect(dropped.initiativeField).toBeNull()
+    expect((await genericSystem(ana) as { initiativeField?: string | null }).initiativeField).toBeNull()
+  })
+
   it('o oficial tem a ficha completa', async () => {
     const ana = await loginAs(app, prisma, 'ana@test.com')
     const list = (await http().get('/systems').set('Cookie', ana)).body as { id: number }[]

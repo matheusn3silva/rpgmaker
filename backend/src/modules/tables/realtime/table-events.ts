@@ -220,8 +220,14 @@ export class TableEvents {
 
   async presence(tableId: number) {
     if (!this.server) return
-    const sockets = await this.server.in(tableRoom(tableId)).fetchSockets()
-    const userIds = [...new Set(sockets.map((s) => s.data.userId as number))]
+    const userIds = [...(await this.onlineUserIds(tableId))]
     this.server.to(tableRoom(tableId)).emit(TABLE_EVENTS.presence, { userIds })
+  }
+
+  /** Quem está com a mesa aberta agora (a iniciativa espera por essas pessoas). */
+  async onlineUserIds(tableId: number): Promise<Set<number>> {
+    if (!this.server) return new Set()
+    const sockets = await this.server.in(tableRoom(tableId)).fetchSockets()
+    return new Set(sockets.map((s) => s.data.userId as number))
   }
 }

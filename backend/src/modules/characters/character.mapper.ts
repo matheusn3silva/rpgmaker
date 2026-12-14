@@ -1,10 +1,5 @@
 import { Prisma, type ArchetypeType } from '@prisma/client'
-import {
-  ATTRIBUTE_KEYS,
-  AttributeValues,
-  DEFAULT_ATTRIBUTE_VALUE,
-  DEFAULT_STATUS,
-} from './domain/attributes'
+import { ATTRIBUTE_KEYS, AttributeValues, DEFAULT_ATTRIBUTE_VALUE } from './domain/attributes'
 import { calculatedStatus, resolveStatus, type EditableStatus } from './domain/derived-stats'
 import { normalizeNpc } from './domain/npc-sheet'
 import { readBaseParts } from '../systems/domain/base-parts'
@@ -51,14 +46,12 @@ export class CharacterMapper {
   }
 
   /**
-   * A Iniciativa é digitada. Vida, Centelha, Brasa, Alma e Movimento: o que veio no pedido ou `base`
-   * (na criação, o cálculo pelos atributos; na edição, o valor salvo). Ver `resolveStatus`.
+   * Vida, Centelha, Brasa, Alma e Movimento: o que veio no pedido ou `base` (na criação, o
+   * cálculo pelos atributos; na edição, o valor salvo). Ver `resolveStatus`. A iniciativa não
+   * fica na ficha: é um teste de DES na mesa.
    */
   static toStatus(dto: CharacterInputDto, archetype: ArchetypeType | null, base?: EditableStatus) {
-    return {
-      initiative: dto.initiative ?? DEFAULT_STATUS.initiative,
-      ...resolveStatus(dto, base ?? calculatedStatus(archetype, CharacterMapper.toAttributes(dto)), archetype !== null),
-    }
+    return resolveStatus(dto, base ?? calculatedStatus(archetype, CharacterMapper.toAttributes(dto)), archetype !== null)
   }
 
   /** Remove perícias repetidas (a última vence) para não violar a unique (personagem, perícia). */
@@ -76,7 +69,7 @@ export const SUMMARY_INCLUDE = {
   class: { select: { name: true, archetype: true } },
   system: { select: { id: true, name: true, key: true, baseParts: true } },
   world: { select: { id: true, name: true } },
-  status: { select: { vitality: true, spark: true, embers: true, soul: true, initiative: true, movement: true } },
+  status: { select: { vitality: true, spark: true, embers: true, soul: true, movement: true } },
 } satisfies Prisma.CharacterInclude
 
 /** Formato de cada item da listagem (o da API antiga + `status`). */

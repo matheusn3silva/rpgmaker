@@ -61,7 +61,6 @@ export interface CharacterStatus {
     spark: number
     embers: number
     soul: number
-    initiative: number
     movement: number
 }
 

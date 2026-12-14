@@ -61,6 +61,9 @@ describe('sistemas prontos', () => {
     // D&D: perícias ligadas aos atributos
     const dnd = (await http().get(`/systems/${await systemId('DND5E')}`).set('Cookie', ana)).body
     expect(dnd.sheetFields).toContainEqual({ id: 'furtividade', label: 'Furtividade', type: 'PERICIA', attribute: 'des' })
+    // A iniciativa testa a Destreza deles
+    expect(dnd.initiativeField).toBe('des')
+    expect((await http().get(`/systems/${await systemId('CTHULHU7')}`).set('Cookie', ana)).body.initiativeField).toBe('des')
   })
 
   it('só os que têm regras oficiais grátis: Ordem Paranormal saiu', async () => {

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { battleStatus, canEndTurn, combatants, currentCombatant, defaultCombatants, initiativeValue, myTurnStarted, outsideBattle } from '@/domain/battle'
+import {
+  battleStatus,
+  canEndTurn,
+  combatants,
+  currentCombatant,
+  defaultCombatants,
+  initiativeAsked,
+  myPendingRolls,
+  myTurnStarted,
+  outsideBattle,
+  rollLabel,
+} from '@/domain/battle'
 import type { BoardCombat, BoardToken } from '@/types/table.types'
 
 const token = (id: number, name: string, over: Partial<BoardToken> = {}) => ({ id, name, ownerId: 1, dead: false, ...over }) as BoardToken
@@ -7,15 +18,29 @@ const iris = token(1, 'Iris', { ownerId: 7 })
 const wolf = token(2, 'Lobo')
 const crow = token(3, 'Corvo', { dead: true })
 const tokens = [iris, wolf, crow]
+const rolled = (natural: number, outcome: 'BOM' | 'NORMAL' | null = 'NORMAL') => ({ rolled: true, roll: { natural, total: natural, outcome } })
 const combat: BoardCombat = {
   round: 2,
   turn: 1,
+  rolling: false,
   currentTokenId: 2,
   entries: [
-    { tokenId: 1, initiative: 12 },
-    { tokenId: 2, initiative: 8 },
-    { tokenId: 99, initiative: 5 },
-    { tokenId: 3, initiative: 0 },
+    { tokenId: 1, ...rolled(17, 'BOM') },
+    { tokenId: 2, ...rolled(12) },
+    { tokenId: 99, ...rolled(5) },
+    { tokenId: 3, ...rolled(3) },
+  ],
+}
+/** O Mestre pediu a iniciativa: a Iris (do jogador 7) e o Lobo (do Mestre) ainda não rolaram. */
+const rolling: BoardCombat = {
+  round: 0,
+  turn: 0,
+  rolling: true,
+  currentTokenId: null,
+  entries: [
+    { tokenId: 1, rolled: false, roll: null },
+    { tokenId: 2, rolled: false, roll: null },
+    { tokenId: 3, rolled: false, roll: null },
   ],
 }
 
@@ -35,24 +60,46 @@ describe('batalha (tela)', () => {
     expect(currentCombatant({ ...combat, currentTokenId: 99 }, tokens)).toBeNull()
     expect(canEndTurn(combat, tokens, (t) => t.ownerId === 1)).toBe(true)
     expect(canEndTurn(combat, tokens, (t) => t.ownerId === 7)).toBe(false)
+    expect(canEndTurn(rolling, tokens, () => true)).toBe(false)
   })
 
   it('peças fora da batalha e as que entram por padrão (as vivas)', () => {
-    expect(outsideBattle({ ...combat, entries: [{ tokenId: 1, initiative: 0 }] }, tokens)).toEqual([wolf, crow])
+    expect(outsideBattle({ ...combat, entries: [{ tokenId: 1, rolled: true, roll: null }] }, tokens)).toEqual([wolf, crow])
     expect(defaultCombatants(tokens)).toEqual([1, 2])
   })
 
-  it('texto da barra', () => {
+  it('texto da barra: a rodada ou, rolando, quantos já rolaram', () => {
     expect(battleStatus(combat, tokens)).toBe('Rodada 2 · Vez de Lobo')
     expect(battleStatus({ ...combat, currentTokenId: null }, tokens)).toBe('Rodada 2')
+    const oneRolled = { ...rolling, entries: [{ tokenId: 1, ...rolled(9) }, ...rolling.entries.slice(1)] }
+    expect(battleStatus(oneRolled, tokens)).toBe('Iniciativa: 1 de 3 rolaram')
   })
 
-  it('Iniciativa digitada', () => {
-    expect(initiativeValue('7')).toBe(7)
-    expect(initiativeValue(' -3 ')).toBe(-3)
-    expect(initiativeValue('')).toBeNull()
-    expect(initiativeValue('abc')).toBeNull()
-    expect(initiativeValue('5000')).toBeNull()
+  it('resultado na fila: nível e dado no RPG Maker e no d100; o total nas regras sem níveis', () => {
+    expect(rollLabel(rolled(17, 'BOM'), 'D20_TABELA')).toBe('Bom · 17')
+    expect(rollLabel({ rolled: true, roll: { natural: 4, total: 4, outcome: 'EXTREMO' } }, 'D100_ABAIXO')).toBe('Extremo · 4')
+    expect(rollLabel({ rolled: true, roll: { natural: 20, total: 23, outcome: 'CRITICO' } }, 'D20_MODIFICADOR')).toBe('23')
+    expect(rollLabel({ rolled: true, roll: { natural: 11, total: 11, outcome: null } }, 'D20_TABELA')).toBe('11')
+    expect(rollLabel({ rolled: true, roll: null }, 'D20_TABELA')).toBe('—')
+    expect(rollLabel({ rolled: false, roll: null }, 'D20_TABELA')).toBeNull()
+  })
+
+  it('minhas peças para rolar: as vivas que ainda não rolaram (o Mestre rola as criaturas dele)', () => {
+    expect(myPendingRolls(rolling, tokens, 7)).toEqual([iris])
+    expect(myPendingRolls(rolling, tokens, 1)).toEqual([wolf]) // o Corvo morreu: o servidor rola
+    expect(myPendingRolls(combat, tokens, 7)).toEqual([])
+    expect(myPendingRolls(null, tokens, 7)).toEqual([])
+    expect(myPendingRolls(rolling, tokens, undefined)).toEqual([])
+  })
+
+  it('"Role a iniciativa": só quando o pedido aparece para uma peça minha', () => {
+    expect(initiativeAsked(null, rolling, tokens, 7)).toEqual([iris])
+    expect(initiativeAsked(rolling, rolling, tokens, 7)).toEqual([])
+    expect(initiativeAsked(rolling, combat, tokens, 7)).toEqual([])
+    // Peça que entra no meio da batalha
+    const added = { ...combat, entries: [...combat.entries, { tokenId: 4, rolled: false, roll: null }] }
+    const knight = token(4, 'Cavaleiro', { ownerId: 7 })
+    expect(initiativeAsked(combat, added, [...tokens, knight], 7)).toEqual([knight])
   })
 
   it('"Sua vez": só quando a vez chega numa peça minha', () => {
@@ -64,5 +111,6 @@ describe('batalha (tela)', () => {
     expect(myTurnStarted(before, mine, tokens, 8)).toBeNull()
     expect(myTurnStarted(before, null, tokens, 7)).toBeNull()
     expect(myTurnStarted(null, mine, tokens, 7)).toBe(iris)
+    expect(myTurnStarted(null, rolling, tokens, 7)).toBeNull()
   })
 })

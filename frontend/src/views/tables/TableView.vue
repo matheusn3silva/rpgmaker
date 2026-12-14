@@ -247,16 +247,19 @@
             :tokens="table.board.tokens"
             :is-master="isMaster"
             :can-end="canEndMyTurn"
+            :my-id="myId"
+            :test-rule="table.system.testRule"
             :busy="busyKey === 'battle'"
             @close="panel = null"
             @start="startBattle"
+            @roll="rollInitiative"
+            @finish="finishInitiative"
             @end-turn="endTurn"
             @next-round="nextRound"
             @end-battle="dialog = 'battle'"
             @add="(tokenId) => battleAction(() => tablesApi.addCombatant(tableId, tokenId, sceneParam()))"
             @remove="(tokenId) => battleAction(() => tablesApi.removeCombatant(tableId, tokenId, sceneParam()))"
             @move="(tokenId, position) => battleAction(() => tablesApi.updateCombatant(tableId, tokenId, { position }, sceneParam()))"
-            @initiative="(tokenId, initiative) => battleAction(() => tablesApi.updateCombatant(tableId, tokenId, { initiative }, sceneParam()))"
             @focus="focusToken"
           />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
@@ -361,9 +364,11 @@
               :combat="combat"
               :tokens="table.board.tokens"
               :can-end="canEndMyTurn"
+              :my-id="myId"
               :busy="busyKey === 'battle'"
               @open="panel = 'battle'"
               @end-turn="endTurn"
+              @roll="rollInitiative"
             />
             <BoardToolbar
               v-model:tool="tool"
@@ -513,7 +518,7 @@ import PiecesPanel from '@/components/table/PiecesPanel.vue'
 import PlayersPanel from '@/components/table/PlayersPanel.vue'
 import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
-import { canEndTurn, myTurnStarted } from '@/domain/battle'
+import { canEndTurn, initiativeAsked, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
 import TablePanelBar, { type PanelBadge } from '@/components/table/TablePanelBar.vue'
@@ -979,8 +984,11 @@ function setCombat(next: BoardCombat | null) {
   if (!table.value) return
   const before = table.value.board.combat
   table.value.board.combat = next
-  // Avisa o jogador quando a vez chega numa peça dele
-  const mine = isMaster.value ? null : myTurnStarted(before, next, table.value.board.tokens, myId.value)
+  if (isMaster.value) return
+  // Avisa o jogador quando o Mestre pede a iniciativa e quando a vez chega numa peça dele
+  const asked = initiativeAsked(before, next, table.value.board.tokens, myId.value)
+  if (asked.length) toast.info(`Role a iniciativa de ${asked.map((t) => t.name).join(', ')}: toque em Rolar iniciativa.`)
+  const mine = myTurnStarted(before, next, table.value.board.tokens, myId.value)
   if (mine) toast.info(`Sua vez: ${mine.name}`)
 }
 
@@ -999,6 +1007,16 @@ async function battleAction(action: () => Promise<{ data: BoardCombat }>, fallba
 
 function startBattle(tokenIds: number[]) {
   return battleAction(() => tablesApi.startCombat(tableId.value, tokenIds, sceneParam()), 'Não foi possível começar a batalha.')
+}
+
+/** Rola a iniciativa (no servidor) destas peças: o resultado vai para o chat e para a fila. */
+function rollInitiative(tokenIds: number[]) {
+  return battleAction(() => tablesApi.rollInitiative(tableId.value, tokenIds, sceneParam()), 'Não foi possível rolar a iniciativa.')
+}
+
+/** (Mestre) Não espera mais ninguém: o servidor rola pelo resto e a batalha começa. */
+function finishInitiative() {
+  return battleAction(() => tablesApi.finishInitiative(tableId.value, sceneParam()), 'Não foi possível definir a ordem.')
 }
 
 function endTurn() {

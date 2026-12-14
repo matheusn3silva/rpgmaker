@@ -3,13 +3,14 @@ import { ApiCookieAuth, ApiTags } from '@nestjs/swagger'
 import type { AuthenticatedUser } from '../../common/auth/authenticated-user'
 import { CurrentUser } from '../../common/auth/current-user.decorator'
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe'
-import { AddCombatantDto, EndTurnDto, NextRoundDto, StartBattleDto, UpdateCombatantDto } from './dto/combat-input.dto'
+import { AddCombatantDto, EndTurnDto, NextRoundDto, RollInitiativeDto, StartBattleDto, UpdateCombatantDto } from './dto/combat-input.dto'
 import { SceneQuery } from './dto/scene-input.dto'
 import { TableBattleService } from './table-battle.service'
 
 /**
  * Batalha da cena (`?sceneId=`; padrão: a ativa): fila de iniciativa, turnos e rodadas.
- * O Mestre organiza; quem está na vez (ou o Mestre) finaliza a ação.
+ * A iniciativa é um teste: cada um rola a da sua peça e a ordem sai sozinha. O Mestre
+ * organiza; quem está na vez (ou o Mestre) finaliza a ação.
  */
 @ApiTags('Mesas')
 @ApiCookieAuth()
@@ -17,10 +18,24 @@ import { TableBattleService } from './table-battle.service'
 export class TableBattleController {
   constructor(private readonly battle: TableBattleService) {}
 
-  /** (Mestre) Começa a batalha (sem `tokenIds`: todas as peças vivas da cena). */
+  /** (Mestre) Começa a rolagem de iniciativa (sem `tokenIds`: todas as peças vivas da cena). */
   @Post()
   start(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery, @Body() dto: StartBattleDto) {
     return this.battle.start(user.id, id, query.sceneId, dto)
+  }
+
+  /** Rola a iniciativa das peças (de quem controla cada uma: o dono ou o Mestre). */
+  @Post('initiative')
+  @HttpCode(200)
+  rollInitiative(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery, @Body() dto: RollInitiativeDto) {
+    return this.battle.rollInitiative(user.id, id, query.sceneId, dto)
+  }
+
+  /** (Mestre) Não espera mais ninguém: o servidor rola pelas peças que faltam e a batalha começa. */
+  @Post('initiative/finish')
+  @HttpCode(200)
+  finishInitiative(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseIdPipe) id: number, @Query() query: SceneQuery) {
+    return this.battle.finishInitiative(user.id, id, query.sceneId)
   }
 
   /** (Mestre) Termina a batalha. */
@@ -50,7 +65,7 @@ export class TableBattleController {
     return this.battle.addCombatant(user.id, id, query.sceneId, dto)
   }
 
-  /** (Mestre) Muda a Iniciativa ou a posição de uma peça na fila. */
+  /** (Mestre) Muda a posição de uma peça na fila. */
   @Patch('entries/:tokenId')
   updateCombatant(
     @CurrentUser() user: AuthenticatedUser,
