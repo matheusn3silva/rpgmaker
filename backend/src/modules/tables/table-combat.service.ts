@@ -13,6 +13,7 @@ import {
   endOfTurn,
   normalizeEffect,
   readEffects,
+  skipTurnEffect,
   startOfTurn,
   storedAfterMaxChange,
   type TokenEffect,
@@ -69,6 +70,7 @@ export class TableCombatService {
         test: dto.test ?? null,
         perTurn: dto.perTurn ?? 0,
         turns: dto.turns ?? null,
+        skipTurn: dto.skipTurn ?? false,
       })
       return withEffects(row, [...effects, effect])
     })
@@ -117,13 +119,17 @@ export class TableCombatService {
    */
   async turnStart(userId: number, tableId: number, tokenId: number) {
     let ticks: TurnTick[] = []
+    let skipBy: string | null = null
     const token = await this.write(userId, tableId, () => this.battleToken(tableId, tokenId), (row) => {
       const current = toBoardToken(row)
-      const result = startOfTurn({ hp: current.hp, shield: current.shield, maxHp: current.maxHp, dead: row.dead }, readEffects(row.effects))
+      const effects = readEffects(row.effects)
+      const result = startOfTurn({ hp: current.hp, shield: current.shield, maxHp: current.maxHp, dead: row.dead }, effects)
       ticks = result.ticks
+      // Peça morta não age nem perde a vez: a fila já a pula
+      skipBy = row.dead ? null : skipTurnEffect(effects)
       return ticks.length ? { hp: result.hp, shield: result.shield } : null
     })
-    return token && ticks.length ? { token, ticks } : null
+    return token && (ticks.length || skipBy) ? { token, ticks, skipBy } : null
   }
 
   /** Batalha: terminou o turno da peça. Os efeitos com duração perdem um turno; devolve os que acabaram. */

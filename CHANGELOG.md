@@ -8,6 +8,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Efeito que faz perder a vez**
+- Ao pôr um efeito numa peça (aba **Combate** da Ficha → **Efeito**), agora há a chave **Perde a vez**. Na batalha, quando chega a vez dessa peça, ela é pulada sozinha e o chat avisa ("Lobo perde a vez (Atordoado)").
+- Cada vez pulada conta como um turno do efeito: um **Atordoado** de 1 turno faz a peça perder só uma vez. O dano ou a cura por turno do efeito continua valendo no turno pulado.
+- Se todas as peças da batalha estiverem perdendo a vez, a fila dá uma volta e para na próxima, para a batalha não ficar girando sozinha.
+
 **Fundo animado com runas, dados e mapas**
 - As brasas do fundo animado saíram. No lugar, **runas**, **dados** (d20, d8 e d6) e **mapas** (um mapa com trilha e um X, e uma rosa dos ventos) aparecem devagar em lugares diferentes da tela, ficam um pouco e somem, desenhados em traço fino na cor do tema (dourado no Escuro, como um entalhe nas madeiras).
 - Continua atrás dos cartões e longe da Mesa, e a chave é a mesma: **Configurações → Tema → Fundo animado**. Quem já tinha desligado continua com ele desligado.

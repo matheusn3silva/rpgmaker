@@ -157,6 +157,12 @@
           <BaseSelect v-model="turnKind" label="Por turno" :options="turnOptions" />
           <BaseInput v-if="turnKind" v-model="turnAmount" type="number" label="Quanto" :min="1" :max="EFFECT_LIMITS.perTurn" />
         </div>
+        <BaseSwitch
+          v-model="form.skipTurn"
+          :label="SKIP_TURN_LABEL"
+          hint="Na batalha, a peça pula o turno enquanto o efeito durar."
+          testid="effect-skip-turn"
+        />
 
         <!-- O que é raro fica guardado: mudar os máximos e a vantagem nos testes -->
         <details class="rounded-md border border-line" data-testid="effect-more">
@@ -186,6 +192,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
+import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import EffectBadge from './EffectBadge.vue'
 import EffectList from './EffectList.vue'
 import {
@@ -193,6 +200,7 @@ import {
   EFFECT_LIMITS,
   EFFECT_PRESETS,
   EFFECT_TEST_LABELS,
+  SKIP_TURN_LABEL,
   effectDetails,
   effectError,
   effectPayload,

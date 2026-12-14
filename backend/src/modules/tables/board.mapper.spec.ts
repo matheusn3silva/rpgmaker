@@ -173,7 +173,7 @@ describe('escudo e efeitos na peça', () => {
   it('leva o escudo e os efeitos lidos do banco (descarta os estragados)', () => {
     const token = toBoardToken({ ...base, shield: 6, effects: [effect({}), { name: 'sem id' }] })
     expect(token.shield).toBe(6)
-    expect(token.effects).toEqual([{ id: 'a1', name: 'Bênção', kind: 'BUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null }])
+    expect(token.effects).toEqual([{ id: 'a1', name: 'Bênção', kind: 'BUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: null, skipTurn: false }])
   })
 
   it('Vida secreta: o escudo e os números dos efeitos somem, o nome fica', () => {

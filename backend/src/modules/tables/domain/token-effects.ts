@@ -12,6 +12,8 @@ import type { TestMode } from '../../systems/domain/test-rules'
  * - **Por turno** (na batalha): dano (negativo) ou cura (positivo) no **início do turno do alvo**
  *   (regra do autor). A **duração** conta os turnos do alvo: o efeito acaba no **fim** do último
  *   (`null` = até alguém tirar).
+ * - **Perde a vez** (`skipTurn`, pedido do autor em 2026-12-14): na batalha, a peça pula o turno
+ *   enquanto o efeito durar. O dano/cura por turno age antes, e o turno pulado conta na duração.
  */
 
 export const EFFECT_KINDS = ['BUFF', 'DEBUFF'] as const
@@ -77,9 +79,12 @@ export interface TokenEffect {
   perTurn: number
   /** Turnos do alvo que ainda faltam (`null` = até alguém tirar). */
   turns: number | null
+  /** Na batalha, a peça perde a vez (pula o turno) enquanto o efeito durar. */
+  skipTurn: boolean
 }
 
-export type EffectInput = Omit<TokenEffect, 'id' | 'icon' | 'perTurn' | 'turns'> & Partial<Pick<TokenEffect, 'icon' | 'perTurn' | 'turns'>>
+export type EffectInput = Omit<TokenEffect, 'id' | 'icon' | 'perTurn' | 'turns' | 'skipTurn'> &
+  Partial<Pick<TokenEffect, 'icon' | 'perTurn' | 'turns' | 'skipTurn'>>
 
 const isEffectIcon = (value: unknown): value is EffectIcon => (EFFECT_ICONS as readonly unknown[]).includes(value)
 
@@ -100,7 +105,13 @@ export function normalizeEffect(id: string, input: EffectInput): TokenEffect {
     test: input.test === 'VANTAGEM' || input.test === 'DESVANTAGEM' ? input.test : null,
     perTurn: clampInt(input.perTurn, -EFFECT_LIMITS.perTurn, EFFECT_LIMITS.perTurn),
     turns: typeof input.turns === 'number' && Number.isFinite(input.turns) ? clampInt(input.turns, 1, EFFECT_LIMITS.turns) : null,
+    skipTurn: input.skipTurn === true,
   }
+}
+
+/** O efeito que faz a peça perder a vez (o primeiro), ou `null`. */
+export function skipTurnEffect(effects: Pick<TokenEffect, 'name' | 'skipTurn'>[]): string | null {
+  return effects.find((e) => e.skipTurn)?.name ?? null
 }
 
 /** Lê os efeitos do banco (JSON), descartando o que não tiver id e nome. */

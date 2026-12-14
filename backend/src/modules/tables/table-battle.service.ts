@@ -6,6 +6,7 @@ import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import {
   BATTLE_TOKEN_SELECT,
   type BattleToken,
+  type BoardCombat,
   combatState,
   entryFor,
   INITIATIVE_SYSTEM_SELECT,
@@ -239,9 +240,17 @@ export class TableBattleService {
   /**
    * Lê a batalha e as peças da cena, aplica a mudança e grava só se ninguém mexeu no meio tempo.
    * Antes de gravar, a iniciativa se acerta sozinha (`settle`). Depois: as rolagens no chat,
-   * fim do turno de quem terminou, aviso de começo/rodada nova, início do turno de quem entrou na vez.
+   * fim do turno de quem terminou, aviso de começo/rodada nova, a batalha para a cena e o início
+   * do turno de quem entrou na vez (que pode perder a vez e passar o turno: `skipped` conta
+   * quantos turnos já passaram sozinhos seguidos).
    */
-  private async change(userId: number, tableId: number, scene: SceneTarget, fn: (state: CombatState, ctx: ChangeContext) => ChangeResult) {
+  private async change(
+    userId: number,
+    tableId: number,
+    scene: SceneTarget,
+    fn: (state: CombatState, ctx: ChangeContext) => ChangeResult,
+    skipped = 0,
+  ): Promise<BoardCombat> {
     const [rules, online, players] = await Promise.all([this.rules(tableId), this.events.onlineUserIds(tableId), this.access.players(tableId)])
     const playerIds = new Set(players.map((p) => p.userId))
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -282,8 +291,13 @@ export class TableBattleService {
       const first = nameOf(byId, currentTokenId(state))
       if (isRolling(saved) && !isRolling(state)) await this.say(tableId, userId, scene, combatMessages.started(first))
       else if (state.round > saved.round) await this.say(tableId, userId, scene, combatMessages.round(state.round, first))
-      if (turnChanged(saved, state)) await this.startTurn(userId, tableId, scene, currentTokenId(state))
-      return this.publish(userId, tableId, scene, state)
+      const combat = this.publish(userId, tableId, scene, state)
+      if (turnChanged(saved, state)) {
+        // Se a peça da vez perdeu a vez, o turno passou de novo: vale a batalha mais nova
+        const after = await this.startTurn(userId, tableId, scene, currentTokenId(state), skipped, state.entries.length)
+        if (after) return after
+      }
+      return combat
     }
     throw new ConflictException('A batalha mudou ao mesmo tempo. Tente de novo.')
   }
@@ -294,11 +308,37 @@ export class TableBattleService {
     return initiativeRules(table.system)
   }
 
-  /** Começou o turno da peça: os efeitos por turno agem (e o chat conta o que aconteceu). */
-  private async startTurn(userId: number, tableId: number, scene: SceneTarget, tokenId: number | null) {
-    if (tokenId === null) return
+  /**
+   * Começou o turno da peça: os efeitos por turno agem (e o chat conta o que aconteceu). Se um
+   * efeito tira a vez dela, o turno passa sozinho e devolve a batalha depois disso. No máximo uma
+   * volta da fila seguida (`limit` = peças na fila): uma mesa toda atordoada não vira um laço,
+   * e quem está na vez depois disso espera o Finalizar.
+   */
+  private async startTurn(
+    userId: number,
+    tableId: number,
+    scene: SceneTarget,
+    tokenId: number | null,
+    skipped: number,
+    limit: number,
+  ): Promise<BoardCombat | null> {
+    if (tokenId === null) return null
     const started = await this.combat.turnStart(userId, tableId, tokenId)
-    if (started) await this.say(tableId, userId, scene, tickMessage(started.token.name, started.ticks, hpPublic(started.token)))
+    if (!started) return null
+    await this.say(tableId, userId, scene, tickMessage(started.token.name, started.ticks, hpPublic(started.token)))
+    if (!started.skipBy || skipped >= limit) return null
+    await this.say(tableId, userId, scene, combatMessages.skipped(started.token.name, started.skipBy))
+    return this.change(
+      userId,
+      tableId,
+      scene,
+      (state, { isActive }) => {
+        // Alguém já passou a vez no meio tempo: nada a fazer
+        if (isRolling(state) || currentTokenId(state) !== tokenId) return { state }
+        return { state: endTurn(state, isActive), finished: tokenId }
+      },
+      skipped + 1,
+    )
   }
 
   /** Avisa a cena e devolve a batalha como o frontend recebe. */

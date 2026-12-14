@@ -212,4 +212,5 @@ export const combatMessages = {
   round: (round: number, first: string | null) => `Rodada ${round}${first ? `: vez de ${first}` : ''}.`,
   ended: (round: number) => `A batalha terminou${round > 1 ? ` depois de ${round} rodadas` : ''}.`,
   expired: (token: string, effects: string[]) => `${token}: ${effects.join(', ')} ${effects.length > 1 ? 'acabaram' : 'acabou'}.`,
+  skipped: (token: string, effect: string) => `${token} perde a vez (${effect}).`,
 }
