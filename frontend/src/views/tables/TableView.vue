@@ -237,8 +237,16 @@
                 <BaseButton size="sm" variant="ghost" @click="fogPreview = false">Sair</BaseButton>
               </div>
 
-              <!-- Dados rolando no meio da mesa (de qualquer pessoa) -->
-              <DiceRollOverlay v-if="diceShow" :show="diceShow" :still="diceStill" :motion="motionAllowed" @close="hideDice" @motion="showDiceMotion" />
+              <!-- Dados rolando no meio da mesa (de qualquer pessoa): em 3D (Configurações → Mesa) ou desenhados -->
+              <Dice3DOverlay v-if="dice3DOn" :roll="dice3DRoll" @failed="dice3DFailed = true" />
+              <DiceRollOverlay
+                v-if="diceShow"
+                :show="diceShow"
+                :still="diceStill && !diceShow.dice3d"
+                :motion="motionAllowed"
+                @close="hideDice"
+                @motion="showDiceMotion"
+              />
 
               <!-- Rolagens que chegam com o chat fechado -->
               <ol v-if="!chatOpen && popups.length" class="absolute right-3 bottom-24 z-35 flex w-72 flex-col gap-2" aria-live="polite">
@@ -478,6 +486,7 @@ import CampaignPanel, { type CampaignTab } from '@/components/table/CampaignPane
 import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
 import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
+import Dice3DOverlay from '@/components/table/Dice3DOverlay.vue'
 import RollResultView from '@/components/table/RollResultView.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
@@ -525,6 +534,7 @@ import { isTypingTarget, isUndoShortcut, pushUndo, replaceUndoId, type DrawingUn
 import type { RulerLine } from '@/domain/ruler'
 import { readImageAspect } from '@/utils/image'
 import { RESULT_MS, rollFaces, rollLines, TUMBLE_MS } from '@/domain/dice-tray'
+import { allIn3D, dice3DSettleMs, toDice3D, type Die3D } from '@/domain/dice-3d'
 import { skillUseProblem } from '@/domain/skill-use'
 import { isBrush, pushFogShape } from '@/domain/fog'
 import { newlyRevealed } from '@/domain/contents'
@@ -553,6 +563,7 @@ import { useReducedMotion } from '@/composables/useReducedMotion'
 import type { Segment } from '@/domain/vision'
 import { useAuthStore } from '@/stores/auth.store'
 import { useShortcutsStore } from '@/stores/shortcuts.store'
+import { useDice3DStore } from '@/stores/dice3d.store'
 import { actionFor, comboFromEvent } from '@/domain/shortcuts'
 import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
@@ -1559,10 +1570,21 @@ let diceKey = 0
 let diceTimer = 0
 /** Aparelho com "reduzir movimento": os dados param na hora, até a pessoa tocar em "Ver animação". */
 const { still: diceStill, motionAllowed, allowMotion } = useReducedMotion()
+/** Dados 3D (Configurações → Mesa); sem WebGL no aparelho, ficam os desenhados. */
+const dice3DStore = useDice3DStore()
+const dice3DFailed = ref(false)
+const dice3DOn = computed(() => dice3DStore.enabled && !dice3DFailed.value)
+const dice3DRoll = ref<{ key: number; dice: Die3D[] } | null>(null)
+watch(dice3DOn, (on) => {
+  if (on || !diceShow.value?.dice3d) return
+  // O 3D falhou (ou foi desligado) no meio da rolagem: o cartão mostra os dados desenhados
+  diceShow.value = { ...diceShow.value, dice3d: undefined }
+})
 
 function hideDice() {
   clearTimeout(diceTimer)
   diceShow.value = null
+  dice3DRoll.value = null
 }
 onBeforeUnmount(() => clearTimeout(diceTimer))
 
@@ -1571,7 +1593,7 @@ function animateRoll(message: ChatMessage) {
   if (!message.roll) return
   const faces = rollFaces(message.roll)
   if (!faces.length) return
-  land({
+  const show: DiceShow = {
     key: ++diceKey,
     title: message.characterName ?? message.authorName,
     label: message.text,
@@ -1581,7 +1603,12 @@ function animateRoll(message: ChatMessage) {
     outcome: message.roll.test?.outcome ?? null,
     damage: message.roll.damage?.total ?? null,
     rolling: true,
-  }, diceStill.value ? 0 : TUMBLE_MS * 0.7)
+  }
+  const dice = dice3DOn.value ? toDice3D(faces) : []
+  dice3DRoll.value = dice.length ? { key: show.key, dice } : null
+  if (!dice.length) return land(show, diceStill.value ? 0 : TUMBLE_MS * 0.7)
+  // Em 3D, o cartão do resultado aparece quando o último dado para
+  land({ ...show, dice3d: allIn3D(faces) ? 'all' : 'some' }, dice3DSettleMs(dice.length))
 }
 
 /** Dados rolando por `wait` ms; depois param no resultado e somem sozinhos. */
@@ -1589,7 +1616,9 @@ function land(show: DiceShow, wait: number) {
   diceShow.value = show
   clearTimeout(diceTimer)
   diceTimer = window.setTimeout(() => {
-    diceShow.value = { ...show, rolling: false }
+    // O que está na tela (o 3D pode ter falhado no meio e virado desenho)
+    const current = diceShow.value?.key === show.key ? diceShow.value : show
+    diceShow.value = { ...current, rolling: false }
     diceTimer = window.setTimeout(hideDice, RESULT_MS)
   }, wait)
 }

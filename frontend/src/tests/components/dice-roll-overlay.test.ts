@@ -90,3 +90,31 @@ describe('DiceRollOverlay com "reduzir movimento"', () => {
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })
+
+describe('DiceRollOverlay com os Dados 3D', () => {
+  const single: DiceShow = { ...base, label: '1d20', faces: [d20(14)], total: 14 }
+
+  test('enquanto os dados 3D rolam, o cartão espera', () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: { ...single, rolling: true, dice3d: 'all' } } })
+    expect(wrapper.find('[data-testid="dice-overlay"]').exists()).toBe(false)
+  })
+
+  test('parados: o cartão vem embaixo, com o total e sem repetir os dados', () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: { ...single, dice3d: 'all' } } })
+    const overlay = wrapper.get('[data-testid="dice-overlay"]')
+    expect(overlay.classes()).toContain('top-[74%]')
+    expect(wrapper.find('[data-testid="dice-faces"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="dice-total"]').text()).toContain('14')
+  })
+
+  test('com dados que não aparecem em 3D (d3, dados demais), o cartão mostra todos', () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: { ...single, faces: [d20(14), { sides: 3, value: 2, kept: true }], dice3d: 'some' } } })
+    expect(wrapper.get('[data-testid="dice-faces"]').findAll('svg')).toHaveLength(2)
+  })
+
+  test('sem os Dados 3D, o cartão fica no meio como antes', () => {
+    const wrapper = mount(DiceRollOverlay, { props: { show: single } })
+    expect(wrapper.get('[data-testid="dice-overlay"]').classes()).toContain('top-[40%]')
+    expect(wrapper.find('[data-testid="dice-faces"]').exists()).toBe(true)
+  })
+})

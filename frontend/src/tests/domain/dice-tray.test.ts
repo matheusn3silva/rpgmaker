@@ -29,7 +29,7 @@ describe('animação', () => {
   it('formato de cada dado', () => {
     expect(dieShape(20)).toBe('d20')
     expect(dieShape(6)).toBe('d6')
-    expect(dieShape(100)).toBe('round')
+    expect(dieShape(100)).toBe('d10')
     expect(dieShape(7)).toBe('round')
   })
 

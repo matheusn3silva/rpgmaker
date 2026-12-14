@@ -57,9 +57,9 @@ export function randomFace(sides: number, random: () => number = Math.random): n
   return 1 + Math.floor(random() * sides)
 }
 
-/** Formato do dado desenhado (d100 e dados fora do comum ficam redondos). */
+/** Formato do dado desenhado: o d100 usa o do d10 (o dado de porcentagem); dados fora do comum ficam redondos. */
 export function dieShape(sides: number): DieShape {
-  const shapes: Record<number, DieShape> = { 4: 'd4', 6: 'd6', 8: 'd8', 10: 'd10', 12: 'd12', 20: 'd20' }
+  const shapes: Record<number, DieShape> = { 4: 'd4', 6: 'd6', 8: 'd8', 10: 'd10', 12: 'd12', 20: 'd20', 100: 'd10' }
   return shapes[sides] ?? 'round'
 }
 

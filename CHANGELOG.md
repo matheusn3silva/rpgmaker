@@ -8,6 +8,12 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão (em revisão)
 
+**Mesa: dados 3D e dados desenhados no chat**
+- **Dados 3D:** toda rolagem (sua ou de outra pessoa) aparece com dados de verdade girando no meio do mapa. Eles quicam, giram cada vez mais devagar e param mostrando o número sorteado; o total aparece embaixo. Vale para o **d4, d6, d8, d10, d12 e d20**. O **d100** vira dois d10 (um das dezenas, de 00 a 90, e um das unidades). Na vantagem, o dado que não conta fica cinza.
+- O resultado continua vindo do servidor: o dado 3D só mostra o número que saiu, igual para todos da mesa.
+- **Dá para desligar:** em **Configurações**, aba nova **Mesa**, chave **Dados 3D** (vale só para o aparelho em que você mudou). Desligados, os dados aparecem desenhados, como antes. Quem usa "reduzir movimento" no aparelho começa com os Dados 3D desligados e pode ligar.
+- **Dados desenhados no chat:** cada dado tem o seu formato: o triângulo do d4, o cubo do d6, o losango do d8, a pipa do d10, o pentágono do d12 e o d20. Com vários dados (como `3d6`), aparece um dado com "×3" no canto.
+
 **Mesa: Peças em abas, cores na Batalha e ajustes no celular**
 - **Cartão da peça sem combate:** a linha com os efeitos e o botão Combate saiu do cartão. Dano, cura, escudo e efeitos ficam só na **Ficha**, na aba **Combate** (atalho **X**). Com essa aba aberta, tocar noutra peça do mapa troca a Ficha para ela.
 - **O cartão da peça não fica mais por baixo da barra da batalha** quando é arrastado para perto dela.

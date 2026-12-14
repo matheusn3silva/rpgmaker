@@ -78,6 +78,8 @@
         </p>
       </BaseCard>
 
+      <TableSettings v-else-if="activeTab === 'table'" />
+
       <ShortcutSettings v-else-if="activeTab === 'shortcuts'" />
     </div>
   </AppLayout>
@@ -93,6 +95,7 @@ import BaseCard from '@/components/ui/BaseCard.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseTabs from '@/components/ui/BaseTabs.vue'
 import ShortcutSettings from '@/components/settings/ShortcutSettings.vue'
+import TableSettings from '@/components/settings/TableSettings.vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { userApi } from '@/api/user.api'
@@ -102,13 +105,14 @@ const toast = useToast()
 const authStore = useAuthStore()
 const themeStore = useThemeStore()
 
-type TabId = 'account' | 'theme' | 'shortcuts'
+type TabId = 'account' | 'theme' | 'table' | 'shortcuts'
 const TABS: { id: TabId; label: string }[] = [
   { id: 'account', label: 'Conta' },
   { id: 'theme', label: 'Tema' },
+  { id: 'table', label: 'Mesa' },
   { id: 'shortcuts', label: 'Atalhos' },
 ]
-/** `?tab=shortcuts` abre direto numa aba (a Ajuda da mesa usa para os atalhos). */
+/** `?tab=shortcuts` (ou `table`) abre direto numa aba (a Ajuda da mesa usa para os atalhos). */
 const route = useRoute()
 const activeTab = ref<TabId>(TABS.find((t) => t.id === route.query.tab)?.id ?? 'account')
 
