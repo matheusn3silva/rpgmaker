@@ -51,7 +51,7 @@
               size="sm"
               variant="secondary"
               :disabled="busy || skillUseProblem(s, token, true) !== null"
-              :title="skillUseProblem(s, token, true) ?? `Aprimorar: gasta ${s.emberCost} Brasa além da Centelha`"
+              :title="skillUseProblem(s, token, true) ?? upgradeTitle(s)"
               @click="$emit('use-skill', s, true)"
             >
               <span class="text-ember">Aprimorar</span>
@@ -107,7 +107,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import { looksLikeRoll } from '@/domain/dice'
 import { canUpgrade, skillUseProblem } from '@/domain/skill-use'
-import { targetingSummary } from '@/domain/skill-targeting'
+import { skillTargetUse, targetingSummary } from '@/domain/skill-targeting'
 import { skillType } from '@/domain/labels'
 import { resourceCostLabel, skillResourceCost, skillResources } from '@/domain/skill-resource'
 import { resourceValue } from '@/domain/system-sheet'
@@ -142,10 +142,15 @@ const usedResources = computed(() =>
 )
 
 function useTitle(s: SheetSkill) {
-  if (s.targeting) return 'Usar: escolha os alvos no mapa'
+  if (skillTargetUse(s.targeting, false)) return 'Usar: escolha os alvos no mapa'
   if (props.token?.spark !== null) return 'Usar: gasta a Centelha e rola o dano, se houver'
   const cost = costOf(s)
   return cost ? `Usar: gasta ${resourceCostLabel(cost)} e rola o dano, se houver` : 'Usar: rola o dano, se houver'
+}
+
+function upgradeTitle(s: SheetSkill) {
+  const cost = `Aprimorar: gasta ${s.emberCost} Brasa além da Centelha`
+  return skillTargetUse(s.targeting, true) ? `${cost} e escolha os alvos no mapa` : cost
 }
 
 const key = (s: SheetSkill) => `${s.origin}-${s.id}`

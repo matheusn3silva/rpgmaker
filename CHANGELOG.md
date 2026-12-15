@@ -6,6 +6,16 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## Próxima versão
+
+**Efeito diferente ao aprimorar uma habilidade**
+- Na habilidade com alvos e aprimoramento (Brasa), a parte **Alvos na mesa** ganhou a chave **Outro efeito ao aprimorar**. Ela abre uma cópia do efeito para você mudar o que quiser no aprimorado: mais turnos, mais dano por turno, **Perde a vez**… Sem a chave, o aprimorado põe o mesmo efeito, como antes.
+- O efeito pode existir só no aprimorado (por exemplo, a habilidade só atordoa quando você gasta Brasa). Nesse caso, o **Usar** comum rola sem pedir alvos, e o **Aprimorar** pede as peças.
+- O editor mostra também o dado do aprimorado ("Aprimorada, rola 2d8"), e o resumo da habilidade na ficha mostra o efeito aprimorado. Na mira, a barra diz que a habilidade está aprimorada.
+- Vale para as habilidades do personagem e das classes, e o arquivo exportado do personagem leva o efeito aprimorado junto (os arquivos antigos continuam abrindo).
+
+---
+
 ## 2.3.0 — 14/12/2026
 
 Habilidades com alvos (dano, cura e efeito em várias peças de uma vez), o efeito que faz perder a vez na batalha e o fundo animado com runas, dados e mapas.

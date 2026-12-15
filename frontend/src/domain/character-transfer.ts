@@ -28,8 +28,10 @@ export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
  *     viram personagem). Nos arquivos v3–v5, o tipo e a ficha de NPC são ignorados: abre como personagem.
  * v7: alvos e efeito de cada habilidade (`targeting`: o que o dado faz nos alvos e o efeito posto neles).
  *     Nos arquivos v1–v6, as habilidades abrem sem alvos (como eram).
+ * v8: o efeito do uso aprimorado (`targeting.upgradeEffect`). Nos arquivos v7, o aprimorado põe o
+ *     mesmo efeito (como era).
  */
-export const CHARACTER_FILE_VERSION = 7
+export const CHARACTER_FILE_VERSION = 8
 
 /** Primeira versão em que os status do arquivo valem na importação. */
 const STATUS_KEPT_FROM = 5
@@ -225,7 +227,7 @@ export function parseCharacterFile(raw: string): ParseResult {
               sparkCost: count(s.sparkCost, 0),
               emberCost: count(s.emberCost, 0),
               upgradeDescription: text(s.upgradeDescription),
-              // Arquivos v1–v6 não trazem: a habilidade abre sem alvos
+              // Arquivos v1–v6 não trazem: a habilidade abre sem alvos (e os v7, sem o efeito aprimorado)
               targeting: readSkillTargeting(s.targeting, type),
             }
           })

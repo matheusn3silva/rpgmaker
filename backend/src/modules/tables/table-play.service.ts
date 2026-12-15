@@ -8,7 +8,7 @@ import { evaluateTest, testFormula, testThresholds, type TestMode, type TestRule
 import { ATTRIBUTE_LABELS, type AttributeKey } from '../characters/domain/attributes'
 import { damageBonus } from '../characters/domain/derived-stats'
 import { skillUseError, skillUseFormula } from './domain/skill-use'
-import { normalizeSkillTargeting, targetsMessage } from './domain/skill-targeting'
+import { normalizeSkillTargeting, skillTargetUse, targetsMessage } from './domain/skill-targeting'
 import { TableCombatService } from './table-combat.service'
 import { resourceShortage, skillResourceFields, skillResourceUse } from '../systems/domain/skill-resource'
 import type { CreateMacroDto, RollDto, UpdateSheetStatusDto } from './dto/play-input.dto'
@@ -219,6 +219,7 @@ export class TablePlayService {
    * Tudo numa mensagem só no chat; o dano (se houver) é a própria rolagem da mensagem.
    * Com alvos (`targeting` + `targetTokenIds`), o dano ou a cura rolados e o efeito da habilidade
    * vão para cada peça escolhida (`domain/skill-targeting.ts`, `TableCombatService.applySkill`).
+   * Aprimorada, o efeito é o do aprimoramento (`upgradeEffect`), se a habilidade tiver um.
    */
   private async useSkill(userId: number, tableId: number, dto: RollDto) {
     if (dto.tokenId === undefined) throw new BadRequestException('Escolha o personagem que usa a habilidade')
@@ -256,9 +257,12 @@ export class TablePlayService {
     const shortage = resourceUse ? resourceShortage(resourceUse.field.label, resourceUse.cost, resourceValue) : null
     if (shortage) throw new BadRequestException(shortage)
     // Alvos: conferidos antes de gastar qualquer coisa
-    const targeting = normalizeSkillTargeting(skill.targeting, skill.type)
+    const saved = normalizeSkillTargeting(skill.targeting, skill.type)
+    const targeting = skillTargetUse(saved, upgrade)
     const targetIds = dto.targetTokenIds ?? []
-    if (targetIds.length && !targeting) throw new BadRequestException('Esta habilidade não tem alvos')
+    if (targetIds.length && !targeting) {
+      throw new BadRequestException(saved ? 'Esta habilidade só tem alvos quando aprimorada' : 'Esta habilidade não tem alvos')
+    }
     if (targetIds.length) await this.combat.checkSkillTargets(userId, tableId, token.sceneId, targetIds)
 
     // Gasta a Centelha (e a Brasa, se aprimorada)

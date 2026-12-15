@@ -20,4 +20,11 @@ export class SkillTargetingDto {
   @ValidateNested()
   @Type(() => AddEffectDto)
   effect?: AddEffectDto | null
+
+  /** Efeito do uso aprimorado, quando é outro (`null` = o aprimorado põe o mesmo `effect`). */
+  @ApiPropertyOptional({ type: AddEffectDto, nullable: true })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AddEffectDto)
+  upgradeEffect?: AddEffectDto | null
 }
