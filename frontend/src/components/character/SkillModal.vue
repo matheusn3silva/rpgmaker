@@ -69,9 +69,25 @@
           <p v-if="targetRoll !== 'NENHUM'" class="text-xs text-fg-faint" data-testid="skill-target-dice">
             <template v-if="dice">Rola <strong class="text-fg-muted">{{ dice }}</strong> (o dado da descrição) a cada uso.</template>
             <template v-else>Escreva o dado na descrição (como "Dano 1d8") para a mesa rolar {{ targetRoll === 'CURA' ? 'a cura' : 'o dano' }}.</template>
+            <template v-if="upgradeDice"> Aprimorada, rola <strong class="text-fg-muted">{{ upgradeDice }}</strong>.</template>
           </p>
           <BaseSwitch v-model="withEffect" label="Pôr um efeito nos alvos" hint="Como Atordoado, que faz perder a vez." testid="skill-with-effect" />
           <EffectForm v-if="withEffect" v-model="effect" :has-spark="showCosts" />
+          <!-- Com aprimoramento (Brasa): o aprimorado pode pôr outro efeito (mais turnos, Perde a vez…) -->
+          <template v-if="hasUpgrade">
+            <BaseSwitch
+              v-model="withUpgradeEffect"
+              label="Outro efeito ao aprimorar"
+              :hint="withEffect ? 'Ao gastar Brasa, os alvos recebem este efeito no lugar do de cima.' : 'Ao gastar Brasa, os alvos recebem este efeito.'"
+              testid="skill-upgrade-effect"
+            />
+            <div v-if="withUpgradeEffect" class="rounded-md border border-ember/40 p-3" data-testid="skill-upgrade-effect-form">
+              <p class="mb-2 flex items-center gap-1 text-xs font-semibold text-ember">
+                <AppIcon name="flame" :size="12" /> Efeito aprimorado
+              </p>
+              <EffectForm v-model="upgradeEffect" :has-spark="showCosts" />
+            </div>
+          </template>
         </template>
         <p v-if="showErrors && targetingProblem" class="text-sm text-danger" role="alert">{{ targetingProblem }}</p>
       </fieldset>
@@ -85,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
@@ -143,8 +159,24 @@ const effect = ref(saved?.effect ?? emptyEffect())
 /** O dado escrito na descrição (o que a mesa rola). */
 const dice = computed(() => formulaIn(local.value.description))
 
+// Aprimorado (só com Brasa e com o texto do aprimoramento): outro efeito, se a pessoa quiser
+const hasUpgrade = computed(() => props.showCosts && local.value.upgradeDescription.trim() !== '')
+const upgradeDice = computed(() => (hasUpgrade.value && targetRoll.value !== 'NENHUM' ? formulaIn(local.value.upgradeDescription) : null))
+const withUpgradeEffect = ref(Boolean(saved?.upgradeEffect))
+const upgradeEffect = ref(saved?.upgradeEffect ?? emptyEffect())
+// Ligou "Outro efeito ao aprimorar": começa da cópia do efeito de cima, para mudar só os números
+watch(withUpgradeEffect, (on) => {
+  if (on && !upgradeEffect.value.name.trim() && withEffect.value) upgradeEffect.value = { ...effect.value }
+})
+
 const targeting = computed<SkillTargeting | null>(() =>
-  targeted.value && !passive.value ? { roll: targetRoll.value, effect: withEffect.value ? effect.value : null } : null,
+  targeted.value && !passive.value
+    ? {
+        roll: targetRoll.value,
+        effect: withEffect.value ? effect.value : null,
+        upgradeEffect: hasUpgrade.value && withUpgradeEffect.value ? upgradeEffect.value : null,
+      }
+    : null,
 )
 const targetingProblem = computed(() => targetingError(targeting.value))
 

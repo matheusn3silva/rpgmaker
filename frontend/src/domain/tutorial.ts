@@ -73,7 +73,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Cada ficha é de um **Sistema de RPG** (em **Dados gerais**; o padrão é o RPG Maker). A mesa só aceita fichas do sistema dela. Com mais de um sistema, filtre a lista por **Sistema de RPG**.',
       'Se o sistema tiver campos próprios, a ficha ganha a aba **Ficha do sistema** para preenchê-los.',
       'Fora do RPG Maker, a habilidade não gasta Centelha: ela pode gastar um **Recurso** da ficha do sistema (como Mana). Escolha em **Recurso gasto** e diga o **Custo**.',
-      'Em **Alvos na mesa**, ligue **Escolher alvos ao usar** para a habilidade afetar peças: escolha o que **o dado da habilidade** faz nelas (**Tira Vida**, **Devolve Vida** ou **Só aparece no chat**) e, se quiser, ligue **Pôr um efeito nos alvos** (como **Atordoado** com **Perde a vez**).',
+      'Em **Alvos na mesa**, ligue **Escolher alvos ao usar** para a habilidade afetar peças: escolha o que **o dado da habilidade** faz nelas (**Tira Vida**, **Devolve Vida** ou **Só aparece no chat**) e, se quiser, ligue **Pôr um efeito nos alvos** (como **Atordoado** com **Perde a vez**). Com aprimoramento, **Outro efeito ao aprimorar** dá ao uso com Brasa um efeito próprio (mais turnos, mais dano por turno…).',
       'A classe pode ser uma das oficiais (Ashen, Shard e Lumen) ou uma criada no menu **Classes**. Cada sistema tem as suas.',
     ],
     master: 'NPCs não ficam aqui: eles têm o menu próprio, **NPCs**, com a ficha de NPC.',
@@ -455,7 +455,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       'Toque em **Usar**: a Centelha é gasta. Habilidades não falham, então não há teste.',
       'Se a descrição tiver um dado de dano (como `Dano 1d8`), o dano é rolado na hora. Tudo aparece no chat.',
       'Se a habilidade tiver aprimoramento, toque em **Aprimorar**: além da Centelha, gasta a **Brasa** do aprimoramento, e o dano vem do texto do aprimoramento (se ele tiver um dado).',
-      'Habilidade com **alvos** (o ícone de mira embaixo do nome): ao tocar em **Usar**, a Ficha se recolhe no celular e o mapa pede as peças. Toque nas peças afetadas (elas ganham uma mira vermelha; toque de novo para tirar) e em **Usar** na barra de baixo. O dano ou a cura rolados e o efeito vão para todas de uma vez; **Cancelar** (ou Esc) desiste sem gastar nada.',
+      'Habilidade com **alvos** (o ícone de mira embaixo do nome): ao tocar em **Usar**, a Ficha se recolhe no celular e o mapa pede as peças. Toque nas peças afetadas (elas ganham uma mira vermelha; toque de novo para tirar) e em **Usar** na barra de baixo. O dano ou a cura rolados e o efeito vão para todas de uma vez; **Cancelar** (ou Esc) desiste sem gastar nada. **Aprimorar** também pede os alvos e põe o efeito aprimorado, se a habilidade tiver um.',
       'Em **Rolagens prontas**, dê um nome e uma fórmula (como `Espada` e `1d20+3`). Depois é só tocar para rolar.',
     ],
     tips: [

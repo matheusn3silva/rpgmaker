@@ -176,11 +176,12 @@ describe('formulário da classe', () => {
 
   it('alvos da habilidade: vão no payload (sem Centelha no efeito fora do RPG Maker); a passiva não leva', () => {
     const effect = { name: 'Preso', kind: 'DEBUFF' as const, icon: null, maxHp: 0, maxSpark: 3, test: null, perTurn: 0, turns: 1, skipTurn: true }
-    const targeting = { roll: 'DANO' as const, effect }
+    const targeting = { roll: 'DANO' as const, effect, upgradeEffect: { ...effect, turns: 2 } }
+    // Fora do RPG Maker não há Brasa: o efeito aprimorado não vai
     const other = classPayload(valid({ systemId: 7, skills: [skill({ targeting })] }), false, true)
-    expect(other.skills[0]!.targeting).toEqual({ roll: 'DANO', effect: { ...effect, maxSpark: 0 } })
+    expect(other.skills[0]!.targeting).toEqual({ roll: 'DANO', effect: { ...effect, maxSpark: 0 }, upgradeEffect: null })
     const rpgMaker = classPayload(valid({ skills: [skill({ targeting }), skill({ tempId: 't2', name: 'Faro', type: 'PASSIVA', targeting })] }), true, true)
-    expect(rpgMaker.skills.map((s) => s.targeting)).toEqual([{ roll: 'DANO', effect }, null])
+    expect(rpgMaker.skills.map((s) => s.targeting)).toEqual([targeting, null])
   })
 
   it('payload de outro sistema: a habilidade gasta um Recurso da ficha (só um que exista; a passiva não gasta)', () => {

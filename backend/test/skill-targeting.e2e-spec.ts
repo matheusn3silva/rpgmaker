@@ -49,6 +49,7 @@ describe('habilidade com alvos', () => {
     expect(skill.targeting).toEqual({
       roll: 'DANO',
       effect: { name: 'Atordoado', kind: 'DEBUFF', icon: 'stun', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: 1, skipTurn: true },
+      upgradeEffect: null,
     })
     await http().patch(`/tables/${tableId}/tokens/${wolfId}`).set('Cookie', master).send({ shield: 3 }).expect(200)
 
@@ -152,6 +153,49 @@ describe('habilidade com alvos', () => {
     expect(res.body.roll.skill.targets).toBeUndefined()
   })
 
+  it('aprimorada: põe o efeito do aprimoramento (ou o mesmo, se ele não tiver um)', async () => {
+    const { player, tableId, characterId, token, wolfId, crowId } = await setup()
+    const url = `/characters/${characterId}/skills`
+    const burn = { name: 'Queimando', kind: 'DEBUFF', icon: 'burn', perTurn: -1, turns: 2 }
+    const skill = (
+      await http()
+        .post(url)
+        .set('Cookie', player)
+        .send({
+          name: 'Chama',
+          description: 'Dano 1d4',
+          sparkCost: 1,
+          upgradeDescription: 'Dano 2d4',
+          emberCost: 2,
+          targeting: { roll: 'DANO', effect: burn, upgradeEffect: { ...burn, perTurn: -3, turns: 3, skipTurn: true } },
+        })
+        .expect(201)
+    ).body
+    expect(skill.targeting).toMatchObject({ effect: { turns: 2, perTurn: -1 }, upgradeEffect: { turns: 3, perTurn: -3, skipTurn: true } })
+    const use = (skillId: number, upgrade: boolean, targetTokenIds: number[]) =>
+      http().post(`/tables/${tableId}/rolls`).set('Cookie', player).send({ tokenId: token.id, skillId, skillOrigin: 'character', upgrade, targetTokenIds })
+
+    await use(skill.id, false, [wolfId]).expect(201)
+    expect((await row(wolfId)).effects).toEqual([expect.objectContaining({ name: 'Queimando', turns: 2, perTurn: -1, skipTurn: false })])
+    const upgraded = await use(skill.id, true, [crowId]).expect(201)
+    expect(upgraded.body.text).toBe('Usou Chama (aprimorada). Alvos: Corvo.')
+    expect(upgraded.body.roll.skill).toMatchObject({ upgraded: true, effect: { name: 'Queimando' } })
+    expect((await row(crowId)).effects).toEqual([expect.objectContaining({ name: 'Queimando', turns: 3, perTurn: -3, skipTurn: true })])
+    expect(await row(token.id)).toMatchObject({ spark: 8, embers: 3 })
+
+    // Efeito só no aprimorado: o uso normal não tem alvos; o aprimorado põe o efeito
+    const trap = (
+      await http()
+        .post(url)
+        .set('Cookie', player)
+        .send({ name: 'Laço', description: 'Prende', upgradeDescription: 'Prende de vez', emberCost: 1, targeting: { roll: 'NENHUM', upgradeEffect: STUN } })
+        .expect(201)
+    ).body
+    expect((await use(trap.id, false, [wolfId]).expect(400)).body.message).toBe('Esta habilidade só tem alvos quando aprimorada')
+    await use(trap.id, true, [wolfId]).expect(201)
+    expect((await row(wolfId)).effects).toEqual([expect.objectContaining({ name: 'Queimando' }), expect.objectContaining({ name: 'Atordoado', skipTurn: true })])
+  })
+
   it('salva, troca e tira os alvos; a passiva não tem alvos; recusa o que não é válido', async () => {
     const { player, characterId } = await setup()
     const url = `/characters/${characterId}/skills`
@@ -184,13 +228,20 @@ describe('habilidade de classe com alvos', () => {
         .send({
           name: 'Domador',
           sparkAttribute: 'constitution',
-          skills: [{ name: 'Rede', description: 'Prende o alvo', sparkCost: 1, targeting: { roll: 'NENHUM', effect: { ...STUN, name: 'Preso' } } }],
+          skills: [
+            {
+              name: 'Rede',
+              description: 'Prende o alvo',
+              sparkCost: 1,
+              targeting: { roll: 'NENHUM', effect: { ...STUN, name: 'Preso' }, upgradeEffect: { ...STUN, name: 'Preso firme', turns: 2 } },
+            },
+          ],
         })
         .expect(201)
     ).body
     expect(created.skills[0].targeting).toMatchObject({ roll: 'NENHUM', effect: { name: 'Preso', skipTurn: true } })
     const copy = (await http().post(`/classes/${created.id}/copy`).set('Cookie', player).expect(201)).body
-    expect(copy.skills[0].targeting).toMatchObject({ roll: 'NENHUM', effect: { name: 'Preso' } })
+    expect(copy.skills[0].targeting).toMatchObject({ roll: 'NENHUM', effect: { name: 'Preso' }, upgradeEffect: { name: 'Preso firme', turns: 2 } })
 
     await prisma.character.update({ where: { id: characterId }, data: { classId: created.id } })
     const skillId = created.skills[0].id as number

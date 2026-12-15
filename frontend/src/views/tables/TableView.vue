@@ -297,9 +297,9 @@
                 <!-- Habilidade com alvos: tocar nas peças afetadas e "Usar" (no lugar das ferramentas) -->
                 <SkillAimBar
                   v-if="aiming"
-                  :skill-name="aiming.skill.name"
+                  :skill-name="aiming.upgrade ? `${aiming.skill.name} (aprimorada)` : aiming.skill.name"
                   :count="aiming.targets.length"
-                  :summary="aiming.skill.targeting ? targetingSummary(aiming.skill.targeting) : undefined"
+                  :summary="aimingUse ? targetingSummary(aimingUse) : undefined"
                   :busy="rolling"
                   @cancel="stopAiming"
                   @confirm="confirmAim"
@@ -554,7 +554,7 @@ import { readImageAspect } from '@/utils/image'
 import { RESULT_MS, rollFaces, rollLines, TUMBLE_MS } from '@/domain/dice-tray'
 import { allIn3D, dice3DSettleMs, toDice3D, type Die3D } from '@/domain/dice-3d'
 import { skillUseProblem } from '@/domain/skill-use'
-import { targetingSummary, toggleTarget } from '@/domain/skill-targeting'
+import { skillTargetUse, targetingSummary, toggleTarget } from '@/domain/skill-targeting'
 import { isBrush, pushFogShape } from '@/domain/fog'
 import { newlyRevealed } from '@/domain/contents'
 import { appendOlder, JOURNAL_LIMITS, upsertEntry } from '@/domain/journal'
@@ -1856,8 +1856,9 @@ async function useSkill(skill: SheetSkill, upgrade = false) {
     toast.error(`${problem}.`)
     return
   }
-  // Habilidade com alvos: primeiro a pessoa toca nas peças afetadas (modo de mirar)
-  if (skill.targeting) {
+  // Habilidade com alvos: primeiro a pessoa toca nas peças afetadas (modo de mirar). A que só
+  // tem efeito aprimorada, usada sem aprimorar, rola direto.
+  if (skillTargetUse(skill.targeting, upgrade)) {
     startAiming(token, skill, upgrade)
     return
   }
@@ -1886,6 +1887,8 @@ async function sendSkill(token: BoardToken, skill: SheetSkill, upgrade: boolean,
  */
 const aiming = ref<{ tokenId: number; skill: SheetSkill; upgrade: boolean; targets: number[]; panel: Panel | null } | null>(null)
 const aimTargets = computed(() => aiming.value?.targets ?? null)
+/** O que este uso faz nos alvos (o aprimorado pode ter outro efeito). */
+const aimingUse = computed(() => (aiming.value ? skillTargetUse(aiming.value.skill.targeting, aiming.value.upgrade) : null))
 
 function startAiming(token: BoardToken, skill: SheetSkill, upgrade: boolean) {
   aiming.value = { tokenId: token.id, skill, upgrade, targets: [], panel: panel.value }
