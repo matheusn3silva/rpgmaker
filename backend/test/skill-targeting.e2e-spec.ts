@@ -50,6 +50,7 @@ describe('habilidade com alvos', () => {
       roll: 'DANO',
       effect: { name: 'Atordoado', kind: 'DEBUFF', icon: 'stun', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: 1, skipTurn: true },
       upgradeEffect: null,
+      damageType: 'SOBRENATURAL',
     })
     await http().patch(`/tables/${tableId}/tokens/${wolfId}`).set('Cookie', master).send({ shield: 3 }).expect(200)
 

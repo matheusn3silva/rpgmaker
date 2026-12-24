@@ -256,6 +256,22 @@
                 </span>
                 <BaseButton size="sm" variant="ghost" @click="fogPreview = false">Sair</BaseButton>
               </div>
+
+              <!-- Vida na mesa (pedido do autor em 2026-12-24): retratos com Vida e Centelha, sem fundo; tocar escolhe ou mira -->
+              <PartyHud
+                class="max-h-[34vh] sm:max-h-[58vh]"
+                :tokens="table.board.tokens"
+                :hidden-ids="hiddenTokenIds"
+                :members="table.members"
+                :my-id="myId"
+                :can-control="canControl"
+                :selected-ids="pickedIds"
+                :targets="aimTargets"
+                :current-token-id="combat?.currentTokenId ?? null"
+                :hitting="hitting !== null"
+                @pick="pickFromHud"
+                @hit-mode="toggleHitting"
+              />
               </div>
               <BattleBar
                 v-if="combat"
@@ -304,9 +320,18 @@
                   @cancel="stopAiming"
                   @confirm="confirmAim"
                 />
+                <!-- Dano e cura em várias peças: tocar nos alvos (no mapa ou na Vida) e aplicar em todos -->
+                <HitBar
+                  v-else-if="hitting"
+                  :count="hitting.targets.length"
+                  :busy="combatBusy"
+                  @hit="hitMany"
+                  @clear="hitting = { ...hitting, targets: [] }"
+                  @close="stopHitting"
+                />
                 <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
                 <div
-                  v-if="!aiming && tool === 'move' && (selected || multiSelect)"
+                  v-if="!aiming && !hitting && tool === 'move' && (selected || multiSelect)"
                   class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
                   role="status"
                   data-testid="selection-bar"
@@ -326,6 +351,16 @@
                     {{ multiSelect ? 'Pronto' : 'Selecionar várias' }}
                   </button>
                   <button
+                    v-if="pickedIds.length"
+                    type="button"
+                    class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
+                    data-testid="selection-hit"
+                    @click="startHitting(pickedIds)"
+                  >
+                    <AppIcon name="swords" :size="14" />
+                    Dano e cura
+                  </button>
+                  <button
                     v-if="selection.length > 1"
                     type="button"
                     class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
@@ -338,7 +373,7 @@
                 </div>
                 <!-- Visão (o Mestre define; só com a névoa ligada): a barra ---°---°--- em cima das ferramentas -->
                 <TokenVisionPicker
-                  v-if="!aiming && isMaster && table.board.fog.enabled && selected && selection.length <= 1"
+                  v-if="!aiming && !hitting && isMaster && table.board.fog.enabled && selected && selection.length <= 1"
                   class="sm:self-center"
                   :vision="selected.vision"
                   :name="selected.name"
@@ -347,7 +382,7 @@
                   @preview-end="previewVision = undefined"
                 />
                 <BoardToolbar
-                  v-if="!aiming"
+                  v-if="!aiming && !hitting"
                   v-model:tool="tool"
                   v-model:shape="drawShape"
                   v-model:color="drawColor"
@@ -514,10 +549,12 @@ import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
 import type { PanelBadge } from '@/components/table/TablePanelBar.vue'
 import TableTopBar from '@/components/table/TableTopBar.vue'
 import TableCanvas, { type BoardTool } from '@/components/table/TableCanvas.vue'
-import { copyPasteShortcut, tokensToPaste, type TokenMove } from '@/domain/selection'
+import { copyPasteShortcut, isDoubleTap, toggleInSelection, tokensToPaste, type TokenMove, type TokenTap } from '@/domain/selection'
 import TableSettingsPanel from '@/components/table/TableSettingsPanel.vue'
 import TokenVisionPicker from '@/components/table/TokenVisionPicker.vue'
 import SkillAimBar from '@/components/table/SkillAimBar.vue'
+import HitBar from '@/components/table/HitBar.vue'
+import PartyHud from '@/components/table/PartyHud.vue'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -527,7 +564,7 @@ import { creaturesApi } from '@/api/creatures.api'
 import { npcsApi } from '@/api/npcs.api'
 import { tablePlayApi, tablesApi } from '@/api/tables.api'
 import { inviteLink } from '@/domain/table'
-import { SHEET_RELOAD_DELAY_MS, shouldReloadSheet } from '@/domain/sheet-sync'
+import { pieceListToReload, SHEET_RELOAD_DELAY_MS, shouldReloadSheet } from '@/domain/sheet-sync'
 import { tableFieldValue } from '@/domain/system-sheet'
 import { charactersOfSystem } from '@/domain/systems'
 import { fitsTableWorld } from '@/domain/worlds'
@@ -700,6 +737,41 @@ function clearSelection() {
   selection.value = []
   selectedToken.value = null
   multiSelect.value = false
+}
+
+/** As peças escolhidas (uma ou várias). */
+const pickedIds = computed<number[]>(() => (selection.value.length ? selection.value : selectedToken.value !== null ? [selectedToken.value] : []))
+
+/** Escolhe estas peças, como o toque no mapa: uma vira a seleção simples; várias, a múltipla. */
+function pickTokens(ids: number[]) {
+  if (ids.length <= 1) {
+    selection.value = []
+    selectedToken.value = ids[0] ?? null
+    return
+  }
+  selection.value = ids
+  if (selectedToken.value === null || !ids.includes(selectedToken.value)) selectedToken.value = ids[0]!
+}
+
+/** Último toque num retrato do HUD de Vida (para o toque duplo). */
+let hudTap: TokenTap | null = null
+
+/**
+ * Toque num retrato do HUD de Vida: igual ao toque na peça do mapa (escolhe; outro toque solta;
+ * dois toques abrem a Ficha; Ctrl/Shift ou "Selecionar várias" juntam). Mirando, põe ou tira dos alvos.
+ */
+function pickFromHud(id: number, add: boolean) {
+  if (aimTargets.value) return aimAt(id)
+  const now = { id, at: performance.now() }
+  if (isDoubleTap(hudTap, now)) {
+    hudTap = null
+    pickTokens([id])
+    openSheetFor(id)
+    return
+  }
+  hudTap = now
+  if (add || multiSelect.value) return pickTokens(toggleInSelection(pickedIds.value, id))
+  pickTokens(selectedToken.value === id && pickedIds.value.length === 1 ? [] : [id])
 }
 
 /** (Mestre) Raio da visão em prévia na barra da Visão (`undefined` = nenhum). */
@@ -927,6 +999,70 @@ async function combatAction(id: number, action: () => Promise<{ data: BoardToken
 function hitToken(id: number, input: TokenHitInput) {
   return combatAction(id, () => tablesApi.hitToken(tableId.value, id, input), input.kind === 'DANO' ? 'Não foi possível aplicar o dano.' : 'Não foi possível curar.')
 }
+
+/**
+ * Dano e cura em várias peças (pedido do autor em 2026-12-24: "deixe mais dinâmica"): as peças
+ * escolhidas no mapa ou no HUD de Vida e o painel que estava aberto (no celular, ele fecha e volta
+ * depois). Os alvos ficam escolhidos para o próximo golpe. `null` = fora do modo.
+ */
+const hitting = ref<{ targets: number[]; panel: Panel | null } | null>(null)
+
+const aliveIds = (ids: readonly number[]) => ids.filter((id) => table.value?.board.tokens.some((t) => t.id === id && !t.dead))
+
+function startHitting(prefill: readonly number[] = []) {
+  const panelBefore = aiming.value?.panel ?? panel.value
+  aiming.value = null
+  hitting.value = { targets: aliveIds(prefill), panel: panelBefore }
+  tool.value = 'move'
+  if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
+}
+
+function stopHitting() {
+  const before = hitting.value
+  hitting.value = null
+  if (before?.panel && !panel.value) panel.value = before.panel
+}
+
+function toggleHitting() {
+  if (hitting.value) stopHitting()
+  else startHitting(pickedIds.value)
+}
+
+/** Aplica o dano (com o tipo) ou a cura em todos os alvos de uma vez; o servidor desconta a Defesa de cada um. */
+async function hitMany(input: TokenHitInput) {
+  const ids = aliveIds(hitting.value?.targets ?? [])
+  if (!ids.length || combatBusy.value) return
+  combatBusy.value = true
+  ids.forEach((id) => markPending(id, 1))
+  try {
+    const results = await Promise.allSettled(ids.map((id) => tablesApi.hitToken(tableId.value, id, input)))
+    const done = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value.data] : []))
+    if (done.length) setTokens((tokens) => done.reduce((list, token) => upsertById(list, token), tokens))
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    if (failed) {
+      const reason = failed.reason instanceof Error ? failed.reason.message : 'tente de novo'
+      toast.error(`${results.length - done.length} de ${results.length} peças não receberam: ${reason}`)
+    }
+    // Quem não vê a Vida dos alvos (o jogador, nos monstros) não vê o número subir: avisa aqui
+    else if (done.some((t) => !hpVisible(t, canControl(t)))) {
+      toast.success(`${input.kind === 'DANO' ? 'Dano' : 'Cura'} de ${input.amount} em ${done.length === 1 ? '1 peça' : `${done.length} peças`}.`)
+    }
+  } finally {
+    ids.forEach((id) => markPending(id, -1))
+    combatBusy.value = false
+  }
+}
+
+// Alvos que saíram do mapa (ou a cena mudou) saem do modo de dano e cura
+watch(
+  () => table.value?.board.tokens,
+  (tokens) => {
+    const current = hitting.value
+    if (!current) return
+    const kept = current.targets.filter((id) => tokens?.some((t) => t.id === id))
+    if (kept.length !== current.targets.length) hitting.value = { ...current, targets: kept }
+  },
+)
 
 function addEffect(id: number, input: EffectInput) {
   return combatAction(id, () => tablesApi.addEffect(tableId.value, id, input), 'Não foi possível pôr o efeito.')
@@ -1894,12 +2030,15 @@ async function sendSkill(token: BoardToken, skill: SheetSkill, upgrade: boolean,
  * a pessoa mira e volta depois). `null` = fora do modo.
  */
 const aiming = ref<{ tokenId: number; skill: SheetSkill; upgrade: boolean; targets: number[]; panel: Panel | null } | null>(null)
-const aimTargets = computed(() => aiming.value?.targets ?? null)
+/** Os alvos do modo de mirar ou do de dano e cura (o mapa e o HUD de Vida os marcam). */
+const aimTargets = computed(() => aiming.value?.targets ?? hitting.value?.targets ?? null)
 /** O que este uso faz nos alvos (o aprimorado pode ter outro efeito). */
 const aimingUse = computed(() => (aiming.value ? skillTargetUse(aiming.value.skill.targeting, aiming.value.upgrade) : null))
 
 function startAiming(token: BoardToken, skill: SheetSkill, upgrade: boolean) {
-  aiming.value = { tokenId: token.id, skill, upgrade, targets: [], panel: panel.value }
+  const panelBefore = hitting.value?.panel ?? panel.value
+  hitting.value = null
+  aiming.value = { tokenId: token.id, skill, upgrade, targets: [], panel: panelBefore }
   tool.value = 'move'
   // No celular, a gaveta de baixo cobre o mapa
   if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
@@ -1911,16 +2050,18 @@ function stopAiming() {
   if (before?.panel && !panel.value) panel.value = before.panel
 }
 
-/** Tocou numa peça no modo de mirar: entra ou sai dos alvos (peça morta não entra). */
+/** Tocou numa peça (no mapa ou no HUD) mirando ou dando dano e cura: entra ou sai dos alvos (peça morta não entra). */
 function aimAt(id: number) {
-  const current = aiming.value
+  const targets = aiming.value?.targets ?? hitting.value?.targets
   const token = table.value?.board.tokens.find((t) => t.id === id)
-  if (!current || !token) return
-  if (token.dead && !current.targets.includes(id)) {
+  if (!targets || !token) return
+  if (token.dead && !targets.includes(id)) {
     toast.error(`${token.name} está fora de combate.`)
     return
   }
-  aiming.value = { ...current, targets: toggleTarget(current.targets, id) }
+  const next = toggleTarget(targets, id)
+  if (aiming.value) aiming.value = { ...aiming.value, targets: next }
+  else if (hitting.value) hitting.value = { ...hitting.value, targets: next }
 }
 
 async function confirmAim() {
@@ -1933,11 +2074,15 @@ async function confirmAim() {
   if (await sendSkill(token, current.skill, current.upgrade, targets)) stopAiming()
 }
 
-/** Esc cancela a mira. */
+/** Esc cancela a mira e fecha o modo de dano e cura. */
 function onAimKey(event: KeyboardEvent) {
-  if (event.key === 'Escape' && aiming.value) {
+  if (event.key !== 'Escape') return
+  if (aiming.value) {
     event.preventDefault()
     stopAiming()
+  } else if (hitting.value) {
+    event.preventDefault()
+    stopHitting()
   }
 }
 window.addEventListener('keydown', onAimKey)
@@ -2046,6 +2191,10 @@ const { connected, online, sendRuler } = useTableRealtime(tableId, {
     journal.value = withoutIds(journal.value, [id])
   },
   onSheetChanged(notice) {
+    // Criatura ou NPC salvos fora da mesa: a lista do Mestre (Ficha da peça e painel Peças) recarrega
+    const list = pieceListToReload(notice, isMaster.value)
+    if (list === 'creatures') void loadCreatures()
+    else if (list === 'npcs') void loadNpcs()
     if (sheetPanelOpen.value && shouldReloadSheet(notice, { myId: myId.value, openCharacterId: sheet.value?.characterId ?? null })) reloadSheetSoon()
   },
   onChanged() {

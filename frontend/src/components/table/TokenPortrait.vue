@@ -17,10 +17,11 @@ import CharacterAvatar from '@/components/character/CharacterAvatar.vue'
 import NpcImage from '@/components/npc/NpcImage.vue'
 import type { BoardToken } from '@/types/table.types'
 
-withDefaults(defineProps<{ token: Pick<BoardToken, 'name' | 'character' | 'npc' | 'creature'>; size?: 'sm' | 'card' }>(), { size: 'sm' })
+withDefaults(defineProps<{ token: Pick<BoardToken, 'name' | 'character' | 'npc' | 'creature'>; size?: 'xs' | 'sm' | 'card' }>(), { size: 'sm' })
 
 /** O mesmo tamanho do retrato do personagem (`CharacterAvatar`). */
 const SIZES = {
+  xs: { box: 'size-9', icon: 16 },
   sm: { box: 'size-11', icon: 20 },
   card: { box: 'size-20 sm:size-24', icon: 36 },
 } as const

@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { TableEvents } from '../tables/realtime/table-events'
+import { TableSheetSync } from '../tables/table-sheet-sync.service'
 import { CREATURE_INCLUDE, sheetOf, toCreature } from './creature.mapper'
 import { CREATURE_LIMITS, DEFAULT_CREATURE_DEXTERITY, DEFAULT_CREATURE_MAX_HP } from './domain/creature-rules'
 import { emptySheet, normalizeSheet, notesFor, type CreatureSheet } from './domain/creature-sheet'
@@ -18,6 +19,7 @@ export class CreaturesService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly events: TableEvents,
+    private readonly sheetSync: TableSheetSync,
   ) {}
 
   async list(userId: number) {
@@ -58,8 +60,9 @@ export class CreaturesService {
   }
 
   /**
-   * As peças já colocadas ficam como estão (nome, Vitalidade e DES foram copiados).
-   * Trocar o tipo descarta o que o novo tipo não tem (`normalizeSheet`; as notas só ficam no Chefão).
+   * As peças já colocadas acompanham (nome, Vitalidade e DES; a ficha, a imagem e os Pulsos vêm daqui;
+   * `TableSheetSync.pieceSaved`). Trocar o tipo descarta o que o novo tipo não tem
+   * (`normalizeSheet`; as notas só ficam no Chefão).
    */
   async update(userId: number, id: number, dto: UpdateCreatureDto) {
     const current = await this.prisma.creature.findFirst({ where: { id, ownerId: userId } })
@@ -71,6 +74,7 @@ export class CreaturesService {
       data: { worldId, name: dto.name, maxHp: dto.maxHp, dexterity: dto.dexterity, notes: notesFor(sheet.kind, dto.notes ?? current.notes), ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
+    await this.sheetSync.pieceSaved('creature', id, userId, { oldName: current.name, name: row.name, maxHp: row.maxHp, dexterity: row.dexterity })
     return toCreature(row)
   }
 
@@ -80,23 +84,24 @@ export class CreaturesService {
     const tables = await this.tablesUsing(id)
     await this.prisma.creature.delete({ where: { id } })
     tables.forEach((tableId) => this.events.changed(tableId))
+    await this.sheetSync.pieceRemoved('creature', id, userId, tables)
   }
 
   async uploadImage(userId: number, id: number, file: UploadedImage) {
     await this.owned(userId, id)
     const imageUrl = await this.storage.uploadCreatureImage(userId, id, file)
-    return this.setImage(id, imageUrl)
+    return this.setImage(userId, id, imageUrl)
   }
 
   async removeImage(userId: number, id: number) {
     await this.owned(userId, id)
-    return this.setImage(id, null)
+    return this.setImage(userId, id, null)
   }
 
-  /** A imagem aparece nas peças: as mesas com esta criatura recarregam. */
-  private async setImage(id: number, imageUrl: string | null) {
+  /** A imagem aparece nas peças: vão de novo para as mesas com esta criatura. */
+  private async setImage(userId: number, id: number, imageUrl: string | null) {
     const row = await this.prisma.creature.update({ where: { id }, data: { imageUrl }, include: CREATURE_INCLUDE })
-    for (const tableId of await this.tablesUsing(id)) this.events.changed(tableId)
+    await this.sheetSync.pieceSaved('creature', id, userId, null)
     return toCreature(row)
   }
 

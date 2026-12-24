@@ -1,4 +1,5 @@
 import type { TableWorld } from './world.types'
+import type { DamageType } from '@/domain/damage-defense'
 import type { Archetype } from '@/domain/labels'
 import type { TestOutcome, TestRule } from '@/domain/test-rules'
 import type { QuickRoll, SavedSheetField } from './system.types'
@@ -293,10 +294,12 @@ export interface TokenUpdateInput {
   vision?: number | null
 }
 
-/** Dano (o escudo absorve primeiro) ou cura (até a Vida máxima). */
+/** Dano (a Defesa do tipo desconta, depois o escudo absorve) ou cura (até a Vida máxima). */
 export interface TokenHitInput {
   kind: 'DANO' | 'CURA'
   amount: number
+  /** No dano: Física (o padrão), Sobrenatural ou Ignora a Defesa (`domain/damage-defense.ts`). */
+  damageType?: DamageType
 }
 
 export type EffectInput = Omit<TokenEffect, 'id'>

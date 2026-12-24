@@ -30,8 +30,10 @@ export const CHARACTER_FILE_FORMAT = 'rpgmaker.character'
  *     Nos arquivos v1–v6, as habilidades abrem sem alvos (como eram).
  * v8: o efeito do uso aprimorado (`targeting.upgradeEffect`). Nos arquivos v7, o aprimorado põe o
  *     mesmo efeito (como era).
+ * v9: o tipo do dano da habilidade com alvos (`targeting.damageType`: Física ou Sobrenatural, a
+ *     Defesa que desconta). Nos arquivos v7–v8, o dano é sobrenatural (o padrão das habilidades).
  */
-export const CHARACTER_FILE_VERSION = 8
+export const CHARACTER_FILE_VERSION = 9
 
 /** Primeira versão em que os status do arquivo valem na importação. */
 const STATUS_KEPT_FROM = 5

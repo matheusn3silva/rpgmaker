@@ -320,7 +320,7 @@ describe('SheetPanel — abas Atributos, Habilidades e Inventário', () => {
     expect(wrapper.text()).not.toContain('Vida')
     await wrapper.get('[data-testid="hit-amount"]').setValue('3')
     await wrapper.get('form[aria-label="Dano ou cura"]').trigger('submit')
-    expect(wrapper.emitted('hit')).toEqual([[{ kind: 'DANO', amount: 3 }]])
+    expect(wrapper.emitted('hit')).toEqual([[{ kind: 'DANO', amount: 3, damageType: 'FISICO' }]])
     // Escudo é só de quem controla a peça
     expect(wrapper.find('[data-testid="shield-row"]').exists()).toBe(false)
   })

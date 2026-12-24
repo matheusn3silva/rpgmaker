@@ -8,7 +8,16 @@ describe('normalizeSkillTargeting (alvos e efeito da habilidade)', () => {
       roll: 'DANO',
       effect: { name: 'Atordoado', kind: 'DEBUFF', icon: 'stun', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: 1, skipTurn: true },
       upgradeEffect: null,
+      damageType: 'SOBRENATURAL',
     })
+  })
+
+  it('tipo do dano: físico ou sobrenatural (o padrão, e também o das habilidades antigas)', () => {
+    expect(normalizeSkillTargeting({ roll: 'DANO', damageType: 'FISICO' })?.damageType).toBe('FISICO')
+    expect(normalizeSkillTargeting({ roll: 'DANO' })?.damageType).toBe('SOBRENATURAL')
+    // A habilidade não ignora a Defesa (isso fica com o Mestre, na aba Combate)
+    expect(normalizeSkillTargeting({ roll: 'DANO', damageType: 'IGNORA' })?.damageType).toBe('SOBRENATURAL')
+    expect(skillTargetUse(normalizeSkillTargeting({ roll: 'DANO', damageType: 'FISICO' }), false)).toEqual({ roll: 'DANO', damageType: 'FISICO', effect: null })
   })
 
   it('guarda o efeito do aprimorado, com as mesmas regras do efeito', () => {
@@ -28,8 +37,8 @@ describe('normalizeSkillTargeting (alvos e efeito da habilidade)', () => {
   })
 
   it('só dano ou cura, sem efeito, também vale', () => {
-    expect(normalizeSkillTargeting({ roll: 'CURA' })).toEqual({ roll: 'CURA', effect: null, upgradeEffect: null })
-    expect(normalizeSkillTargeting({ roll: 'DANO', effect: null })).toEqual({ roll: 'DANO', effect: null, upgradeEffect: null })
+    expect(normalizeSkillTargeting({ roll: 'CURA' })).toEqual({ roll: 'CURA', effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' })
+    expect(normalizeSkillTargeting({ roll: 'DANO', effect: null })).toEqual({ roll: 'DANO', effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' })
   })
 
   it('sem dano, sem cura e sem efeito não há o que fazer nos alvos', () => {
@@ -69,7 +78,7 @@ describe('skillTargetUse (o que cada uso faz nos alvos)', () => {
     expect(skillTargetUse(onlyUpgraded, false)).toBeNull()
     expect(skillTargetUse(onlyUpgraded, true)).toMatchObject({ roll: 'NENHUM', effect: { name: 'Atordoado' } })
     // Com dano, o uso normal ainda tira Vida, sem efeito
-    expect(skillTargetUse(normalizeSkillTargeting({ roll: 'DANO', upgradeEffect: stun }), false)).toEqual({ roll: 'DANO', effect: null })
+    expect(skillTargetUse(normalizeSkillTargeting({ roll: 'DANO', upgradeEffect: stun }), false)).toEqual({ roll: 'DANO', damageType: 'SOBRENATURAL', effect: null })
   })
 
   it('sem alvos, nenhum uso tem alvos', () => {

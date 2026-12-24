@@ -66,6 +66,15 @@
         />
         <template v-if="targeted">
           <BaseSelect v-model="targetRoll" label="O dado da habilidade" :options="TARGET_ROLL_OPTIONS" data-testid="skill-target-roll" />
+          <!-- Dano: qual Defesa dos alvos desconta (a cada 3 pontos, 1 de dano a menos) -->
+          <BaseSelect
+            v-if="targetRoll === 'DANO'"
+            v-model="damageType"
+            label="Tipo do dano"
+            :options="DAMAGE_TYPE_OPTIONS"
+            hint="Criaturas e NPCs descontam a Defesa desse tipo."
+            data-testid="skill-damage-type"
+          />
           <p v-if="targetRoll !== 'NENHUM'" class="text-xs text-fg-faint" data-testid="skill-target-dice">
             <template v-if="dice">Rola <strong class="text-fg-muted">{{ dice }}</strong> (o dado da descrição) a cada uso.</template>
             <template v-else>Escreva o dado na descrição (como "Dano 1d8") para a mesa rolar {{ targetRoll === 'CURA' ? 'a cura' : 'o dano' }}.</template>
@@ -115,6 +124,7 @@ import { LIMITS } from '@/domain/character-form'
 import { DEFAULT_SKILL_TYPE, SKILL_TYPE_OPTIONS } from '@/domain/labels'
 import { SKILL_RESOURCE_COST_MAX, skillResourcePayload, type SkillResourceOption } from '@/domain/skill-resource'
 import { TARGET_ROLL_OPTIONS, targetingError, targetingPayload, type SkillTargetRoll, type SkillTargeting } from '@/domain/skill-targeting'
+import { DAMAGE_TYPE_INFO, DEFAULT_SKILL_DAMAGE_TYPE, SKILL_DAMAGE_TYPES, type SkillDamageType } from '@/domain/damage-defense'
 import { emptyEffect } from '@/domain/token-effects'
 import type { SkillDraft } from '@/types/character.types'
 
@@ -154,6 +164,8 @@ const passive = computed(() => local.value.type === 'PASSIVA')
 const saved = props.editingSkill?.targeting ?? null
 const targeted = ref(saved !== null)
 const targetRoll = ref<SkillTargetRoll>(saved?.roll ?? 'DANO')
+const damageType = ref<SkillDamageType>(saved?.damageType ?? DEFAULT_SKILL_DAMAGE_TYPE)
+const DAMAGE_TYPE_OPTIONS = SKILL_DAMAGE_TYPES.map((value) => ({ value, label: DAMAGE_TYPE_INFO[value].label }))
 const withEffect = ref(Boolean(saved?.effect))
 const effect = ref(saved?.effect ?? emptyEffect())
 /** O dado escrito na descrição (o que a mesa rola). */
@@ -175,6 +187,7 @@ const targeting = computed<SkillTargeting | null>(() =>
         roll: targetRoll.value,
         effect: withEffect.value ? effect.value : null,
         upgradeEffect: hasUpgrade.value && withUpgradeEffect.value ? upgradeEffect.value : null,
+        damageType: damageType.value,
       }
     : null,
 )

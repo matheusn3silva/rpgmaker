@@ -1,3 +1,4 @@
+import { DEFAULT_SKILL_DAMAGE_TYPE, isSkillDamageType, type SkillDamageType } from './damage-defense'
 import { normalizeEffect, type EffectInput, type TokenEffect } from './token-effects'
 
 /**
@@ -13,6 +14,8 @@ import { normalizeEffect, type EffectInput, type TokenEffect } from './token-eff
  * - **upgradeEffect:** o efeito do uso **aprimorado** (com Brasa, só no RPG Maker), quando ele é
  *   diferente: mais turnos, mais dano por turno, "Perde a vez"… `null` = o aprimorado põe o mesmo
  *   `effect` (pedido do autor em 2026-12-14: "na habilidade não configuramos o aprimoramento do efeito").
+ * - **damageType:** com `DANO`, qual Defesa dos alvos desconta (`FISICO` ou `SOBRENATURAL`, o padrão:
+ *   as habilidades vêm da Centelha; `domain/damage-defense.ts`). Sem `DANO`, não importa.
  * - `null` (sem alvos) = a habilidade funciona como antes: só a rolagem no chat. A passiva nunca
  *   tem alvos (não é usada na mesa).
  */
@@ -31,11 +34,14 @@ export interface SkillTargeting {
   effect: SkillEffect | null
   /** Efeito do uso aprimorado (`null` = o mesmo `effect`). */
   upgradeEffect: SkillEffect | null
+  /** Com `DANO`: a Defesa dos alvos que desconta. */
+  damageType: SkillDamageType
 }
 
-/** O que um uso faz nos alvos: o dado e o efeito daquele uso (normal ou aprimorado). */
+/** O que um uso faz nos alvos: o dado, o tipo do dano e o efeito daquele uso (normal ou aprimorado). */
 export interface SkillTargetUse {
   roll: SkillTargetRoll
+  damageType: SkillDamageType
   effect: SkillEffect | null
 }
 
@@ -54,7 +60,8 @@ export function normalizeSkillTargeting(input: unknown, type?: string): SkillTar
   const effect = readEffect(input.effect)
   const upgradeEffect = readEffect(input.upgradeEffect)
   if (roll === 'NENHUM' && !effect && !upgradeEffect) return null
-  return { roll, effect, upgradeEffect }
+  const damageType = isSkillDamageType(input.damageType) ? input.damageType : DEFAULT_SKILL_DAMAGE_TYPE
+  return { roll, effect, upgradeEffect, damageType }
 }
 
 /**
@@ -66,7 +73,7 @@ export function skillTargetUse(targeting: SkillTargeting | null, upgrade: boolea
   if (!targeting) return null
   const effect = upgrade && targeting.upgradeEffect ? targeting.upgradeEffect : targeting.effect
   if (targeting.roll === 'NENHUM' && !effect) return null
-  return { roll: targeting.roll, effect }
+  return { roll: targeting.roll, damageType: targeting.damageType ?? DEFAULT_SKILL_DAMAGE_TYPE, effect }
 }
 
 function readEffect(raw: unknown): SkillEffect | null {

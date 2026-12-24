@@ -1,4 +1,5 @@
 import type { EffectIcon, EffectInput } from '@/types/table.types'
+import { DAMAGE_TYPE_INFO, DEFAULT_SKILL_DAMAGE_TYPE, isSkillDamageType, type SkillDamageType } from './damage-defense'
 import { EFFECT_LIMITS, EFFECT_PRESETS, effectError, effectFromForm, effectPayload, effectSummary } from './token-effects'
 
 /**
@@ -11,6 +12,8 @@ import { EFFECT_LIMITS, EFFECT_PRESETS, effectError, effectFromForm, effectPaylo
  * - `effect`: efeito pronto posto em cada alvo (o mesmo formulário da aba Combate).
  * - `upgradeEffect`: o efeito do uso aprimorado (com Brasa, só no RPG Maker), quando é outro;
  *   `null` = o aprimorado põe o mesmo `effect` (pedido do autor em 2026-12-14).
+ * - `damageType`: com `DANO`, qual Defesa dos alvos desconta (Física ou Sobrenatural, o padrão;
+ *   `domain/damage-defense.ts`).
  * - `null` = sem alvos: a habilidade funciona como antes. A passiva nunca tem alvos.
  */
 
@@ -25,11 +28,14 @@ export interface SkillTargeting {
   effect: EffectInput | null
   /** Efeito do uso aprimorado (`null` = o mesmo `effect`). */
   upgradeEffect: EffectInput | null
+  /** Com `DANO`: a Defesa dos alvos que desconta. */
+  damageType: SkillDamageType
 }
 
-/** O que um uso faz nos alvos: o dado e o efeito daquele uso (normal ou aprimorado). */
+/** O que um uso faz nos alvos: o dado, o tipo do dano e o efeito daquele uso (normal ou aprimorado). */
 export interface SkillTargetUse {
   roll: SkillTargetRoll
+  damageType: SkillDamageType
   effect: EffectInput | null
 }
 
@@ -54,7 +60,8 @@ export function readSkillTargeting(input: unknown, type?: string): SkillTargetin
   const effect = readEffect(input.effect)
   const upgradeEffect = readEffect(input.upgradeEffect)
   if (roll === 'NENHUM' && !effect && !upgradeEffect) return null
-  return { roll, effect, upgradeEffect }
+  const damageType = isSkillDamageType(input.damageType) ? input.damageType : DEFAULT_SKILL_DAMAGE_TYPE
+  return { roll, effect, upgradeEffect, damageType }
 }
 
 function readEffect(raw: unknown): EffectInput | null {
@@ -80,7 +87,7 @@ export function skillTargetUse(targeting: SkillTargeting | null | undefined, upg
   if (!targeting) return null
   const effect = upgrade && targeting.upgradeEffect ? targeting.upgradeEffect : targeting.effect
   if (targeting.roll === 'NENHUM' && !effect) return null
-  return { roll: targeting.roll, effect }
+  return { roll: targeting.roll, damageType: targeting.damageType ?? DEFAULT_SKILL_DAMAGE_TYPE, effect }
 }
 
 /** Erro do editor de alvos, ou `null` se dá para salvar. Os efeitos têm as regras da aba Combate. */
@@ -103,16 +110,16 @@ export function targetingPayload(targeting: SkillTargeting | null | undefined, t
   const effect = targeting.effect ? effectPayload(effectFromForm(targeting.effect), hasSpark) : null
   const upgradeEffect = hasSpark && targeting.upgradeEffect ? effectPayload(effectFromForm(targeting.upgradeEffect), hasSpark) : null
   if (targeting.roll === 'NENHUM' && !effect && !upgradeEffect) return null
-  return { roll: targeting.roll, effect, upgradeEffect }
+  return { roll: targeting.roll, effect, upgradeEffect, damageType: targeting.damageType ?? DEFAULT_SKILL_DAMAGE_TYPE }
 }
 
 /**
- * O que a habilidade faz nos alvos, numa linha ("Dano nos alvos · Queimando: 2 turnos ·
+ * O que a habilidade faz nos alvos, numa linha ("Dano sobrenatural nos alvos · Queimando: 2 turnos ·
  * Aprimorada: Queimando: Perde a vez · 3 turnos"). Com um uso só (`skillTargetUse`), sem o aprimorado.
  */
 export function targetingSummary(targeting: SkillTargetUse & { upgradeEffect?: EffectInput | null }): string {
   const parts: string[] = []
-  if (targeting.roll === 'DANO') parts.push('Dano nos alvos')
+  if (targeting.roll === 'DANO') parts.push(`${DAMAGE_TYPE_INFO[targeting.damageType ?? DEFAULT_SKILL_DAMAGE_TYPE].damage} nos alvos`)
   if (targeting.roll === 'CURA') parts.push('Cura nos alvos')
   if (targeting.effect) parts.push(effectLine(targeting.effect))
   if (targeting.upgradeEffect) parts.push(`Aprimorada: ${effectLine(targeting.upgradeEffect)}`)
