@@ -8,9 +8,20 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão
 
+**A batalha nos retratos da Vida**
+- Na batalha, os retratos do canto do mapa ficam na **ordem da fila**: de cima para baixo, você vê de quem é a vez e quem vem depois. Quem não está na batalha fica embaixo, em **Fora da batalha** (toque para abrir). Quando a batalha acaba, os retratos voltam aos grupos de sempre.
+- Enquanto todos rolam a iniciativa, o resultado aparece no retrato de quem já rolou, e quem falta fica com um dado apagado.
+- O painel **Batalha** saiu, e o atalho **B** com ele: tudo fica nos retratos e na barra da rodada.
+- **Para o Mestre:**
+  - Para começar, toque em **Batalha**, ao lado de **Vida**: as peças vivas já vêm marcadas com um ✓, no mapa e nos retratos. Toque para tirar ou pôr e depois em **Rolar iniciativa**.
+  - Toque na **Rodada** para abrir o menu da batalha: **Passar rodada** (ou **Definir a ordem agora**, enquanto rolam a iniciativa) e **Finalizar batalha**.
+  - Para mudar a ordem, arraste o retrato para cima ou para baixo. No celular, arraste pela alça da direita.
+  - Para tirar uma peça da batalha, ou pôr uma que chegou depois, abra a Ficha dela na aba **Combate**.
+- O botão **Dano e cura** ganhou o ícone de mira (as espadas ficaram com a Batalha).
+
 **Vida de todos na mesa e dano e cura mais rápidos**
 - No canto de cima do mapa ficam os retratos de todas as peças da cena, com a **Vida** (e o escudo) e a **Centelha**, sem painel por trás, como num jogo. Eles vêm em grupos: **Personagens** (os seus primeiro), **NPCs** e **Criaturas** (estas ficam recolhidas até você abrir). Toque num retrato para escolher a peça; dois toques abrem a Ficha. O botão **Vida** recolhe ou mostra os retratos. A Vida dos monstros e dos NPCs continua aparecendo só para o Mestre.
-- Novo **Dano e cura** (ao lado de **Vida**, ou na barra das peças escolhidas): toque nos alvos, no mapa ou nos retratos, escolha o número e toque em **Dano** ou **Curar**. O golpe vai para todos de uma vez, e os alvos continuam escolhidos para o próximo.
+- Novo **Dano e cura** (ao lado de **Vida**): toque nos alvos, no mapa ou nos retratos, escolha o número e toque em **Dano** ou **Curar**. O golpe vai para todos de uma vez, e os alvos continuam escolhidos para o próximo.
 - O número ficou mais rápido de pôr: atalhos **1**, **2**, **5** e **10**, além de **−** e **+**. Isso vale também na aba Combate da Ficha.
 - Os retratos também servem para escolher os alvos das **habilidades com alvos**, não só o mapa.
 - Quando uma peça leva dano ou cura, o número sobe dela no mapa (**−5** em vermelho, **+3** em verde).
@@ -28,7 +39,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - A barra de cima não mostra mais "Ao vivo" o tempo todo: só "Conectando…" quando a conexão cai.
 - As ferramentas do mapa ficaram só com os ícones (o nome aparece ao parar o mouse), sem o "100%" do zoom.
 - "Selecionar várias" aparece só no celular (no computador, use o Ctrl). O "Dano e cura" fica só ao lado de **Vida**.
-- O painel **Peças** perdeu a aba **Na mesa** (os retratos do canto já mostram as peças da cena). Para os jogadores, a **Batalha** saiu dos menus fixos de cima (a barra da batalha abre o mesmo painel; ela continua em **Mais**).
+- O painel **Peças** perdeu a aba **Na mesa** (os retratos do canto já mostram as peças da cena).
 
 **A Defesa desconta o dano sozinha**
 - Ao dar dano numa criatura ou num NPC, escolha o tipo: **Física** (golpes e armas), **Sobrenatural** (magia, sombras e elementos) ou **Ignora** (sem Defesa). A mesa desconta a Defesa daquele tipo (a cada 3 pontos, 1 de dano a menos); depois o escudo absorve e o resto sai da Vida. Os personagens não têm Defesa, então o dano neles entra inteiro.

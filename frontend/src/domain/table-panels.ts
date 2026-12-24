@@ -5,9 +5,13 @@
  */
 import type { IconName } from '@/components/ui/AppIcon.vue'
 
+/**
+ * Desde 2026-12-24 (pedido do autor) não há mais o painel Batalha: a Vida de todos segue a ordem
+ * da fila, o Mestre começa a batalha pelo botão Batalha dela e o resto fica no menu da rodada.
+ * Um "battle" salvo antes (menus fixados, atalho) é ignorado ao ler.
+ */
 export const TABLE_PANEL_IDS = [
   'pieces',
-  'battle',
   'sheet',
   'skills',
   'inventory',
@@ -91,12 +95,11 @@ export function nextPanel<T extends string>(open: T | null, value: T): T | null 
 }
 
 /**
- * Padrão: o jogador quase não usa Peças e Mesa (o Mestre é quem mais mexe) nem Batalha (a barra
- * da batalha, sobre o mapa, abre o mesmo painel; desde 2026-12-24 fica em "Mais"). O Mestre
- * deixa a Mesa na barra, porque ela tem os Jogadores e o convite. Ajuda fica em "Mais".
+ * Padrão: o jogador quase não usa Peças e Mesa (o Mestre é quem mais mexe). O Mestre deixa a
+ * Mesa na barra, porque ela tem os Jogadores e o convite. Ajuda fica em "Mais".
  */
 export const DEFAULT_PINNED: Record<PanelRole, readonly TablePanelId[]> = {
-  master: ['pieces', 'battle', 'sheet', 'chat', 'campaign', 'scenes', 'table'],
+  master: ['pieces', 'sheet', 'chat', 'campaign', 'scenes', 'table'],
   player: ['sheet', 'chat', 'campaign'],
 }
 
@@ -136,7 +139,6 @@ export function splitPanels<T extends { value: string }>(available: readonly T[]
 /** Nome de cada menu (barra de cima, "Mais" e Configurações → Atalhos). */
 export const PANEL_LABELS: Record<TablePanelId, string> = {
   pieces: 'Peças',
-  battle: 'Batalha',
   sheet: 'Ficha',
   skills: 'Habilidades',
   inventory: 'Inventário',

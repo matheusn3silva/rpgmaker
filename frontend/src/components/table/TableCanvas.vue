@@ -100,14 +100,15 @@
           data-testid="token-turn"
         />
 
-        <!-- Modo de mirar (habilidade com alvos): a peça escolhida como alvo ganha a mira -->
+        <!-- Modo de mirar (habilidade com alvos): a peça escolhida como alvo ganha a mira (ou o ✓, entrando na batalha) -->
         <span
           v-if="aimTargets?.includes(token.id)"
-          class="pointer-events-none absolute -inset-2 flex items-start justify-end rounded-full border-4 border-danger"
+          class="pointer-events-none absolute -inset-2 flex items-start justify-end rounded-full border-4"
+          :class="aimMark === 'join' ? 'border-accent' : 'border-danger'"
           data-testid="token-target"
         >
-          <span class="-mt-2 -mr-2 flex rounded-full bg-danger-bg p-1 text-on-danger shadow-md">
-            <AppIcon name="target" :size="16" />
+          <span class="-mt-2 -mr-2 flex rounded-full p-1 shadow-md" :class="aimMark === 'join' ? 'bg-accent-bg text-on-accent' : 'bg-danger-bg text-on-danger'">
+            <AppIcon :name="aimMark === 'join' ? 'check' : 'target'" :size="16" />
           </span>
         </span>
 
@@ -291,6 +292,8 @@ const props = defineProps<{
    * `null`, tocar numa peça avisa (`aim`) em vez de escolher ou arrastar.
    */
   aimTargets?: number[] | null
+  /** Como as peças escolhidas aparecem: a mira vermelha ou o ✓ azul (quem entra na batalha). */
+  aimMark?: 'target' | 'join'
 }>()
 
 const emit = defineEmits<{

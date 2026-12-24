@@ -69,9 +69,11 @@
             :creature="sheetCreature"
             :npc="sheetNpc"
             :npc-fields="table.system.npcFields"
+            :battle="sheetBattle"
             @close="panel = null"
             @update="(input) => sheetToken && updateToken(sheetToken.id, input)"
             @death="(dead) => sheetToken && setDeath(sheetToken.id, dead)"
+            @battle="(join) => sheetToken && setInBattle(sheetToken.id, join)"
             @center="sheetToken && centerOnToken(sheetToken)"
             @duplicate="sheetToken && copyToken(sheetToken)"
             @remove="sheetToken && removeToken(sheetToken)"
@@ -149,28 +151,6 @@
             @rename="renameScene"
             @remove="removeScene"
           />
-          <BattlePanel
-            v-else-if="panel === 'battle'"
-            :combat="combat"
-            :tokens="table.board.tokens"
-            :is-master="isMaster"
-            :can-end="canEndMyTurn"
-            :my-id="myId"
-            :test-rule="table.system.testRule"
-            :members="table.members"
-            :busy="busyKey === 'battle'"
-            @close="panel = null"
-            @start="startBattle"
-            @roll="rollInitiative"
-            @finish="finishInitiative"
-            @end-turn="endTurn"
-            @next-round="nextRound"
-            @end-battle="dialog = 'battle'"
-            @add="(tokenId) => battleAction(() => tablesApi.addCombatant(tableId, tokenId, sceneParam()))"
-            @remove="(tokenId) => battleAction(() => tablesApi.removeCombatant(tableId, tokenId, sceneParam()))"
-            @move="(tokenId, position) => battleAction(() => tablesApi.updateCombatant(tableId, tokenId, { position }, sceneParam()))"
-            @focus="focusToken"
-          />
           <HelpPanel v-else-if="panel === 'help'" v-model:topic="helpTopic" @close="panel = null" />
 
           <!-- Meio: o mapa ocupa o espaço que sobra (cresce e encolhe com os painéis) -->
@@ -203,6 +183,7 @@
               :current-token-id="combat?.currentTokenId ?? null"
               :vision-preview="visionPreview"
               :aim-targets="aimTargets"
+              :aim-mark="enlisting ? 'join' : 'target'"
               @move="(id, cell) => updateToken(id, cell)"
               @move-group="moveGroup"
               @resize="(id, size) => updateToken(id, { size })"
@@ -268,9 +249,16 @@
                 :current-token-id="combat?.currentTokenId ?? null"
                 :hitting="hitting !== null"
                 :end-turn-id="canEndMyTurn ? (combat?.currentTokenId ?? null) : null"
-                :end-busy="busyKey === 'battle'"
+                :combat="combat"
+                :test-rule="table.system.testRule"
+                :is-master="isMaster"
+                :starting="enlisting !== null"
+                :mark="enlisting ? 'join' : 'target'"
+                :battle-busy="busyKey === 'battle'"
                 @pick="pickFromHud"
                 @hit-mode="toggleHitting"
+                @battle-mode="toggleEnlisting"
+                @move="moveInBattle"
                 @end-turn="endTurn"
                 @end-visible="(visible) => (hudEndShown = visible)"
               />
@@ -281,11 +269,14 @@
                 :combat="combat"
                 :tokens="table.board.tokens"
                 :can-end="canEndMyTurn && !hudEndShown"
+                :is-master="isMaster"
                 :my-id="myId"
                 :busy="busyKey === 'battle'"
-                @open="panel = 'battle'"
                 @end-turn="endTurn"
                 @roll="rollInitiative"
+                @finish="finishInitiative"
+                @next-round="nextRound"
+                @end-battle="dialog = 'battle'"
               />
               </div>
 
@@ -321,12 +312,20 @@
                   @clear="hitting = { ...hitting, targets: [] }"
                   @close="stopHitting"
                 />
+                <!-- Começar a batalha (Mestre): as peças vivas já vêm marcadas; tocar tira ou põe -->
+                <BattleStartBar
+                  v-else-if="enlisting"
+                  :count="enlisting.targets.length"
+                  :busy="busyKey === 'battle'"
+                  @cancel="stopEnlisting"
+                  @confirm="confirmEnlisting"
+                />
                 <!--
                   Seleção de várias peças. No celular, "Selecionar várias" faz o papel do Ctrl; no
                   computador (Ctrl/Shift ou o retângulo), a barra só aparece com mais de uma escolhida.
                 -->
                 <div
-                  v-if="!aiming && !hitting && tool === 'move' && (selected || multiSelect)"
+                  v-if="!picking && tool === 'move' && (selected || multiSelect)"
                   class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
                   :class="selection.length <= 1 && !multiSelect && 'sm:hidden'"
                   role="status"
@@ -359,7 +358,7 @@
                 </div>
                 <!-- Visão (o Mestre define; só com a névoa ligada): a barra ---°---°--- em cima das ferramentas -->
                 <TokenVisionPicker
-                  v-if="!aiming && !hitting && isMaster && table.board.fog.enabled && selected && selection.length <= 1"
+                  v-if="!picking && isMaster && table.board.fog.enabled && selected && selection.length <= 1"
                   class="sm:self-center"
                   :vision="selected.vision"
                   :name="selected.name"
@@ -369,7 +368,7 @@
                 />
                 <!-- Sua vez, no celular: o botão com o nome, perto do polegar (no computador, o ícone fica no HUD de Vida) -->
                 <button
-                  v-if="canEndMyTurn && !aiming && !hitting"
+                  v-if="canEndMyTurn && !picking"
                   type="button"
                   class="pointer-events-auto flex items-center gap-2 rounded-full bg-accent-bg py-2.5 pr-5 pl-4 text-sm font-bold text-on-accent shadow-lg hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60 sm:hidden"
                   :disabled="busyKey === 'battle'"
@@ -380,7 +379,7 @@
                   {{ END_TURN.label }}
                 </button>
                 <BoardToolbar
-                  v-if="!aiming && !hitting"
+                  v-if="!picking"
                   v-model:tool="tool"
                   v-model:shape="drawShape"
                   v-model:color="drawColor"
@@ -537,9 +536,9 @@ import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverl
 import Dice3DOverlay from '@/components/table/Dice3DOverlay.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
-import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
-import { canEndTurn, END_TURN, myTurnStarted } from '@/domain/battle'
+import BattleStartBar from '@/components/table/BattleStartBar.vue'
+import { canEndTurn, defaultCombatants, END_TURN, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
 import type { PanelBadge } from '@/components/table/TablePanelBar.vue'
@@ -648,7 +647,6 @@ import type {
 type Panel = Exclude<TablePanelId, 'chat'>
 const PANEL_ICONS: Record<TablePanelId, IconName> = {
   pieces: 'layers',
-  battle: 'swords',
   sheet: 'scroll',
   skills: 'sparkles',
   inventory: 'backpack',
@@ -1012,8 +1010,9 @@ const hitting = ref<{ targets: number[]; panel: Panel | null } | null>(null)
 const aliveIds = (ids: readonly number[]) => ids.filter((id) => table.value?.board.tokens.some((t) => t.id === id && !t.dead))
 
 function startHitting(prefill: readonly number[] = []) {
-  const panelBefore = aiming.value?.panel ?? panel.value
+  const panelBefore = aiming.value?.panel ?? enlisting.value?.panel ?? panel.value
   aiming.value = null
+  enlisting.value = null
   hitting.value = { targets: aliveIds(prefill), panel: panelBefore }
   tool.value = 'move'
   if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
@@ -1204,21 +1203,86 @@ function setCombat(next: BoardCombat | null) {
   if (mine) toast.info(`Sua vez: ${mine.name}`)
 }
 
-/** Chama a API da batalha e mostra o resultado (o aviso em tempo real chega para os outros). */
-async function battleAction(action: () => Promise<{ data: BoardCombat }>, fallback = 'Não foi possível mudar a batalha.') {
-  if (busyKey.value === 'battle') return
+/** Chama a API da batalha e mostra o resultado (o aviso em tempo real chega para os outros). `true` = deu certo. */
+async function battleAction(action: () => Promise<{ data: BoardCombat }>, fallback = 'Não foi possível mudar a batalha.'): Promise<boolean> {
+  if (busyKey.value === 'battle') return false
   busyKey.value = 'battle'
   try {
     setCombat((await action()).data)
+    return true
   } catch (err) {
     toast.error(err instanceof Error ? err.message : fallback)
+    return false
   } finally {
     busyKey.value = null
   }
 }
 
-function startBattle(tokenIds: number[]) {
-  return battleAction(() => tablesApi.startCombat(tableId.value, tokenIds, sceneParam()), 'Não foi possível começar a batalha.')
+/**
+ * Começar a batalha (Mestre; desde 2026-12-24 sem o painel Batalha): o botão Batalha do HUD de Vida
+ * liga a escolha de quem entra, com as peças vivas já marcadas; tocar (no mapa ou na Vida) tira ou
+ * põe, e "Rolar iniciativa" começa. O painel que estava aberto volta depois (no celular, ele fecha).
+ */
+const enlisting = ref<{ targets: number[]; panel: Panel | null } | null>(null)
+
+function startEnlisting() {
+  if (!table.value || combat.value) return
+  const panelBefore = aiming.value?.panel ?? hitting.value?.panel ?? panel.value
+  aiming.value = null
+  hitting.value = null
+  enlisting.value = { targets: defaultCombatants(table.value.board.tokens), panel: panelBefore }
+  tool.value = 'move'
+  if (window.matchMedia('(max-width: 639px)').matches) panel.value = null
+}
+
+function stopEnlisting() {
+  const before = enlisting.value
+  enlisting.value = null
+  if (before?.panel && !panel.value) panel.value = before.panel
+}
+
+function toggleEnlisting() {
+  if (enlisting.value) stopEnlisting()
+  else startEnlisting()
+}
+
+async function confirmEnlisting() {
+  const ids = (enlisting.value?.targets ?? []).filter((id) => table.value?.board.tokens.some((t) => t.id === id))
+  if (!ids.length) return
+  if (await battleAction(() => tablesApi.startCombat(tableId.value, ids, sceneParam()), 'Não foi possível começar a batalha.')) stopEnlisting()
+}
+
+// A batalha começou (ou a cena mudou): a escolha de quem entra acaba
+watch(
+  () => combat.value !== null,
+  (started) => {
+    if (started && enlisting.value) stopEnlisting()
+  },
+)
+watch(
+  () => table.value?.board.sceneId,
+  () => {
+    if (enlisting.value) stopEnlisting()
+  },
+)
+
+/** (Mestre) Arrastou um retrato no HUD: a peça vai para esta posição da fila. */
+function moveInBattle(tokenId: number, position: number) {
+  return battleAction(() => tablesApi.updateCombatant(tableId.value, tokenId, { position }, sceneParam()), 'Não foi possível mudar a fila.')
+}
+
+/** (Mestre) Na aba Combate da Ficha: a peça está na fila da batalha desta cena (`null` = sem batalha). */
+const sheetBattle = computed<'in' | 'out' | null>(() => {
+  const token = sheetToken.value
+  if (!isMaster.value || !combat.value || !token) return null
+  return combat.value.entries.some((e) => e.tokenId === token.id) ? 'in' : 'out'
+})
+
+/** (Mestre) Pôr na batalha (rola a iniciativa para entrar) ou tirar dela. */
+function setInBattle(tokenId: number, join: boolean) {
+  return join
+    ? battleAction(() => tablesApi.addCombatant(tableId.value, tokenId, sceneParam()), 'Não foi possível pôr a peça na batalha.')
+    : battleAction(() => tablesApi.removeCombatant(tableId.value, tokenId, sceneParam()), 'Não foi possível tirar a peça da batalha.')
 }
 
 /** Rola a iniciativa (no servidor) destas peças: o resultado vai para o chat e para a fila. */
@@ -2018,14 +2082,17 @@ async function sendSkill(token: BoardToken, skill: SheetSkill, upgrade: boolean,
  * a pessoa mira e volta depois). `null` = fora do modo.
  */
 const aiming = ref<{ tokenId: number; skill: SheetSkill; upgrade: boolean; targets: number[]; panel: Panel | null } | null>(null)
-/** Os alvos do modo de mirar ou do de dano e cura (o mapa e o HUD de Vida os marcam). */
-const aimTargets = computed(() => aiming.value?.targets ?? hitting.value?.targets ?? null)
+/** Os alvos do modo de mirar, do de dano e cura ou de quem entra na batalha (o mapa e o HUD de Vida os marcam). */
+const aimTargets = computed(() => aiming.value?.targets ?? hitting.value?.targets ?? enlisting.value?.targets ?? null)
+/** Escolhendo peças (mirar, dano e cura ou começar a batalha): as outras barras de baixo saem. */
+const picking = computed(() => aimTargets.value !== null)
 /** O que este uso faz nos alvos (o aprimorado pode ter outro efeito). */
 const aimingUse = computed(() => (aiming.value ? skillTargetUse(aiming.value.skill.targeting, aiming.value.upgrade) : null))
 
 function startAiming(token: BoardToken, skill: SheetSkill, upgrade: boolean) {
-  const panelBefore = hitting.value?.panel ?? panel.value
+  const panelBefore = hitting.value?.panel ?? enlisting.value?.panel ?? panel.value
   hitting.value = null
+  enlisting.value = null
   aiming.value = { tokenId: token.id, skill, upgrade, targets: [], panel: panelBefore }
   tool.value = 'move'
   // No celular, a gaveta de baixo cobre o mapa
@@ -2040,7 +2107,7 @@ function stopAiming() {
 
 /** Tocou numa peça (no mapa ou no HUD) mirando ou dando dano e cura: entra ou sai dos alvos (peça morta não entra). */
 function aimAt(id: number) {
-  const targets = aiming.value?.targets ?? hitting.value?.targets
+  const targets = aimTargets.value
   const token = table.value?.board.tokens.find((t) => t.id === id)
   if (!targets || !token) return
   if (token.dead && !targets.includes(id)) {
@@ -2050,6 +2117,7 @@ function aimAt(id: number) {
   const next = toggleTarget(targets, id)
   if (aiming.value) aiming.value = { ...aiming.value, targets: next }
   else if (hitting.value) hitting.value = { ...hitting.value, targets: next }
+  else if (enlisting.value) enlisting.value = { ...enlisting.value, targets: next }
 }
 
 async function confirmAim() {
@@ -2071,6 +2139,9 @@ function onAimKey(event: KeyboardEvent) {
   } else if (hitting.value) {
     event.preventDefault()
     stopHitting()
+  } else if (enlisting.value) {
+    event.preventDefault()
+    stopEnlisting()
   }
 }
 window.addEventListener('keydown', onAimKey)

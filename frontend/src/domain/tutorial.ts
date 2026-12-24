@@ -257,7 +257,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     ],
     tips: [
       'Cada mesa lembra onde você parou da última vez.',
-      '**Atalhos de teclado:** **P** Peças, **B** Batalha, **F** Ficha, **H** Habilidades, **I** Inventário e **X** Combate (abrem a Ficha nessa aba), **C** Chat, **A** Campanha, **E** Cenas, **M** Mesa, **J** Jogadores (abre a Mesa nessa aba) e **?** Ajuda. Troque em **Configurações → Atalhos**. **Ctrl+C** e **Ctrl+V** duplicam as peças escolhidas e **Ctrl+Z** desfaz o último desenho.',
+      '**Atalhos de teclado:** **P** Peças, **F** Ficha, **H** Habilidades, **I** Inventário e **X** Combate (abrem a Ficha nessa aba), **C** Chat, **A** Campanha, **E** Cenas, **M** Mesa, **J** Jogadores (abre a Mesa nessa aba) e **?** Ajuda. Troque em **Configurações → Atalhos**. **Ctrl+C** e **Ctrl+V** duplicam as peças escolhidas e **Ctrl+Z** desfaz o último desenho.',
     ],
   },
   {
@@ -289,8 +289,8 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     group: 'mesa',
     summary: 'Veja a Vida de todos, aplique dano e cura em várias peças, dê escudo e marque buffs e debuffs.',
     steps: [
-      '**Vida de todos:** no canto de cima do mapa ficam os retratos das peças da cena, com a Vida (e o escudo) e a Centelha, em grupos: **Personagens**, **NPCs** e **Criaturas** (toque em **Criaturas** para abrir). Toque num retrato para escolher a peça; dois toques abrem a Ficha. **Vida** recolhe ou mostra os retratos, e a alça embaixo deles muda a altura da lista (dois toques nela voltam ao automático).',
-      '**Dano e cura em várias peças:** toque em **Dano e cura** (ao lado de **Vida**, ou na barra das peças escolhidas) e toque nos alvos, no mapa ou nos retratos (eles ganham a mira vermelha). Na barra de baixo, escolha o número e o tipo e toque em **Dano** ou **Curar**: vale para todos de uma vez. Os alvos continuam escolhidos para o próximo golpe; **Pronto** (ou Esc) sai.',
+      '**Vida de todos:** no canto de cima do mapa ficam os retratos das peças da cena, com a Vida (e o escudo) e a Centelha, em grupos: **Personagens**, **NPCs** e **Criaturas** (toque em **Criaturas** para abrir). Na batalha, eles seguem a ordem da fila. Toque num retrato para escolher a peça; dois toques abrem a Ficha. **Vida** recolhe ou mostra os retratos, e a alça embaixo deles muda a altura da lista (dois toques nela voltam ao automático).',
+      '**Dano e cura em várias peças:** toque em **Dano e cura** (ao lado de **Vida**; as peças já escolhidas entram como alvos) e toque nos alvos, no mapa ou nos retratos (eles ganham a mira vermelha). Na barra de baixo, escolha o número e o tipo e toque em **Dano** ou **Curar**: vale para todos de uma vez. Os alvos continuam escolhidos para o próximo golpe; **Pronto** (ou Esc) sai.',
       'Dê **dois toques** na peça e abra a aba **Combate** da **Ficha** (ou aperte **X**). Com a Ficha aberta, tocar noutra peça do mapa troca a Ficha para ela. Criaturas, NPCs e os personagens dos outros também abrem a Ficha, só com o Combate.',
       '**Dano:** digite quantos pontos (ou toque em **1**, **2**, **5** ou **10**; **−** e **+** ajustam) e toque em **Dano**. Em criaturas e NPCs, escolha o tipo: **Física** (golpes e armas), **Sobren.** (magia, sombras e elementos) ou **Ignora** (sem Defesa). A **Defesa** daquele tipo desconta primeiro (a cada 3 pontos, 1 de dano a menos), depois o **escudo** absorve e o resto sai da Vida. **Curar** devolve Vida até o máximo. Qualquer pessoa da mesa dá dano e cura em qualquer peça, até nos monstros.',
       '**Escudo:** use **−** e **+** ou digite o valor (só o dono da peça e o Mestre). Ele aparece em cinza logo depois da barra de Vida, na Ficha e nos retratos do canto do mapa.',
@@ -315,24 +315,24 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     title: 'Turnos e rodadas',
     icon: 'swords',
     group: 'mesa',
-    summary: 'Cada um rola a iniciativa e a fila mostra de quem é a vez. Uma rodada acaba quando todos agiram.',
+    summary: 'Cada um rola a iniciativa e os retratos da Vida seguem a ordem da fila. Uma rodada acaba quando todos agiram.',
     steps: [
-      'Quando o Mestre pede a iniciativa, aparece a barra da batalha no canto de cima do mapa, à direita, com **Rolar iniciativa**: toque para rolar o teste do seu personagem (no RPG Maker, de **DES**). O resultado vai para o chat.',
-      'Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**; no empate, o maior dado vai antes. A barra passa a mostrar a **Rodada** (de quem é a vez aparece ao parar o mouse nela), e a peça da vez ganha um anel tracejado no mapa e um contorno dourado na Vida, no canto do mapa.',
-      'Na fila do painel **Batalha**, cada personagem tem a cor do jogador dono (a mesma do chat); as criaturas ficam em **vermelho** e os NPCs em **laranja**.',
+      'Quando o Mestre pede a iniciativa, aparece a barra da batalha no canto de cima do mapa, à direita, com **Rolar iniciativa**: toque para rolar o teste do seu personagem (no RPG Maker, de **DES**). O resultado vai para o chat e para o retrato da peça, na Vida, no canto do mapa (quem ainda não rolou fica com o dado apagado).',
+      'Quando todos com a mesa aberta rolam, a ordem sai sozinha: **Crítico**, **Extremo**, **Bom**, **Normal**, **Fracasso** e **Desastre**; no empate, o maior dado vai antes. A barra passa a mostrar a **Rodada** (de quem é a vez aparece ao parar o mouse nela), e a peça da vez ganha um anel tracejado no mapa e um contorno dourado no retrato.',
+      'Na batalha, os retratos da **Vida** ficam na ordem da fila, de cima para baixo: ali você vê de quem é a vez e quem vem depois. As peças que não estão na batalha ficam embaixo, em **Fora da batalha** (toque para abrir). Quando a batalha acaba, os retratos voltam aos grupos de sempre.',
+      'O aro de cada retrato tem a cor do jogador dono (a mesma do chat); as criaturas ficam em **vermelho** e os NPCs em **laranja**.',
       'Na sua vez, faça a sua ação e toque em **Finalizar ação** (a **espada na pedra**). No computador, ela fica à direita do seu retrato, na Vida, no canto do mapa (só o ícone; o nome aparece ao parar o mouse; com a Vida recolhida, fica na barra da batalha). No celular, ela aparece com o nome embaixo do mapa, em cima das ferramentas. A vez passa para o próximo.',
       'Depois do último da fila, a próxima rodada começa sozinha.',
       'Efeitos por turno (**Sangrando**, **Envenenado**, **Regenerando**…) agem no começo do turno de quem os tem, e o chat conta o que aconteceu. A duração conta os turnos dessa peça.',
       'Quem tem um efeito com **Perde a vez** (como um **Atordoado**) é pulado quando chega a vez dele, e o chat avisa. O turno pulado conta na duração do efeito.',
     ],
     tips: [
-      'Toque na barra da batalha para ver a fila inteira no painel **Batalha**.',
-      'Peças mortas continuam na fila, riscadas, mas a vez pula por elas.',
+      'Peças mortas continuam na fila, apagadas e com a caveira, mas a vez pula por elas.',
       'Quando a vez chega no seu personagem, o app avisa: **Sua vez**.',
       'Quem não está com a mesa aberta não trava a batalha: o servidor rola a iniciativa por ele.',
     ],
     master:
-      'Abra **Batalha**, marque quem entra e toque em **Rolar iniciativa**. Os jogadores recebem o pedido; as criaturas são suas: role a delas na barra (**Rolar iniciativa**) ou no **Rolar** de cada uma na fila (a DES delas fica no bestiário). Se alguém demorar, **Definir a ordem agora** rola pelo resto. Depois, use as setas para reordenar, **Pôr** para colocar mais uma peça (ela rola a iniciativa para entrar) e o **x** para tirar. **Passar rodada** pula quem ainda não agiu; **Finalizar batalha** encerra a fila (as peças e os efeitos ficam). Você também pode finalizar a ação de qualquer peça.',
+      'Toque em **Batalha**, ao lado de **Vida**, no canto do mapa: as peças vivas já vêm marcadas com um ✓ (no mapa e nos retratos). Toque nelas para tirar ou pôr e, na barra de baixo, em **Rolar iniciativa**. Os jogadores recebem o pedido; as criaturas são suas: role a delas na barra da batalha (**Rolar iniciativa**; a DES delas fica no bestiário). Toque na **Rodada** para o menu da batalha: **Definir a ordem agora** (rola por quem falta), **Passar rodada** (pula quem ainda não agiu) e **Finalizar batalha** (encerra a fila; as peças e os efeitos ficam). Para mudar a ordem, arraste o retrato para cima ou para baixo (pela alça da direita, no celular). Para tirar uma peça da fila, ou pôr uma que chegou depois (ela rola a iniciativa para entrar), abra a Ficha dela na aba **Combate**. Você também pode finalizar a ação de qualquer peça.',
   },
   {
     id: 'drawing',
@@ -584,7 +584,6 @@ export function topicsOf(group: TutorialTopic['group']): TutorialTopic[] {
 /** Painel da Mesa → tema do tutorial. Sem painel aberto, ensina a andar pelo tabuleiro. */
 const PANEL_TOPICS: Record<string, TutorialTopicId> = {
   pieces: 'pieces',
-  battle: 'battle',
   sheet: 'sheet',
   skills: 'skills',
   inventory: 'inventory',

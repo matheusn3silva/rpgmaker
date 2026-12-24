@@ -7,18 +7,26 @@
  * - Peças escondidas pela névoa não aparecem (o HUD não pode revelar o que o mapa esconde).
  * - Tocar num retrato escolhe a peça (dois toques abrem a Ficha); no modo de mirar ou de dano e
  *   cura, tocar põe ou tira a peça dos alvos, como no mapa.
+ * - Na batalha (pedido do autor em 2026-12-24: "a ordem dos personagens deve ser a ordem da
+ *   batalha"; o painel Batalha saiu), a lista segue a fila e as peças de fora ficam num grupo
+ *   recolhido embaixo. O Mestre muda a fila arrastando os retratos. Acabou a batalha, volta aos grupos.
  */
-import type { BoardToken } from '@/types/table.types'
-import { combatantKind } from './battle'
+import type { BoardCombat, BoardToken } from '@/types/table.types'
+import { combatantKind, combatants } from './battle'
 import { hpVisible, resourcePercent } from './board'
 
-export type HudGroupId = 'character' | 'npc' | 'creature'
+export type HudGroupId = 'character' | 'npc' | 'creature' | 'battle' | 'outside'
 
 export const HUD_GROUP_LABELS: Record<HudGroupId, string> = {
   character: 'Personagens',
   npc: 'NPCs',
   creature: 'Criaturas',
+  battle: 'Na batalha',
+  outside: 'Fora da batalha',
 }
+
+/** Grupos que começam recolhidos (podem ser muitos): as criaturas e, na batalha, as peças de fora. */
+export const HUD_COLLAPSED: readonly HudGroupId[] = ['creature', 'outside']
 
 export interface HudGroup {
   id: HudGroupId
@@ -26,19 +34,64 @@ export interface HudGroup {
   tokens: BoardToken[]
 }
 
-const ORDER: HudGroupId[] = ['character', 'npc', 'creature']
+const ORDER = ['character', 'npc', 'creature'] as const
 const byName = (a: BoardToken, b: BoardToken) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true, sensitivity: 'base' })
 
-/** Os grupos do HUD (só os que têm peças), sem as peças escondidas pela névoa. */
-export function hudGroups(tokens: readonly BoardToken[], opts: { hiddenIds?: readonly number[]; myId?: number }): HudGroup[] {
-  const hidden = new Set(opts.hiddenIds ?? [])
-  const shown = tokens.filter((t) => !hidden.has(t.id))
+/** Personagens (os meus primeiro), NPCs e Criaturas, cada um em ordem de nome (só os que têm peças). */
+function byKind(tokens: readonly BoardToken[], myId: number | undefined): HudGroup[] {
   return ORDER.map((id) => {
-    const list = shown.filter((t) => combatantKind(t) === id).sort(byName)
-    // Personagens: os meus primeiro
-    if (id === 'character' && opts.myId !== undefined) list.sort((a, b) => Number(b.ownerId === opts.myId) - Number(a.ownerId === opts.myId))
+    const list = tokens.filter((t) => combatantKind(t) === id).sort(byName)
+    if (id === 'character' && myId !== undefined) list.sort((a, b) => Number(b.ownerId === myId) - Number(a.ownerId === myId))
     return { id, label: HUD_GROUP_LABELS[id], tokens: list }
   }).filter((g) => g.tokens.length > 0)
+}
+
+/**
+ * Os grupos do HUD (só os que têm peças), sem as peças escondidas pela névoa. Com uma batalha na
+ * cena: "Na batalha", na ordem da fila, e "Fora da batalha" (na ordem dos grupos de sempre).
+ */
+export function hudGroups(
+  tokens: readonly BoardToken[],
+  opts: { hiddenIds?: readonly number[]; myId?: number; combat?: BoardCombat | null },
+): HudGroup[] {
+  const hidden = new Set(opts.hiddenIds ?? [])
+  const shown = tokens.filter((t) => !hidden.has(t.id))
+  if (!opts.combat) return byKind(shown, opts.myId)
+  const inBattle = combatants(opts.combat, [...tokens])
+    .map((c) => c.token)
+    .filter((t) => !hidden.has(t.id))
+  const inside = new Set(opts.combat.entries.map((e) => e.tokenId))
+  const outside = byKind(
+    shown.filter((t) => !inside.has(t.id)),
+    opts.myId,
+  ).flatMap((g) => g.tokens)
+  return [
+    { id: 'battle' as const, label: HUD_GROUP_LABELS.battle, tokens: inBattle },
+    { id: 'outside' as const, label: HUD_GROUP_LABELS.outside, tokens: outside },
+  ].filter((g) => g.tokens.length > 0)
+}
+
+// ── Mudar a fila arrastando os retratos (Mestre) ──
+
+/**
+ * Onde a peça arrastada fica na lista: quantos retratos (sem contar ela) têm o meio acima do
+ * ponteiro. `centers` = o meio de cada retrato, na ordem em que estavam ao começar a arrastar.
+ */
+export function dragIndex(centers: readonly number[], from: number, y: number): number {
+  return centers.reduce((index, center, i) => (i !== from && center < y ? index + 1 : index), 0)
+}
+
+/**
+ * A posição na fila do servidor para soltar `tokenId` no lugar `toIndex` da lista do HUD (que
+ * pode esconder peças pela névoa): a peça toma o lugar da que estava ali. `null` = não mudou.
+ */
+export function battleDropPosition(combat: BoardCombat, shownIds: readonly number[], tokenId: number, toIndex: number): number | null {
+  const from = shownIds.indexOf(tokenId)
+  if (from < 0) return null
+  const index = Math.min(Math.max(Math.round(toIndex), 0), shownIds.length - 1)
+  if (index === from) return null
+  const position = combat.entries.findIndex((e) => e.tokenId === shownIds[index])
+  return position < 0 ? null : position
 }
 
 /** As barras de um retrato do HUD (`null` = quem olha não vê aquele número). */

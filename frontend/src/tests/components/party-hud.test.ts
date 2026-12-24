@@ -4,7 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import HitBar from '@/components/table/HitBar.vue'
 import PartyHud from '@/components/table/PartyHud.vue'
 import { HUD_HEIGHT_KEY, HUD_HEIGHT_MIN, HUD_HEIGHT_STEP, HUD_STORAGE_KEY } from '@/domain/party-hud'
-import type { BoardToken } from '@/types/table.types'
+import type { BoardCombat, BoardToken } from '@/types/table.types'
 
 const base: BoardToken = {
   id: 1,
@@ -57,8 +57,8 @@ describe('PartyHud (Vida na mesa)', () => {
   test('as criaturas começam recolhidas; mirando, aparecem sozinhas', async () => {
     const wrapper = mountHud()
     expect(wrapper.find('[data-testid="party-frame-5"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="party-hud-creatures-toggle"]').text()).toContain('Criaturas (1)')
-    await wrapper.get('[data-testid="party-hud-creatures-toggle"]').trigger('click')
+    expect(wrapper.get('[data-testid="party-hud-creature-toggle"]').text()).toContain('Criaturas (1)')
+    await wrapper.get('[data-testid="party-hud-creature-toggle"]').trigger('click')
     expect(wrapper.find('[data-testid="party-frame-5"]').exists()).toBe(true)
 
     const aiming = mountHud({ targets: [] })
@@ -126,6 +126,100 @@ describe('PartyHud (Vida na mesa)', () => {
     await grip.trigger('dblclick')
     expect(list().attributes('style')).toBeUndefined()
     expect(localStorage.getItem(HUD_HEIGHT_KEY)).toBeNull()
+  })
+})
+
+const zara: BoardToken = { ...base, id: 7, name: 'Zara', ownerId: 3, character: { id: 10, name: 'Zara', level: 1, photoUrl: null, class: null } }
+/** Fila: Lobo, Iris, Rhys (a Zara ficou de fora). */
+const fight = (over: Partial<BoardCombat> = {}): BoardCombat => ({
+  round: 2,
+  turn: 0,
+  rolling: false,
+  currentTokenId: 5,
+  entries: [5, 1, 6].map((tokenId) => ({ tokenId, rolled: true, roll: null })),
+  ...over,
+})
+function mountFight(props: Record<string, unknown> = {}) {
+  return mount(PartyHud, { props: { tokens: [base, wolf, rhys, zara], canControl: () => true, myId: 1, isMaster: true, combat: fight(), ...props } })
+}
+const order = (wrapper: ReturnType<typeof mountFight>) =>
+  wrapper
+    .get('[data-testid="party-hud-group-battle"]')
+    .findAll('[data-frame-id]')
+    .map((f) => Number(f.attributes('data-frame-id')))
+
+describe('PartyHud na batalha (o painel Batalha saiu em 2026-12-24)', () => {
+  test('a lista segue a ordem da fila; quem está fora fica recolhido embaixo', async () => {
+    const wrapper = mountFight()
+    expect(order(wrapper)).toEqual([5, 1, 6])
+    expect(wrapper.find('[data-testid="party-frame-7"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="party-hud-outside-toggle"]').text()).toContain('Fora da batalha (1)')
+    await wrapper.get('[data-testid="party-hud-outside-toggle"]').trigger('click')
+    expect(wrapper.find('[data-testid="party-frame-7"]').exists()).toBe(true)
+    // Acabou a batalha: volta aos grupos
+    await wrapper.setProps({ combat: null })
+    expect(wrapper.find('[data-testid="party-hud-group-battle"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="party-hud-group-character"]').exists()).toBe(true)
+  })
+
+  test('rolando a iniciativa: o resultado de quem já rolou e o dado apagado em quem falta (sem arrastar)', () => {
+    const rolling = fight({
+      rolling: true,
+      round: 0,
+      currentTokenId: null,
+      entries: [
+        { tokenId: 5, rolled: true, roll: { natural: 17, total: 17, outcome: 'BOM' } },
+        { tokenId: 1, rolled: false, roll: null },
+      ],
+    })
+    const wrapper = mountFight({ combat: rolling, testRule: 'D20_TABELA' })
+    expect(wrapper.get('[data-testid="party-frame-5"]').get('[data-testid="party-initiative"]').text()).toBe('Bom · 17')
+    expect(wrapper.get('[data-testid="party-frame-1"]').find('[data-testid="party-initiative-pending"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="party-reorder-5"]').exists()).toBe(false)
+  })
+
+  test('Mestre: a alça muda a fila com as setas do teclado; o jogador (e quem está mirando) não tem alça', async () => {
+    const wrapper = mountFight()
+    await wrapper.get('[data-testid="party-reorder-5"]').trigger('keydown', { key: 'ArrowDown' })
+    await wrapper.get('[data-testid="party-reorder-5"]').trigger('keydown', { key: 'ArrowUp' }) // já é o primeiro
+    await wrapper.get('[data-testid="party-reorder-6"]').trigger('keydown', { key: 'ArrowUp' })
+    expect(wrapper.emitted('move')).toEqual([
+      [5, 1],
+      [6, 1],
+    ])
+    expect(mountFight({ isMaster: false }).find('[data-testid="party-reorder-5"]').exists()).toBe(false)
+    expect(mountFight({ targets: [] }).find('[data-testid="party-reorder-5"]').exists()).toBe(false)
+    // As peças de fora não entram na fila arrastando
+    const outside = mountFight()
+    await outside.get('[data-testid="party-hud-outside-toggle"]').trigger('click')
+    expect(outside.find('[data-testid="party-reorder-7"]').exists()).toBe(false)
+  })
+
+  test('Mestre: arrastar o retrato pela alça e soltar mais embaixo muda a fila (o toque que vem junto não escolhe)', async () => {
+    const wrapper = mountFight({ battleBusy: false })
+    await wrapper.get('[data-testid="party-reorder-5"]').trigger('pointerdown', { pointerId: 1, clientY: 0, button: 0 })
+    window.dispatchEvent(Object.assign(new Event('pointermove'), { pointerId: 1, clientY: 200 }))
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="party-frame-5"]').classes()).toContain('party-frame-lifted')
+    window.dispatchEvent(Object.assign(new Event('pointerup'), { pointerId: 1, clientY: 200 }))
+    await wrapper.vm.$nextTick()
+    // Foi para o fim da fila (o lugar do Rhys)
+    expect(wrapper.emitted('move')).toEqual([[5, 2]])
+    await wrapper.get('[data-testid="party-frame-5"]').trigger('click')
+    expect(wrapper.emitted('pick')).toBeUndefined()
+  })
+
+  test('Batalha (Mestre, sem batalha) liga a escolha de quem entra, marcada com ✓', async () => {
+    const wrapper = mountHud({ isMaster: true })
+    await wrapper.get('[data-testid="party-hud-battle"]').trigger('click')
+    expect(wrapper.emitted('battle-mode')).toHaveLength(1)
+    expect(mountHud().find('[data-testid="party-hud-battle"]').exists()).toBe(false) // jogador
+    expect(mountFight().find('[data-testid="party-hud-battle"]').exists()).toBe(false) // já tem batalha
+
+    const picking = mountHud({ isMaster: true, starting: true, targets: [1], mark: 'join' })
+    expect(picking.get('[data-testid="party-hud-battle"]').attributes('aria-pressed')).toBe('true')
+    expect(picking.get('[data-testid="party-frame-1"]').classes()).toContain('party-frame-join')
+    expect(picking.get('[data-testid="party-frame-1"]').classes()).not.toContain('party-frame-target')
   })
 })
 

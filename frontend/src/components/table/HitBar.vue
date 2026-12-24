@@ -11,7 +11,7 @@
     data-testid="hit-bar"
   >
     <div class="flex items-center gap-2">
-      <AppIcon name="swords" :size="18" class="shrink-0 text-danger" />
+      <AppIcon name="target" :size="18" class="shrink-0 text-danger" />
       <span class="hud-text min-w-0 flex-1">
         <strong>Dano e cura</strong>: toque nos alvos, no mapa ou na Vida.
         <span class="block text-xs" aria-live="polite" data-testid="hit-count">{{ targetsCountLabel(count) }}</span>
