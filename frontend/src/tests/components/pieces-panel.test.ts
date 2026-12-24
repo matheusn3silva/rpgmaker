@@ -36,9 +36,7 @@ function mountPanel(props: Partial<{ isMaster: boolean; npcs: Npc[] | null; toke
       myCharacters: [],
       system: { id: 1, name: 'RPG Maker' },
       otherSystemCount: 0,
-      canControl: () => true,
       isMaster: true,
-      selected: null,
       busyKey: null,
       creatures: [],
       npcs: [npc(3, 'Capitão Rhys', { occupation: 'Capitão da guarda', importance: 'IMPORTANTE', maxHp: 18 })],
@@ -49,12 +47,14 @@ function mountPanel(props: Partial<{ isMaster: boolean; npcs: Npc[] | null; toke
 }
 
 describe('PiecesPanel — abas', () => {
-  test('o Mestre vê as quatro abas lado a lado, com ícone; o jogador, Personagens e Na mesa', () => {
+  test('o Mestre vê as três abas lado a lado, com ícone; o jogador só tem Personagens, sem abas', () => {
     const tabs = (w: ReturnType<typeof mountPanel>) => w.findAll('[role="tab"]').map((t) => t.text())
     const master = mountPanel()
-    expect(tabs(master)).toEqual(['Personagens', 'NPCs', 'Bestiário', 'Na mesa'])
-    expect(master.findAll('[role="tab"] svg')).toHaveLength(4)
-    expect(tabs(mountPanel({ isMaster: false }))).toEqual(['Personagens', 'Na mesa'])
+    expect(tabs(master)).toEqual(['Personagens', 'NPCs', 'Bestiário'])
+    expect(master.findAll('[role="tab"] svg')).toHaveLength(3)
+    const player = mountPanel({ isMaster: false })
+    expect(tabs(player)).toEqual([])
+    expect(player.find('[data-testid="pieces-characters"]').exists()).toBe(true)
   })
 
   test('cada aba mostra só o conteúdo dela; a Criatura avulsa fica embaixo de todas', async () => {
@@ -63,22 +63,12 @@ describe('PiecesPanel — abas', () => {
       ['characters', 'pieces-characters'],
       ['npcs', 'pieces-npcs'],
       ['bestiary', 'pieces-bestiary'],
-      ['board', 'pieces-board'],
     ]) {
       await openTab(wrapper, tab!)
-      const shown = ['pieces-characters', 'pieces-npcs', 'pieces-bestiary', 'pieces-board'].filter((id) => wrapper.find(`[data-testid="${id}"]`).exists())
+      const shown = ['pieces-characters', 'pieces-npcs', 'pieces-bestiary'].filter((id) => wrapper.find(`[data-testid="${id}"]`).exists())
       expect(shown).toEqual([testid])
       expect(wrapper.find('[data-testid="pieces-loose-creature"]').exists()).toBe(true)
     }
-  })
-
-  test('a aba Na mesa lista as peças da cena e leva até elas', async () => {
-    const wrapper = mountPanel({ tokens: [{ id: 7, name: 'Lobo', hp: 4, maxHp: 10, dead: false, character: null, npc: null, creature: null } as BoardToken] })
-    await openTab(wrapper, 'board')
-    const board = wrapper.get('[data-testid="pieces-board"]')
-    expect(board.text()).toContain('1 peça nesta cena')
-    await board.get('button').trigger('click')
-    expect(wrapper.emitted('focus')).toEqual([[7]])
   })
 
   test('o jogador não vê a Criatura avulsa', () => {

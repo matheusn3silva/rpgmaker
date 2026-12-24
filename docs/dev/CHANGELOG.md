@@ -18,6 +18,47 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### refactor: mesa mais limpa (revisão do autor) e Finalizar ação com a espada na pedra  (branch `feat/mesa-mais-limpa`)
+- **Onde:**
+  - Ícone e Finalizar ação: `components/ui/AppIcon.vue` (ícone `sword-stone`), `domain/battle.ts` (`END_TURN`; saiu `initiativeAsked`), `components/table/PartyHud.vue` e `BattleBar.vue` (o ícone novo, `max-sm:hidden`).
+  - Tela da Mesa: `views/tables/TableView.vue` (botão do celular `mobile-end-turn`; saíram `popups`, o "Dano e cura" da barra de seleção, o aviso da iniciativa e o do dano em várias peças; barra de seleção `sm:hidden` com uma peça só).
+  - Peças e menus: `components/table/PiecesPanel.vue` (sem a aba "Na mesa" e sem os props `canControl`/`selected`; sem abas para o jogador), `domain/table-panels.ts` (`PiecesTab` sem `board`; `DEFAULT_PINNED.player` sem `battle`).
+  - Mapa e barras: `components/table/TableCanvas.vue` (sem barra de Vida e efeitos na peça; nome só ao passar o mouse; anel da vez parado), `TableTopBar.vue` (sem o "Ao vivo"), `BoardToolbar.vue` (sem os nomes e sem o `zoomPercent`).
+  - Textos: `components/tutorial/TutorialAnimation.vue` (combate: a Vida no retrato do canto) e `domain/tutorial.ts`.
+- **O quê:** os 12 itens da revisão da Mesa (repetições e excessos), aplicados todos a pedido do autor.
+  - **Finalizar ação** ganhou o ícone da espada na pedra com brilho.
+  - No computador, ele continua só ícone (HUD ou `BattleBar`).
+  - No celular, vira um botão com o nome, embaixo do mapa, em cima das ferramentas, porque o polegar alcança e o HUD do topo é pequeno.
+- **Por quê:** pedido do autor em 2026-12-24: "todos, aplique tudo num PR só"; "o botão de finalizar ação, troque por um ícone divertido de RPG"; "para celular… coloque a descrição junta do botão; apenas no computador deve ser um ícone".
+- **Impacto:**
+  - Só frontend.
+  - O padrão dos menus fixos do jogador mudou, mas quem já salvou a sua escolha continua com ela.
+  - Testes:
+    - `pieces-panel.test.ts`, `table-panels.test.ts`, `table-top-bar.test.ts` e `board-toolbar.test.ts`;
+    - `battle.test.ts` (sem `initiativeAsked`).
+
+### feat: HUD com altura ajustável e batalha mais limpa  (branch `feat/mesa-mais-limpa`)
+- **Onde:**
+  - `frontend/src/components/table/PartyHud.vue`: alça de altura, `v-model:open`, botão de finalizar a ação, `end-visible`, criaturas abertas na vez de uma criatura, frames com `p-1.5`.
+  - `frontend/src/domain/party-hud.ts`: `HUD_HEIGHT_KEY`, `HUD_HEIGHT_MIN`, `HUD_HEIGHT_STEP`, `clampHudHeight`, `readHudHeight`, `writeHudHeight`.
+  - `components/table/BattleBar.vue`: só a rodada, a vez na dica, o finalizar como ícone.
+  - `domain/battle.ts`: `battleStatus` sem "Vez de", `battleTurnLabel` novo.
+  - `views/tables/TableView.vue`: `hudOpen`, `hudEndShown`.
+  - `assets/main.css` (`.party-hud-grip`) e `domain/tutorial.ts`.
+- **O quê:**
+  - **Altura do HUD:** a lista do HUD ganhou uma alça embaixo, que funciona com o ponteiro (com captura) e com as setas do teclado (de 24 em 24 px). A altura vai de 72 px até o espaço que sobra no mapa e é lembrada em `rpgmaker.table.hud.height`. Dois toques voltam ao automático: 30vh no celular e 50vh no computador. A largura não muda.
+  - **Barra da batalha:** mostra só "Rodada N". A dica mostra "Vez de X".
+  - **Finalizar ação:** virou um botão redondo, só com o ícone, posicionado fora da lista (`absolute left-full`, alinhado ao meio do retrato da vez). Fica fora da lista porque o `overflow` dela cortaria a dica.
+  - **Quando o botão aparece:** só na sua vez. Some se o retrato sair da vista pela rolagem. O HUD avisa (`end-visible`) se o botão está à vista; quando não está (HUD recolhido, retrato escondido ou fora da vista), a `BattleBar` mostra o mesmo botão.
+- **Por quê:** pedido do autor em 2026-12-24.
+  - Pedido: "adicione um padding… deixe ajustável o tamanho… da altura que quiserem, largura não mexe" e, sobre a barra da batalha, "mostre apenas a rodada; o botão de finalizar ação no lado direito dos tokens, só o ícone, com a descrição ao passar o mouse".
+- **Impacto:**
+  - Sem backend.
+  - Testes:
+    - `party-hud.test.ts` (domínio: altura; componente: alça, finalizar, criaturas na vez, `update:open`);
+    - `battle.test.ts` (`battleStatus`, `battleTurnLabel`);
+    - `battle-panel.test.ts` (`BattleBar`).
+
 ### feat: Defesa no dano, Vida de todos na mesa, dano e cura em várias peças e fichas de criaturas/NPCs ao vivo  (branch `feat/defesa-e-vida-na-mesa`)
 - **Onde:**
   - Backend:

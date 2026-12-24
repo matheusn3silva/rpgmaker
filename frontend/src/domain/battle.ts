@@ -115,23 +115,29 @@ export function myPendingRolls(combat: BoardCombat | null, tokens: BoardToken[],
   return tokens.filter((t) => pending.has(t.id) && t.ownerId === myId && !t.dead)
 }
 
-/**
- * O pedido de rolagem acabou de chegar para mim (para avisar "Role a iniciativa")? Só quando
- * aparece uma peça minha para rolar que antes não estava esperando.
- */
-export function initiativeAsked(before: BoardCombat | null, after: BoardCombat | null, tokens: BoardToken[], myId: number | undefined): BoardToken[] {
-  const waitingBefore = new Set(myPendingRolls(before, tokens, myId).map((t) => t.id))
-  return myPendingRolls(after, tokens, myId).filter((t) => !waitingBefore.has(t.id))
-}
 
-/** "Rodada 2 · Vez de Iris" ou, rolando a iniciativa, "Iniciativa: 2 de 4 rolaram". */
+/**
+ * Botão de finalizar a ação (pedido do autor em 2026-12-24): a espada na pedra. No computador, só o
+ * ícone (o nome aparece ao passar o mouse), à direita do retrato da vez no HUD de Vida; no celular,
+ * o ícone com o nome, embaixo do mapa, em cima das ferramentas (perto do polegar).
+ */
+export const END_TURN = { label: 'Finalizar ação', icon: 'sword-stone' } as const
+
+/** "Rodada 2" ou, rolando a iniciativa, "Iniciativa: 2 de 4 rolaram". */
 export function battleStatus(combat: BoardCombat, tokens: BoardToken[]): string {
   if (combat.rolling) {
     const list = combatants(combat, tokens)
     return `Iniciativa: ${list.filter((c) => c.rolled).length} de ${list.length} rolaram`
   }
+  // Só a rodada (pedido do autor em 2026-12-24): de quem é a vez fica no HUD de Vida e na dica
+  return `Rodada ${combat.round}`
+}
+
+/** "Vez de Iris" (a dica da barra da batalha); `null` rolando a iniciativa ou sem ninguém na vez. */
+export function battleTurnLabel(combat: BoardCombat, tokens: BoardToken[]): string | null {
+  if (combat.rolling) return null
   const current = currentCombatant(combat, tokens)
-  return `Rodada ${combat.round}${current ? ` · Vez de ${current.name}` : ''}`
+  return current ? `Vez de ${current.name}` : null
 }
 
 /**

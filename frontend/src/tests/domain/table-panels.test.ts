@@ -135,16 +135,19 @@ describe('barra de cima', () => {
 })
 
 describe('abas do painel Peças (pedido do autor, 2026-12-14)', () => {
-  it('o Mestre: Personagens, NPCs, Bestiário e Na mesa, cada uma com ícone', () => {
+  it('o Mestre: Personagens, NPCs e Bestiário, cada uma com ícone ("Na mesa" saiu: o HUD de Vida lista as peças)', () => {
     expect(piecesTabs(true).map((t) => [t.id, t.label, t.icon])).toEqual([
       ['characters', 'Personagens', 'user'],
       ['npcs', 'NPCs', 'mask'],
       ['bestiary', 'Bestiário', 'skull'],
-      ['board', 'Na mesa', 'map-pin'],
     ])
   })
 
-  it('o jogador: só Personagens e Na mesa (NPCs e Bestiário são do Mestre)', () => {
-    expect(piecesTabs(false).map((t) => t.id)).toEqual(['characters', 'board'])
+  it('o jogador: só Personagens (NPCs e Bestiário são do Mestre)', () => {
+    expect(piecesTabs(false).map((t) => t.id)).toEqual(['characters'])
+  })
+
+  it('o jogador não tem Batalha fixa na barra (a barra da batalha, sobre o mapa, abre o painel)', () => {
+    expect(DEFAULT_PINNED.player).toEqual(['sheet', 'chat', 'campaign'])
   })
 })

@@ -153,10 +153,19 @@ describe('BattleBar', () => {
     expect(master.find('[data-testid="bar-roll-initiative"]').exists()).toBe(false) // o Lobo já rolou
   })
 
-  test('com a batalha andando, mostra a vez e o Finalizar ação', () => {
+  test('com a batalha andando, só a rodada (a vez fica na dica) e o Finalizar ação como ícone', async () => {
     const bar = mount(BattleBar, { props: { combat, tokens, canEnd: true, myId: 7 } })
-    expect(bar.text()).toContain('Rodada 1 · Vez de Iris')
-    expect(bar.text()).toContain('Finalizar ação')
+    expect(bar.get('[data-testid="battle-status"]').text()).toBe('Rodada 1')
+    expect(bar.get('[data-testid="battle-status"]').attributes('data-tip')).toBe('Vez de Iris. Toque para ver a ordem dos turnos')
+    const end = bar.get('[data-testid="bar-end-turn"]')
+    expect(end.text()).toBe('')
+    expect(end.attributes('data-tip')).toBe('Finalizar ação')
+    expect(end.classes()).toContain('max-sm:hidden')
+    await end.trigger('click')
+    expect(bar.emitted('end-turn')).toHaveLength(1)
     expect(bar.find('[data-testid="bar-roll-initiative"]').exists()).toBe(false)
+    // O HUD mostra o botão: a barra não repete
+    const withHud = mount(BattleBar, { props: { combat, tokens, canEnd: false, myId: 7 } })
+    expect(withHud.find('[data-testid="bar-end-turn"]').exists()).toBe(false)
   })
 })

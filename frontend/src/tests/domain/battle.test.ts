@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   battleStatus,
+  battleTurnLabel,
+  END_TURN,
   canEndTurn,
   combatantColor,
   combatantKind,
   combatants,
   currentCombatant,
   defaultCombatants,
-  initiativeAsked,
   myPendingRolls,
   myTurnStarted,
   outsideBattle,
@@ -70,11 +71,17 @@ describe('batalha (tela)', () => {
     expect(defaultCombatants(tokens)).toEqual([1, 2])
   })
 
-  it('texto da barra: a rodada ou, rolando, quantos já rolaram', () => {
-    expect(battleStatus(combat, tokens)).toBe('Rodada 2 · Vez de Lobo')
-    expect(battleStatus({ ...combat, currentTokenId: null }, tokens)).toBe('Rodada 2')
+  it('Finalizar ação: a espada na pedra', () => {
+    expect(END_TURN).toEqual({ label: 'Finalizar ação', icon: 'sword-stone' })
+  })
+
+  it('texto da barra: só a rodada ou, rolando, quantos já rolaram; de quem é a vez vai na dica', () => {
+    expect(battleStatus(combat, tokens)).toBe('Rodada 2')
+    expect(battleTurnLabel(combat, tokens)).toBe('Vez de Lobo')
+    expect(battleTurnLabel({ ...combat, currentTokenId: null }, tokens)).toBeNull()
     const oneRolled = { ...rolling, entries: [{ tokenId: 1, ...rolled(9) }, ...rolling.entries.slice(1)] }
     expect(battleStatus(oneRolled, tokens)).toBe('Iniciativa: 1 de 3 rolaram')
+    expect(battleTurnLabel(oneRolled, tokens)).toBeNull()
   })
 
   it('resultado na fila: nível e dado no RPG Maker e no d100; o total nas regras sem níveis', () => {
@@ -92,16 +99,6 @@ describe('batalha (tela)', () => {
     expect(myPendingRolls(combat, tokens, 7)).toEqual([])
     expect(myPendingRolls(null, tokens, 7)).toEqual([])
     expect(myPendingRolls(rolling, tokens, undefined)).toEqual([])
-  })
-
-  it('"Role a iniciativa": só quando o pedido aparece para uma peça minha', () => {
-    expect(initiativeAsked(null, rolling, tokens, 7)).toEqual([iris])
-    expect(initiativeAsked(rolling, rolling, tokens, 7)).toEqual([])
-    expect(initiativeAsked(rolling, combat, tokens, 7)).toEqual([])
-    // Peça que entra no meio da batalha
-    const added = { ...combat, entries: [...combat.entries, { tokenId: 4, rolled: false, roll: null }] }
-    const knight = token(4, 'Cavaleiro', { ownerId: 7 })
-    expect(initiativeAsked(combat, added, [...tokens, knight], 7)).toEqual([knight])
   })
 
   it('"Sua vez": só quando a vez chega numa peça minha', () => {

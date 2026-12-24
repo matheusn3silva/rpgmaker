@@ -47,18 +47,18 @@ export const isTableTab = (id: string | null | undefined): id is TableTab => (TA
 
 /**
  * Abas do painel Peças, lado a lado com ícone (pedido do autor em 2026-12-14, no lugar das
- * seções uma embaixo da outra): Personagens, NPCs, Bestiário e Na mesa (todas as peças da
- * cena). NPCs e Bestiário são só do Mestre; a Criatura avulsa fica embaixo de todas.
+ * seções uma embaixo da outra): Personagens, NPCs e Bestiário. NPCs e Bestiário são só do
+ * Mestre; a Criatura avulsa fica embaixo de todas. A aba "Na mesa" saiu em 2026-12-24 (o HUD
+ * de Vida já lista as peças da cena).
  */
-export type PiecesTab = 'characters' | 'npcs' | 'bestiary' | 'board'
+export type PiecesTab = 'characters' | 'npcs' | 'bestiary'
 export const PIECES_TABS: readonly { id: PiecesTab; label: string; icon: IconName; masterOnly: boolean }[] = [
   { id: 'characters', label: 'Personagens', icon: 'user', masterOnly: false },
   { id: 'npcs', label: 'NPCs', icon: 'mask', masterOnly: true },
   { id: 'bestiary', label: 'Bestiário', icon: 'skull', masterOnly: true },
-  { id: 'board', label: 'Na mesa', icon: 'map-pin', masterOnly: false },
 ]
 
-/** Abas do painel Peças que a pessoa vê (o jogador: Personagens e Na mesa). */
+/** Abas do painel Peças que a pessoa vê (o jogador: só Personagens). */
 export function piecesTabs(isMaster: boolean): { id: PiecesTab; label: string; icon: IconName }[] {
   return PIECES_TABS.filter((t) => isMaster || !t.masterOnly).map(({ id, label, icon }) => ({ id, label, icon }))
 }
@@ -91,12 +91,13 @@ export function nextPanel<T extends string>(open: T | null, value: T): T | null 
 }
 
 /**
- * Padrão: o jogador quase não usa Peças e Mesa (o Mestre é quem mais mexe). O Mestre
+ * Padrão: o jogador quase não usa Peças e Mesa (o Mestre é quem mais mexe) nem Batalha (a barra
+ * da batalha, sobre o mapa, abre o mesmo painel; desde 2026-12-24 fica em "Mais"). O Mestre
  * deixa a Mesa na barra, porque ela tem os Jogadores e o convite. Ajuda fica em "Mais".
  */
 export const DEFAULT_PINNED: Record<PanelRole, readonly TablePanelId[]> = {
   master: ['pieces', 'battle', 'sheet', 'chat', 'campaign', 'scenes', 'table'],
-  player: ['battle', 'sheet', 'chat', 'campaign'],
+  player: ['sheet', 'chat', 'campaign'],
 }
 
 export const pinnedStorageKey = (role: PanelRole) => `rpgmaker.table.pinned.${role}`

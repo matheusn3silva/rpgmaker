@@ -12,7 +12,6 @@ function setup(tool: BoardTool, extra: Record<string, unknown> = {}) {
       color: '#000',
       width: 0.1,
       isMaster: true,
-      zoomPercent: 100,
       background: null,
       showGrid: true,
       mapBusy: false,
