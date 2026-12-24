@@ -351,13 +351,13 @@ describe('SheetPanel — tudo da peça na Ficha (o cartão solto saiu em 2026-12
     kind: 'MONSTRO',
     description: '',
     storyRole: '',
-    defense: 11,
+    physicalDefense: 11,
+    supernaturalDefense: null,
     movement: 9,
+    hitValue: 12,
     pulses: 1,
     emberPulses: 0,
-    spark: null,
-    embers: null,
-    attacks: [{ name: 'Mordida', damage: '1d6', effect: '' }],
+    attacks: [{ name: 'Mordida', hit: null, damage: '1d6', effect: '' }],
     abilities: [],
     effects: [],
   }
@@ -376,7 +376,7 @@ describe('SheetPanel — tudo da peça na Ficha (o cartão solto saiu em 2026-12
     system: { id: 1, key: 'RPGMAKER', name: 'RPG Maker', official: true },
     systemSheet: {},
     onBoard: 1,
-    attacks: [{ name: 'Sabre', damage: '1d8', effect: '' }],
+    attacks: [{ name: 'Sabre', hit: null, damage: '1d8', effect: '' }],
   }
 
   function mountMaster(piece: BoardToken, extra: Record<string, unknown> = {}) {
@@ -408,7 +408,9 @@ describe('SheetPanel — tudo da peça na Ficha (o cartão solto saiu em 2026-12
     expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['Ficha', 'Combate'])
     const sheetView = wrapper.get('[data-testid="sheet-creature"]')
     await sheetView.findAll('button').find((b) => b.text().includes('Mordida'))!.trigger('click')
-    expect(wrapper.emitted('attack')).toEqual([[lobo.attacks[0]]])
+    // O ataque sem Acerto próprio vai com o Valor de Acerto da ficha
+    expect(wrapper.emitted('attack')).toEqual([[{ ...lobo.attacks[0], hit: 12 }]])
+    expect(sheetView.get('[data-testid="combat-numbers"]').text()).toContain('Def. Física 11 (−3 de dano)')
     // Na aba Combate, o dano e a cura
     await wrapper.setProps({ tab: 'combat' })
     expect(wrapper.find('form[aria-label="Dano ou cura"]').exists()).toBe(true)
@@ -422,6 +424,25 @@ describe('SheetPanel — tudo da peça na Ficha (o cartão solto saiu em 2026-12
     const sheetView = wrapper.get('[data-testid="sheet-npc"]')
     await sheetView.findAll('button').find((b) => b.text().includes('Sabre'))!.trigger('click')
     expect(wrapper.emitted('attack')).toEqual([[rhys.attacks[0]]])
+  })
+
+  test('NPC Importante com Pulso: Usar gasta o custo; Aprimorar só com Pulso de Brasa sobrando', async () => {
+    const grito = { name: 'Grito', hit: 13, effect: '2d6 de medo', cost: 2, upgradeCost: 1, upgrade: 'Em área' }
+    const npc: Npc = { ...rhys, physicalDefense: 9, supernaturalDefense: 3, hitValue: 12, pulses: 3, emberPulses: 1, abilities: [grito] }
+    const piece = { ...wolf, name: 'Capitão Rhys', creature: null, npc: { id: 3, imageUrl: null }, pulses: { used: 0, max: 3 }, emberPulses: { used: 1, max: 1 } }
+    const wrapper = mountMaster(piece, { npc })
+    const sheetView = wrapper.get('[data-testid="sheet-npc"]')
+    expect(sheetView.get('[data-testid="combat-numbers"]').text()).toContain('Def. Sobrenatural 3 (−1 de dano)')
+    const ability = sheetView.get('[data-testid="combat-ability"]')
+    expect(ability.text()).toContain('Custo: 2 Pulsos')
+    expect(ability.text()).toContain('Aprimoramento com Pulso de Brasa')
+    await ability.findAll('button').find((b) => b.text() === 'Usar')!.trigger('click')
+    expect(wrapper.emitted('ability')).toEqual([[grito, false]])
+    // O Pulso de Brasa já foi gasto: Aprimorar fica desligado
+    expect(ability.get('[data-testid="combat-ability-upgrade"]').attributes('disabled')).toBeDefined()
+    // Recuperar zera os usos
+    await sheetView.findAll('button').find((b) => b.text().includes('Recuperar'))!.trigger('click')
+    expect(wrapper.emitted('update')).toEqual([[{ pulsesUsed: 0, emberPulsesUsed: 0 }]])
   })
 
   test('criatura avulsa (sem ficha): só o Combate', () => {

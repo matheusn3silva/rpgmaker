@@ -5,7 +5,7 @@ import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { TableEvents } from '../tables/realtime/table-events'
 import { CREATURE_INCLUDE, sheetOf, toCreature } from './creature.mapper'
 import { CREATURE_LIMITS, DEFAULT_CREATURE_DEXTERITY, DEFAULT_CREATURE_MAX_HP } from './domain/creature-rules'
-import { emptySheet, normalizeSheet, type CreatureSheet } from './domain/creature-sheet'
+import { emptySheet, normalizeSheet, notesFor, type CreatureSheet } from './domain/creature-sheet'
 import type { CreateCreatureDto, UpdateCreatureDto } from './dto/creature-input.dto'
 import { ownedWorldId } from '../worlds/world-access'
 
@@ -49,7 +49,7 @@ export class CreaturesService {
         name: dto.name,
         maxHp: dto.maxHp ?? DEFAULT_CREATURE_MAX_HP,
         dexterity: dto.dexterity ?? DEFAULT_CREATURE_DEXTERITY,
-        notes: dto.notes ?? '',
+        notes: notesFor(sheet.kind, dto.notes ?? ''),
         ...sheetData(sheet),
       },
       include: CREATURE_INCLUDE,
@@ -59,7 +59,7 @@ export class CreaturesService {
 
   /**
    * As peças já colocadas ficam como estão (nome, Vitalidade e DES foram copiados).
-   * Trocar o tipo descarta o que o novo tipo não tem (`normalizeSheet`).
+   * Trocar o tipo descarta o que o novo tipo não tem (`normalizeSheet`; as notas só ficam no Chefão).
    */
   async update(userId: number, id: number, dto: UpdateCreatureDto) {
     const current = await this.prisma.creature.findFirst({ where: { id, ownerId: userId } })
@@ -68,7 +68,7 @@ export class CreaturesService {
     const worldId = await ownedWorldId(this.prisma, userId, dto.worldId, current.worldId)
     const row = await this.prisma.creature.update({
       where: { id },
-      data: { worldId, name: dto.name, maxHp: dto.maxHp, dexterity: dto.dexterity, notes: dto.notes, ...sheetData(sheet) },
+      data: { worldId, name: dto.name, maxHp: dto.maxHp, dexterity: dto.dexterity, notes: notesFor(sheet.kind, dto.notes ?? current.notes), ...sheetData(sheet) },
       include: CREATURE_INCLUDE,
     })
     return toCreature(row)
@@ -113,7 +113,20 @@ export class CreaturesService {
 
 /** Só os campos da ficha que vieram no pedido (os outros ficam como estão). */
 function sheetFields(dto: UpdateCreatureDto): Partial<CreatureSheet> {
-  const keys = ['kind', 'description', 'storyRole', 'defense', 'movement', 'pulses', 'emberPulses', 'spark', 'embers', 'attacks', 'abilities', 'effects'] as const
+  const keys = [
+    'kind',
+    'description',
+    'storyRole',
+    'physicalDefense',
+    'supernaturalDefense',
+    'movement',
+    'hitValue',
+    'pulses',
+    'emberPulses',
+    'attacks',
+    'abilities',
+    'effects',
+  ] as const
   return Object.fromEntries(keys.filter((k) => dto[k] !== undefined).map((k) => [k, dto[k]])) as Partial<CreatureSheet>
 }
 

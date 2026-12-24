@@ -546,27 +546,28 @@ model Creature {
   kind     CreatureKind @default(MONSTRO)
   /// Vitalidade.
   maxHp    Int          @default(10)
-  /// Notas do Mestre (Markdown): comportamento em combate, gatilhos, fraquezas, fase 2…
+  /// Notas do Mestre (Markdown; só o Chefão): comportamento em combate, gatilhos, fraquezas, fase 2…
   notes    String       @default("")
   imageUrl String?
 
   description String @default("")
   /// Só no Chefão: papel na história.
   storyRole   String @default("")
-  defense     Int?
+  /// Defesa Física e Defesa Sobrenatural (a cada 3 pontos, 1 de dano a menos daquele tipo).
+  physicalDefense     Int?
+  supernaturalDefense Int?
   movement    Int?
+  /// Valor de Acerto: o padrão dos ataques e habilidades que rolam para acertar.
+  hitValue    Int?
   /// DES (teste de iniciativa).
   dexterity   Int    @default(10)
   /// Usos de Pulso por combate (Monstro 0, Mini-chefe 1, Chefão 2–3).
   pulses      Int    @default(0)
   /// Só no Chefão (opcional): usos de Pulso de Brasa por combate (0–2).
   emberPulses Int    @default(0)
-  /// Só no Chefão (opcional): Centelha e Brasa de um inimigo com alto poder narrativo.
-  spark       Int?
-  embers      Int?
-  /// [{ name, damage, effect }]
+  /// [{ name, hit, damage, effect }] (`hit` = Acerto próprio, `null` = o Valor de Acerto)
   attacks     Json   @default("[]")
-  /// [{ kind: PULSO | PULSO_BRASA | CENTELHA, name, effect, cost?, upgradeCost?, upgrade? }]
+  /// Habilidades de Pulso: [{ name, hit, effect, cost, upgradeCost, upgrade }] (aprimoramento = Pulso de Brasa)
   abilities   Json   @default("[]")
   /// Efeitos especiais escolhidos da referência: [{ name, text }]
   effects     Json   @default("[]")

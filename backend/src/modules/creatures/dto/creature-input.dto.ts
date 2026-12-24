@@ -16,14 +16,31 @@ import {
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
 import { CREATURE_LIMITS } from '../domain/creature-rules'
-import { ABILITY_KINDS, CREATURE_KINDS, SHEET_LIMITS, type AbilityKind, type CreatureKind } from '../domain/creature-sheet'
+import { CREATURE_KINDS, SHEET_LIMITS, type CreatureKind } from '../domain/creature-sheet'
 
 const L = SHEET_LIMITS
 
+/** Número da ficha (Defesa, Movimento, Acerto…): inteiro de 0 a 999, ou `null` (em branco). */
+export function Stat(label: string, feminine = false) {
+  const invalid = `${label} ${feminine ? 'inválida' : 'inválido'}`
+  return function (target: object, key: string) {
+    ValidateIf((_, value) => value !== null && value !== undefined)(target, key)
+    IsInt({ message: invalid })(target, key)
+    Min(L.minStat, { message: invalid })(target, key)
+    Max(L.maxStat, { message: `${label} ${feminine ? 'alta' : 'alto'} demais (até ${L.maxStat})` })(target, key)
+  }
+}
+
+/** Ataque (`hit` = Acerto próprio; `null` = o Valor de Acerto). Vale também para os NPCs. */
 export class CreatureAttackDto {
   @IsString({ message: 'Ataque inválido' })
   @MaxLength(L.attackName, { message: `Nome do ataque com até ${L.attackName} caracteres` })
   name: string
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Stat('Acerto')
+  hit?: number | null
 
   @IsString({ message: 'Dano inválido' })
   @MaxLength(L.attackDamage, { message: `Dano com até ${L.attackDamage} caracteres` })
@@ -34,28 +51,34 @@ export class CreatureAttackDto {
   effect: string
 }
 
+/**
+ * Habilidade de Pulso: Acerto (se ataca alguém), efeito, custo em Pulso e o aprimoramento opcional
+ * com Pulso de Brasa (custo e efeito). O servidor ajusta os custos ao tipo da ficha.
+ */
 export class CreatureAbilityDto {
-  @IsIn(ABILITY_KINDS as unknown as string[], { message: 'Tipo de habilidade inválido' })
-  kind: AbilityKind
-
   @IsString({ message: 'Habilidade inválida' })
   @MaxLength(L.abilityName, { message: `Nome da habilidade com até ${L.abilityName} caracteres` })
   name: string
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Stat('Acerto')
+  hit?: number | null
 
   @IsString({ message: 'Efeito inválido' })
   @MaxLength(L.abilityEffect, { message: `Efeito da habilidade com até ${L.abilityEffect} caracteres` })
   effect: string
 
   @IsOptional()
-  @IsInt({ message: 'Custo inválido' })
-  @Min(0, { message: 'Custo inválido' })
-  @Max(L.abilityCost, { message: 'Custo alto demais' })
+  @IsInt({ message: 'Custo em Pulso inválido' })
+  @Min(0, { message: 'Custo em Pulso inválido' })
+  @Max(L.abilityCost, { message: `Custo em Pulso até ${L.abilityCost}` })
   cost?: number
 
   @IsOptional()
-  @IsInt({ message: 'Custo inválido' })
-  @Min(0, { message: 'Custo inválido' })
-  @Max(L.abilityCost, { message: 'Custo alto demais' })
+  @IsInt({ message: 'Custo em Pulso de Brasa inválido' })
+  @Min(0, { message: 'Custo em Pulso de Brasa inválido' })
+  @Max(L.abilityCost, { message: `Custo em Pulso de Brasa até ${L.abilityCost}` })
   upgradeCost?: number
 
   @IsOptional()
@@ -72,16 +95,6 @@ export class CreatureEffectDto {
   @IsString({ message: 'Efeito inválido' })
   @MaxLength(L.effectText, { message: `Texto do efeito com até ${L.effectText} caracteres` })
   text: string
-}
-
-/** Número da ficha (Defesa, Movimento, Centelha, Brasa): inteiro de 0 a 999, ou `null` (em branco). */
-function Stat(label: string) {
-  return function (target: object, key: string) {
-    ValidateIf((_, value) => value !== null && value !== undefined)(target, key)
-    IsInt({ message: `${label} inválida` })(target, key)
-    Min(L.minStat, { message: `${label} inválida` })(target, key)
-    Max(L.maxStat, { message: `${label} alta demais` })(target, key)
-  }
 }
 
 export class CreateCreatureDto {
@@ -120,7 +133,7 @@ export class CreateCreatureDto {
   @Max(CREATURE_LIMITS.dexterity, { message: 'DES alta demais' })
   dexterity?: number
 
-  /** Notas do Mestre em Markdown. Só o dono vê. */
+  /** Notas do Mestre em Markdown (só o Chefão guarda). Só o dono vê. */
   @ApiPropertyOptional()
   @IsOptional()
   @IsString({ message: 'Notas inválidas' })
@@ -141,13 +154,24 @@ export class CreateCreatureDto {
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
-  @Stat('Defesa')
-  defense?: number | null
+  @Stat('Defesa Física', true)
+  physicalDefense?: number | null
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Stat('Defesa Sobrenatural', true)
+  supernaturalDefense?: number | null
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @Stat('Movimento')
   movement?: number | null
+
+  /** Valor de Acerto: o padrão dos ataques e habilidades que rolam para acertar. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Stat('Valor de Acerto')
+  hitValue?: number | null
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -163,16 +187,6 @@ export class CreateCreatureDto {
   @Max(10, { message: 'Pulsos de Brasa demais' })
   emberPulses?: number
 
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @Stat('Centelha')
-  spark?: number | null
-
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptional()
-  @Stat('Brasa')
-  embers?: number | null
-
   @ApiPropertyOptional({ type: [CreatureAttackDto] })
   @IsOptional()
   @IsArray({ message: 'Ataques inválidos' })
@@ -184,7 +198,7 @@ export class CreateCreatureDto {
   @ApiPropertyOptional({ type: [CreatureAbilityDto] })
   @IsOptional()
   @IsArray({ message: 'Habilidades inválidas' })
-  @ArrayMaxSize(20, { message: 'Habilidades demais' })
+  @ArrayMaxSize(L.abilities, { message: `Até ${L.abilities} Habilidades de Pulso` })
   @ValidateNested({ each: true })
   @Type(() => CreatureAbilityDto)
   abilities?: CreatureAbilityDto[]

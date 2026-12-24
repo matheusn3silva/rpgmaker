@@ -55,7 +55,7 @@
 
       <BaseCard class="space-y-3">
         <SectionTitle>Atributos</SectionTitle>
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <BaseInput v-model="hp" type="number" label="Vitalidade" required :min="CREATURE_LIMITS.minHp" :max="CREATURE_LIMITS.maxHp" :error="errors.maxHp" />
           <BaseInput
             v-model="dexterity"
@@ -68,32 +68,67 @@
             :error="errors.dexterity"
             data-testid="creature-dexterity"
           />
-          <BaseInput v-model="defense" type="number" label="Defesa" :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.defense" />
-          <BaseInput v-model="movement" type="number" label="Movimento" :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.movement" />
+          <BaseInput
+            v-model="physicalDefense"
+            type="number"
+            label="Defesa Física"
+            nullable
+            :min="0"
+            :max="SHEET_LIMITS.maxStat"
+            :hint="defenseHint(form.physicalDefense)"
+            :error="errors.physicalDefense"
+            data-testid="creature-physical-defense"
+          />
+          <BaseInput
+            v-model="supernaturalDefense"
+            type="number"
+            label="Defesa Sobrenatural"
+            nullable
+            :min="0"
+            :max="SHEET_LIMITS.maxStat"
+            :hint="defenseHint(form.supernaturalDefense)"
+            :error="errors.supernaturalDefense"
+            data-testid="creature-supernatural-defense"
+          />
+          <BaseInput v-model="movement" type="number" label="Movimento" nullable :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.movement" />
+          <BaseInput
+            v-model="hitValue"
+            type="number"
+            label="Valor de Acerto"
+            nullable
+            :min="0"
+            :max="SHEET_LIMITS.maxStat"
+            :error="errors.hitValue"
+            data-testid="creature-hit-value"
+          />
         </div>
+        <p class="text-sm text-fg-muted">{{ COMBAT_HINTS.hitValue }}</p>
+        <p class="text-sm text-fg-muted">{{ COMBAT_HINTS.defense }}</p>
         <p v-if="form.kind === 'MINI_CHEFE'" class="text-sm text-fg-muted"><strong class="text-fg">Pulso:</strong> 1 uso por combate.</p>
-        <div v-if="form.kind === 'CHEFE'" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div v-if="form.kind === 'CHEFE'" class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <BaseSelect v-model="form.pulses" label="Pulso (por combate)" :options="[2, 3].map((n) => ({ value: n, label: `${n} usos` }))" />
           <BaseSelect
             v-model="form.emberPulses"
             label="Pulso de Brasa"
+            hint="Opcional"
             :options="[0, 1, 2].map((n) => ({ value: n, label: n ? `${n} ${n === 1 ? 'uso' : 'usos'}` : 'Não tem' }))"
           />
-          <BaseInput v-model="spark" type="number" label="Centelha" hint="Opcional" :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.spark" />
-          <BaseInput v-model="embers" type="number" label="Brasa" hint="Opcional" :min="0" :max="SHEET_LIMITS.maxStat" :error="errors.embers" />
         </div>
       </BaseCard>
 
       <BaseCard class="space-y-3">
         <SectionTitle>Ataques</SectionTitle>
-        <p class="text-sm text-fg-muted">Se o dano for uma rolagem (como <code>1d6+2</code>), você rola com um toque na mesa.</p>
-        <AttackListEditor v-model="form.attacks" />
+        <p class="text-sm text-fg-muted">
+          Se o dano for uma rolagem (como <code>1d6+2</code>), você rola com um toque na mesa. O Acerto em branco usa o Valor de Acerto.
+        </p>
+        <AttackListEditor v-model="form.attacks" :hit-value="form.hitValue" />
       </BaseCard>
 
-      <BaseCard v-for="ak in abilityKinds" :key="ak" class="space-y-3">
-        <SectionTitle>{{ ABILITY_INFO[ak].title }}</SectionTitle>
-        <p class="text-sm text-fg-muted">{{ ABILITY_HINTS[ak] }}</p>
-        <AbilityListEditor v-model="form.abilities" :kind="ak" :creature-kind="form.kind" />
+      <BaseCard v-if="pulseRules.max" class="space-y-3" data-testid="creature-abilities">
+        <SectionTitle>{{ abilitiesTitle(form.kind) }}</SectionTitle>
+        <p class="text-sm text-fg-muted">{{ COMBAT_HINTS.pulseHit }} Na mesa, cada uso gasta os Pulsos do custo.</p>
+        <p v-if="pulseRules.emberPulses" class="text-sm text-fg-muted">{{ COMBAT_HINTS.emberPulse }}</p>
+        <PulseAbilityEditor v-model="form.abilities" :rules="pulseRules" :hit-value="form.hitValue" />
       </BaseCard>
 
       <BaseCard class="space-y-3">
@@ -102,7 +137,7 @@
         <EffectPicker v-model="form.effects" />
       </BaseCard>
 
-      <BaseCard class="space-y-3">
+      <BaseCard v-if="KIND_RULES[form.kind].notes" class="space-y-3" data-testid="creature-notes">
         <SectionTitle>Notas do Mestre</SectionTitle>
         <p class="text-sm text-fg-muted">Comportamento em combate, gatilhos narrativos, fraquezas, fase 2 se houver. Só você vê.</p>
         <FormHistory v-model="form.notes" :placeholder="NOTES_PLACEHOLDER" />
@@ -138,7 +173,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import PageTitle from '@/components/ui/PageTitle.vue'
 import CreatureImage from '@/components/bestiary/CreatureImage.vue'
 import FormHistory from '@/components/character/form/FormHistory.vue'
-import AbilityListEditor from '@/components/bestiary/AbilityListEditor.vue'
+import PulseAbilityEditor from '@/components/bestiary/PulseAbilityEditor.vue'
 import AttackListEditor from '@/components/bestiary/AttackListEditor.vue'
 import EffectPicker from '@/components/bestiary/EffectPicker.vue'
 import BaseSelect from '@/components/ui/BaseSelect.vue'
@@ -156,7 +191,7 @@ import StateMessage from '@/components/ui/StateMessage.vue'
 import { creaturesApi } from '@/api/creatures.api'
 import { useToast } from '@/composables/useToast'
 import {
-  ABILITY_INFO,
+  abilitiesTitle,
   changeKind,
   CREATURE_KINDS,
   CREATURE_LIMITS,
@@ -165,13 +200,15 @@ import {
   emptyCreatureForm,
   KIND_INFO,
   KIND_RULES,
+  normalizeSheet,
   optionalStat,
   SHEET_LIMITS,
   validateCreatureForm,
   type CreatureFormErrors,
 } from '@/domain/bestiary'
+import { COMBAT_HINTS, defenseReduction, type PulseRules } from '@/domain/combat-sheet'
 import { IMAGE_UPLOAD, imageFileError } from '@/utils/image'
-import type { AbilityKind, CreatureInput } from '@/types/creature.types'
+import type { CreatureInput } from '@/types/creature.types'
 
 const route = useRoute()
 const router = useRouter()
@@ -183,12 +220,6 @@ Ataca em bando e foge com metade da Vitalidade.
 
 ## Fraquezas
 Fogo.`
-
-const ABILITY_HINTS: Record<AbilityKind, string> = {
-  PULSO: 'Cada uso gasta um Pulso. Na mesa, você marca os usos com um toque.',
-  PULSO_BRASA: 'Usos de Pulso de Brasa por combate (escolha acima).',
-  CENTELHA: 'Opcional, para um inimigo com alto poder narrativo. O aprimoramento custa Brasa.',
-}
 
 const isNew = computed(() => route.name === 'creature-new')
 const creatureId = computed(() => Number(route.params.id))
@@ -233,20 +264,29 @@ const dexterity = computed({
   set: (value: string | number) => (form.value.dexterity = Number(value)),
 })
 /** Números opcionais da ficha (em branco = não tem). */
-function statModel(key: 'defense' | 'movement' | 'spark' | 'embers') {
+function statModel(key: 'physicalDefense' | 'supernaturalDefense' | 'movement' | 'hitValue') {
   return computed({
-    get: () => form.value[key],
+    get: () => form.value[key] ?? '',
     set: (value: string | number) => (form.value[key] = optionalStat(value)),
   })
 }
-const defense = statModel('defense')
+const physicalDefense = statModel('physicalDefense')
+const supernaturalDefense = statModel('supernaturalDefense')
 const movement = statModel('movement')
-const spark = statModel('spark')
-const embers = statModel('embers')
+const hitValue = statModel('hitValue')
 
-/** Seções de habilidade que o tipo tem (Pulso de Brasa só se o Chefão tiver usos). */
-const abilityKinds = computed(() =>
-  (Object.keys(KIND_RULES[form.value.kind].abilities) as AbilityKind[]).filter((k) => k !== 'PULSO_BRASA' || form.value.emberPulses > 0),
+/** "−3 de dano" embaixo da Defesa (a cada 3 pontos, 1 de dano a menos). */
+const defenseHint = (value: number | null) => (defenseReduction(value) ? `−${defenseReduction(value)} de dano` : undefined)
+
+/** Habilidades de Pulso do tipo: quantas cabem, Pulsos, Pulsos de Brasa e se escolhe o custo. */
+const pulseRules = computed<PulseRules>(() => {
+  const rules = KIND_RULES[form.value.kind]
+  return { max: rules.abilities, pulses: form.value.pulses, emberPulses: form.value.emberPulses, costs: rules.abilityCost }
+})
+// Menos Pulsos (ou sem Pulso de Brasa): os custos das habilidades voltam para dentro da faixa
+watch(
+  () => [form.value.pulses, form.value.emberPulses],
+  () => (form.value = normalizeSheet(form.value, true)),
 )
 
 function resetImage() {

@@ -1,16 +1,17 @@
+import { normalizeAttacks, normalizePulseAbilities, statOf, type CombatAttack, type PulseAbility } from './combat-sheet'
+
 /**
- * Fichas do bestiário (regras puras), a partir das fichas do sistema RPG Maker:
+ * Fichas do bestiário (regras puras), iguais às fichas do sistema RPG Maker (PDFs de 2026-12-24):
  *  - Monstro comum: sem energia, sem habilidades ativas; os ataques já carregam os efeitos.
- *  - Mini-chefe: 1 habilidade com 1 Pulso por combate.
- *  - Chefão / NPC inteligente: 2 a 3 habilidades com 2 a 3 Pulsos por combate; opcionais:
- *    Pulso de Brasa (1–2 usos), Centelha e Brasa (inimigo com alto poder narrativo).
- * Ao trocar o tipo, o que não existe nele é descartado (`normalizeSheet`).
+ *  - Mini-chefe: 1 Habilidade de Pulso, com 1 Pulso por combate.
+ *  - Chefão / Inteligente: 2 a 3 Habilidades de Pulso, com 2 a 3 Pulsos por combate; cada uma diz
+ *    quantos Pulsos custa e pode ter o aprimoramento com Pulso de Brasa (1–2 usos, opcional).
+ *    Só ele tem Papel na história e Notas do Mestre.
+ * Todas: Vitalidade, Defesa Física, Defesa Sobrenatural, Movimento, Valor de Acerto, ataques e
+ * efeitos especiais (`combat-sheet.ts`). Ao trocar o tipo, o que não existe nele é descartado.
  */
 export const CREATURE_KINDS = ['MONSTRO', 'MINI_CHEFE', 'CHEFE'] as const
 export type CreatureKind = (typeof CREATURE_KINDS)[number]
-
-export const ABILITY_KINDS = ['PULSO', 'PULSO_BRASA', 'CENTELHA'] as const
-export type AbilityKind = (typeof ABILITY_KINDS)[number]
 
 export const SHEET_LIMITS = {
   description: 1000,
@@ -23,7 +24,8 @@ export const SHEET_LIMITS = {
   attackEffect: 300,
   abilityName: 60,
   abilityEffect: 500,
-  abilityCost: 99,
+  abilityCost: 3,
+  abilities: 3,
   effects: 30,
   effectName: 40,
   effectText: 200,
@@ -32,28 +34,15 @@ export const SHEET_LIMITS = {
 /** O que cada tipo de ficha tem. */
 export const KIND_RULES: Record<
   CreatureKind,
-  { pulses: [number, number]; emberPulses: [number, number]; abilities: Partial<Record<AbilityKind, number>>; storyRole: boolean; energy: boolean }
+  { pulses: [number, number]; emberPulses: [number, number]; abilities: number; abilityCost: boolean; storyRole: boolean; notes: boolean }
 > = {
-  MONSTRO: { pulses: [0, 0], emberPulses: [0, 0], abilities: {}, storyRole: false, energy: false },
-  MINI_CHEFE: { pulses: [1, 1], emberPulses: [0, 0], abilities: { PULSO: 1 }, storyRole: false, energy: false },
-  CHEFE: { pulses: [2, 3], emberPulses: [0, 2], abilities: { PULSO: 3, PULSO_BRASA: 2, CENTELHA: 5 }, storyRole: true, energy: true },
+  MONSTRO: { pulses: [0, 0], emberPulses: [0, 0], abilities: 0, abilityCost: false, storyRole: false, notes: false },
+  MINI_CHEFE: { pulses: [1, 1], emberPulses: [0, 0], abilities: 1, abilityCost: false, storyRole: false, notes: false },
+  CHEFE: { pulses: [2, 3], emberPulses: [0, 2], abilities: 3, abilityCost: true, storyRole: true, notes: true },
 }
 
-export interface CreatureAttack {
-  name: string
-  damage: string
-  effect: string
-}
-
-export interface CreatureAbility {
-  kind: AbilityKind
-  name: string
-  effect: string
-  /** Só nas de Centelha: custo em Centelha; aprimoramento com Brasa (custo e efeito). */
-  cost?: number
-  upgradeCost?: number
-  upgrade?: string
-}
+export type CreatureAttack = CombatAttack
+export type CreatureAbility = PulseAbility
 
 export interface CreatureEffect {
   name: string
@@ -64,52 +53,50 @@ export interface CreatureSheet {
   kind: CreatureKind
   description: string
   storyRole: string
-  defense: number | null
+  physicalDefense: number | null
+  supernaturalDefense: number | null
   movement: number | null
+  /** Valor de Acerto: o padrão dos ataques e habilidades que rolam para acertar. */
+  hitValue: number | null
   pulses: number
   emberPulses: number
-  spark: number | null
-  embers: number | null
   attacks: CreatureAttack[]
   abilities: CreatureAbility[]
   effects: CreatureEffect[]
 }
 
-const clamp = (value: number, [min, max]: [number, number]) => Math.min(Math.max(value, min), max)
+const clamp = (value: number, [min, max]: [number, number]) => Math.min(Math.max(Math.round(Number(value)) || 0, min), max)
 
 /**
- * Deixa a ficha coerente com o tipo: Pulsos dentro da faixa do tipo, só as habilidades
- * que o tipo tem (até o limite), Papel na história e Centelha/Brasa só no Chefão;
- * linhas sem nome são descartadas.
+ * Deixa a ficha coerente com o tipo: Pulsos dentro da faixa do tipo, só as habilidades que o tipo
+ * tem (com o custo e o aprimoramento que ele permite), Papel na história só no Chefão; linhas sem
+ * nome são descartadas. Lê também as listas no formato antigo (`normalizePulseAbilities`).
  */
 export function normalizeSheet(sheet: CreatureSheet): CreatureSheet {
   const rules = KIND_RULES[sheet.kind]
-  const used: Partial<Record<AbilityKind, number>> = {}
-  const abilities = sheet.abilities
-    .filter((a) => a.name.trim())
-    .filter((a) => {
-      // Sem usos de Pulso de Brasa, as habilidades de Pulso de Brasa saem
-      const limit = a.kind === 'PULSO_BRASA' && clamp(sheet.emberPulses, rules.emberPulses) === 0 ? 0 : (rules.abilities[a.kind] ?? 0)
-      used[a.kind] = (used[a.kind] ?? 0) + 1
-      return used[a.kind]! <= limit
-    })
-    .map((a) =>
-      a.kind === 'CENTELHA'
-        ? { kind: a.kind, name: a.name.trim(), effect: a.effect.trim(), cost: a.cost ?? 0, upgradeCost: a.upgradeCost ?? 0, upgrade: a.upgrade?.trim() ?? '' }
-        : { kind: a.kind, name: a.name.trim(), effect: a.effect.trim() },
-    )
+  const pulses = clamp(sheet.pulses, rules.pulses)
+  const emberPulses = clamp(sheet.emberPulses, rules.emberPulses)
   return {
-    ...sheet,
+    kind: sheet.kind,
     description: sheet.description.trim(),
     storyRole: rules.storyRole ? sheet.storyRole.trim() : '',
-    pulses: clamp(sheet.pulses, rules.pulses),
-    emberPulses: clamp(sheet.emberPulses, rules.emberPulses),
-    spark: rules.energy ? sheet.spark : null,
-    embers: rules.energy ? sheet.embers : null,
-    attacks: sheet.attacks.filter((a) => a.name.trim()).map((a) => ({ name: a.name.trim(), damage: a.damage.trim(), effect: a.effect.trim() })),
-    abilities,
-    effects: sheet.effects.filter((e) => e.name.trim()).map((e) => ({ name: e.name.trim(), text: e.text.trim() })),
+    physicalDefense: statOf(sheet.physicalDefense),
+    supernaturalDefense: statOf(sheet.supernaturalDefense),
+    movement: statOf(sheet.movement),
+    hitValue: statOf(sheet.hitValue),
+    pulses,
+    emberPulses,
+    attacks: normalizeAttacks(sheet.attacks),
+    abilities: normalizePulseAbilities(sheet.abilities, { max: rules.abilities, pulses, emberPulses, costs: rules.abilityCost }),
+    effects: (Array.isArray(sheet.effects) ? sheet.effects : [])
+      .filter((e) => e && typeof e.name === 'string' && e.name.trim())
+      .map((e) => ({ name: e.name.trim(), text: (e.text ?? '').trim() })),
   }
+}
+
+/** Notas do Mestre: só o Chefão tem (decisão do autor em 2026-12-24, como nos PDFs). */
+export function notesFor(kind: CreatureKind, notes: string): string {
+  return KIND_RULES[kind].notes ? notes : ''
 }
 
 /** Ficha vazia de um tipo (Pulsos no mínimo do tipo). */
@@ -118,12 +105,12 @@ export function emptySheet(kind: CreatureKind = 'MONSTRO'): CreatureSheet {
     kind,
     description: '',
     storyRole: '',
-    defense: null,
+    physicalDefense: null,
+    supernaturalDefense: null,
     movement: null,
+    hitValue: null,
     pulses: KIND_RULES[kind].pulses[0],
     emberPulses: 0,
-    spark: null,
-    embers: null,
     attacks: [],
     abilities: [],
     effects: [],

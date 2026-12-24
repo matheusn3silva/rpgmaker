@@ -10,6 +10,7 @@ import {
   maxSecrets,
   NPC_LIMITS,
   npcInitiativeInput,
+  npcPulseRules,
   npcPayload,
   npcSubtitle,
   npcSystemFilterOptions,
@@ -30,7 +31,7 @@ const full = (extra: Partial<NpcSheet> = {}): NpcSheet => ({
   connections: [{ name: ' Ordem ', nature: 'líder' }, { name: '', nature: 'sem nome' }],
   hooks: [{ character: 'Iris', hook: ' dívida ' }, { character: '', hook: '' }],
   arc: 'Trai o grupo',
-  attacks: [{ name: ' Faca ', damage: '1d4', effect: '' }, { name: '', damage: '1d6', effect: '' }],
+  attacks: [{ name: ' Faca ', hit: null, damage: '1d4', effect: '' }, { name: '', hit: 12, damage: '1d6', effect: '' }],
   ...extra,
 })
 
@@ -53,7 +54,7 @@ const RHYS: Npc = {
 
 describe('ficha de NPC', () => {
   it('começa Secundário, com relação desconhecida e sem combate', () => {
-    expect(emptyNpc()).toMatchObject({ importance: 'SECUNDARIO', relation: 'DESCONHECIDA', defense: null, attacks: [], secrets: [] })
+    expect(emptyNpc()).toMatchObject({ importance: 'SECUNDARIO', relation: 'DESCONHECIDA', physicalDefense: null, supernaturalDefense: null, hitValue: null, attacks: [], secrets: [], pulses: 0, emberPulses: 0, abilities: [] })
   })
 
   it('Importante: envia sem espaços e sem linhas vazias', () => {
@@ -75,11 +76,26 @@ describe('ficha de NPC', () => {
     expect(maxSecrets('IMPORTANTE')).toBe(5)
   })
 
-  it('Defesa: vazia fica null; número é arredondado e nunca negativo', () => {
-    expect(sheetPayload(full({ defense: null })).defense).toBeNull()
-    expect(sheetPayload(full({ defense: 12.6 })).defense).toBe(13)
-    expect(sheetPayload(full({ defense: -3 })).defense).toBe(0)
-    expect(sheetPayload(full({ defense: Number.NaN })).defense).toBeNull()
+  it('Defesas e Valor de Acerto: vazios ficam null; número é arredondado e nunca negativo', () => {
+    expect(sheetPayload(full({ physicalDefense: null })).physicalDefense).toBeNull()
+    expect(sheetPayload(full({ physicalDefense: 12.6 })).physicalDefense).toBe(13)
+    expect(sheetPayload(full({ supernaturalDefense: -3 })).supernaturalDefense).toBe(0)
+    expect(sheetPayload(full({ hitValue: Number.NaN })).hitValue).toBeNull()
+    expect(sheetPayload(full({ hitValue: 14 })).hitValue).toBe(14)
+  })
+
+  it('Pulso só no Importante: 2 ou 3 usos, Pulso de Brasa até 2 e as Habilidades de Pulso', () => {
+    const ability = { name: ' Grito ', hit: null, effect: ' 2d6 de medo ', cost: 3, upgradeCost: 2, upgrade: ' Em área ' }
+    const important = sheetPayload(full({ pulses: 2, emberPulses: 1, abilities: [ability, { ...ability, name: '' }] }))
+    expect(important).toMatchObject({ pulses: 2, emberPulses: 1 })
+    // Custo até os Pulsos e o aprimoramento até os Pulsos de Brasa; sem nome, sai
+    expect(important.abilities).toEqual([{ name: 'Grito', hit: null, effect: '2d6 de medo', cost: 2, upgradeCost: 1, upgrade: 'Em área' }])
+    // Sem Pulso de Brasa, o aprimoramento sai
+    expect(sheetPayload(full({ pulses: 3, emberPulses: 0, abilities: [ability] })).abilities[0]).toMatchObject({ cost: 3, upgradeCost: 0, upgrade: '' })
+    // Secundário (ou Importante sem Pulso): nada de Pulso
+    expect(sheetPayload(full({ importance: 'SECUNDARIO', pulses: 2, emberPulses: 1, abilities: [ability] }))).toMatchObject({ pulses: 0, emberPulses: 0, abilities: [] })
+    expect(sheetPayload(full({ pulses: 0, emberPulses: 2, abilities: [ability] }))).toMatchObject({ pulses: 0, emberPulses: 0, abilities: [] })
+    expect(npcPulseRules({ importance: 'IMPORTANTE', pulses: 5, emberPulses: 1 })).toMatchObject({ max: 0, pulses: 0, emberPulses: 0 })
   })
 })
 
@@ -102,7 +118,7 @@ describe('formulário do NPC', () => {
     expect(payload).toMatchObject({ name: 'Rhys', occupation: 'Guarda', maxHp: 18, worldId: 2, secrets: ['Trabalha para a Ordem'], storyRole: '' })
   })
 
-  it('valida nome, Vida, Movimento, DES, Defesa e notas', () => {
+  it('valida nome, Vitalidade, Movimento, DES, Defesas, Valor de Acerto e notas', () => {
     expect(validateNpcForm({ ...emptyNpcForm(), name: 'Tomé' })).toEqual({})
     const errors = validateNpcForm({
       ...emptyNpcForm(),
@@ -110,10 +126,12 @@ describe('formulário do NPC', () => {
       maxHp: 0,
       movement: -1,
       dexterity: 1000,
-      defense: 5000,
+      physicalDefense: 5000,
+      supernaturalDefense: -1,
+      hitValue: 1.5,
       notes: 'x'.repeat(NPC_LIMITS.notes + 1),
     })
-    expect(Object.keys(errors).sort()).toEqual(['defense', 'dexterity', 'maxHp', 'movement', 'name', 'notes'])
+    expect(Object.keys(errors).sort()).toEqual(['dexterity', 'hitValue', 'maxHp', 'movement', 'name', 'notes', 'physicalDefense', 'supernaturalDefense'])
     expect(validateNpcForm({ ...emptyNpcForm(), name: 'x'.repeat(NPC_LIMITS.name + 1) }).name).toContain(`${NPC_LIMITS.name}`)
   })
 })
