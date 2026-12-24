@@ -36,16 +36,26 @@ function mountCombat(props: Partial<{ token: BoardToken; canControl: boolean; sh
 }
 
 describe('TokenCombat', () => {
-  test('dano e cura enviam a quantidade digitada', async () => {
+  test('dano e cura enviam a quantidade digitada (o dano, com o tipo: Física por padrão)', async () => {
     const wrapper = mountCombat()
     await wrapper.find('input[aria-label="Quantos pontos de dano ou cura"]').setValue('4')
     await wrapper.find('form[aria-label="Dano ou cura"]').trigger('submit')
-    expect(wrapper.emitted('hit')).toEqual([[{ kind: 'DANO', amount: 4 }]])
+    expect(wrapper.emitted('hit')).toEqual([[{ kind: 'DANO', amount: 4, damageType: 'FISICO' }]])
 
     await wrapper.find('input[aria-label="Quantos pontos de dano ou cura"]').setValue('2')
-    const cura = wrapper.findAll('button').find((b) => b.text().includes('Cura'))!
-    await cura.trigger('click')
+    await wrapper.get('[data-testid="hit-heal"]').trigger('click')
     expect(wrapper.emitted('hit')![1]).toEqual([{ kind: 'CURA', amount: 2 }])
+  })
+
+  test('criatura e NPC: escolhe o tipo do dano (qual Defesa desconta); personagem não tem Defesa', async () => {
+    const wrapper = mountCombat()
+    await wrapper.get('[data-testid="hit-type-SOBRENATURAL"]').trigger('click')
+    await wrapper.get('[data-testid="hit-shortcut-5"]').trigger('click')
+    await wrapper.get('form[aria-label="Dano ou cura"]').trigger('submit')
+    expect(wrapper.emitted('hit')).toEqual([[{ kind: 'DANO', amount: 5, damageType: 'SOBRENATURAL' }]])
+
+    const character = mountCombat({ token: { ...token, character: { id: 9, name: 'Iris', level: 1, photoUrl: null, class: null } } })
+    expect(character.find('[data-testid="hit-damage-type"]').exists()).toBe(false)
   })
 
   test('sem número, os botões ficam desligados', () => {

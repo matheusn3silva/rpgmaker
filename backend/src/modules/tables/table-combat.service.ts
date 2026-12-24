@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
-import { TOKEN_INCLUDE, toBoardToken, tokenForViewer, tokenMaximums, type TokenRow } from './board.mapper'
+import { defensesOf, TOKEN_INCLUDE, toBoardToken, tokenForViewer, tokenMaximums, type TokenRow } from './board.mapper'
+import { damageAfterDefense, DEFAULT_DAMAGE_TYPE, type SkillDamageType } from './domain/damage-defense'
 import { MESSAGE_INCLUDE, toChatMessage } from './chat.mapper'
 import { DEAD_TOKEN, deathError, deathMessage } from './domain/token-death'
 import { TablePolicy } from './domain/table-policy'
@@ -43,13 +44,17 @@ export class TableCombatService {
     private readonly events: TableEvents,
   ) {}
 
-  /** Dano (tira do escudo e depois da Vida) ou cura (até a Vida máxima). */
+  /**
+   * Dano (a Defesa do tipo desconta, depois o escudo absorve e o resto sai da Vida;
+   * `domain/damage-defense.ts`) ou cura (até a Vida máxima).
+   */
   hit(userId: number, tableId: number, tokenId: number, dto: HitTokenDto) {
     return this.affect(userId, tableId, tokenId, (row) => {
       if (row.dead) throw new BadRequestException(DEAD_TOKEN)
       const token = toBoardToken(row)
       if (dto.kind === 'CURA') return { hp: applyHealing(token.hp, token.maxHp, dto.amount) }
-      const result = applyDamage({ hp: token.hp, shield: token.shield }, dto.amount)
+      const { amount } = damageAfterDefense(dto.amount, defensesOf(row), dto.damageType ?? DEFAULT_DAMAGE_TYPE)
+      const result = applyDamage({ hp: token.hp, shield: token.shield }, amount)
       return { hp: result.hp, shield: result.shield }
     })
   }
@@ -113,7 +118,7 @@ export class TableCombatService {
     userId: number,
     tableId: number,
     tokenIds: readonly number[],
-    use: { roll: SkillTargetRoll; amount: number; effect: SkillEffect | null },
+    use: { roll: SkillTargetRoll; damageType: SkillDamageType; amount: number; effect: SkillEffect | null },
   ): Promise<TargetOutcome[]> {
     const outcomes: TargetOutcome[] = []
     for (const tokenId of tokenIds) {
@@ -140,7 +145,9 @@ export class TableCombatService {
           const token = toBoardToken(after)
           if (use.roll === 'CURA') data.hp = applyHealing(token.hp, token.maxHp, use.amount)
           else {
-            const result = applyDamage({ hp: token.hp, shield: token.shield }, use.amount)
+            // Cada alvo desconta a própria Defesa do tipo do dano da habilidade
+            const { amount } = damageAfterDefense(use.amount, defensesOf(after), use.damageType)
+            const result = applyDamage({ hp: token.hp, shield: token.shield }, amount)
             data = { ...data, hp: result.hp, shield: result.shield }
           }
         }

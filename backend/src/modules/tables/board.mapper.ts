@@ -4,6 +4,7 @@ import { readFog } from './domain/scene-rules'
 import { readWalls } from './domain/walls'
 import { clampUses } from '../creatures/domain/creature-sheet'
 import { npcSheetOf } from '../npcs/domain/npc-sheet'
+import { NO_DEFENSES, type Defenses } from './domain/damage-defense'
 import { effectModifiers, modifiedMax, readEffects } from './domain/token-effects'
 import { hasPart, readBaseParts, readLifeField, sheetMaxLife } from '../systems/domain/base-parts'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
@@ -24,7 +25,7 @@ export const TOKEN_INCLUDE = {
     },
   },
   /** Do bestiário, só o que todos podem ver (a ficha e as notas ficam com o Mestre). */
-  creature: { select: { id: true, imageUrl: true, pulses: true, emberPulses: true } },
+  creature: { select: { id: true, imageUrl: true, pulses: true, emberPulses: true, physicalDefense: true, supernaturalDefense: true } },
   /** NPC do Mestre: a imagem e, da ficha, só os usos de Pulso (a ficha fica com ele, em /npcs). */
   npc: { select: { id: true, imageUrl: true, sheet: true } },
 } satisfies Prisma.TableTokenInclude
@@ -42,6 +43,19 @@ export function pulseMaximums(row: Pick<TokenRow, 'creature' | 'npc'>): { pulses
     return { pulses: sheet.pulses, emberPulses: sheet.emberPulses }
   }
   return { pulses: 0, emberPulses: 0 }
+}
+
+/**
+ * As Defesas da peça (só o servidor usa, no desconto do dano; não vão para a resposta): as da
+ * criatura do bestiário ou as da ficha do NPC. Personagens e criaturas avulsas não têm.
+ */
+export function defensesOf(row: Pick<TokenRow, 'creature' | 'npc'>): Defenses {
+  if (row.creature) return { physical: row.creature.physicalDefense, supernatural: row.creature.supernaturalDefense }
+  if (row.npc) {
+    const sheet = npcSheetOf(row.npc.sheet)
+    return { physical: sheet.physicalDefense, supernatural: sheet.supernaturalDefense }
+  }
+  return NO_DEFENSES
 }
 
 /** Vida padrão de uma criatura sem Vida informada. */

@@ -16,11 +16,12 @@ const stun = { ...emptyEffect(), name: 'Atordoado', icon: 'stun' as const, turns
 const burn = { ...emptyEffect(), name: 'Queimando', icon: 'burn' as const, perTurn: -1, turns: 2 }
 
 /** Alvos para os testes: sem efeito do aprimorado, a menos que venha um. */
-const t = (roll: SkillTargeting['roll'], effect: SkillTargeting['effect'], upgradeEffect: SkillTargeting['upgradeEffect'] = null): SkillTargeting => ({
-  roll,
-  effect,
-  upgradeEffect,
-})
+const t = (
+  roll: SkillTargeting['roll'],
+  effect: SkillTargeting['effect'],
+  upgradeEffect: SkillTargeting['upgradeEffect'] = null,
+  damageType: SkillTargeting['damageType'] = 'SOBRENATURAL',
+): SkillTargeting => ({ roll, effect, upgradeEffect, damageType })
 
 describe('readSkillTargeting (o que vem do servidor ou do arquivo)', () => {
   test('lê o dado e o efeito, com os números nos limites', () => {
@@ -28,8 +29,16 @@ describe('readSkillTargeting (o que vem do servidor ou do arquivo)', () => {
       roll: 'DANO',
       effect: { name: 'Veneno', kind: 'DEBUFF', icon: null, maxHp: 0, maxSpark: 0, test: null, perTurn: -999, turns: 99, skipTurn: false },
       upgradeEffect: null,
+      damageType: 'SOBRENATURAL',
     })
-    expect(readSkillTargeting({ roll: 'CURA' })).toEqual({ roll: 'CURA', effect: null, upgradeEffect: null })
+    expect(readSkillTargeting({ roll: 'CURA' })).toEqual({ roll: 'CURA', effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' })
+  })
+
+  test('tipo do dano: físico ou sobrenatural (o padrão, também nas habilidades antigas); "ignora" não vale', () => {
+    expect(readSkillTargeting({ roll: 'DANO', damageType: 'FISICO' })?.damageType).toBe('FISICO')
+    expect(readSkillTargeting({ roll: 'DANO' })?.damageType).toBe('SOBRENATURAL')
+    expect(readSkillTargeting({ roll: 'DANO', damageType: 'IGNORA' })?.damageType).toBe('SOBRENATURAL')
+    expect(readSkillTargeting({ roll: 'DANO', damageType: 'FOGO' })?.damageType).toBe('SOBRENATURAL')
   })
 
   test('lê o efeito do aprimorado com as mesmas regras; só ele já basta para ter alvos', () => {
@@ -51,18 +60,19 @@ describe('readSkillTargeting (o que vem do servidor ou do arquivo)', () => {
 
 describe('skillTargetUse (o que cada uso faz nos alvos, igual ao servidor)', () => {
   test('o uso normal põe o efeito; o aprimorado, o efeito do aprimoramento', () => {
-    expect(skillTargetUse(t('DANO', burn, { ...burn, turns: 3 }), false)).toEqual({ roll: 'DANO', effect: burn })
-    expect(skillTargetUse(t('DANO', burn, { ...burn, turns: 3 }), true)).toEqual({ roll: 'DANO', effect: { ...burn, turns: 3 } })
+    expect(skillTargetUse(t('DANO', burn, { ...burn, turns: 3 }), false)).toEqual({ roll: 'DANO', damageType: 'SOBRENATURAL', effect: burn })
+    expect(skillTargetUse(t('DANO', burn, { ...burn, turns: 3 }), true)).toEqual({ roll: 'DANO', damageType: 'SOBRENATURAL', effect: { ...burn, turns: 3 } })
+    expect(skillTargetUse(t('DANO', null, null, 'FISICO'), false)?.damageType).toBe('FISICO')
   })
 
   test('sem efeito próprio, o aprimorado põe o mesmo efeito', () => {
-    expect(skillTargetUse(t('CURA', stun), true)).toEqual({ roll: 'CURA', effect: stun })
+    expect(skillTargetUse(t('CURA', stun), true)).toEqual({ roll: 'CURA', damageType: 'SOBRENATURAL', effect: stun })
   })
 
   test('efeito só no aprimorado: o uso normal não pede alvos', () => {
     expect(skillTargetUse(t('NENHUM', null, stun), false)).toBeNull()
-    expect(skillTargetUse(t('NENHUM', null, stun), true)).toEqual({ roll: 'NENHUM', effect: stun })
-    expect(skillTargetUse(t('DANO', null, stun), false)).toEqual({ roll: 'DANO', effect: null })
+    expect(skillTargetUse(t('NENHUM', null, stun), true)).toEqual({ roll: 'NENHUM', damageType: 'SOBRENATURAL', effect: stun })
+    expect(skillTargetUse(t('DANO', null, stun), false)).toEqual({ roll: 'DANO', damageType: 'SOBRENATURAL', effect: null })
     expect(skillTargetUse(null, true)).toBeNull()
     expect(skillTargetUse(undefined, false)).toBeNull()
   })
@@ -97,16 +107,18 @@ describe('editor dos alvos', () => {
     const typed = { ...burn, turns: '3' as unknown as number }
     expect(targetingPayload(t('DANO', burn, typed), 'ATIVA_ACAO', true)).toEqual(t('DANO', burn, { ...burn, turns: 3 }))
     expect(targetingPayload(t('DANO', burn, typed), 'ATIVA_ACAO', false)).toEqual(t('DANO', burn))
+    expect(targetingPayload(t('DANO', null, null, 'FISICO'), 'ATIVA_ACAO')?.damageType).toBe('FISICO')
     expect(targetingPayload(t('NENHUM', null, stun), 'ATIVA_ACAO', false)).toBeNull()
   })
 
   test('resumo no cartão da habilidade', () => {
-    expect(targetingSummary(t('DANO', stun))).toBe('Dano nos alvos · Atordoado: Perde a vez · 1 turno')
+    expect(targetingSummary(t('DANO', stun))).toBe('Dano sobrenatural nos alvos · Atordoado: Perde a vez · 1 turno')
+    expect(targetingSummary(t('DANO', null, null, 'FISICO'))).toBe('Dano físico nos alvos')
     expect(targetingSummary(t('CURA', null))).toBe('Cura nos alvos')
     expect(targetingSummary(t('NENHUM', { ...emptyEffect(), name: 'Marcado' }))).toBe('Marcado')
     expect(targetingSummary(t('NENHUM', null, stun))).toBe('Aprimorada: Atordoado: Perde a vez · 1 turno')
     // Na mira, só o uso escolhido
-    expect(targetingSummary(skillTargetUse(t('DANO', burn, stun), true)!)).toBe('Dano nos alvos · Atordoado: Perde a vez · 1 turno')
+    expect(targetingSummary(skillTargetUse(t('DANO', burn, stun), true)!)).toBe('Dano sobrenatural nos alvos · Atordoado: Perde a vez · 1 turno')
   })
 })
 

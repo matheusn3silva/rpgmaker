@@ -105,7 +105,7 @@ describe('SkillModal', () => {
   })
 
   test('editar uma habilidade com alvos abre com eles; o cartão mostra o resumo', () => {
-    const targeting = { roll: 'CURA' as const, effect: null, upgradeEffect: null }
+    const targeting = { roll: 'CURA' as const, effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' as const }
     const editingSkill = { tempId: 't', type: 'ATIVA_ACAO' as const, name: 'Bênção', description: 'Cura 1d4', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0, targeting }
     const wrapper = mount(SkillModal, { props: { editingSkill }, global: { stubs } })
     expect(wrapper.get('[data-testid="skill-targeted"]').attributes('aria-checked')).toBe('true')

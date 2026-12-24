@@ -136,6 +136,19 @@
           </span>
         </span>
 
+        <!-- Dano e cura: o número sobe da peça e some (só para quem vê a Vida dela) -->
+        <span
+          v-for="f in floatsOf(token.id)"
+          :key="f.id"
+          class="hp-float pointer-events-none absolute bottom-[70%] left-1/2 z-40 -translate-x-1/2 font-bold whitespace-nowrap tabular-nums opacity-0 motion-safe:animate-hp-float motion-reduce:animate-hp-fade"
+          :class="f.kind === 'damage' ? 'text-danger' : 'text-success'"
+          :style="{ fontSize: `${20 + 4 * token.size}px` }"
+          aria-hidden="true"
+          data-testid="hp-float"
+        >
+          {{ f.label }}
+        </span>
+
         <!-- Nome: ao passar o mouse, focar ou selecionar -->
         <span
           class="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2 rounded border border-line bg-surface px-2 py-0.5 text-[15px] font-semibold whitespace-nowrap text-fg shadow"
@@ -228,6 +241,7 @@ import {
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
 import { hpWithShield } from '@/domain/token-effects'
+import { HP_FLOAT_MS, hpChange, hpChangeLabel, type HpChange, type HpSnapshot } from '@/domain/hp-floats'
 import EffectBadge from './EffectBadge.vue'
 import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
@@ -554,6 +568,46 @@ function ringClass(token: BoardToken) {
 function showHp(token: BoardToken) {
   return hpVisible(token, props.canControl(token))
 }
+
+// ── Dano e cura na peça (pedido do autor em 2026-12-24: "deixe mais dinâmica"; regras em domain/hp-floats.ts) ──
+
+interface HpFloat {
+  id: number
+  tokenId: number
+  kind: HpChange['kind']
+  label: string
+}
+/** Os números subindo agora. */
+const floats = ref<HpFloat[]>([])
+let floatSeq = 0
+const floatTimers = new Set<ReturnType<typeof setTimeout>>()
+/** O que cada peça tinha (só as que quem olha vê a Vida). */
+const lastHp = new Map<number, HpSnapshot>()
+
+const floatsOf = (tokenId: number) => floats.value.filter((f) => f.tokenId === tokenId)
+
+watch(
+  () => props.tokens.map((t) => ({ id: t.id, now: showHp(t) ? { hp: t.hp, shield: t.shield, maxHp: t.maxHp } : null })),
+  (list) => {
+    const seen = new Set<number>()
+    for (const { id, now } of list) {
+      seen.add(id)
+      const change = hpChange(lastHp.get(id) ?? null, now)
+      if (now) lastHp.set(id, now)
+      else lastHp.delete(id)
+      if (!change) continue
+      const float = { id: ++floatSeq, tokenId: id, kind: change.kind, label: hpChangeLabel(change) }
+      floats.value = [...floats.value, float]
+      const timer = setTimeout(() => {
+        floatTimers.delete(timer)
+        floats.value = floats.value.filter((f) => f.id !== float.id)
+      }, HP_FLOAT_MS)
+      floatTimers.add(timer)
+    }
+    for (const id of lastHp.keys()) if (!seen.has(id)) lastHp.delete(id)
+  },
+  { immediate: true },
+)
 
 /** Larguras (%) da Vida e do escudo na barra da peça. */
 function hpBar(token: BoardToken) {
@@ -1365,6 +1419,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  floatTimers.forEach(clearTimeout)
   observer?.disconnect()
   cancelAnimationFrame(frame)
   window.removeEventListener('keydown', onKeyDown)

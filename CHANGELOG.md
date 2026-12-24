@@ -8,6 +8,21 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão
 
+**Vida de todos na mesa e dano e cura mais rápidos**
+- No canto de cima do mapa ficam os retratos de todas as peças da cena, com a **Vida** (e o escudo) e a **Centelha**, sem painel por trás, como num jogo. Eles vêm em grupos: **Personagens** (os seus primeiro), **NPCs** e **Criaturas** (estas ficam recolhidas até você abrir). Toque num retrato para escolher a peça; dois toques abrem a Ficha. O botão **Vida** recolhe ou mostra os retratos. A Vida dos monstros e dos NPCs continua aparecendo só para o Mestre.
+- Novo **Dano e cura** (ao lado de **Vida**, ou na barra das peças escolhidas): toque nos alvos, no mapa ou nos retratos, escolha o número e toque em **Dano** ou **Curar**. O golpe vai para todos de uma vez, e os alvos continuam escolhidos para o próximo.
+- O número ficou mais rápido de pôr: atalhos **1**, **2**, **5** e **10**, além de **−** e **+**. Isso vale também na aba Combate da Ficha.
+- Os retratos também servem para escolher os alvos das **habilidades com alvos**, não só o mapa.
+- Quando uma peça leva dano ou cura, o número sobe dela no mapa (**−5** em vermelho, **+3** em verde).
+
+**A Defesa desconta o dano sozinha**
+- Ao dar dano numa criatura ou num NPC, escolha o tipo: **Física** (golpes e armas), **Sobrenatural** (magia, sombras e elementos) ou **Ignora** (sem Defesa). A mesa desconta a Defesa daquele tipo (a cada 3 pontos, 1 de dano a menos); depois o escudo absorve e o resto sai da Vida. Os personagens não têm Defesa, então o dano neles entra inteiro.
+- A cura e o dano por turno dos efeitos não passam pela Defesa.
+- Nas **habilidades com alvos** que tiram Vida, escolha o **Tipo do dano**: **Física** ou **Sobrenatural**. As habilidades que já existiam ficam como **Sobrenatural**. O arquivo exportado do personagem leva o tipo junto (os arquivos antigos continuam abrindo).
+
+**Fichas de criaturas e NPCs atualizam na mesa**
+- Ao salvar uma criatura do bestiário ou um NPC, as peças dele que já estão na mesa mudam na hora, como já acontecia com os personagens. Mudam o nome ("Lobo 2" vira "Lobisomem 2"), a Vitalidade máxima (a Vida atual não passa da nova), a DES, a imagem e os Pulsos. A Defesa nova vale já no próximo golpe, e a Ficha aberta do Mestre também se atualiza.
+
 **Fichas de criaturas e NPCs iguais às do sistema**
 - As fichas do **Bestiário** (Monstro comum, Mini-chefe e Chefão / Inteligente) e dos **NPCs** (Secundário e Importante) agora seguem as fichas oficiais do RPG Maker.
 - A **Defesa** virou duas: **Defesa Física** (golpes, armas, quedas) e **Defesa Sobrenatural** (magia, sombras, fogo, veneno, raio…). A cada 3 pontos de Defesa, a criatura sofre 1 de dano a menos daquele tipo; a ficha mostra quanto ("−3 de dano"). As criaturas e NPCs que já tinham Defesa ficaram com o mesmo valor nas duas.

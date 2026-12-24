@@ -18,6 +18,44 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: Defesa no dano, Vida de todos na mesa, dano e cura em várias peças e fichas de criaturas/NPCs ao vivo  (branch `feat/defesa-e-vida-na-mesa`)
+- **Onde:**
+  - Backend:
+    - `tables/domain/damage-defense.ts` (novo: `DAMAGE_TYPES`, `SKILL_DAMAGE_TYPES`, `DEFAULT_DAMAGE_TYPE` = FISICO, `DEFAULT_SKILL_DAMAGE_TYPE` = SOBRENATURAL, `damageAfterDefense`) e `tables/domain/piece-sync.ts` (novo: `renamedPiece`, `hpWithinMax`).
+    - `tables/board.mapper.ts` (`defensesOf`; o `TOKEN_INCLUDE` lê as Defesas da criatura, que não saem na resposta).
+    - `tables/table-combat.service.ts`: `hit` e `applySkill` descontam a Defesa antes do escudo.
+    - `tables/dto/combat-input.dto.ts` (`HitTokenDto.damageType`), `tables/dto/skill-targeting.dto.ts` e `tables/domain/skill-targeting.ts` (`targeting.damageType`), `table-play.service.ts`.
+    - `tables/table-sheet-sync.service.ts` (`pieceSaved`, `pieceRemoved`), `tables/realtime/table-events.ts` (`pieceSheetChanged`), `creatures/creatures.service.ts` e `npcs/npcs.service.ts`.
+  - Frontend:
+    - Regras: `domain/damage-defense.ts` (espelho), `domain/party-hud.ts` (`hudGroups`, `hudBars`, `readHudOpen`/`writeHudOpen`), `domain/hp-floats.ts` (`hpChange`, `hpChangeLabel`), `domain/sheet-sync.ts` (`creatureId`/`npcId` no aviso; `pieceListToReload`), `domain/skill-targeting.ts` (`damageType`), `domain/character-transfer.ts` (formato v9).
+    - Componentes: `components/table/HitControls.vue` (novo: número com − e +, atalhos 1/2/5/10, tipo do dano, Dano e Curar), `HitBar.vue` (novo: barra do modo de dano e cura), `PartyHud.vue` (novo: HUD de Vida), `TokenCombat.vue` (usa o `HitControls`; o tipo só em criaturas e NPCs), `TableCanvas.vue` (números que sobem da peça), `TokenPortrait.vue` e `character/CharacterAvatar.vue` (tamanho `xs`), `character/SkillModal.vue` ("Tipo do dano").
+    - Tela: `views/tables/TableView.vue` (`hitting`, `startHitting`, `stopHitting`, `hitMany`, `pickFromHud`, `pickTokens`, `pickedIds`; `aimTargets` serve aos dois modos; `onSheetChanged` recarrega o bestiário/NPCs do Mestre).
+    - Estilos e textos: `assets/main.css` (`.party-*`, `.hp-float`, animações `hp-float`/`hp-fade`), `domain/tutorial.ts`.
+- **O quê:**
+  - **Defesa no dano:** `POST …/tokens/:tokenId/hit` aceita `damageType` (`FISICO`, o padrão, `SOBRENATURAL` ou `IGNORA`). No dano, desconta `⌊Defesa/3⌋` da Defesa daquele tipo (nunca abaixo de 0) e só então o escudo e a Vida. A Defesa vem da criatura do bestiário (`physicalDefense`/`supernaturalDefense`) ou da ficha do NPC (a `defense` antiga vale para as duas). Personagens e criaturas avulsas não têm Defesa. A cura e o dano por turno não passam por ela.
+  - **Habilidades com alvos:** `targeting.damageType` (`FISICO` ou `SOBRENATURAL`; o padrão e as antigas = `SOBRENATURAL`; `IGNORA` não vale aqui), e o desconto é feito em cada alvo.
+  - **Sincronia:** salvar a criatura ou o NPC atualiza as peças dele em todas as mesas, com `token:updated`:
+    - nome: `renamedPiece` troca "Lobo" e "Lobo N" e deixa os nomes à mão;
+    - `maxHp`, com a Vida atual cortada pelo máximo novo (`hpWithinMax`);
+    - `dexterity`.
+  - **Avisos da sincronia:** a imagem e os Pulsos chegam pelo `token:updated`. Além disso, `sheet:changed` `{ creatureId | npcId, byUserId, fromEditor: true }` vai às mesas com peças dele e às mesas onde o dono é Mestre, para o bestiário e os NPCs da tela recarregarem. Excluir avisa do mesmo jeito.
+  - **HUD de Vida:** retratos das peças da cena sobre o mapa, sem painel. Aparecem em grupos, sem as escondidas pela névoa, com a Vida só para quem a vê (`hpVisible`). Tocar escolhe a peça e dois toques abrem a Ficha; mirando ou no modo de dano e cura, tocar põe ou tira o alvo.
+  - **Modo de dano e cura:** escolhe alvos como a mira das habilidades e aplica o golpe em todos com `Promise.allSettled` (um aviso só, se alguma falhar).
+  - **Números na peça:** sobem da peça quando a Vida + o escudo caem ou a Vida sobe. Só para quem vê a Vida, e com "reduzir movimento" só aparecem e somem.
+- **Por quê:** pedido do autor em 2026-12-24.
+  - Pedido: "faça o desconto automático da Defesa no dano", "verifique se a atualização das fichas de monstros, NPC e chefes atualizam na mesa igual o personagem" (não atualizavam: as listas do Mestre carregavam uma vez e salvar não avisava as mesas) e "mude a maneira de curar e dar dano, deixe mais dinâmica… uma aba de vida de todos os jogadores e NPC sem fundo igual um RPG… usar eles como alvo também".
+  - Escolhas dele: Física, Sobrenatural ou Ignora no dano à mão; a habilidade escolhe o seu tipo; o dano por turno não desconta; sincronia de tudo, como no personagem.
+- **Impacto:**
+  - Sem migration (o tipo da habilidade fica dentro do JSON `targeting`).
+  - Contrato:
+    - `hit` aceita `damageType` (400 se for outro valor);
+    - `targeting.damageType` opcional na entrada e sempre presente na saída;
+    - o aviso `sheet:changed` pode vir sem `characterId`;
+    - exportação `rpgmaker.character` v9 (lê v1 a v8; sem tipo = sobrenatural).
+  - Testes:
+    - backend `damage-defense.spec.ts`, `piece-sync.spec.ts`, `skill-targeting.spec.ts`, `board.mapper.spec.ts` e `test/defense-and-pieces.e2e-spec.ts` (novo);
+    - frontend `damage-defense.test.ts`, `party-hud.test.ts` (domínio e componentes, com o `HitBar`), `hp-floats.test.ts`, `sheet-sync.test.ts`, `skill-targeting.test.ts`, `token-combat.test.ts`, `sheet-panel.test.ts`, `character-transfer.test.ts`, `classes.test.ts` e `character-sheet.test.ts`.
+
 ### feat!: fichas de criaturas e NPCs iguais às dos PDFs do sistema  (branch `feat/fichas-dos-pdfs`)
 - **Onde:**
   - Banco: migration `20261231900000_fichas_dos_pdfs` (`Creature`: + `physicalDefense`, `supernaturalDefense`, `hitValue`; − `defense`, `spark`, `embers`; a `defense` antiga é copiada para as duas Defesas; `notes` = '' fora do Chefão; no JSON `Npc.sheet`, `defense` vira `physicalDefense` + `supernaturalDefense`).

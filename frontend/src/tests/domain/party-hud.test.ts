@@ -1,0 +1,103 @@
+import { describe, expect, test } from 'vitest'
+import { HUD_STORAGE_KEY, hudBars, hudGroups, readHudOpen, writeHudOpen } from '@/domain/party-hud'
+import type { BoardToken } from '@/types/table.types'
+
+const base: BoardToken = {
+  id: 1,
+  sceneId: 1,
+  x: 0,
+  y: 0,
+  ownerId: 2,
+  name: 'Iris',
+  hp: 8,
+  maxHp: 10,
+  spark: 3,
+  maxSpark: 5,
+  embers: 1,
+  maxEmbers: 1,
+  character: { id: 9, name: 'Iris', level: 1, photoUrl: null, class: null },
+  creature: null,
+  npc: null,
+  pulses: null,
+  emberPulses: null,
+  size: 1,
+  dead: false,
+  clone: false,
+  vision: null,
+  shield: 0,
+  effects: [],
+}
+const pc = (id: number, name: string, ownerId: number): BoardToken => ({ ...base, id, name, ownerId })
+const creature = (id: number, name: string): BoardToken => ({ ...base, id, name, ownerId: 1, character: null, creature: { id: 3, imageUrl: null }, spark: null, maxSpark: null })
+const npc = (id: number, name: string): BoardToken => ({ ...base, id, name, ownerId: 1, character: null, npc: { id: 4, imageUrl: null }, spark: null, maxSpark: null })
+
+describe('hudGroups (quem aparece no HUD de Vida)', () => {
+  test('Personagens, NPCs e Criaturas, nessa ordem; pelo nome, com números em ordem', () => {
+    const groups = hudGroups([creature(5, 'Lobo 10'), npc(4, 'Rhys'), creature(6, 'Lobo 2'), pc(2, 'Zé', 3), pc(3, 'Ana', 3)], {})
+    expect(groups.map((g) => [g.id, g.label, g.tokens.map((t) => t.name)])).toEqual([
+      ['character', 'Personagens', ['Ana', 'Zé']],
+      ['npc', 'NPCs', ['Rhys']],
+      ['creature', 'Criaturas', ['Lobo 2', 'Lobo 10']],
+    ])
+  })
+
+  test('os meus personagens vêm primeiro', () => {
+    const [chars] = hudGroups([pc(2, 'Ana', 3), pc(3, 'Zé', 7), pc(4, 'Bia', 3)], { myId: 7 })
+    expect(chars!.tokens.map((t) => t.name)).toEqual(['Zé', 'Ana', 'Bia'])
+  })
+
+  test('as peças escondidas pela névoa ficam de fora, e os grupos vazios somem', () => {
+    const groups = hudGroups([pc(2, 'Ana', 3), creature(5, 'Lobo')], { hiddenIds: [5] })
+    expect(groups.map((g) => g.id)).toEqual(['character'])
+    expect(hudGroups([], {})).toEqual([])
+  })
+})
+
+describe('hudBars (as barras do retrato)', () => {
+  test('personagem: Vida e Centelha para todos', () => {
+    expect(hudBars(base, false)).toEqual({ hp: { value: 8, max: 10, percent: 80, shieldPercent: 0 }, spark: { value: 3, max: 5, percent: 60 } })
+  })
+
+  test('o escudo entra depois da Vida, na mesma barra', () => {
+    const bars = hudBars({ ...base, hp: 6, shield: 4 }, false)
+    expect(bars.hp).toEqual({ value: 6, max: 10, percent: 60, shieldPercent: 40 })
+    // Vida cheia + escudo: a barra cresce para caber os dois
+    expect(hudBars({ ...base, hp: 10, shield: 10 }, false).hp).toMatchObject({ percent: 50, shieldPercent: 50 })
+  })
+
+  test('criatura e NPC: a Vida só para quem controla (o Mestre); sem Centelha', () => {
+    expect(hudBars(creature(5, 'Lobo'), false)).toEqual({ hp: null, spark: null })
+    expect(hudBars(npc(4, 'Rhys'), true).hp).toEqual({ value: 8, max: 10, percent: 80, shieldPercent: 0 })
+  })
+
+  test('sem Vida (sistema sem Vida) ou sem Centelha: a barra não aparece', () => {
+    expect(hudBars({ ...base, maxHp: 0, hp: 0, maxSpark: 0, spark: 0 }, true)).toEqual({ hp: null, spark: null })
+  })
+})
+
+describe('HUD aberto ou recolhido (lembrado no aparelho)', () => {
+  test('começa aberto; guarda a escolha', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    expect(readHudOpen(storage)).toBe(true)
+    writeHudOpen(storage, false)
+    expect(store.get(HUD_STORAGE_KEY)).toBe('closed')
+    expect(readHudOpen(storage)).toBe(false)
+    writeHudOpen(storage, true)
+    expect(readHudOpen(storage)).toBe(true)
+  })
+
+  test('sem armazenamento (modo privado): aberto e sem erro', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('bloqueado')
+      },
+      setItem: () => {
+        throw new Error('bloqueado')
+      },
+    }
+    expect(readHudOpen(broken)).toBe(true)
+    expect(() => writeHudOpen(broken, false)).not.toThrow()
+    expect(readHudOpen(undefined)).toBe(true)
+  })
+})

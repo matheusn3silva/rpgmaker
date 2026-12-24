@@ -290,7 +290,7 @@ export class TablePlayService {
     const damage = parsedDamage?.ok ? rollTerms(parsedDamage.formula, parsedDamage.terms) : NO_ROLL
     const targets =
       targeting && targetIds.length
-        ? await this.combat.applySkill(userId, tableId, targetIds, { roll: targeting.roll, amount: damage.total, effect: targeting.effect })
+        ? await this.combat.applySkill(userId, tableId, targetIds, { roll: targeting.roll, damageType: targeting.damageType, amount: damage.total, effect: targeting.effect })
         : null
 
     const skillInfo = {
