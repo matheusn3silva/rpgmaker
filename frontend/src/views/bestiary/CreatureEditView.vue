@@ -283,11 +283,13 @@ const pulseRules = computed<PulseRules>(() => {
   const rules = KIND_RULES[form.value.kind]
   return { max: rules.abilities, pulses: form.value.pulses, emberPulses: form.value.emberPulses, costs: rules.abilityCost }
 })
-// Menos Pulsos (ou sem Pulso de Brasa): os custos das habilidades voltam para dentro da faixa
-watch(
-  () => [form.value.pulses, form.value.emberPulses],
-  () => (form.value = normalizeSheet(form.value, true)),
-)
+/*
+ * Menos Pulsos (ou sem Pulso de Brasa): os custos das habilidades voltam para dentro da faixa.
+ * Uma fonte por número, para o Vue comparar os valores: com `() => [pulses, emberPulses]` (uma
+ * lista nova a cada leitura), trocar o formulário disparava o watch de novo, sem fim, e na
+ * produção a tela ficava carregando para sempre (bug de 2026-12-24).
+ */
+watch([() => form.value.pulses, () => form.value.emberPulses], () => (form.value = normalizeSheet(form.value, true)))
 
 function resetImage() {
   if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
