@@ -18,6 +18,26 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+---
+
+## [2.4.0] — 2026-12-24
+
+### docs: versão 2.4.0  (branch `docs/versao-2.4.0`)
+- **Onde:**
+  - `CHANGELOG.md`: a seção "Próxima versão" vira 2.4.0.
+  - Este arquivo: o que estava em "Não lançado" vira 2.4.0.
+  - `CLAUDE.md`: a versão atual.
+  - `backend/package.json`, `frontend/package.json` e os dois `package-lock.json`: 2.3.0 → 2.4.0.
+- **O quê:** marca o lançamento.
+  - Os PRs #112 a #116 já estão na `develop`, que vai para a `main`.
+  - Eles trazem: o efeito do uso aprimorado; as fichas de criaturas e NPCs dos PDFs; a Defesa no dano, a Vida de todos e o dano e cura em várias peças; a mesa mais limpa; e a batalha nos retratos.
+- **Por quê:** pedido do autor em 2026-12-24 ("junte a develop na main como 2.4.0").
+- **Impacto:**
+  - Só documentação e número de versão.
+  - A única migration da versão, `20261231900000_fichas_dos_pdfs` (#113), já foi aplicada na produção, que roda a `develop` desde 2026-12-24.
+
 ### feat: a batalha nos retratos da Vida, sem o painel Batalha  (branch `feat/batalha-no-hud`)
 - **Onde:**
   - Regras: `domain/party-hud.ts` (`hudGroups` com `combat`: grupos `battle`, na ordem da fila, e `outside`; `HUD_COLLAPSED`; `dragIndex` e `battleDropPosition`).
