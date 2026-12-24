@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { PrismaService } from '../../prisma/prisma.service'
 import { StorageService, type UploadedImage } from '../storage/storage.service'
 import { TableEvents } from '../tables/realtime/table-events'
+import { TableSheetSync } from '../tables/table-sheet-sync.service'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
 import { systemSheetData, usableSystemId } from '../systems/system-access'
 import { ownedWorldId } from '../worlds/world-access'
@@ -20,6 +21,7 @@ export class NpcsService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly events: TableEvents,
+    private readonly sheetSync: TableSheetSync,
   ) {}
 
   async list(userId: number) {
@@ -66,8 +68,9 @@ export class NpcsService {
   }
 
   /**
-   * O que não veio no pedido continua como estava. As peças já colocadas ficam como estão
-   * (nome, Vida e DES foram copiados). Trocar o tipo descarta o que o novo tipo não tem.
+   * O que não veio no pedido continua como estava. As peças já colocadas acompanham (nome, Vida e
+   * DES; a ficha, a imagem e os Pulsos vêm daqui; `TableSheetSync.pieceSaved`). Trocar o tipo
+   * descarta o que o novo tipo não tem.
    * Trocar o sistema guarda só os valores que a ficha de NPC do novo sistema também tem.
    */
   async update(userId: number, id: number, dto: UpdateNpcDto) {
@@ -95,6 +98,7 @@ export class NpcsService {
       },
       include: NPC_INCLUDE,
     })
+    await this.sheetSync.pieceSaved('npc', id, userId, { oldName: current.name, name: row.name, maxHp: row.maxHp, dexterity: row.dexterity })
     return toNpc(row)
   }
 
@@ -104,23 +108,24 @@ export class NpcsService {
     const tables = await this.tablesUsing(id)
     await this.prisma.npc.delete({ where: { id } })
     tables.forEach((tableId) => this.events.changed(tableId))
+    await this.sheetSync.pieceRemoved('npc', id, userId, tables)
   }
 
   async uploadImage(userId: number, id: number, file: UploadedImage) {
     await this.owned(userId, id)
     const imageUrl = await this.storage.uploadNpcImage(userId, id, file)
-    return this.setImage(id, imageUrl)
+    return this.setImage(userId, id, imageUrl)
   }
 
   async removeImage(userId: number, id: number) {
     await this.owned(userId, id)
-    return this.setImage(id, null)
+    return this.setImage(userId, id, null)
   }
 
-  /** A imagem aparece nas peças: as mesas com este NPC recarregam. */
-  private async setImage(id: number, imageUrl: string | null) {
+  /** A imagem aparece nas peças: vão de novo para as mesas com este NPC. */
+  private async setImage(userId: number, id: number, imageUrl: string | null) {
     const row = await this.prisma.npc.update({ where: { id }, data: { imageUrl }, include: NPC_INCLUDE })
-    for (const tableId of await this.tablesUsing(id)) this.events.changed(tableId)
+    await this.sheetSync.pieceSaved('npc', id, userId, null)
     return toNpc(row)
   }
 

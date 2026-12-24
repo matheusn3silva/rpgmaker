@@ -48,6 +48,8 @@ const props = withDefaults(
     hint?: string
     error?: string
     inputClass?: string
+    /** Número opcional: deixado vazio, devolve '' (= não tem) em vez de 0. */
+    nullable?: boolean
   }>(),
   { type: 'text' },
 )
@@ -67,10 +69,10 @@ function onInput(event: Event) {
   if (raw !== '') emit('update:modelValue', Number(raw))
 }
 
-/** Campo numérico deixado vazio vira 0 ao sair dele. */
+/** Campo numérico deixado vazio vira 0 ao sair dele (ou '' no opcional, `nullable`). */
 function onChange(event: Event) {
   if (props.type === 'number' && (event.target as HTMLInputElement).value === '') {
-    emit('update:modelValue', 0)
+    emit('update:modelValue', props.nullable ? '' : 0)
   }
 }
 </script>

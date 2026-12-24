@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator'
 import { COMBAT_LIMITS } from '../domain/initiative'
+import { DAMAGE_TYPES, type DamageType } from '../domain/damage-defense'
 import { Trim } from '../../../common/transformers/trim'
 import { EFFECT_ICONS, EFFECT_KINDS, EFFECT_LIMITS, EFFECT_TESTS, type EffectIcon, type EffectKind, type EffectTest } from '../domain/token-effects'
 
@@ -17,6 +18,12 @@ export class HitTokenDto {
   @Min(1, { message: 'Informe um número maior que zero' })
   @Max(EFFECT_LIMITS.amount, { message: 'Número alto demais' })
   amount: number
+
+  /** No dano: qual Defesa da peça desconta (`FISICO`, o padrão; `SOBRENATURAL`; `IGNORA` = nenhuma). */
+  @ApiPropertyOptional({ enum: DAMAGE_TYPES })
+  @IsOptional()
+  @IsIn(DAMAGE_TYPES as unknown as string[], { message: 'O dano é físico, sobrenatural ou ignora a Defesa' })
+  damageType?: DamageType
 }
 
 /** Efeito novo na peça (buff ou debuff). */

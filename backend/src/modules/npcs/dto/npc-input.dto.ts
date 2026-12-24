@@ -16,10 +16,13 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { Trim } from '../../../common/transformers/trim'
+import { CreatureAbilityDto, CreatureAttackDto, Stat } from '../../creatures/dto/creature-input.dto'
 import { NPC_CATEGORIES, NPC_ENTITY_LIMITS as E, type NpcCategory } from '../domain/npc-rules'
 import {
+  NPC_EMBER_PULSES_MAX,
   NPC_IMPORTANCES,
   NPC_LIMITS as L,
+  NPC_PULSES,
   NPC_RELATIONS,
   type NpcImportance,
   type NpcRelation,
@@ -46,20 +49,6 @@ export class NpcHookDto {
   @IsString({ message: 'Gancho inválido' })
   @MaxLength(L.linkText, { message: `Gancho com até ${L.linkText} caracteres` })
   hook: string
-}
-
-export class NpcAttackDto {
-  @IsString({ message: 'Ataque inválido' })
-  @MaxLength(L.attackName, { message: `Nome do ataque com até ${L.attackName} caracteres` })
-  name: string
-
-  @IsString({ message: 'Dano inválido' })
-  @MaxLength(L.attackDamage, { message: `Dano com até ${L.attackDamage} caracteres` })
-  damage: string
-
-  @IsString({ message: 'Efeito inválido' })
-  @MaxLength(L.attackEffect, { message: `Efeito do ataque com até ${L.attackEffect} caracteres` })
-  effect: string
 }
 
 /** Ficha de NPC (Secundário ou Importante). Tudo opcional: o servidor completa e normaliza. */
@@ -114,19 +103,50 @@ export class NpcSheetDto {
   @IsOptional() @IsString() @MaxLength(L.notes, { message: `Notas do Mestre com até ${L.notes} caracteres` })
   notes?: string
 
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
-  @ValidateIf((_, v) => v !== null)
-  @IsInt({ message: 'Defesa deve ser um número inteiro' })
-  @Min(0, { message: 'Defesa não pode ser negativa' })
-  @Max(L.maxStat, { message: `Defesa até ${L.maxStat}` })
-  defense?: number | null
+  @Stat('Defesa Física', true)
+  physicalDefense?: number | null
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Stat('Defesa Sobrenatural', true)
+  supernaturalDefense?: number | null
+
+  /** Valor de Acerto: o padrão dos ataques e habilidades que rolam para acertar. */
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @Stat('Valor de Acerto')
+  hitValue?: number | null
 
   @IsOptional()
   @IsArray({ message: 'Ataques inválidos' })
   @ArrayMaxSize(L.attacks, { message: `Até ${L.attacks} ataques` })
   @ValidateNested({ each: true })
-  @Type(() => NpcAttackDto)
-  attacks?: NpcAttackDto[]
+  @Type(() => CreatureAttackDto)
+  attacks?: CreatureAttackDto[]
+
+  /** Só no Importante: Pulso por combate (0 = não tem, 2 ou 3). */
+  @ApiPropertyOptional({ enum: NPC_PULSES })
+  @IsOptional()
+  @IsIn(NPC_PULSES as unknown as number[], { message: 'Pulso: não tem, 2 ou 3 usos por combate' })
+  pulses?: number
+
+  /** Só no Importante, com Pulso: Pulso de Brasa por combate (0 a 2). */
+  @ApiPropertyOptional({ minimum: 0, maximum: NPC_EMBER_PULSES_MAX })
+  @IsOptional()
+  @IsInt({ message: 'Pulso de Brasa inválido' })
+  @Min(0, { message: 'Pulso de Brasa inválido' })
+  @Max(NPC_EMBER_PULSES_MAX, { message: `Pulso de Brasa até ${NPC_EMBER_PULSES_MAX} usos` })
+  emberPulses?: number
+
+  /** Só no Importante, com Pulso: as Habilidades de Pulso (com o aprimoramento de Pulso de Brasa). */
+  @IsOptional()
+  @IsArray({ message: 'Habilidades inválidas' })
+  @ArrayMaxSize(L.abilities, { message: `Até ${L.abilities} Habilidades de Pulso` })
+  @ValidateNested({ each: true })
+  @Type(() => CreatureAbilityDto)
+  abilities?: CreatureAbilityDto[]
 }
 
 /** NPC do Mestre: sistema, nome, imagem (rota própria), ocupação, personalidade, Vida, Movimento, DES e a ficha de NPC. */

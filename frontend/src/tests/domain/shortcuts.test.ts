@@ -45,6 +45,12 @@ describe('atalhos da mesa', () => {
     expect(readShortcuts(null)).toEqual(DEFAULT_SHORTCUTS)
   })
 
+  it('o atalho da Batalha (o painel saiu em 2026-12-24) não volta, e o B fica livre', () => {
+    const read = readShortcuts(JSON.stringify({ battle: 'B' }))
+    expect(read).not.toHaveProperty('battle')
+    expect(actionFor(read, 'B')).toBeNull()
+  })
+
   it('trocar para uma tecla já usada tira o atalho da outra aba', () => {
     const { shortcuts, displaced } = assignShortcut(DEFAULT_SHORTCUTS, 'skills', 'F')
     expect(shortcuts.skills).toBe('F')

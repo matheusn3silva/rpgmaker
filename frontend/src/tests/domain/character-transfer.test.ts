@@ -110,15 +110,20 @@ describe('parseCharacterFile (importar)', () => {
     expect(result).toEqual({ ok: true, file })
   })
 
-  test('v7: os alvos e o efeito das habilidades vão e voltam; o formulário recebe os alvos', () => {
+  test('v9: os alvos, o tipo do dano e os efeitos (o normal e o aprimorado) vão e voltam; o formulário recebe os alvos', () => {
     const stun = { name: 'Atordoado', kind: 'DEBUFF' as const, icon: 'stun' as const, maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: 1, skipTurn: true }
-    const withTargets: Character = { ...IRIS, skills: [{ ...IRIS.skills[0]!, targeting: { roll: 'DANO', effect: stun } }] }
+    const targeting = { roll: 'DANO' as const, effect: stun, upgradeEffect: { ...stun, turns: 2 }, damageType: 'FISICO' as const }
+    const withTargets: Character = { ...IRIS, skills: [{ ...IRIS.skills[0]!, targeting }] }
     const file = toCharacterFile(withTargets)
-    expect(file.version).toBe(7)
-    expect(file.character.skills[0]!.targeting).toEqual({ roll: 'DANO', effect: stun })
+    expect(file.version).toBe(9)
+    expect(file.character.skills[0]!.targeting).toEqual(targeting)
     const result = parseCharacterFile(JSON.stringify(file))
     expect(result).toEqual({ ok: true, file })
-    expect(fromCharacterFile(file, CLASSES, PROFICIENCIES).skills[0]!.targeting).toEqual({ roll: 'DANO', effect: stun })
+    expect(fromCharacterFile(file, CLASSES, PROFICIENCIES).skills[0]!.targeting).toEqual(targeting)
+    // Arquivo v7 (sem o efeito aprimorado nem o tipo do dano): o aprimorado põe o mesmo efeito; o dano é sobrenatural
+    const v7 = { ...file, version: 7, character: { ...file.character, skills: [{ ...file.character.skills[0]!, targeting: { roll: 'DANO', effect: stun } }] } }
+    const parsedV7 = parseCharacterFile(JSON.stringify(v7))
+    expect(parsedV7.ok && parsedV7.file.character.skills[0]!.targeting).toEqual({ roll: 'DANO', effect: stun, upgradeEffect: null, damageType: 'SOBRENATURAL' })
     // Arquivo v6 (sem alvos): a habilidade abre sem alvos
     const old = { ...file, version: 6, character: { ...file.character, skills: [{ ...file.character.skills[0]!, targeting: undefined }] } }
     const parsed = parseCharacterFile(JSON.stringify(old))

@@ -197,6 +197,14 @@ export class TableEvents {
     this.emit(tableId, TABLE_EVENTS.sheetChanged, fromEditor ? { characterId, byUserId, fromEditor } : { characterId, byUserId })
   }
 
+  /**
+   * Criatura do bestiário ou NPC salvos (ou excluídos) fora da mesa: o Mestre recarrega a ficha e as
+   * listas deles. Vai só o id (a ficha continua só com o Mestre, em /creatures e /npcs).
+   */
+  pieceSheetChanged(tableId: number, piece: { creatureId: number } | { npcId: number }, byUserId: number) {
+    this.emit(tableId, TABLE_EVENTS.sheetChanged, { ...piece, byUserId, fromEditor: true })
+  }
+
   /** Mesa excluída: avisa todos e esvazia a sala. */
   deleted(tableId: number) {
     if (!this.server) return

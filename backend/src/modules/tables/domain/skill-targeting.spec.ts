@@ -1,4 +1,4 @@
-import { joinNames, normalizeSkillTargeting, SKILL_TARGETS_MAX, targetsError, targetsMessage } from './skill-targeting'
+import { joinNames, normalizeSkillTargeting, SKILL_TARGETS_MAX, skillTargetUse, targetsError, targetsMessage } from './skill-targeting'
 
 const stun = { name: 'Atordoado', kind: 'DEBUFF', icon: 'stun', turns: 1, skipTurn: true }
 
@@ -7,12 +7,38 @@ describe('normalizeSkillTargeting (alvos e efeito da habilidade)', () => {
     expect(normalizeSkillTargeting({ roll: 'DANO', effect: stun }, 'ATIVA_ACAO')).toEqual({
       roll: 'DANO',
       effect: { name: 'Atordoado', kind: 'DEBUFF', icon: 'stun', maxHp: 0, maxSpark: 0, test: null, perTurn: 0, turns: 1, skipTurn: true },
+      upgradeEffect: null,
+      damageType: 'SOBRENATURAL',
+    })
+  })
+
+  it('tipo do dano: físico ou sobrenatural (o padrão, e também o das habilidades antigas)', () => {
+    expect(normalizeSkillTargeting({ roll: 'DANO', damageType: 'FISICO' })?.damageType).toBe('FISICO')
+    expect(normalizeSkillTargeting({ roll: 'DANO' })?.damageType).toBe('SOBRENATURAL')
+    // A habilidade não ignora a Defesa (isso fica com o Mestre, na aba Combate)
+    expect(normalizeSkillTargeting({ roll: 'DANO', damageType: 'IGNORA' })?.damageType).toBe('SOBRENATURAL')
+    expect(skillTargetUse(normalizeSkillTargeting({ roll: 'DANO', damageType: 'FISICO' }), false)).toEqual({ roll: 'DANO', damageType: 'FISICO', effect: null })
+  })
+
+  it('guarda o efeito do aprimorado, com as mesmas regras do efeito', () => {
+    const burn = { name: 'Queimando', kind: 'DEBUFF', icon: 'burn', perTurn: -4, turns: 2 }
+    const targeting = normalizeSkillTargeting({ roll: 'DANO', effect: burn, upgradeEffect: { ...burn, perTurn: -6, turns: 3, skipTurn: true } })
+    expect(targeting?.effect).toMatchObject({ name: 'Queimando', perTurn: -4, turns: 2, skipTurn: false })
+    expect(targeting?.upgradeEffect).toMatchObject({ name: 'Queimando', perTurn: -6, turns: 3, skipTurn: true })
+    expect(normalizeSkillTargeting({ roll: 'DANO', upgradeEffect: { name: '  ' } })?.upgradeEffect).toBeNull()
+  })
+
+  it('só o efeito do aprimorado já basta para ter alvos', () => {
+    expect(normalizeSkillTargeting({ roll: 'NENHUM', effect: null, upgradeEffect: stun })).toMatchObject({
+      roll: 'NENHUM',
+      effect: null,
+      upgradeEffect: { name: 'Atordoado', skipTurn: true },
     })
   })
 
   it('só dano ou cura, sem efeito, também vale', () => {
-    expect(normalizeSkillTargeting({ roll: 'CURA' })).toEqual({ roll: 'CURA', effect: null })
-    expect(normalizeSkillTargeting({ roll: 'DANO', effect: null })).toEqual({ roll: 'DANO', effect: null })
+    expect(normalizeSkillTargeting({ roll: 'CURA' })).toEqual({ roll: 'CURA', effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' })
+    expect(normalizeSkillTargeting({ roll: 'DANO', effect: null })).toEqual({ roll: 'DANO', effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' })
   })
 
   it('sem dano, sem cura e sem efeito não há o que fazer nos alvos', () => {
@@ -30,6 +56,34 @@ describe('normalizeSkillTargeting (alvos e efeito da habilidade)', () => {
   it('um "roll" desconhecido vira NENHUM; os números do efeito ficam nos limites', () => {
     const targeting = normalizeSkillTargeting({ roll: 'EXPLODIR', effect: { name: ' Veneno ', kind: 'X', perTurn: -5000, turns: 500 } })
     expect(targeting).toMatchObject({ roll: 'NENHUM', effect: { name: 'Veneno', kind: 'DEBUFF', perTurn: -999, turns: 99, skipTurn: false } })
+  })
+})
+
+describe('skillTargetUse (o que cada uso faz nos alvos)', () => {
+  const burn = normalizeSkillTargeting({ roll: 'DANO', effect: { name: 'Queimando', turns: 2 }, upgradeEffect: { name: 'Queimando', turns: 3 } })
+
+  it('o uso normal põe o efeito; o aprimorado, o efeito do aprimoramento', () => {
+    expect(skillTargetUse(burn, false)).toMatchObject({ roll: 'DANO', effect: { name: 'Queimando', turns: 2 } })
+    expect(skillTargetUse(burn, true)).toMatchObject({ roll: 'DANO', effect: { name: 'Queimando', turns: 3 } })
+  })
+
+  it('sem efeito próprio, o aprimorado põe o mesmo efeito', () => {
+    const stunning = normalizeSkillTargeting({ roll: 'CURA', effect: stun })
+    expect(skillTargetUse(stunning, true)).toEqual(skillTargetUse(stunning, false))
+    expect(skillTargetUse(stunning, true)?.effect).toMatchObject({ name: 'Atordoado' })
+  })
+
+  it('efeito só no aprimorado: o uso normal não tem o que fazer nos alvos', () => {
+    const onlyUpgraded = normalizeSkillTargeting({ roll: 'NENHUM', upgradeEffect: stun })
+    expect(skillTargetUse(onlyUpgraded, false)).toBeNull()
+    expect(skillTargetUse(onlyUpgraded, true)).toMatchObject({ roll: 'NENHUM', effect: { name: 'Atordoado' } })
+    // Com dano, o uso normal ainda tira Vida, sem efeito
+    expect(skillTargetUse(normalizeSkillTargeting({ roll: 'DANO', upgradeEffect: stun }), false)).toEqual({ roll: 'DANO', damageType: 'SOBRENATURAL', effect: null })
+  })
+
+  it('sem alvos, nenhum uso tem alvos', () => {
+    expect(skillTargetUse(null, false)).toBeNull()
+    expect(skillTargetUse(null, true)).toBeNull()
   })
 })
 

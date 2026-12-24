@@ -1,4 +1,4 @@
-import { DEFAULT_CREATURE_HP, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer, type TokenRow } from './board.mapper'
+import { DEFAULT_CREATURE_HP, defensesOf, toBoardDrawing, toBoardScene, toBoardToken, tokenForViewer, type TokenRow } from './board.mapper'
 
 const base = {
   id: 1,
@@ -76,21 +76,32 @@ describe('toBoardToken', () => {
   })
 
   it('criatura do bestiário leva o id e a imagem (sem as anotações)', () => {
-    const token = toBoardToken({ ...base, name: 'Lobo', maxHp: 14, creatureId: 5, creature: { id: 5, imageUrl: 'http://x/lobo.png', pulses: 0, emberPulses: 0 } })
+    const token = toBoardToken({ ...base, name: 'Lobo', maxHp: 14, creatureId: 5, creature: { id: 5, imageUrl: 'http://x/lobo.png', pulses: 0, emberPulses: 0, physicalDefense: 9, supernaturalDefense: null } })
+    // A Defesa fica só no servidor (o desconto do dano): não vai para a peça
     expect(token.creature).toEqual({ id: 5, imageUrl: 'http://x/lobo.png' })
+    expect(JSON.stringify(token)).not.toContain('physicalDefense')
     expect(token.pulses).toBeNull()
     expect(toBoardToken(base).creature).toBeNull()
   })
 
   it('NPC do Mestre leva o id e a imagem (a ficha fica com o Mestre)', () => {
-    const token = toBoardToken({ ...base, name: 'Capitão Rhys', maxHp: 18, npcId: 3, npc: { id: 3, imageUrl: 'http://x/rhys.png' } })
-    expect(token).toMatchObject({ name: 'Capitão Rhys', maxHp: 18, character: null, creature: null, spark: null })
+    const sheet = { importance: 'SECUNDARIO', secrets: ['Segredo'] }
+    const token = toBoardToken({ ...base, name: 'Capitão Rhys', maxHp: 18, npcId: 3, npc: { id: 3, imageUrl: 'http://x/rhys.png', sheet } })
+    expect(token).toMatchObject({ name: 'Capitão Rhys', maxHp: 18, character: null, creature: null, spark: null, pulses: null, emberPulses: null })
     expect(token.npc).toEqual({ id: 3, imageUrl: 'http://x/rhys.png' })
+    expect(JSON.stringify(token)).not.toContain('Segredo')
+  })
+
+  it('NPC Importante com Pulso: a peça conta os usos, como as criaturas', () => {
+    const sheet = { importance: 'IMPORTANTE', pulses: 3, emberPulses: 1 }
+    const token = toBoardToken({ ...base, npcId: 3, pulsesUsed: 2, emberPulsesUsed: 5, npc: { id: 3, imageUrl: null, sheet } })
+    expect(token.pulses).toEqual({ used: 2, max: 3 })
+    expect(token.emberPulses).toEqual({ used: 1, max: 1 })
     expect(toBoardToken(base).npc).toBeNull()
   })
 
   it('Pulsos da criatura: gastos e máximo (os gastos nunca passam do máximo)', () => {
-    const boss = { id: 6, imageUrl: null, pulses: 3, emberPulses: 1 }
+    const boss = { id: 6, imageUrl: null, pulses: 3, emberPulses: 1, physicalDefense: null, supernaturalDefense: null }
     const token = toBoardToken({ ...base, name: 'Rei', creatureId: 6, creature: boss, pulsesUsed: 2, emberPulsesUsed: 5 })
     expect(token.pulses).toEqual({ used: 2, max: 3 })
     expect(token.emberPulses).toEqual({ used: 1, max: 1 })
@@ -104,6 +115,15 @@ describe('toBoardToken', () => {
 
   it('criatura sem Vida informada usa o padrão', () => {
     expect(toBoardToken(base)).toMatchObject({ name: 'Criatura', maxHp: DEFAULT_CREATURE_HP, hp: DEFAULT_CREATURE_HP })
+  })
+})
+
+describe('defensesOf (desconto do dano)', () => {
+  it('criatura do bestiário: as colunas; NPC: a ficha (a Defesa antiga vale para as duas); personagem: nenhuma', () => {
+    expect(defensesOf({ creature: { id: 1, imageUrl: null, pulses: 0, emberPulses: 0, physicalDefense: 9, supernaturalDefense: 3 }, npc: null })).toEqual({ physical: 9, supernatural: 3 })
+    expect(defensesOf({ creature: null, npc: { id: 2, imageUrl: null, sheet: { physicalDefense: 6, supernaturalDefense: null } } })).toEqual({ physical: 6, supernatural: null })
+    expect(defensesOf({ creature: null, npc: { id: 2, imageUrl: null, sheet: { defense: 12 } } })).toEqual({ physical: 12, supernatural: 12 })
+    expect(defensesOf({ creature: null, npc: null })).toEqual({ physical: null, supernatural: null })
   })
 })
 
@@ -187,7 +207,7 @@ describe('escudo e efeitos na peça', () => {
 
 describe('tokenForViewer (Vida secreta de criaturas e NPCs)', () => {
   const creature = toBoardToken({ ...base, name: 'Lobo', maxHp: 12, hp: 5 })
-  const npc = toBoardToken({ ...base, name: 'Capitão Rhys', maxHp: 18, npcId: 3, npc: { id: 3, imageUrl: null } })
+  const npc = toBoardToken({ ...base, name: 'Capitão Rhys', maxHp: 18, npcId: 3, npc: { id: 3, imageUrl: null, sheet: {} } })
   const player = toBoardToken({ ...base, characterId: 4, character: iris })
   const jogador = { userId: 99, isMaster: false }
 

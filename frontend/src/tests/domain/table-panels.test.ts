@@ -39,6 +39,11 @@ describe('menus de cima da mesa', () => {
     expect(readPinned('[]', 'master')).toEqual([])
   })
 
+  it('o painel Batalha saiu (2026-12-24): um "battle" salvo antes é ignorado', () => {
+    expect(readPinned('["pieces","battle","chat"]', 'master')).toEqual(['pieces', 'chat'])
+    expect(DEFAULT_PINNED.master).not.toContain('battle')
+  })
+
   it('fixar e tirar mantém a ordem da barra', () => {
     expect(togglePinned(['chat'], 'pieces')).toEqual(['pieces', 'chat'])
     expect(togglePinned(['pieces', 'chat'], 'pieces')).toEqual(['chat'])
@@ -79,7 +84,7 @@ describe('abas da Ficha', () => {
     // O Combate também fica fora da barra e acende a Ficha
     expect(BAR_PANEL_IDS).not.toContain('combat')
     expect(barPanelOf('combat')).toBe('sheet')
-    expect(isSheetTab('battle')).toBe(false)
+    expect(isSheetTab('pieces')).toBe(false)
     expect(isSheetTab(null)).toBe(false)
   })
 
@@ -87,7 +92,7 @@ describe('abas da Ficha', () => {
     expect(barPanelOf('skills')).toBe('sheet')
     expect(barPanelOf('inventory')).toBe('sheet')
     expect(barPanelOf('sheet')).toBe('sheet')
-    expect(barPanelOf('battle')).toBe('battle')
+    expect(barPanelOf('pieces')).toBe('pieces')
     expect(barPanelOf(null)).toBeNull()
   })
 
@@ -97,7 +102,7 @@ describe('abas da Ficha', () => {
     expect(isTableTab('sheet')).toBe(false)
     expect(isPanelTab('players')).toBe(true)
     expect(isPanelTab('skills')).toBe(true)
-    expect(isPanelTab('battle')).toBe(false)
+    expect(isPanelTab('pieces')).toBe(false)
     expect(barPanelOf('players')).toBe('table')
     expect(nextPanel('players', 'table')).toBeNull()
     expect(nextPanel('table', 'players')).toBe('players')
@@ -112,8 +117,8 @@ describe('abas da Ficha', () => {
     expect(nextPanel('skills', 'inventory')).toBe('inventory')
     expect(nextPanel('skills', 'skills')).toBeNull()
     expect(nextPanel(null, 'inventory')).toBe('inventory')
-    expect(nextPanel('battle', 'sheet')).toBe('sheet')
-    expect(nextPanel('battle', 'battle')).toBeNull()
+    expect(nextPanel('pieces', 'sheet')).toBe('sheet')
+    expect(nextPanel('pieces', 'pieces')).toBeNull()
   })
 })
 
@@ -135,16 +140,19 @@ describe('barra de cima', () => {
 })
 
 describe('abas do painel Peças (pedido do autor, 2026-12-14)', () => {
-  it('o Mestre: Personagens, NPCs, Bestiário e Na mesa, cada uma com ícone', () => {
+  it('o Mestre: Personagens, NPCs e Bestiário, cada uma com ícone ("Na mesa" saiu: o HUD de Vida lista as peças)', () => {
     expect(piecesTabs(true).map((t) => [t.id, t.label, t.icon])).toEqual([
       ['characters', 'Personagens', 'user'],
       ['npcs', 'NPCs', 'mask'],
       ['bestiary', 'Bestiário', 'skull'],
-      ['board', 'Na mesa', 'map-pin'],
     ])
   })
 
-  it('o jogador: só Personagens e Na mesa (NPCs e Bestiário são do Mestre)', () => {
-    expect(piecesTabs(false).map((t) => t.id)).toEqual(['characters', 'board'])
+  it('o jogador: só Personagens (NPCs e Bestiário são do Mestre)', () => {
+    expect(piecesTabs(false).map((t) => t.id)).toEqual(['characters'])
+  })
+
+  it('o jogador não tem Batalha fixa na barra (a barra da batalha, sobre o mapa, abre o painel)', () => {
+    expect(DEFAULT_PINNED.player).toEqual(['sheet', 'chat', 'campaign'])
   })
 })

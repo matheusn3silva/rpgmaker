@@ -22,6 +22,150 @@ Nada ainda.
 
 ---
 
+## [2.4.0] — 2026-12-24
+
+### docs: versão 2.4.0  (branch `docs/versao-2.4.0`)
+- **Onde:**
+  - `CHANGELOG.md`: a seção "Próxima versão" vira 2.4.0.
+  - Este arquivo: o que estava em "Não lançado" vira 2.4.0.
+  - `CLAUDE.md`: a versão atual.
+  - `backend/package.json`, `frontend/package.json` e os dois `package-lock.json`: 2.3.0 → 2.4.0.
+- **O quê:** marca o lançamento.
+  - Os PRs #112 a #116 já estão na `develop`, que vai para a `main`.
+  - Eles trazem: o efeito do uso aprimorado; as fichas de criaturas e NPCs dos PDFs; a Defesa no dano, a Vida de todos e o dano e cura em várias peças; a mesa mais limpa; e a batalha nos retratos.
+- **Por quê:** pedido do autor em 2026-12-24 ("junte a develop na main como 2.4.0").
+- **Impacto:**
+  - Só documentação e número de versão.
+  - A única migration da versão, `20261231900000_fichas_dos_pdfs` (#113), já foi aplicada na produção, que roda a `develop` desde 2026-12-24.
+
+### feat: a batalha nos retratos da Vida, sem o painel Batalha  (branch `feat/batalha-no-hud`)
+- **Onde:**
+  - Regras: `domain/party-hud.ts` (`hudGroups` com `combat`: grupos `battle`, na ordem da fila, e `outside`; `HUD_COLLAPSED`; `dragIndex` e `battleDropPosition`).
+  - HUD: `components/table/PartyHud.vue`.
+    - A lista segue a fila e mostra o resultado da iniciativa enquanto todos rolam (`party-initiative`).
+    - O botão **Batalha** (Mestre, sem batalha) emite `battle-mode`; os escolhidos ganham o ✓ (`mark: 'join'`, `.party-frame-join`).
+    - O Mestre arrasta os retratos para mudar a fila: pela alça `party-reorder-*` (`touch-none`, também com as setas do teclado) ou, com o mouse, pelo retrato todo. Emite `move(tokenId, position)`.
+    - Os grupos recolhíveis ficaram genéricos (`party-hud-creature-toggle`, `party-hud-outside-toggle`). `endBusy` virou `battleBusy`, e a largura máxima no computador foi para `sm:max-w-64`.
+  - Rodada: `components/table/BattleBar.vue` (menu do Mestre `battle-menu`, com `finish`, `next-round` e `end-battle`; o jogador vê só a rodada, sem botão).
+  - Começar: `components/table/BattleStartBar.vue` (novo; a barra de quem entra, como a `HitBar`).
+  - Combate: `components/table/TokenCombat.vue` e `SheetPanel.vue` (prop `battle`: `'in' | 'out' | null`; evento `battle(join)`).
+  - Mapa: `components/table/TableCanvas.vue` (prop `aimMark`: a mira vermelha ou o ✓ azul).
+  - Tela: `views/tables/TableView.vue`.
+    - O modo `enlisting` funciona como o `hitting`; `aimTargets` cobre os três modos e `picking` esconde as outras barras de baixo.
+    - Novos: `moveInBattle`, `setInBattle` e `sheetBattle`. O `battleAction` agora devolve `boolean`. O `BattlePanel` saiu.
+  - Menus e atalhos: `domain/table-panels.ts` e `domain/shortcuts.ts` (sem o `battle`: painel, `DEFAULT_PINNED.master` e o atalho B).
+  - Estilo: `assets/main.css` (`.party-frame-join`, `.party-frame-lifted`, `.party-reorder`).
+  - Textos: `domain/tutorial.ts` (Batalha, atalhos, Vida de todos, Dano e cura) e `components/tutorial/TutorialAnimation.vue` (a cena da batalha virou os retratos na ordem da fila).
+  - Removidos: `components/table/BattlePanel.vue` e `tests/components/battle-panel.test.ts`.
+- **O quê:** o painel Batalha saiu, e a batalha passou para o HUD de Vida e para a barra da rodada.
+  - Na batalha, o HUD lista as peças na ordem da fila, com as de fora num grupo recolhido; quando a batalha acaba, ele volta aos grupos.
+  - Para começar, o Mestre toca em **Batalha** no HUD: as peças vivas vêm marcadas (`defaultCombatants`) e ele confirma em **Rolar iniciativa**.
+  - O menu da rodada tem **Passar rodada** ou **Definir a ordem agora**, e **Finalizar batalha**, que abre a mesma confirmação de antes.
+  - A ordem muda arrastando os retratos; tirar ou pôr uma peça fica na aba Combate da Ficha.
+  - O **Dano e cura** do HUD e a `HitBar` passaram a usar o ícone de mira.
+- **Por quê:** pedido do autor em 2026-12-24: "a ordem dos personagens no token deve ser a ordem da batalha, acho que podemos remover a aba de batalha e manter só os tokens. Ao acabar a batalha, deixe dessa maneira". Ele escolheu três coisas: voltar aos grupos no fim, o menu na rodada e arrastar no HUD.
+- **Impacto:**
+  - Sem backend nem migration: usa as rotas da batalha que já existiam (`POST /combat`, `PUT`/`POST`/`DELETE …/combat/entries`).
+  - Menus fixados e atalhos salvos com `battle` são ignorados ao ler, e o B fica livre.
+  - Testes novos ou atualizados: `domain/party-hud` (fila, névoa, fim da batalha, `dragIndex`, `battleDropPosition`), `components/party-hud` (ordem, iniciativa, alça, arrasto, botão Batalha), `battle-bar` (menu do Mestre), `battle-start-bar`, `token-combat` (pôr e tirar), `table-panels` e `shortcuts` (o `battle` antigo é ignorado).
+  - Conferido no Docker de teste: computador 1400×860 (fila rolando, rodada com o menu, arrasto real com o servidor gravando a ordem, modo de começar) e celular 390×844.
+
+### refactor: mesa mais limpa (revisão do autor) e Finalizar ação com a espada na pedra  (branch `feat/mesa-mais-limpa`)
+- **Onde:**
+  - Ícone e Finalizar ação: `components/ui/AppIcon.vue` (ícone `sword-stone`), `domain/battle.ts` (`END_TURN`; saiu `initiativeAsked`), `components/table/PartyHud.vue` e `BattleBar.vue` (o ícone novo, `max-sm:hidden`).
+  - Tela da Mesa: `views/tables/TableView.vue` (botão do celular `mobile-end-turn`; saíram `popups`, o "Dano e cura" da barra de seleção, o aviso da iniciativa e o do dano em várias peças; barra de seleção `sm:hidden` com uma peça só).
+  - Peças e menus: `components/table/PiecesPanel.vue` (sem a aba "Na mesa" e sem os props `canControl`/`selected`; sem abas para o jogador), `domain/table-panels.ts` (`PiecesTab` sem `board`; `DEFAULT_PINNED.player` sem `battle`).
+  - Mapa e barras: `components/table/TableCanvas.vue` (sem barra de Vida e efeitos na peça; nome só ao passar o mouse; anel da vez parado), `TableTopBar.vue` (sem o "Ao vivo"), `BoardToolbar.vue` (sem os nomes e sem o `zoomPercent`).
+  - Textos: `components/tutorial/TutorialAnimation.vue` (combate: a Vida no retrato do canto) e `domain/tutorial.ts`.
+- **O quê:** os 12 itens da revisão da Mesa (repetições e excessos), aplicados todos a pedido do autor.
+  - **Finalizar ação** ganhou o ícone da espada na pedra com brilho.
+  - No computador, ele continua só ícone (HUD ou `BattleBar`).
+  - No celular, vira um botão com o nome, embaixo do mapa, em cima das ferramentas, porque o polegar alcança e o HUD do topo é pequeno.
+- **Por quê:** pedido do autor em 2026-12-24: "todos, aplique tudo num PR só"; "o botão de finalizar ação, troque por um ícone divertido de RPG"; "para celular… coloque a descrição junta do botão; apenas no computador deve ser um ícone".
+- **Impacto:**
+  - Só frontend.
+  - O padrão dos menus fixos do jogador mudou, mas quem já salvou a sua escolha continua com ela.
+  - Testes:
+    - `pieces-panel.test.ts`, `table-panels.test.ts`, `table-top-bar.test.ts` e `board-toolbar.test.ts`;
+    - `battle.test.ts` (sem `initiativeAsked`).
+
+### feat: HUD com altura ajustável e batalha mais limpa  (branch `feat/mesa-mais-limpa`)
+- **Onde:**
+  - `frontend/src/components/table/PartyHud.vue`: alça de altura, `v-model:open`, botão de finalizar a ação, `end-visible`, criaturas abertas na vez de uma criatura, frames com `p-1.5`.
+  - `frontend/src/domain/party-hud.ts`: `HUD_HEIGHT_KEY`, `HUD_HEIGHT_MIN`, `HUD_HEIGHT_STEP`, `clampHudHeight`, `readHudHeight`, `writeHudHeight`.
+  - `components/table/BattleBar.vue`: só a rodada, a vez na dica, o finalizar como ícone.
+  - `domain/battle.ts`: `battleStatus` sem "Vez de", `battleTurnLabel` novo.
+  - `views/tables/TableView.vue`: `hudOpen`, `hudEndShown`.
+  - `assets/main.css` (`.party-hud-grip`) e `domain/tutorial.ts`.
+- **O quê:**
+  - **Altura do HUD:** a lista do HUD ganhou uma alça embaixo, que funciona com o ponteiro (com captura) e com as setas do teclado (de 24 em 24 px). A altura vai de 72 px até o espaço que sobra no mapa e é lembrada em `rpgmaker.table.hud.height`. Dois toques voltam ao automático: 30vh no celular e 50vh no computador. A largura não muda.
+  - **Barra da batalha:** mostra só "Rodada N". A dica mostra "Vez de X".
+  - **Finalizar ação:** virou um botão redondo, só com o ícone, posicionado fora da lista (`absolute left-full`, alinhado ao meio do retrato da vez). Fica fora da lista porque o `overflow` dela cortaria a dica.
+  - **Quando o botão aparece:** só na sua vez. Some se o retrato sair da vista pela rolagem. O HUD avisa (`end-visible`) se o botão está à vista; quando não está (HUD recolhido, retrato escondido ou fora da vista), a `BattleBar` mostra o mesmo botão.
+- **Por quê:** pedido do autor em 2026-12-24.
+  - Pedido: "adicione um padding… deixe ajustável o tamanho… da altura que quiserem, largura não mexe" e, sobre a barra da batalha, "mostre apenas a rodada; o botão de finalizar ação no lado direito dos tokens, só o ícone, com a descrição ao passar o mouse".
+- **Impacto:**
+  - Sem backend.
+  - Testes:
+    - `party-hud.test.ts` (domínio: altura; componente: alça, finalizar, criaturas na vez, `update:open`);
+    - `battle.test.ts` (`battleStatus`, `battleTurnLabel`);
+    - `battle-panel.test.ts` (`BattleBar`).
+
+### feat: Defesa no dano, Vida de todos na mesa, dano e cura em várias peças e fichas de criaturas/NPCs ao vivo  (branch `feat/defesa-e-vida-na-mesa`)
+- **Onde:**
+  - Backend:
+    - `tables/domain/damage-defense.ts` (novo: `DAMAGE_TYPES`, `SKILL_DAMAGE_TYPES`, `DEFAULT_DAMAGE_TYPE` = FISICO, `DEFAULT_SKILL_DAMAGE_TYPE` = SOBRENATURAL, `damageAfterDefense`) e `tables/domain/piece-sync.ts` (novo: `renamedPiece`, `hpWithinMax`).
+    - `tables/board.mapper.ts` (`defensesOf`; o `TOKEN_INCLUDE` lê as Defesas da criatura, que não saem na resposta).
+    - `tables/table-combat.service.ts`: `hit` e `applySkill` descontam a Defesa antes do escudo.
+    - `tables/dto/combat-input.dto.ts` (`HitTokenDto.damageType`), `tables/dto/skill-targeting.dto.ts` e `tables/domain/skill-targeting.ts` (`targeting.damageType`), `table-play.service.ts`.
+    - `tables/table-sheet-sync.service.ts` (`pieceSaved`, `pieceRemoved`), `tables/realtime/table-events.ts` (`pieceSheetChanged`), `creatures/creatures.service.ts` e `npcs/npcs.service.ts`.
+  - Frontend:
+    - Regras: `domain/damage-defense.ts` (espelho), `domain/party-hud.ts` (`hudGroups`, `hudBars`, `readHudOpen`/`writeHudOpen`), `domain/hp-floats.ts` (`hpChange`, `hpChangeLabel`), `domain/sheet-sync.ts` (`creatureId`/`npcId` no aviso; `pieceListToReload`), `domain/skill-targeting.ts` (`damageType`), `domain/character-transfer.ts` (formato v9).
+    - Componentes: `components/table/HitControls.vue` (novo: número com − e +, atalhos 1/2/5/10, tipo do dano, Dano e Curar), `HitBar.vue` (novo: barra do modo de dano e cura), `PartyHud.vue` (novo: HUD de Vida), `TokenCombat.vue` (usa o `HitControls`; o tipo só em criaturas e NPCs), `TableCanvas.vue` (números que sobem da peça), `TokenPortrait.vue` e `character/CharacterAvatar.vue` (tamanho `xs`), `character/SkillModal.vue` ("Tipo do dano").
+    - Tela: `views/tables/TableView.vue` (`hitting`, `startHitting`, `stopHitting`, `hitMany`, `pickFromHud`, `pickTokens`, `pickedIds`; `aimTargets` serve aos dois modos; `onSheetChanged` recarrega o bestiário/NPCs do Mestre).
+    - Estilos e textos: `assets/main.css` (`.party-*`, `.hp-float`, animações `hp-float`/`hp-fade`), `domain/tutorial.ts`.
+- **O quê:**
+  - **Defesa no dano:** `POST …/tokens/:tokenId/hit` aceita `damageType` (`FISICO`, o padrão, `SOBRENATURAL` ou `IGNORA`). No dano, desconta `⌊Defesa/3⌋` da Defesa daquele tipo (nunca abaixo de 0) e só então o escudo e a Vida. A Defesa vem da criatura do bestiário (`physicalDefense`/`supernaturalDefense`) ou da ficha do NPC (a `defense` antiga vale para as duas). Personagens e criaturas avulsas não têm Defesa. A cura e o dano por turno não passam por ela.
+  - **Habilidades com alvos:** `targeting.damageType` (`FISICO` ou `SOBRENATURAL`; o padrão e as antigas = `SOBRENATURAL`; `IGNORA` não vale aqui), e o desconto é feito em cada alvo.
+  - **Sincronia:** salvar a criatura ou o NPC atualiza as peças dele em todas as mesas, com `token:updated`:
+    - nome: `renamedPiece` troca "Lobo" e "Lobo N" e deixa os nomes à mão;
+    - `maxHp`, com a Vida atual cortada pelo máximo novo (`hpWithinMax`);
+    - `dexterity`.
+  - **Avisos da sincronia:** a imagem e os Pulsos chegam pelo `token:updated`. Além disso, `sheet:changed` `{ creatureId | npcId, byUserId, fromEditor: true }` vai às mesas com peças dele e às mesas onde o dono é Mestre, para o bestiário e os NPCs da tela recarregarem. Excluir avisa do mesmo jeito.
+  - **HUD de Vida:** retratos das peças da cena sobre o mapa, sem painel. Aparecem em grupos, sem as escondidas pela névoa, com a Vida só para quem a vê (`hpVisible`). Tocar escolhe a peça e dois toques abrem a Ficha; mirando ou no modo de dano e cura, tocar põe ou tira o alvo.
+  - **Modo de dano e cura:** escolhe alvos como a mira das habilidades e aplica o golpe em todos com `Promise.allSettled` (um aviso só, se alguma falhar).
+  - **Números na peça:** sobem da peça quando a Vida + o escudo caem ou a Vida sobe. Só para quem vê a Vida, e com "reduzir movimento" só aparecem e somem.
+- **Por quê:** pedido do autor em 2026-12-24.
+  - Pedido: "faça o desconto automático da Defesa no dano", "verifique se a atualização das fichas de monstros, NPC e chefes atualizam na mesa igual o personagem" (não atualizavam: as listas do Mestre carregavam uma vez e salvar não avisava as mesas) e "mude a maneira de curar e dar dano, deixe mais dinâmica… uma aba de vida de todos os jogadores e NPC sem fundo igual um RPG… usar eles como alvo também".
+  - Escolhas dele: Física, Sobrenatural ou Ignora no dano à mão; a habilidade escolhe o seu tipo; o dano por turno não desconta; sincronia de tudo, como no personagem.
+- **Impacto:**
+  - Sem migration (o tipo da habilidade fica dentro do JSON `targeting`).
+  - Contrato:
+    - `hit` aceita `damageType` (400 se for outro valor);
+    - `targeting.damageType` opcional na entrada e sempre presente na saída;
+    - o aviso `sheet:changed` pode vir sem `characterId`;
+    - exportação `rpgmaker.character` v9 (lê v1 a v8; sem tipo = sobrenatural).
+  - Testes:
+    - backend `damage-defense.spec.ts`, `piece-sync.spec.ts`, `skill-targeting.spec.ts`, `board.mapper.spec.ts` e `test/defense-and-pieces.e2e-spec.ts` (novo);
+    - frontend `damage-defense.test.ts`, `party-hud.test.ts` (domínio e componentes, com o `HitBar`), `hp-floats.test.ts`, `sheet-sync.test.ts`, `skill-targeting.test.ts`, `token-combat.test.ts`, `sheet-panel.test.ts`, `character-transfer.test.ts`, `classes.test.ts` e `character-sheet.test.ts`.
+
+### feat!: fichas de criaturas e NPCs iguais às dos PDFs do sistema  (branch `feat/fichas-dos-pdfs`)
+- **Onde:**
+  - Banco: migration `20261231900000_fichas_dos_pdfs` (`Creature`: + `physicalDefense`, `supernaturalDefense`, `hitValue`; − `defense`, `spark`, `embers`; a `defense` antiga é copiada para as duas Defesas; `notes` = '' fora do Chefão; no JSON `Npc.sheet`, `defense` vira `physicalDefense` + `supernaturalDefense`).
+  - Backend: `creatures/domain/combat-sheet.ts` (novo, usado também pelos NPCs: `COMBAT_LIMITS`, `DEFENSE_PER_POINT` = 3, `defenseReduction`, `statOf`, `normalizeAttacks`, `normalizePulseAbilities`), `creatures/domain/creature-sheet.ts` (`KIND_RULES` com `abilities`, `abilityCost`, `storyRole`, `notes`; `notesFor`), `creature.mapper.ts`, `creatures.service.ts`, `dto/creature-input.dto.ts` (`Stat`, `CreatureAttackDto.hit`, `CreatureAbilityDto` sem `kind`, com `hit`, custos de 0 a 3), `npcs/domain/npc-sheet.ts` (`NPC_PULSES` = [0, 2, 3], `NPC_EMBER_PULSES_MAX` = 2, `npcPulses`), `npcs/dto/npc-input.dto.ts`, `tables/board.mapper.ts` (`pulseMaximums`: os Pulsos da peça vêm da criatura ou da ficha do NPC, que não sai na resposta), `tables/tables.service.ts`.
+  - Frontend: `domain/combat-sheet.ts` (espelho + `COMBAT_HINTS` com os textos dos PDFs, `hitOf`, `pulseUseProblem`, `pulseUseLabel`, `statInput`), `domain/bestiary.ts` (`KIND_RULES`, `KIND_INFO`, `abilitiesTitle`; saíram `ABILITY_INFO`, `canAddAbility`, `newAbility`), `domain/npc.ts` (`npcPulseRules`, `sheetPayload`, `validateNpcForm`), `components/bestiary/PulseAbilityEditor.vue` (no lugar do `AbilityListEditor.vue`), `AttackListEditor.vue` (Acerto), `CreatureCard.vue`, `components/table/PulseCombatView.vue` (novo: Defesas, Acerto, Pulsos, ataques e Habilidades de Pulso na mesa), `CreatureSheetView.vue`, `SheetPanel.vue`, `components/npc/NpcSheetForm.vue` e `NpcSheetView.vue`, `views/bestiary/CreatureEditView.vue`, `views/npcs/NpcEditView.vue`, `views/tables/TableView.vue` (`creatureAbility(token, ability, upgrade)`; `updateToken` devolve se salvou), `components/ui/BaseInput.vue` (`nullable`: o número opcional vazio fica vazio, não 0), `domain/tutorial.ts`.
+- **O quê:** as fichas seguem os 5 PDFs do autor (Monstros, Mini-Chefes, Chefões/Inteligentes, NPCs Secundários e Importantes). Combate comum: Vitalidade, Defesa Física, Defesa Sobrenatural, Movimento, Valor de Acerto e ataques `{ name, hit, damage, effect }` (`hit` nulo = usa o Valor de Acerto). Habilidade de Pulso `{ name, hit, effect, cost, upgradeCost, upgrade }`: Mini-chefe 1 (custo 1, sem aprimoramento); Chefão até 3 (custo de 1 aos Pulsos; aprimoramento só com Pulso de Brasa, custo de 1 aos Pulsos de Brasa); NPC Importante igual ao Chefão, com Pulso 0, 2 ou 3 e Pulso de Brasa 0 a 2. Habilidades antigas (com `kind`) são lidas: `CENTELHA` sai, `PULSO_BRASA` vira o aprimoramento da habilidade de Pulso seguinte. Na mesa, Usar soma o `cost` em `pulsesUsed` e Aprimorar soma também o `upgradeCost` em `emberPulsesUsed`; a rolagem/chat leva o custo e o Acerto. A redução de dano da Defesa é só mostrada (o dano da aba Combate não a aplica sozinho).
+- **Por quê:** pedido do autor em 2026-12-24 ("atualizar essas fichas e deixar exatamente como essas"). Decisões dele: tirar Centelha, Brasa e as habilidades com Centelha do Chefão; tirar as Notas do Mestre do Monstro e do Mini-chefe; manter a DES (iniciativa), a imagem e a categoria do NPC; copiar a Defesa antiga para as duas.
+- **Impacto:** migration com perda: `Creature.spark`, `Creature.embers` e as notas de Monstros e Mini-chefes são apagadas (o `deploy/export.sh` guarda a cópia antes). Contrato: `defense`, `spark` e `embers` saem de `/creatures` e `defense` de `/npcs` (o `ValidationPipe` com `whitelist` descarta quem ainda mandar); entram `physicalDefense`, `supernaturalDefense`, `hitValue` (e `pulses`, `emberPulses`, `abilities` nos NPCs); `abilities[].kind` sai. A peça de NPC Importante passa a ter `pulses`/`emberPulses`. Testes: `combat-sheet.spec.ts`, `creature-sheet.spec.ts`, `npc-sheet.spec.ts`, `board.mapper.spec.ts`, `test/creatures.e2e-spec.ts`, `test/npcs.e2e-spec.ts`; frontend `combat-sheet.test.ts`, `bestiary.test.ts`, `npc.test.ts`, `sheet-panel.test.ts`, `gallery-cards.test.ts`, `base-components.test.ts`.
+
+### feat: efeito do uso aprimorado nas habilidades com alvos  (branch `feat/efeito-do-aprimoramento`)
+- **Onde:** backend `tables/domain/skill-targeting.ts` (`SkillTargeting.upgradeEffect`, `skillTargetUse`), `tables/dto/skill-targeting.dto.ts` (`upgradeEffect`), `table-play.service.ts` (`useSkill`); frontend `domain/skill-targeting.ts` (espelho: `readSkillTargeting`, `skillTargetUse`, `targetingError`, `targetingPayload`, `targetingSummary`), `components/character/SkillModal.vue`, `components/table/SheetSkillsTab.vue`, `views/tables/TableView.vue`, `domain/character-transfer.ts` (formato v8), `domain/tutorial.ts`.
+- **O quê:** o `targeting` (JSON em `Skill` e `CharacterSkill`) ganha `upgradeEffect`: o efeito posto nos alvos quando a habilidade é usada **aprimorada** (`upgrade: true`, só com Brasa). `null` = o aprimorado põe o mesmo `effect`. `skillTargetUse(targeting, upgrade)` diz o que cada uso faz (`{ roll, effect }`): o aprimorado troca o efeito; um uso sem dado nem efeito devolve `null` (o normal de uma habilidade que só tem efeito aprimorada rola sem alvos: o servidor responde 400 "Esta habilidade só tem alvos quando aprimorada" se vierem alvos, e a tela não entra na mira). O `roll` (Dano/Cura) é o mesmo nos dois usos; o dado do aprimorado continua vindo do texto do aprimoramento (`skillUseFormula`). No editor, a chave "Outro efeito ao aprimorar" aparece só com Brasa (`showCosts`) e o texto do aprimoramento preenchido; ligada, começa da cópia do efeito de cima. Fora do RPG Maker, `targetingPayload` não leva o `upgradeEffect`. A mira mostra o resumo do uso escolhido e "(aprimorada)" no nome. Exportação v8 (lê v1–v7; nos v7, `upgradeEffect` = `null`).
+- **Por quê:** pedido do autor em 2026-12-14: "como configuramos o aprimoramento no alvo na mira? Na habilidade não configuramos o aprimoramento do efeito". Ele escolheu configurar na própria habilidade (não na hora da mira), para a batalha continuar rápida.
+- **Impacto:** sem migration (campo novo dentro do JSON; os guardados sem ele leem `upgradeEffect: null`). Contrato: `targeting.upgradeEffect` opcional na entrada e sempre presente na saída (`null` sem ele). Testes: `skill-targeting.spec.ts` (normalização e `skillTargetUse`), `test/skill-targeting.e2e-spec.ts` (uso normal × aprimorado, efeito só no aprimorado, cópia de classe), `skill-targeting.test.ts`, `character-sheet.test.ts` (`SkillModal`), `character-transfer.test.ts` (v8 e leitura do v7), `classes.test.ts`.
+
+---
+
 ## [2.3.0] — 2026-12-14
 
 ### docs: versão 2.3.0  (branch `docs/versao-2.3.0`)

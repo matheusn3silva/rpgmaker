@@ -1,3 +1,4 @@
+import { DEFAULT_SKILL_DAMAGE_TYPE, isSkillDamageType, type SkillDamageType } from './damage-defense'
 import { normalizeEffect, type EffectInput, type TokenEffect } from './token-effects'
 
 /**
@@ -10,6 +11,11 @@ import { normalizeEffect, type EffectInput, type TokenEffect } from './token-eff
  *   `NENHUM` só mostra a rolagem, como antes.
  * - **effect:** efeito pronto posto em cada alvo (o mesmo formulário da aba Combate: ícone,
  *   duração, dano/cura por turno, "Perde a vez"…). `null` = nenhum.
+ * - **upgradeEffect:** o efeito do uso **aprimorado** (com Brasa, só no RPG Maker), quando ele é
+ *   diferente: mais turnos, mais dano por turno, "Perde a vez"… `null` = o aprimorado põe o mesmo
+ *   `effect` (pedido do autor em 2026-12-14: "na habilidade não configuramos o aprimoramento do efeito").
+ * - **damageType:** com `DANO`, qual Defesa dos alvos desconta (`FISICO` ou `SOBRENATURAL`, o padrão:
+ *   as habilidades vêm da Centelha; `domain/damage-defense.ts`). Sem `DANO`, não importa.
  * - `null` (sem alvos) = a habilidade funciona como antes: só a rolagem no chat. A passiva nunca
  *   tem alvos (não é usada na mesa).
  */
@@ -26,6 +32,17 @@ export type SkillEffect = Omit<TokenEffect, 'id'>
 export interface SkillTargeting {
   roll: SkillTargetRoll
   effect: SkillEffect | null
+  /** Efeito do uso aprimorado (`null` = o mesmo `effect`). */
+  upgradeEffect: SkillEffect | null
+  /** Com `DANO`: a Defesa dos alvos que desconta. */
+  damageType: SkillDamageType
+}
+
+/** O que um uso faz nos alvos: o dado, o tipo do dano e o efeito daquele uso (normal ou aprimorado). */
+export interface SkillTargetUse {
+  roll: SkillTargetRoll
+  damageType: SkillDamageType
+  effect: SkillEffect | null
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -34,15 +51,33 @@ const isTargetRoll = (value: unknown): value is SkillTargetRoll => (SKILL_TARGET
 
 /**
  * Alvos no formato guardado (lê o banco e limpa o que vem da tela). `type` = tipo da habilidade:
- * a passiva não tem alvos. Sem dano/cura e sem efeito, não há o que fazer nos alvos: `null`.
+ * a passiva não tem alvos. Sem dano/cura e sem efeito (nem no aprimorado), não há o que fazer nos
+ * alvos: `null`.
  */
 export function normalizeSkillTargeting(input: unknown, type?: string): SkillTargeting | null {
   if (type === 'PASSIVA' || !isRecord(input)) return null
   const roll = isTargetRoll(input.roll) ? input.roll : 'NENHUM'
-  const raw = input.effect
-  const effect = isRecord(raw) && typeof raw.name === 'string' && raw.name.trim() !== '' ? withoutId(normalizeEffect('', raw as unknown as EffectInput)) : null
-  if (roll === 'NENHUM' && !effect) return null
-  return { roll, effect }
+  const effect = readEffect(input.effect)
+  const upgradeEffect = readEffect(input.upgradeEffect)
+  if (roll === 'NENHUM' && !effect && !upgradeEffect) return null
+  const damageType = isSkillDamageType(input.damageType) ? input.damageType : DEFAULT_SKILL_DAMAGE_TYPE
+  return { roll, effect, upgradeEffect, damageType }
+}
+
+/**
+ * O que o uso faz nos alvos: o aprimorado põe o `upgradeEffect` (se houver), senão o mesmo efeito.
+ * `null` = esse uso não tem o que fazer nos alvos (rola como uma habilidade sem alvos): é o caso
+ * do uso normal de uma habilidade que só tem efeito quando aprimorada.
+ */
+export function skillTargetUse(targeting: SkillTargeting | null, upgrade: boolean): SkillTargetUse | null {
+  if (!targeting) return null
+  const effect = upgrade && targeting.upgradeEffect ? targeting.upgradeEffect : targeting.effect
+  if (targeting.roll === 'NENHUM' && !effect) return null
+  return { roll: targeting.roll, damageType: targeting.damageType ?? DEFAULT_SKILL_DAMAGE_TYPE, effect }
+}
+
+function readEffect(raw: unknown): SkillEffect | null {
+  return isRecord(raw) && typeof raw.name === 'string' && raw.name.trim() !== '' ? withoutId(normalizeEffect('', raw as unknown as EffectInput)) : null
 }
 
 function withoutId({ id: _id, ...effect }: TokenEffect): SkillEffect {

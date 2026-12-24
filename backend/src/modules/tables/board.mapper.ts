@@ -3,6 +3,8 @@ import { clampTokenSize, clampVision, currentResource } from './domain/board-rul
 import { readFog } from './domain/scene-rules'
 import { readWalls } from './domain/walls'
 import { clampUses } from '../creatures/domain/creature-sheet'
+import { npcSheetOf } from '../npcs/domain/npc-sheet'
+import { NO_DEFENSES, type Defenses } from './domain/damage-defense'
 import { effectModifiers, modifiedMax, readEffects } from './domain/token-effects'
 import { hasPart, readBaseParts, readLifeField, sheetMaxLife } from '../systems/domain/base-parts'
 import { readSheetFields, readSheetValues } from '../systems/domain/sheet-template'
@@ -23,12 +25,38 @@ export const TOKEN_INCLUDE = {
     },
   },
   /** Do bestiário, só o que todos podem ver (a ficha e as notas ficam com o Mestre). */
-  creature: { select: { id: true, imageUrl: true, pulses: true, emberPulses: true } },
-  /** NPC do Mestre: só a imagem (a ficha fica com ele, em /npcs). */
-  npc: { select: { id: true, imageUrl: true } },
+  creature: { select: { id: true, imageUrl: true, pulses: true, emberPulses: true, physicalDefense: true, supernaturalDefense: true } },
+  /** NPC do Mestre: a imagem e, da ficha, só os usos de Pulso (a ficha fica com ele, em /npcs). */
+  npc: { select: { id: true, imageUrl: true, sheet: true } },
 } satisfies Prisma.TableTokenInclude
 
 export type TokenRow = Prisma.TableTokenGetPayload<{ include: typeof TOKEN_INCLUDE }>
+
+/**
+ * Usos de Pulso e de Pulso de Brasa por combate da peça: os da criatura do bestiário ou os do
+ * NPC Importante (0 = não tem).
+ */
+export function pulseMaximums(row: Pick<TokenRow, 'creature' | 'npc'>): { pulses: number; emberPulses: number } {
+  if (row.creature) return { pulses: row.creature.pulses, emberPulses: row.creature.emberPulses }
+  if (row.npc) {
+    const sheet = npcSheetOf(row.npc.sheet)
+    return { pulses: sheet.pulses, emberPulses: sheet.emberPulses }
+  }
+  return { pulses: 0, emberPulses: 0 }
+}
+
+/**
+ * As Defesas da peça (só o servidor usa, no desconto do dano; não vão para a resposta): as da
+ * criatura do bestiário ou as da ficha do NPC. Personagens e criaturas avulsas não têm.
+ */
+export function defensesOf(row: Pick<TokenRow, 'creature' | 'npc'>): Defenses {
+  if (row.creature) return { physical: row.creature.physicalDefense, supernatural: row.creature.supernaturalDefense }
+  if (row.npc) {
+    const sheet = npcSheetOf(row.npc.sheet)
+    return { physical: sheet.physicalDefense, supernatural: sheet.supernaturalDefense }
+  }
+  return NO_DEFENSES
+}
 
 /** Vida padrão de uma criatura sem Vida informada. */
 export const DEFAULT_CREATURE_HP = 10
@@ -76,6 +104,7 @@ export function tokenName(row: { clone: boolean; name: string | null; character:
  */
 export function toBoardToken(row: TokenRow) {
   const { maxHp, maxSpark, maxEmbers } = tokenMaximums(row)
+  const pulseMax = pulseMaximums(row)
   // A ficha do sistema (valores secretos) e a forma dele servem só para os máximos
   const { status: _status, systemSheet: _sheet, system: _system, ...character } = row.character ?? { status: null, systemSheet: null, system: null }
   return {
@@ -108,9 +137,10 @@ export function toBoardToken(row: TokenRow) {
     creature: row.creature ? { id: row.creature.id, imageUrl: row.creature.imageUrl } : null,
     /** NPC do Mestre de onde a peça saiu (`null` = não é NPC, ou o NPC foi excluído). */
     npc: row.npc ? { id: row.npc.id, imageUrl: row.npc.imageUrl } : null,
-    /** Usos de Pulso neste combate (só criaturas do bestiário com Pulso). */
-    pulses: row.creature?.pulses ? { used: clampUses(row.pulsesUsed, row.creature.pulses), max: row.creature.pulses } : null,
-    emberPulses: row.creature?.emberPulses ? { used: clampUses(row.emberPulsesUsed, row.creature.emberPulses), max: row.creature.emberPulses } : null,
+    // A ficha do NPC (sheet) não vai para a peça: só os usos de Pulso abaixo
+    /** Usos de Pulso neste combate (criaturas do bestiário e NPCs Importantes com Pulso). */
+    pulses: pulseMax.pulses ? { used: clampUses(row.pulsesUsed, pulseMax.pulses), max: pulseMax.pulses } : null,
+    emberPulses: pulseMax.emberPulses ? { used: clampUses(row.emberPulsesUsed, pulseMax.emberPulses), max: pulseMax.emberPulses } : null,
     /** Escudo: absorve o dano antes da Vida. */
     shield: Math.max(row.shield, 0),
     /** Efeitos (buffs/debuffs); os máximos acima já somam os modificadores. */

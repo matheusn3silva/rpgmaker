@@ -1,7 +1,7 @@
 <template>
   <!--
-    Combate da peça (aba Combate da Ficha): dano/cura (o escudo absorve primeiro), escudo
-    e efeitos. Desde 2026-12-13 (decisão do autor) qualquer pessoa da mesa dá dano, cura e
+    Combate da peça (aba Combate da Ficha): dano/cura (a Defesa do tipo desconta, depois o escudo
+    absorve), escudo e efeitos. Desde 2026-12-13 (decisão do autor) qualquer pessoa da mesa dá dano, cura e
     efeitos em qualquer peça; o escudo continua com quem controla a peça. Os efeitos são
     ícones: a dica mostra "Nome - N turnos" e tocar abre os detalhes, com "Tirar".
   -->
@@ -24,27 +24,28 @@
       </template>
     </div>
 
+    <!--
+      Batalha (Mestre; desde 2026-12-24 o painel Batalha saiu): tirar a peça da fila ou pôr uma que
+      chegou depois (ela rola a iniciativa para entrar). A ordem muda arrastando os retratos na Vida.
+    -->
+    <div v-if="battle" class="vtt-card flex items-center gap-2 p-2.5 text-sm" data-testid="token-battle">
+      <AppIcon name="swords" :size="18" class="shrink-0 text-accent" />
+      <p class="flex-1 font-semibold text-fg">{{ battle === 'in' ? 'Na batalha' : 'Fora da batalha' }}</p>
+      <BaseButton
+        :variant="battle === 'in' ? 'danger-ghost' : 'secondary'"
+        size="sm"
+        :disabled="busy"
+        data-testid="token-battle-toggle"
+        @click="$emit('battle', battle !== 'in')"
+      >
+        {{ battle === 'in' ? 'Tirar da batalha' : 'Pôr na batalha' }}
+      </BaseButton>
+    </div>
+
     <!-- Peça morta: sem dano, cura nem escudo até o Mestre reviver -->
     <div v-if="canHit" class="vtt-card space-y-3 p-2.5">
-      <form class="flex items-center gap-2" aria-label="Dano ou cura" @submit.prevent="hit('DANO')">
-        <input
-          v-model="amount"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          :max="EFFECT_LIMITS.amount"
-          placeholder="0"
-          class="w-20 rounded-md border border-line bg-surface px-2 py-1 text-center text-base text-fg tabular-nums focus:border-accent focus:outline-none sm:text-sm"
-          aria-label="Quantos pontos de dano ou cura"
-          data-testid="hit-amount"
-        />
-        <BaseButton type="submit" variant="danger" size="sm" :disabled="value === null || busy" title="O escudo absorve primeiro">
-          <AppIcon name="swords" :size="14" /> Dano
-        </BaseButton>
-        <BaseButton variant="secondary" size="sm" :disabled="value === null || busy" data-testid="hit-heal" @click="hit('CURA')">
-          <AppIcon name="heart" :size="14" /> Cura
-        </BaseButton>
-      </form>
+      <!-- Personagens não têm Defesa: o tipo do dano só aparece em criaturas e NPCs -->
+      <HitControls :busy="busy" :show-type="!token.character" @hit="(input) => $emit('hit', input)" />
 
       <div v-if="canControl && showHp" class="flex items-center gap-2" data-testid="shield-row">
         <AppIcon name="shield" :size="18" class="shrink-0 text-shield" />
@@ -132,6 +133,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import EffectBadge from './EffectBadge.vue'
 import EffectForm from './EffectForm.vue'
 import EffectList from './EffectList.vue'
+import HitControls from './HitControls.vue'
 import {
   EFFECT_KIND_LABELS,
   EFFECT_LIMITS,
@@ -140,7 +142,6 @@ import {
   effectFromForm,
   effectPayload,
   emptyEffect,
-  hitAmount,
 } from '@/domain/token-effects'
 import type { BoardToken, EffectInput, TokenHitInput } from '@/types/table.types'
 
@@ -152,11 +153,15 @@ const props = defineProps<{
   showHp: boolean
   /** O Mestre decide se a peça sem Vida morreu. */
   isMaster?: boolean
+  /** (Mestre, com uma batalha na cena) A peça está na fila ou fora dela; `null` = sem batalha. */
+  battle?: 'in' | 'out' | null
   busy?: boolean
 }>()
 const emit = defineEmits<{
   /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
   death: [dead: boolean]
+  /** (Mestre) Pôr na batalha (`true`) ou tirar dela (`false`). */
+  battle: [join: boolean]
   hit: [input: TokenHitInput]
   shield: [value: number]
   'add-effect': [input: EffectInput]
@@ -165,14 +170,6 @@ const emit = defineEmits<{
 
 // ── Dano / cura: qualquer pessoa da mesa (com a Vida escondida, também: o servidor aplica) ──
 const canHit = computed(() => !props.token.dead && (props.token.maxHp > 0 || !props.showHp))
-const amount = ref<number | string>('')
-const value = computed(() => hitAmount(amount.value))
-
-function hit(kind: TokenHitInput['kind']) {
-  if (value.value === null) return
-  emit('hit', { kind, amount: value.value })
-  amount.value = ''
-}
 
 // ── Escudo ──
 function setShield(next: number) {

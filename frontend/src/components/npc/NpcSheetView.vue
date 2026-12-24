@@ -1,7 +1,8 @@
 <template>
   <!--
-    Ficha de NPC (leitura; só o Mestre). Na mesa, os ataques rolam o dano. Fora do RPG Maker, no
-    lugar da ficha do PDF vem a ficha de NPC do sistema (Atributos e Perícias rolam o teste).
+    Ficha de NPC (leitura; só o Mestre). Na mesa, os ataques rolam o dano e o NPC Importante usa as
+    Habilidades de Pulso. Fora do RPG Maker, no lugar da ficha do PDF vem a ficha de NPC do sistema
+    (Atributos e Perícias rolam o teste).
   -->
   <div class="space-y-4">
     <div class="flex flex-wrap items-center gap-2">
@@ -84,35 +85,24 @@
     </section>
 
     <section v-if="npc.hooks.length && pdf">
-      <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Ganchos com os jogadores</h3>
+      <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Ganchos</h3>
       <ul class="space-y-1 text-sm">
         <li v-for="(h, i) in npc.hooks" :key="i"><strong class="text-fg">{{ h.character || '—' }}</strong><span v-if="h.hook" class="text-fg-muted"> — {{ h.hook }}</span></li>
       </ul>
     </section>
 
-    <section v-if="npc.attacks.length">
-      <h3 class="mb-1 text-xs tracking-wider text-fg-faint uppercase">Ataques</h3>
-      <ul class="space-y-1.5">
-        <li v-for="(a, i) in npc.attacks" :key="i">
-          <component
-            :is="rollable && formulaIn(a.damage) ? 'button' : 'div'"
-            :type="rollable && formulaIn(a.damage) ? 'button' : undefined"
-            class="flex w-full items-start gap-2 rounded-md border border-line px-2.5 py-1.5 text-left text-sm"
-            :class="rollable && formulaIn(a.damage) && 'hover:border-accent hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60'"
-            :disabled="rollable && formulaIn(a.damage) ? busy : undefined"
-            :title="rollable && formulaIn(a.damage) ? `Rolar ${formulaIn(a.damage)}` : undefined"
-            @click="rollable && formulaIn(a.damage) && $emit('attack', a)"
-          >
-            <AppIcon v-if="rollable && formulaIn(a.damage)" name="dice" :size="15" class="mt-0.5 shrink-0 text-accent" />
-            <span class="min-w-0 flex-1">
-              <strong class="text-fg">{{ a.name }}</strong>
-              <span v-if="a.damage" class="text-fg-muted"> — {{ a.damage }}</span>
-              <span v-if="a.effect" class="block text-xs text-fg-muted">{{ a.effect }}</span>
-            </span>
-          </component>
-        </li>
-      </ul>
-    </section>
+    <!-- Combate: Defesas, Movimento, Valor de Acerto, Pulsos, ataques e Habilidades de Pulso -->
+    <PulseCombatView
+      v-if="hasCombat"
+      :sheet="combat"
+      :token="token"
+      :busy="busy"
+      :rollable="rollable"
+      data-testid="npc-combat-view"
+      @attack="(a) => $emit('attack', a)"
+      @ability="(a, upgrade) => $emit('ability', a, upgrade)"
+      @reset-pulses="$emit('reset-pulses')"
+    />
 
     <p v-if="empty" class="text-sm text-fg-muted">Ficha de NPC ainda vazia.</p>
   </div>
@@ -123,11 +113,12 @@ import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import SheetListRows from '@/components/system/SheetListRows.vue'
 import BaseBadge from '@/components/ui/BaseBadge.vue'
-import { formulaIn } from '@/domain/bestiary'
+import PulseCombatView from '@/components/table/PulseCombatView.vue'
 import { CATEGORY_INFO, IMPORTANCE_INFO, npcCategory, RELATION_INFO, usesPdfSheet } from '@/domain/npc'
 import { displayValue, isRollable, sheetContext, sheetSections } from '@/domain/system-sheet'
-import type { Npc, NpcSheet } from '@/types/npc.types'
+import type { Npc, NpcAbility, NpcSheet } from '@/types/npc.types'
 import type { SavedSheetField } from '@/types/system.types'
+import type { BoardToken } from '@/types/table.types'
 
 const props = defineProps<{
   /** A ficha de NPC; com os dados do NPC, mostra também ocupação, personalidade e os números. */
@@ -139,9 +130,14 @@ const props = defineProps<{
   busy?: boolean
   /** Painel estreito (uma coluna). */
   compact?: boolean
+  /** Na mesa: a peça (os usos de Pulso do NPC Importante). */
+  token?: BoardToken | null
 }>()
 defineEmits<{
   attack: [attack: NpcSheet['attacks'][number]]
+  /** Habilidade de Pulso do NPC Importante (`upgrade` = com Pulso de Brasa). */
+  ability: [ability: NpcAbility, upgrade: boolean]
+  'reset-pulses': []
   'roll-field': [fieldId: string]
   /** Coluna Rolagem de uma linha da Lista. */
   'roll-list': [fieldId: string, row: number, column: string]
@@ -158,13 +154,30 @@ const context = computed(() => sheetContext(props.fields ?? [], values.value))
 /** Com seções, a ordem do dono; sem seções, os grupos por tipo. */
 const systemSections = computed(() => (pdf.value ? [] : sheetSections(props.fields ?? [])))
 
-const numbers = computed(() =>
-  [
-    { label: 'Defesa', value: pdf.value ? props.npc.defense : null },
-    { label: 'Movimento', value: props.npc.movement ?? null },
-    { label: 'DES', value: pdf.value ? (props.npc.dexterity ?? null) : null },
-  ].filter((n) => n.value !== null),
-)
+/** A DES (a Vida aparece na barra da peça; o Movimento vai junto do combate). */
+const numbers = computed(() => [{ label: 'DES', value: pdf.value ? (props.npc.dexterity ?? null) : null }].filter((n) => n.value !== null))
+
+/** O combate da ficha: Defesas, Acerto e Pulso só na ficha do PDF (o Pulso, só no Importante). */
+const combat = computed(() => ({
+  physicalDefense: pdf.value ? props.npc.physicalDefense : null,
+  supernaturalDefense: pdf.value ? props.npc.supernaturalDefense : null,
+  movement: props.npc.movement ?? null,
+  hitValue: pdf.value ? props.npc.hitValue : null,
+  attacks: props.npc.attacks,
+  abilities: pdf.value && props.npc.importance === 'IMPORTANTE' ? props.npc.abilities : [],
+}))
+const hasCombat = computed(() => {
+  const c = combat.value
+  return (
+    c.physicalDefense !== null ||
+    c.supernaturalDefense !== null ||
+    c.movement !== null ||
+    c.hitValue !== null ||
+    c.attacks.length > 0 ||
+    c.abilities.length > 0 ||
+    !!(props.token?.pulses || props.token?.emberPulses)
+  )
+})
 
 const texts = computed(() =>
   [
@@ -173,7 +186,7 @@ const texts = computed(() =>
     { label: 'Aparência', value: props.npc.appearance, wide: false, always: false },
     { label: 'Motivação', value: props.npc.motivation, wide: false, always: false },
     { label: 'Papel na história', value: props.npc.storyRole, wide: false, always: false },
-    { label: 'Arco / evolução prevista', value: props.npc.arc, wide: false, always: false },
+    { label: 'Arco / Evolução prevista', value: props.npc.arc, wide: false, always: false },
     { label: 'Histórico relevante', value: props.npc.background, wide: true, always: false },
     { label: 'Notas do Mestre', value: props.npc.notes, wide: true, always: true },
   ].filter((f) => f.value && (f.always || pdf.value)),
@@ -185,6 +198,6 @@ const empty = computed(
     !(pdf.value && (props.npc.secrets.length || props.npc.connections.length || props.npc.hooks.length)) &&
     !numbers.value.length &&
     !systemSections.value.length &&
-    !props.npc.attacks.length,
+    !hasCombat.value,
 )
 </script>

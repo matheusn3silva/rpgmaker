@@ -6,6 +6,69 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## 2.4.0 — 24/12/2026
+
+A Vida de todos no canto da mesa, com a batalha na ordem da fila; dano e cura em várias peças com a Defesa descontando sozinha; fichas de criaturas e NPCs iguais às do livro, atualizadas na hora na mesa; uma mesa mais limpa; e um efeito diferente ao aprimorar uma habilidade.
+
+**A batalha nos retratos da Vida**
+- Na batalha, os retratos do canto do mapa ficam na **ordem da fila**: de cima para baixo, você vê de quem é a vez e quem vem depois. Quem não está na batalha fica embaixo, em **Fora da batalha** (toque para abrir). Quando a batalha acaba, os retratos voltam aos grupos de sempre.
+- Enquanto todos rolam a iniciativa, o resultado aparece no retrato de quem já rolou, e quem falta fica com um dado apagado.
+- O painel **Batalha** saiu, e o atalho **B** com ele: tudo fica nos retratos e na barra da rodada.
+- **Para o Mestre:**
+  - Para começar, toque em **Batalha**, ao lado de **Vida**: as peças vivas já vêm marcadas com um ✓, no mapa e nos retratos. Toque para tirar ou pôr e depois em **Rolar iniciativa**.
+  - Toque na **Rodada** para abrir o menu da batalha: **Passar rodada** (ou **Definir a ordem agora**, enquanto rolam a iniciativa) e **Finalizar batalha**.
+  - Para mudar a ordem, arraste o retrato para cima ou para baixo. No celular, arraste pela alça da direita.
+  - Para tirar uma peça da batalha, ou pôr uma que chegou depois, abra a Ficha dela na aba **Combate**.
+- O botão **Dano e cura** ganhou o ícone de mira (as espadas ficaram com a Batalha).
+
+**Vida de todos na mesa e dano e cura mais rápidos**
+- No canto de cima do mapa ficam os retratos de todas as peças da cena, com a **Vida** (e o escudo) e a **Centelha**, sem painel por trás, como num jogo. Eles vêm em grupos: **Personagens** (os seus primeiro), **NPCs** e **Criaturas** (estas ficam recolhidas até você abrir). Toque num retrato para escolher a peça; dois toques abrem a Ficha. O botão **Vida** recolhe ou mostra os retratos. A Vida dos monstros e dos NPCs continua aparecendo só para o Mestre.
+- Novo **Dano e cura** (ao lado de **Vida**): toque nos alvos, no mapa ou nos retratos, escolha o número e toque em **Dano** ou **Curar**. O golpe vai para todos de uma vez, e os alvos continuam escolhidos para o próximo.
+- O número ficou mais rápido de pôr: atalhos **1**, **2**, **5** e **10**, além de **−** e **+**. Isso vale também na aba Combate da Ficha.
+- Os retratos também servem para escolher os alvos das **habilidades com alvos**, não só o mapa.
+- Quando uma peça leva dano ou cura, o número sobe dela no mapa (**−5** em vermelho, **+3** em verde).
+- A lista de retratos ganhou mais espaço em volta de cada um e uma **alça embaixo** para mudar a altura (em telas grandes, cabem todos). Dois toques na alça voltam à altura automática.
+
+**Batalha mais limpa**
+- A barra da batalha mostra só a **Rodada**. De quem é a vez aparece ao parar o mouse nela e no contorno dourado do retrato, no canto do mapa.
+- **Finalizar ação** ganhou um ícone de RPG: a **espada na pedra**. No computador, é só o ícone, à direita do seu retrato na sua vez (o nome aparece ao parar o mouse; com os retratos recolhidos, ele fica na barra da batalha). No celular, aparece com o nome embaixo do mapa, em cima das ferramentas, perto do polegar.
+
+**Mesa mais limpa, para não distrair**
+- A peça no mapa ficou só com o retrato: a barra de Vida e os ícones dos efeitos saíram dela e ficam nos retratos do canto do mapa e na Ficha. O nome aparece ao passar o mouse.
+- O anel de quem está na vez não pisca mais.
+- Com o chat fechado, a rolagem aparece só com os dados no meio da mesa (saiu o aviso repetido no canto).
+- Saíram os avisos repetidos: "Role a iniciativa" (o botão da barra da batalha já pede) e o aviso depois de dar dano e cura em várias peças.
+- A barra de cima não mostra mais "Ao vivo" o tempo todo: só "Conectando…" quando a conexão cai.
+- As ferramentas do mapa ficaram só com os ícones (o nome aparece ao parar o mouse), sem o "100%" do zoom.
+- "Selecionar várias" aparece só no celular (no computador, use o Ctrl). O "Dano e cura" fica só ao lado de **Vida**.
+- O painel **Peças** perdeu a aba **Na mesa** (os retratos do canto já mostram as peças da cena).
+
+**A Defesa desconta o dano sozinha**
+- Ao dar dano numa criatura ou num NPC, escolha o tipo: **Física** (golpes e armas), **Sobrenatural** (magia, sombras e elementos) ou **Ignora** (sem Defesa). A mesa desconta a Defesa daquele tipo (a cada 3 pontos, 1 de dano a menos); depois o escudo absorve e o resto sai da Vida. Os personagens não têm Defesa, então o dano neles entra inteiro.
+- A cura e o dano por turno dos efeitos não passam pela Defesa.
+- Nas **habilidades com alvos** que tiram Vida, escolha o **Tipo do dano**: **Física** ou **Sobrenatural**. As habilidades que já existiam ficam como **Sobrenatural**. O arquivo exportado do personagem leva o tipo junto (os arquivos antigos continuam abrindo).
+
+**Fichas de criaturas e NPCs atualizam na mesa**
+- Ao salvar uma criatura do bestiário ou um NPC, as peças dele que já estão na mesa mudam na hora, como já acontecia com os personagens. Mudam o nome ("Lobo 2" vira "Lobisomem 2"), a Vitalidade máxima (a Vida atual não passa da nova), a DES, a imagem e os Pulsos. A Defesa nova vale já no próximo golpe, e a Ficha aberta do Mestre também se atualiza.
+
+**Fichas de criaturas e NPCs iguais às do sistema**
+- As fichas do **Bestiário** (Monstro comum, Mini-chefe e Chefão / Inteligente) e dos **NPCs** (Secundário e Importante) agora seguem as fichas oficiais do RPG Maker.
+- A **Defesa** virou duas: **Defesa Física** (golpes, armas, quedas) e **Defesa Sobrenatural** (magia, sombras, fogo, veneno, raio…). A cada 3 pontos de Defesa, a criatura sofre 1 de dano a menos daquele tipo; a ficha mostra quanto ("−3 de dano"). As criaturas e NPCs que já tinham Defesa ficaram com o mesmo valor nas duas.
+- Novo **Valor de Acerto**: o número usado por padrão em qualquer ataque ou habilidade que precise rolar para acertar. Cada ataque pode ter um **Acerto** próprio (deixe em branco para usar o padrão), e o Acerto aparece no chat junto com o dano.
+- **Habilidades de Pulso**: o Mini-chefe tem 1 (custa 1 Pulso). O Chefão tem até 3, cada uma com o seu **custo em Pulso** e, se ele tiver Pulso de Brasa, o **Aprimoramento com Pulso de Brasa** (um reforço usado junto com a habilidade, não outra habilidade). Na mesa, **Usar** gasta os Pulsos do custo e **Aprimorar** gasta também o Pulso de Brasa.
+- O **NPC Importante** que luta ganhou **Pulso** (2 ou 3 usos), **Pulso de Brasa** e até 3 Habilidades de Pulso, como o Chefão. O NPC Secundário continua sem Pulso.
+- Saíram do Chefão a **Centelha**, a **Brasa** e as habilidades com Centelha (as fichas do sistema não têm). As **Notas do Mestre** ficam só no Chefão (e nos NPCs); as notas antigas de Monstros e Mini-chefes foram apagadas.
+- Nos **Efeitos especiais**, a Corrosão virou duas: **Corrosão (Física)** e **Corrosão (Sobrenatural)**.
+- Continuam como antes: a **DES** (iniciativa), a **imagem** e a **categoria** dos NPCs.
+
+**Efeito diferente ao aprimorar uma habilidade**
+- Na habilidade com alvos e aprimoramento (Brasa), a parte **Alvos na mesa** ganhou a chave **Outro efeito ao aprimorar**. Ela abre uma cópia do efeito para você mudar o que quiser no aprimorado: mais turnos, mais dano por turno, **Perde a vez**… Sem a chave, o aprimorado põe o mesmo efeito, como antes.
+- O efeito pode existir só no aprimorado (por exemplo, a habilidade só atordoa quando você gasta Brasa). Nesse caso, o **Usar** comum rola sem pedir alvos, e o **Aprimorar** pede as peças.
+- O editor mostra também o dado do aprimorado ("Aprimorada, rola 2d8"), e o resumo da habilidade na ficha mostra o efeito aprimorado. Na mira, a barra diz que a habilidade está aprimorada.
+- Vale para as habilidades do personagem e das classes, e o arquivo exportado do personagem leva o efeito aprimorado junto (os arquivos antigos continuam abrindo).
+
+---
+
 ## 2.3.0 — 14/12/2026
 
 Habilidades com alvos (dano, cura e efeito em várias peças de uma vez), o efeito que faz perder a vez na batalha e o fundo animado com runas, dados e mapas.

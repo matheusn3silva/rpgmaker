@@ -173,8 +173,10 @@
           :can-control="canControl"
           :show-hp="showHp"
           :is-master="isMaster"
+          :battle="battle"
           :busy="combatBusy"
           @death="(dead) => $emit('death', dead)"
+          @battle="(join) => $emit('battle', join)"
           @hit="(input) => $emit('hit', input)"
           @shield="(shield) => $emit('update', { shield })"
           @add-effect="(input) => $emit('add-effect', input)"
@@ -188,18 +190,21 @@
           :busy="rolling || combatBusy"
           data-testid="sheet-creature"
           @attack="(a) => $emit('attack', a)"
-          @ability="(a) => $emit('ability', a)"
+          @ability="(a, upgrade) => $emit('ability', a, upgrade)"
           @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
         />
         <NpcSheetView
           v-else-if="shownTab === 'sheet' && !sheet && npc"
           :npc="npc"
           :fields="npcFields"
+          :token="token"
           compact
           rollable
           :busy="rolling || combatBusy"
           data-testid="sheet-npc"
           @attack="(a) => $emit('attack', a)"
+          @ability="(a, upgrade) => $emit('ability', a, upgrade)"
+          @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
           @roll-field="(fieldId) => $emit('roll-field', fieldId, 'NORMAL')"
           @roll-list="(fieldId, row, column) => $emit('roll-list', fieldId, row, column)"
         />
@@ -484,6 +489,8 @@ const props = defineProps<{
   testRule: string
   /** O Mestre decide a morte (aba Combate). */
   isMaster?: boolean
+  /** (Mestre, com uma batalha na cena) A peça está na fila ou fora (aba Combate); `null` = sem batalha. */
+  battle?: 'in' | 'out' | null
   /** A peça é de um personagem seu (atalho para a ficha completa). */
   isMine?: boolean
   /** Nome de quem é a peça (aparece nos personagens dos outros). */
@@ -521,13 +528,16 @@ const emit = defineEmits<{
   'remove-effect': [id: string]
   /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
   death: [dead: boolean]
+  /** (Mestre) Pôr na batalha (`true`) ou tirar dela (`false`). */
+  battle: [join: boolean]
   // Ações da peça (no topo)
   center: []
   duplicate: []
   remove: []
   // Ficha da criatura ou do NPC (Mestre)
   attack: [attack: CreatureAttack]
-  ability: [ability: CreatureAbility]
+  /** Habilidade de Pulso (`upgrade` = com o aprimoramento de Pulso de Brasa). */
+  ability: [ability: CreatureAbility, upgrade: boolean]
 }>()
 const tokenId = defineModel<number | null>('tokenId', { required: true })
 /** Aba aberta (`sheet` = Atributos); na Mesa ela é o próprio painel, para os atalhos H e I. */

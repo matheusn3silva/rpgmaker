@@ -1,9 +1,11 @@
 /**
  * Bestiário: criaturas que o Mestre salva para usar de novo (regras puras).
- * As fichas seguem as do sistema RPG Maker (Monstro comum, Mini-chefe, Chefão).
- * Os limites e a normalização espelham `backend/src/modules/creatures/domain/`.
+ * As fichas são iguais às do sistema RPG Maker (PDFs de 2026-12-24: Monstro comum, Mini-chefe,
+ * Chefão/Inteligente). Os limites e a normalização espelham `backend/src/modules/creatures/domain/`;
+ * a parte de combate (Defesas, Acerto, ataques, Habilidades de Pulso) fica em `combat-sheet.ts`.
  */
-import type { AbilityKind, Creature, CreatureAbility, CreatureInput, CreatureKind, CreatureSheet } from '@/types/creature.types'
+import type { Creature, CreatureInput, CreatureKind, CreatureSheet } from '@/types/creature.types'
+import { cleanAttacks, cleanPulseAbilities } from './combat-sheet'
 import { looksLikeFormula } from './dice'
 
 export const CREATURE_LIMITS = { name: 50, notes: 5000, minHp: 1, maxHp: 9999, dexterity: 999, perUser: 200 } as const
@@ -21,7 +23,8 @@ export const SHEET_LIMITS = {
   attackEffect: 300,
   abilityName: 60,
   abilityEffect: 500,
-  abilityCost: 99,
+  abilityCost: 3,
+  abilities: 3,
   effects: 30,
   effectText: 200,
 } as const
@@ -37,30 +40,30 @@ export const KIND_STYLE: Record<CreatureKind, { badge: string; tint: string; ico
 
 /** Nome e descrição de cada tipo (as frases vêm das fichas do sistema). */
 export const KIND_INFO: Record<CreatureKind, { label: string; short: string; hint: string }> = {
-  MONSTRO: { label: 'Monstro comum', short: 'Monstro', hint: 'Sem energia, sem habilidades ativas. Os ataques já carregam os efeitos.' },
+  MONSTRO: { label: 'Monstro comum', short: 'Monstro', hint: 'Sem energia, sem habilidades ativas. Os ataques já carregam os efeitos embutidos.' },
   MINI_CHEFE: { label: 'Mini-chefe', short: 'Mini-chefe', hint: 'Possui 1 habilidade com 1 Pulso por combate.' },
   CHEFE: {
-    label: 'Chefão / NPC inteligente',
+    label: 'Chefão / Inteligente',
     short: 'Chefão',
-    hint: 'Possui 2 a 3 habilidades com 2 a 3 Pulsos por combate. Pode ter Pulso de Brasa, Centelha e Brasa se for um inimigo com alto poder narrativo.',
+    hint: 'Possui 2 a 3 habilidades com 2 a 3 Pulsos por combate. Pode ter Pulso de Brasa se for um inimigo com alto poder narrativo.',
   },
 }
 
-/** O que cada tipo tem: faixa de Pulsos e quantas habilidades de cada tipo. */
+/**
+ * O que cada tipo tem: faixa de Pulsos, quantas Habilidades de Pulso, se escolhe o custo delas,
+ * Papel na história e Notas do Mestre (só o Chefão; decisão do autor em 2026-12-24).
+ */
 export const KIND_RULES: Record<
   CreatureKind,
-  { pulses: [number, number]; emberPulses: [number, number]; abilities: Partial<Record<AbilityKind, number>>; storyRole: boolean; energy: boolean }
+  { pulses: [number, number]; emberPulses: [number, number]; abilities: number; abilityCost: boolean; storyRole: boolean; notes: boolean }
 > = {
-  MONSTRO: { pulses: [0, 0], emberPulses: [0, 0], abilities: {}, storyRole: false, energy: false },
-  MINI_CHEFE: { pulses: [1, 1], emberPulses: [0, 0], abilities: { PULSO: 1 }, storyRole: false, energy: false },
-  CHEFE: { pulses: [2, 3], emberPulses: [0, 2], abilities: { PULSO: 3, PULSO_BRASA: 2, CENTELHA: 5 }, storyRole: true, energy: true },
+  MONSTRO: { pulses: [0, 0], emberPulses: [0, 0], abilities: 0, abilityCost: false, storyRole: false, notes: false },
+  MINI_CHEFE: { pulses: [1, 1], emberPulses: [0, 0], abilities: 1, abilityCost: false, storyRole: false, notes: false },
+  CHEFE: { pulses: [2, 3], emberPulses: [0, 2], abilities: 3, abilityCost: true, storyRole: true, notes: true },
 }
 
-export const ABILITY_INFO: Record<AbilityKind, { title: string; one: string; uses: 'pulses' | 'emberPulses' | null }> = {
-  PULSO: { title: 'Habilidades de Pulso', one: 'Pulso', uses: 'pulses' },
-  PULSO_BRASA: { title: 'Habilidades de Pulso de Brasa', one: 'Pulso de Brasa', uses: 'emberPulses' },
-  CENTELHA: { title: 'Habilidades com Centelha', one: 'Centelha', uses: null },
-}
+/** Título da seção de habilidades (Mini-chefe tem uma só). */
+export const abilitiesTitle = (kind: CreatureKind) => (KIND_RULES[kind].abilities === 1 ? 'Habilidade de Pulso' : 'Habilidades de Pulso')
 
 /** Referência completa de efeitos especiais do sistema (o "X" o Mestre preenche). */
 export const SPECIAL_EFFECTS: { group: string; effects: { name: string; text: string }[] }[] = [
@@ -92,7 +95,8 @@ export const SPECIAL_EFFECTS: { group: string; effects: { name: string; text: st
     group: 'Elementais',
     effects: [
       { name: 'Fogo', text: 'X dano por turno, pode se espalhar' },
-      { name: 'Corrosão', text: 'Reduz defesa em X por turno' },
+      { name: 'Corrosão (Física)', text: 'Reduz Defesa Física em X por turno' },
+      { name: 'Corrosão (Sobrenatural)', text: 'Reduz Defesa Sobrenatural em X por turno' },
       { name: 'Congelamento', text: 'Reduz movimento, pode imobilizar' },
       { name: 'Raio', text: 'Dano imediato + atordoamento, pode se encadear em alvos próximos' },
       { name: 'Trevas', text: 'Reduz visibilidade, desvantagem em percepção visual' },
@@ -110,33 +114,29 @@ export const SPECIAL_EFFECTS: { group: string; effects: { name: string; text: st
   },
 ]
 
-export type CreatureFormErrors = Partial<Record<'name' | 'maxHp' | 'dexterity' | 'notes' | 'defense' | 'movement' | 'spark' | 'embers', string>>
+export type CreatureFormErrors = Partial<
+  Record<'name' | 'maxHp' | 'dexterity' | 'notes' | 'physicalDefense' | 'supernaturalDefense' | 'movement' | 'hitValue', string>
+>
 
 const clamp = (value: number, [min, max]: [number, number]) => Math.min(Math.max(value, min), max)
 
 /**
  * Deixa a ficha coerente com o tipo (igual ao servidor): Pulsos na faixa do tipo, só as
- * habilidades que o tipo tem, Papel na história e Centelha/Brasa só no Chefão.
+ * Habilidades de Pulso que o tipo tem (com custo e aprimoramento), Papel na história só no Chefão.
  * `keepBlank`: no formulário, mantém as linhas ainda sem nome.
  */
 export function normalizeSheet<T extends CreatureSheet>(sheet: T, keepBlank = false): T {
   const rules = KIND_RULES[sheet.kind]
-  const used: Partial<Record<AbilityKind, number>> = {}
+  const pulses = clamp(sheet.pulses, rules.pulses)
+  const emberPulses = clamp(sheet.emberPulses, rules.emberPulses)
   const named = <X extends { name: string }>(list: X[]) => (keepBlank ? list : list.filter((x) => x.name.trim()))
   return {
     ...sheet,
     storyRole: rules.storyRole ? sheet.storyRole : '',
-    pulses: clamp(sheet.pulses, rules.pulses),
-    emberPulses: clamp(sheet.emberPulses, rules.emberPulses),
-    spark: rules.energy ? sheet.spark : null,
-    embers: rules.energy ? sheet.embers : null,
-    attacks: named(sheet.attacks),
-    abilities: named(sheet.abilities).filter((a) => {
-      used[a.kind] = (used[a.kind] ?? 0) + 1
-      // Sem usos de Pulso de Brasa, as habilidades de Pulso de Brasa saem
-      const limit = a.kind === 'PULSO_BRASA' && sheet.emberPulses === 0 ? 0 : (rules.abilities[a.kind] ?? 0)
-      return used[a.kind]! <= limit
-    }),
+    pulses,
+    emberPulses,
+    attacks: cleanAttacks(sheet.attacks, keepBlank),
+    abilities: cleanPulseAbilities(sheet.abilities, { max: rules.abilities, pulses, emberPulses, costs: rules.abilityCost }, keepBlank),
     effects: named(sheet.effects),
   }
 }
@@ -150,12 +150,12 @@ export function emptyCreatureForm(kind: CreatureKind = 'MONSTRO'): CreatureInput
     kind,
     description: '',
     storyRole: '',
-    defense: null,
+    physicalDefense: null,
+    supernaturalDefense: null,
     movement: null,
+    hitValue: null,
     pulses: KIND_RULES[kind].pulses[0],
     emberPulses: 0,
-    spark: null,
-    embers: null,
     attacks: [],
     abilities: [],
     effects: [],
@@ -174,15 +174,6 @@ export function changeKind(form: CreatureInput, kind: CreatureKind): CreatureInp
   return normalizeSheet({ ...form, kind, pulses }, true)
 }
 
-/** Dá para pôr mais uma habilidade deste tipo nesta ficha? */
-export function canAddAbility(form: Pick<CreatureSheet, 'kind' | 'abilities'>, kind: AbilityKind): boolean {
-  const limit = KIND_RULES[form.kind].abilities[kind] ?? 0
-  return form.abilities.filter((a) => a.kind === kind).length < limit
-}
-
-export function newAbility(kind: AbilityKind): CreatureAbility {
-  return kind === 'CENTELHA' ? { kind, name: '', effect: '', cost: 1, upgradeCost: 0, upgrade: '' } : { kind, name: '', effect: '' }
-}
 
 /** Vida digitada → inteiro dentro dos limites (vazio ou inválido = 1). */
 export function clampHp(value: unknown): number {
@@ -198,7 +189,12 @@ export function optionalStat(value: unknown): number | null {
   return Number.isFinite(n) ? n : NaN
 }
 
-const STAT_LABELS = { defense: 'A Defesa', movement: 'O Movimento', spark: 'A Centelha', embers: 'A Brasa' } as const
+const STAT_LABELS = {
+  physicalDefense: 'A Defesa Física',
+  supernaturalDefense: 'A Defesa Sobrenatural',
+  movement: 'O Movimento',
+  hitValue: 'O Valor de Acerto',
+} as const
 
 export function validateCreatureForm(form: CreatureInput): CreatureFormErrors {
   const errors: CreatureFormErrors = {}
@@ -223,18 +219,19 @@ export function validateCreatureForm(form: CreatureInput): CreatureFormErrors {
   return errors
 }
 
-/** O que vai para o servidor: textos sem espaços nas pontas, linhas vazias fora, coerente com o tipo. */
+/**
+ * O que vai para o servidor: textos sem espaços nas pontas, linhas vazias fora, coerente com o tipo.
+ * As Notas do Mestre só vão no Chefão.
+ */
 export function creaturePayload(form: CreatureInput): CreatureInput {
   const trimmed: CreatureInput = {
     ...form,
     name: form.name.trim(),
     maxHp: Number(form.maxHp),
     dexterity: Number(form.dexterity),
-    notes: form.notes.trim(),
+    notes: KIND_RULES[form.kind].notes ? form.notes.trim() : '',
     description: form.description.trim(),
     storyRole: form.storyRole.trim(),
-    attacks: form.attacks.map((a) => ({ name: a.name.trim(), damage: a.damage.trim(), effect: a.effect.trim() })),
-    abilities: form.abilities.map((a) => ({ ...a, name: a.name.trim(), effect: a.effect.trim(), ...(a.upgrade !== undefined ? { upgrade: a.upgrade.trim() } : {}) })),
     effects: form.effects.map((e) => ({ name: e.name.trim(), text: e.text.trim() })),
   }
   return normalizeSheet(trimmed)

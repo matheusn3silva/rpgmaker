@@ -8,8 +8,13 @@
           no mundo <strong class="text-fg">{{ world.name }}</strong></template>.
       </p>
     </template>
-    <!-- Abas lado a lado (pedido do autor, 2026-12-14): Personagens | NPCs | Bestiário | Na mesa -->
+    <!--
+      Abas lado a lado (pedido do autor, 2026-12-14): Personagens | NPCs | Bestiário. A aba "Na mesa"
+      saiu em 2026-12-24: o HUD de Vida, sobre o mapa, já lista as peças da cena. O jogador só tem
+      Personagens: sem abas.
+    -->
     <PanelTabs
+      v-if="tabs.length > 1"
       v-model="tab"
       class="mb-4"
       :tabs="tabs"
@@ -20,7 +25,11 @@
       :stacked="tabs.length > 3"
     />
 
-    <div :id="`${tabsId}-panel`" role="tabpanel" :aria-labelledby="`${tabsId}-${tab}`">
+    <div
+      :id="`${tabsId}-panel`"
+      :role="tabs.length > 1 ? 'tabpanel' : undefined"
+      :aria-labelledby="tabs.length > 1 ? `${tabsId}-${tab}` : undefined"
+    >
       <!-- Seus personagens -->
       <section v-if="tab === 'characters'" data-testid="pieces-characters">
         <ul v-if="myCharacters.length" class="space-y-1.5">
@@ -124,29 +133,6 @@
         </template>
       </section>
 
-      <!-- Tudo o que está no tabuleiro -->
-      <section v-else data-testid="pieces-board">
-        <p class="mb-2 text-sm text-fg-muted">{{ tokens.length === 1 ? '1 peça nesta cena' : `${tokens.length} peças nesta cena` }}</p>
-        <ul v-if="tokens.length" class="space-y-1">
-          <li v-for="t in tokens" :key="t.id">
-            <button
-              type="button"
-              class="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-              :class="selected === t.id ? 'bg-accent-soft' : 'hover:bg-raised'"
-              :aria-current="selected === t.id || undefined"
-              @click="$emit('focus', t.id)"
-            >
-              <NpcImage v-if="t.npc?.imageUrl" :src="t.npc.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
-              <CreatureImage v-else-if="t.creature?.imageUrl" :src="t.creature.imageUrl" :name="t.name" class="size-5 shrink-0 border-2" />
-              <AppIcon v-else :name="t.character ? 'user' : t.npc ? 'mask' : 'skull'" :size="16" :class="t.character ? 'text-fg-muted' : t.npc ? 'text-accent' : 'text-danger'" />
-              <span class="min-w-0 flex-1 truncate font-semibold" :class="t.dead ? 'text-fg-muted line-through' : 'text-fg'">{{ t.name }}</span>
-              <span v-if="t.dead" class="flex items-center gap-1 text-sm text-fg-muted"><AppIcon name="skull" :size="14" /> morto</span>
-              <span v-else-if="hpVisible(t, canControl(t))" class="text-sm text-fg-muted tabular-nums">{{ t.hp }}/{{ t.maxHp }}</span>
-            </button>
-          </li>
-        </ul>
-        <p v-else class="text-sm text-fg-muted">Nenhuma peça ainda. Coloque um personagem pela aba Personagens.</p>
-      </section>
     </div>
 
     <!-- Criatura avulsa (só o Mestre): embaixo de todas as abas -->
@@ -191,7 +177,6 @@ import {
   searchCreatures,
   type CreatureKindFilter,
 } from '@/domain/bestiary'
-import { hpVisible } from '@/domain/board'
 import { piecesTabs, type PiecesTab as Tab } from '@/domain/table-panels'
 import { npcSubtitle, searchNpcs } from '@/domain/npc'
 import FilterChips from '@/components/ui/FilterChips.vue'
@@ -214,10 +199,7 @@ const props = defineProps<{
   /** Mundo da mesa: só entram fichas e criaturas dele (ou sem mundo). */
   world?: { id: number; name: string } | null
   otherSystemCount: number
-  /** Quem controla a peça (Mestre ou dono) vê a Vida de criaturas e NPCs. */
-  canControl: (token: BoardToken) => boolean
   isMaster: boolean
-  selected: number | null
   /** Ação em andamento (`c<id>` = colocando personagem; `b<id>` = do bestiário; `n<id>` = NPC; `creature`). */
   busyKey: string | null
   /** Bestiário do Mestre (`null` = carregando). */

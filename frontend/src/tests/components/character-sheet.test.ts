@@ -77,8 +77,35 @@ describe('SkillModal', () => {
     expect(wrapper.emitted('save')![0]![0]).toMatchObject({ type: 'PASSIVA', targeting: null })
   })
 
+  test('aprimorada: "Outro efeito ao aprimorar" começa da cópia do efeito e vai junto', async () => {
+    const wrapper = mount(SkillModal, { global: { stubs } })
+    await wrapper.get('input').setValue('Chama')
+    await wrapper.findAll('textarea')[0]!.setValue('Dano 1d4')
+    await wrapper.get('[data-testid="skill-targeted"]').trigger('click')
+    await wrapper.get('[data-testid="skill-with-effect"]').trigger('click')
+    await wrapper.get('[data-testid="effect-icon-burn"]').trigger('click')
+    // Sem o texto do aprimoramento, não há o que aprimorar
+    expect(wrapper.find('[data-testid="skill-upgrade-effect"]').exists()).toBe(false)
+    await wrapper.findAll('textarea')[1]!.setValue('Passa a 2d4')
+    expect(wrapper.get('[data-testid="skill-target-dice"]').text()).toContain('Aprimorada, rola 2d4')
+    await wrapper.get('[data-testid="skill-upgrade-effect"]').trigger('click')
+    const form = wrapper.get('[data-testid="skill-upgrade-effect-form"]')
+    expect((form.get('input').element as HTMLInputElement).value).toBe('Queimando')
+    await form.get('[data-testid="effect-skip-turn"]').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')![0]![0]).toMatchObject({
+      targeting: { roll: 'DANO', effect: { name: 'Queimando', skipTurn: false }, upgradeEffect: { name: 'Queimando', skipTurn: true } },
+    })
+  })
+
+  test('fora do RPG Maker (sem Brasa) não há efeito aprimorado', async () => {
+    const wrapper = mount(SkillModal, { props: { showCosts: false }, global: { stubs } })
+    await wrapper.get('[data-testid="skill-targeted"]').trigger('click')
+    expect(wrapper.find('[data-testid="skill-upgrade-effect"]').exists()).toBe(false)
+  })
+
   test('editar uma habilidade com alvos abre com eles; o cartão mostra o resumo', () => {
-    const targeting = { roll: 'CURA' as const, effect: null }
+    const targeting = { roll: 'CURA' as const, effect: null, upgradeEffect: null, damageType: 'SOBRENATURAL' as const }
     const editingSkill = { tempId: 't', type: 'ATIVA_ACAO' as const, name: 'Bênção', description: 'Cura 1d4', sparkCost: 0, emberCost: 0, upgradeDescription: '', resourceField: null, resourceCost: 0, targeting }
     const wrapper = mount(SkillModal, { props: { editingSkill }, global: { stubs } })
     expect(wrapper.get('[data-testid="skill-targeted"]').attributes('aria-checked')).toBe('true')

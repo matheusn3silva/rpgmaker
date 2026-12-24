@@ -247,14 +247,18 @@
     <!-- ── Combate: dano tira primeiro o escudo, depois a Vida; um efeito aparece na peça ── -->
     <g v-else-if="topic === 'combat'" class="scene" style="--d: 7s">
       <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
-      <g transform="translate(100 80)">
+      <!-- A peça no mapa fica limpa; a Vida, o escudo e o efeito aparecem no retrato do canto (HUD de Vida) -->
+      <g transform="translate(100 96)">
         <circle r="16" stroke-width="3" class="fill-surface stroke-danger" />
         <text y="4" text-anchor="middle" font-size="12" font-weight="700" class="fill-danger">L</text>
-        <circle cx="13" cy="-13" r="4.5" stroke-width="1.5" class="cb-dot fill-danger stroke-surface" />
       </g>
-      <rect x="80" y="102" width="40" height="6" rx="3" class="fill-raised" />
-      <rect x="80" y="102" width="28" height="6" rx="3" class="cb-hp from-left fill-success" />
-      <rect x="108" y="102" width="12" height="6" rx="3" class="cb-shield from-left fill-shield" />
+      <circle cx="26" cy="28" r="10" stroke-width="2" class="fill-surface stroke-danger" />
+      <text x="26" y="32" text-anchor="middle" font-size="10" font-weight="700" class="fill-danger">L</text>
+      <text x="42" y="25" font-size="10" font-weight="700" class="fill-fg">Lobo</text>
+      <circle cx="74" cy="21.5" r="4" stroke-width="1.5" class="cb-dot fill-danger stroke-surface" />
+      <rect x="42" y="30" width="44" height="5" rx="2.5" class="fill-raised" />
+      <rect x="42" y="30" width="31" height="5" rx="2.5" class="cb-hp from-left fill-success" />
+      <rect x="73" y="30" width="13" height="5" rx="2.5" class="cb-shield from-left fill-shield" />
 
       <rect x="176" y="24" width="136" height="132" rx="8" class="fill-surface stroke-line-strong" />
       <text x="188" y="43" font-weight="700" class="fill-fg">Lobo</text>
@@ -265,7 +269,7 @@
         <text x="243" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-on-danger">Dano</text>
       </g>
       <rect x="266" y="54" width="38" height="20" rx="4" class="fill-raised" />
-      <text x="285" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Cura</text>
+      <text x="285" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Curar</text>
       <text x="188" y="97" font-size="10" font-weight="700" class="fill-fg">Efeitos</text>
       <text x="300" y="97" text-anchor="end" font-size="10" font-weight="700" class="cb-press-2 fill-accent">+ Efeito</text>
       <g class="cb-chip">
@@ -292,20 +296,41 @@
       </g>
     </g>
 
-    <!-- ── Batalha: a vez desce pela fila; depois do último, vira a rodada ── -->
+    <!--
+      ── Batalha: os retratos da Vida (canto do mapa) seguem a ordem da fila; a vez (contorno dourado
+      e a espada na pedra ao lado) desce por eles e, depois do último, vira a rodada (canto direito) ──
+    -->
     <g v-else-if="topic === 'battle'" class="scene" style="--d: 8s">
       <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
-      <rect x="70" y="14" width="180" height="152" rx="8" class="fill-surface stroke-line-strong" />
-      <text x="84" y="36" font-weight="700" class="bt-round1 fill-fg">Rodada 1</text>
-      <text x="84" y="36" font-weight="700" class="bt-round2 fill-fg">Rodada 2</text>
-      <rect x="80" y="46" width="160" height="24" rx="5" class="bt-turn fill-accent-soft stroke-accent" />
-      <g v-for="(row, i) in [['Iris', '12'], ['Lobo', '8'], ['Corvo', '3']]" :key="row[0]">
-        <text x="90" :y="63 + i * 28" font-size="11" font-weight="700" class="fill-fg">{{ i + 1 }}. {{ row[0] }}</text>
-        <text x="228" :y="63 + i * 28" font-size="11" text-anchor="end" class="fill-fg-muted">{{ row[1] }}</text>
+      <g v-for="(row, i) in BATTLE_ROWS" :key="row.name">
+        <circle cx="26" :cy="28 + i * 28" r="10" stroke-width="2" :class="['fill-surface', row.stroke]" />
+        <text x="26" :y="32 + i * 28" text-anchor="middle" font-size="10" font-weight="700" :class="row.fill">{{ row.name[0] }}</text>
+        <text x="42" :y="25 + i * 28" font-size="10" font-weight="700" class="fill-fg">{{ row.name }}</text>
+        <rect x="42" :y="30 + i * 28" width="44" height="5" rx="2.5" class="fill-raised" />
+        <rect x="42" :y="30 + i * 28" :width="row.hp" height="5" rx="2.5" class="fill-success" />
       </g>
-      <g class="bt-press">
-        <rect x="100" y="134" width="120" height="22" rx="5" class="fill-accent-bg" />
-        <text x="160" y="149" text-anchor="middle" font-size="11" font-weight="700" class="fill-on-accent">Finalizar ação</text>
+      <g class="bt-turn">
+        <rect x="11" y="14" width="86" height="28" rx="6" fill="none" stroke-width="1.5" class="stroke-master" />
+        <g class="bt-press" style="transform-origin: 112px 28px">
+          <circle cx="112" cy="28" r="10" class="fill-accent-bg" />
+          <path
+            transform="translate(105.4 21.4) scale(0.55)"
+            d="M12 1.5v5.5M8 7h8M11 7v8M13 7v8M4 21c.5-3.2 2.4-6 4.5-6h7c2.1 0 4 2.8 4.5 6z"
+            fill="none"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="stroke-on-accent"
+          />
+        </g>
+      </g>
+      <rect x="222" y="12" width="88" height="24" rx="8" class="fill-surface stroke-line-strong" />
+      <text x="266" y="28" text-anchor="middle" font-size="11" font-weight="700" class="bt-round1 fill-fg">Rodada 1</text>
+      <text x="266" y="28" text-anchor="middle" font-size="11" font-weight="700" class="bt-round2 fill-fg">Rodada 2</text>
+      <!-- As peças no mapa ficam limpas -->
+      <g v-for="(row, i) in BATTLE_ROWS" :key="`map-${row.name}`" :transform="`translate(${[170, 240, 210][i]} ${[118, 96, 150][i]})`">
+        <circle r="14" stroke-width="3" :class="['fill-surface', row.stroke]" />
+        <text y="4" text-anchor="middle" font-size="11" font-weight="700" :class="row.fill">{{ row.name[0] }}</text>
       </g>
     </g>
 
@@ -655,6 +680,12 @@ const CHARACTER_BARS = [
   { width: 38, fill: 'fill-ember' },
 ]
 const INVENTORY = ['Lanterna', 'Corda (10 m)', 'Faca de prata', '3 Luminar']
+/** Batalha: a fila nos retratos da Vida (o personagem na cor do dono; as criaturas em vermelho). */
+const BATTLE_ROWS = [
+  { name: 'Iris', stroke: 'stroke-lumen', fill: 'fill-lumen', hp: 36 },
+  { name: 'Lobo', stroke: 'stroke-danger', fill: 'fill-danger', hp: 24 },
+  { name: 'Corvo', stroke: 'stroke-danger', fill: 'fill-danger', hp: 40 },
+]
 const PLAYERS = [
   { name: 'Ana', fill: 'fill-accent-bg', master: true, online: true },
   { name: 'Bruna', fill: 'fill-shard', online: true },
