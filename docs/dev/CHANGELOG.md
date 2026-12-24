@@ -18,6 +18,20 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+## [2.4.1] — 2026-12-24
+
+### docs: versão 2.4.1  (branch `docs/versao-2.4.1`)
+- **Onde:**
+  - `CHANGELOG.md`: a seção "Próxima versão" vira 2.4.1.
+  - Este arquivo: o que estava em "Não lançado" vira 2.4.1.
+  - `CLAUDE.md`: a versão atual.
+  - `backend/package.json`, `frontend/package.json` e os dois `package-lock.json`: 2.4.0 → 2.4.1.
+- **O quê:** marca a correção. O #119 (bestiário carregando para sempre) já está na `develop`, que vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-24 ("faça como 2.4.1 e coloque em produção").
+- **Impacto:** só documentação e número de versão; sem migration.
+
 ### fix: bestiário carregando para sempre ao abrir "Novo" ou uma criatura  (branch `fix/bestiario-carregando`)
 - **Onde:** `frontend/src/views/bestiary/CreatureEditView.vue` (o watch dos Pulsos); teste novo `frontend/src/tests/views/creature-edit-view.test.ts`; aviso em `docs/dev/FRONTEND.md`.
 - **O quê:** o watch que põe os custos das Habilidades de Pulso dentro da faixa passou a ter uma fonte por número: `watch([() => form.value.pulses, () => form.value.emberPulses], …)`, no lugar de `() => [pulses, emberPulses]`.
