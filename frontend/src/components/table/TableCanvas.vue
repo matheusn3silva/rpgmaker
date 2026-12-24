@@ -93,10 +93,10 @@
           <AppIcon v-else name="skull" :size="28 * token.size" class="text-danger" />
         </span>
 
-        <!-- Batalha: anel em volta de quem está na vez -->
+        <!-- Batalha: anel em volta de quem está na vez (parado: piscar distraía, 2026-12-24) -->
         <span
           v-if="currentTokenId === token.id"
-          class="pointer-events-none absolute -inset-1.5 animate-pulse rounded-full border-4 border-dashed border-accent"
+          class="pointer-events-none absolute -inset-1.5 rounded-full border-4 border-dashed border-accent"
           data-testid="token-turn"
         />
 
@@ -118,23 +118,10 @@
           </span>
         </span>
 
-        <!-- Barra de Vida (criaturas: só o Mestre vê) -->
-        <span
-          v-if="showHp(token) && !token.dead"
-          class="pointer-events-none absolute right-1.5 bottom-0 left-1.5 flex h-[7px] overflow-hidden rounded-full border border-black/40 bg-black/45"
-        >
-          <span class="block h-full shrink-0" :class="HP_BAR[hpTone(token.hp, token.maxHp)]" :style="{ width: `${hpBar(token).hp}%` }" />
-          <span v-if="token.shield" class="block h-full shrink-0 bg-shield" :style="{ width: `${hpBar(token).shield}%` }" />
-        </span>
-
-        <!-- Efeitos: uma bolinha por efeito (verde = bom, vermelha = ruim), até 3 e o resto em número -->
-        <span v-if="token.effects.length" class="pointer-events-none absolute -top-1 -right-1 flex items-center gap-0.5" data-testid="token-effects">
-          <!-- Os mesmos ícones da aba Combate, pequenos e sólidos, para aparecer sobre o mapa -->
-          <EffectBadge v-for="effect in token.effects.slice(0, 3)" :key="effect.id" :effect="effect" size="xs" />
-          <span v-if="token.effects.length > 3" class="rounded-full bg-surface px-1 text-[11px] leading-5 font-bold text-fg shadow-md ring-2 ring-surface">
-            +{{ token.effects.length - 3 }}
-          </span>
-        </span>
+        <!--
+          A barra de Vida e os ícones dos efeitos saíram da peça em 2026-12-24 (pedido do autor:
+          "mesa o mais limpa possível"): ficam no HUD de Vida, no canto do mapa, e na Ficha.
+        -->
 
         <!-- Dano e cura: o número sobe da peça e some (só para quem vê a Vida dela) -->
         <span
@@ -149,10 +136,10 @@
           {{ f.label }}
         </span>
 
-        <!-- Nome: ao passar o mouse, focar ou selecionar -->
+        <!-- Nome: ao passar o mouse, focar ou arrastar (escolhida, não: o HUD de Vida já mostra o nome) -->
         <span
           class="pointer-events-none absolute top-full left-1/2 z-10 mt-1 -translate-x-1/2 rounded border border-line bg-surface px-2 py-0.5 text-[15px] font-semibold whitespace-nowrap text-fg shadow"
-          :class="isPicked(token.id) || drag?.id === token.id ? 'block' : 'hidden group-hover:block group-focus-visible:block'"
+          :class="drag?.id === token.id ? 'block' : 'hidden group-hover:block group-focus-visible:block'"
         >
           {{ token.name }}<template v-if="token.dead"> (morto)</template>
         </span>
@@ -223,13 +210,11 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import {
   arrowStep,
   cellAt,
-  hpTone,
   hpVisible,
   isOccupied,
   keepOnScreen,
   panBy,
   sizeFromCorner,
-  resourcePercent,
   screenToWorld,
   visibleCells,
   worldToScreen,
@@ -240,9 +225,7 @@ import {
   type Point,
 } from '@/domain/board'
 import { circleRadius, drawingAt, flatten, simplifyPath, toPoints } from '@/domain/drawing'
-import { hpWithShield } from '@/domain/token-effects'
 import { HP_FLOAT_MS, hpChange, hpChangeLabel, type HpChange, type HpSnapshot } from '@/domain/hp-floats'
-import EffectBadge from './EffectBadge.vue'
 import { addBrushPoint, fogRectFromDrag, isBrush, visionRadius } from '@/domain/fog'
 import { cellCenter, formatDistance, rulerCells, sameRuler } from '@/domain/ruler'
 import { isTypingTarget } from '@/domain/drawing-history'
@@ -365,7 +348,6 @@ const WALL_TOUCH = 12
 
 const RING: Record<Archetype, string> = { ASHEN: 'border-ashen', SHARD: 'border-shard', LUMEN: 'border-lumen' }
 const LETTER: Record<Archetype, string> = { ASHEN: 'text-ashen', SHARD: 'text-shard', LUMEN: 'text-lumen' }
-const HP_BAR = { ok: 'bg-success', hurt: 'bg-ember', critical: 'bg-danger' } as const
 
 const root = useTemplateRef<HTMLDivElement>('root')
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
@@ -608,11 +590,6 @@ watch(
   },
   { immediate: true },
 )
-
-/** Larguras (%) da Vida e do escudo na barra da peça. */
-function hpBar(token: BoardToken) {
-  return token.shield ? hpWithShield(token.hp, token.shield, token.maxHp) : { hp: resourcePercent(token.hp, token.maxHp), shield: 0 }
-}
 
 function tokenLabel(token: BoardToken) {
   const where = `coluna ${token.x}, linha ${token.y}`

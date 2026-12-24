@@ -28,11 +28,12 @@ function setup(extra: Record<string, unknown> = {}) {
 }
 
 describe('TableTopBar — barra de cima da Mesa', () => {
-  test('nome da mesa, papel (o Mestre em dourado) e "Ao vivo"', () => {
+  test('nome da mesa e papel (o Mestre em dourado); conectado, sem "Ao vivo" (tela limpa)', () => {
     const wrapper = setup()
     expect(wrapper.get('h1').text()).toBe('Mesa de sexta')
     expect(wrapper.get('[data-testid="topbar-role"]').classes()).toContain('text-master')
-    expect(wrapper.text()).toContain('Ao vivo')
+    expect(wrapper.text()).not.toContain('Ao vivo')
+    expect(wrapper.text()).not.toContain('Conectando')
     wrapper.unmount()
   })
 

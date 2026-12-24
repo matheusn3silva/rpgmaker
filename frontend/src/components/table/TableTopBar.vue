@@ -1,8 +1,9 @@
 <template>
   <!--
     Barra de cima da Mesa (visual Moderno).
-    Esquerda: menu do app, nome da mesa, papel e "Ao vivo" (no celular, só o menu: o nome
-    saiu para os menus caberem, pedido do autor em 2026-12-14; desconectado, um ponto no menu).
+    Esquerda: menu do app, nome da mesa e papel; "Conectando…" só quando a conexão cai (o "Ao
+    vivo" fixo saiu em 2026-12-24, para limpar a tela). No celular, só o menu: o nome saiu para os
+    menus caberem (pedido do autor em 2026-12-14); desconectado, um ponto no menu.
     Meio: os menus da mesa (só ícones; o nome aparece na dica).
     Direita (computador): o chat e a Mesa (quem está online fica na Mesa, aba Jogadores).
     No celular, só o chat fica no canto; a Mesa fica junto dos outros menus.
@@ -20,11 +21,13 @@
         <h1 class="truncate text-sm leading-tight font-semibold text-fg sm:text-base" :title="name">{{ name }}</h1>
         <p class="flex items-center gap-1.5 text-xs text-fg-muted">
           <span :class="role === 'MESTRE' && 'font-semibold text-master'" data-testid="topbar-role">{{ TABLE_ROLES[role].label }}</span>
-          <span aria-hidden="true">·</span>
-          <span class="flex items-center gap-1 truncate" role="status">
-            <span class="size-1.5 shrink-0 rounded-full" :class="connected ? 'bg-success' : 'animate-pulse bg-fg-muted'" aria-hidden="true" />
-            {{ connected ? 'Ao vivo' : 'Conectando…' }}
-          </span>
+          <template v-if="!connected">
+            <span aria-hidden="true">·</span>
+            <span class="flex items-center gap-1 truncate" role="status">
+              <span class="size-1.5 shrink-0 animate-pulse rounded-full bg-fg-muted" aria-hidden="true" />
+              Conectando…
+            </span>
+          </template>
         </p>
       </div>
     </div>

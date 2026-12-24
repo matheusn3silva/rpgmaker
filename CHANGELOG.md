@@ -18,7 +18,17 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 **Batalha mais limpa**
 - A barra da batalha mostra só a **Rodada**. De quem é a vez aparece ao parar o mouse nela e no contorno dourado do retrato, no canto do mapa.
-- **Finalizar ação** virou um botão redondo com o ✓, à direita do seu retrato na sua vez (o nome aparece ao parar o mouse). Com os retratos recolhidos, ele fica na barra da batalha.
+- **Finalizar ação** ganhou um ícone de RPG: a **espada na pedra**. No computador, é só o ícone, à direita do seu retrato na sua vez (o nome aparece ao parar o mouse; com os retratos recolhidos, ele fica na barra da batalha). No celular, aparece com o nome embaixo do mapa, em cima das ferramentas, perto do polegar.
+
+**Mesa mais limpa, para não distrair**
+- A peça no mapa ficou só com o retrato: a barra de Vida e os ícones dos efeitos saíram dela e ficam nos retratos do canto do mapa e na Ficha. O nome aparece ao passar o mouse.
+- O anel de quem está na vez não pisca mais.
+- Com o chat fechado, a rolagem aparece só com os dados no meio da mesa (saiu o aviso repetido no canto).
+- Saíram os avisos repetidos: "Role a iniciativa" (o botão da barra da batalha já pede) e o aviso depois de dar dano e cura em várias peças.
+- A barra de cima não mostra mais "Ao vivo" o tempo todo: só "Conectando…" quando a conexão cai.
+- As ferramentas do mapa ficaram só com os ícones (o nome aparece ao parar o mouse), sem o "100%" do zoom.
+- "Selecionar várias" aparece só no celular (no computador, use o Ctrl). O "Dano e cura" fica só ao lado de **Vida**.
+- O painel **Peças** perdeu a aba **Na mesa** (os retratos do canto já mostram as peças da cena). Para os jogadores, a **Batalha** saiu dos menus fixos de cima (a barra da batalha abre o mesmo painel; ela continua em **Mais**).
 
 **A Defesa desconta o dano sozinha**
 - Ao dar dano numa criatura ou num NPC, escolha o tipo: **Física** (golpes e armas), **Sobrenatural** (magia, sombras e elementos) ou **Ignora** (sem Defesa). A mesa desconta a Defesa daquele tipo (a cada 3 pontos, 1 de dano a menos); depois o escudo absorve e o resto sai da Vida. Os personagens não têm Defesa, então o dano neles entra inteiro.

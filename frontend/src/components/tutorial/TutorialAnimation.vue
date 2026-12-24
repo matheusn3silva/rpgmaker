@@ -247,14 +247,18 @@
     <!-- ── Combate: dano tira primeiro o escudo, depois a Vida; um efeito aparece na peça ── -->
     <g v-else-if="topic === 'combat'" class="scene" style="--d: 7s">
       <rect x="0" y="0" width="320" height="180" :fill="`url(#${gridId})`" />
-      <g transform="translate(100 80)">
+      <!-- A peça no mapa fica limpa; a Vida, o escudo e o efeito aparecem no retrato do canto (HUD de Vida) -->
+      <g transform="translate(100 96)">
         <circle r="16" stroke-width="3" class="fill-surface stroke-danger" />
         <text y="4" text-anchor="middle" font-size="12" font-weight="700" class="fill-danger">L</text>
-        <circle cx="13" cy="-13" r="4.5" stroke-width="1.5" class="cb-dot fill-danger stroke-surface" />
       </g>
-      <rect x="80" y="102" width="40" height="6" rx="3" class="fill-raised" />
-      <rect x="80" y="102" width="28" height="6" rx="3" class="cb-hp from-left fill-success" />
-      <rect x="108" y="102" width="12" height="6" rx="3" class="cb-shield from-left fill-shield" />
+      <circle cx="26" cy="28" r="10" stroke-width="2" class="fill-surface stroke-danger" />
+      <text x="26" y="32" text-anchor="middle" font-size="10" font-weight="700" class="fill-danger">L</text>
+      <text x="42" y="25" font-size="10" font-weight="700" class="fill-fg">Lobo</text>
+      <circle cx="74" cy="21.5" r="4" stroke-width="1.5" class="cb-dot fill-danger stroke-surface" />
+      <rect x="42" y="30" width="44" height="5" rx="2.5" class="fill-raised" />
+      <rect x="42" y="30" width="31" height="5" rx="2.5" class="cb-hp from-left fill-success" />
+      <rect x="73" y="30" width="13" height="5" rx="2.5" class="cb-shield from-left fill-shield" />
 
       <rect x="176" y="24" width="136" height="132" rx="8" class="fill-surface stroke-line-strong" />
       <text x="188" y="43" font-weight="700" class="fill-fg">Lobo</text>
@@ -265,7 +269,7 @@
         <text x="243" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-on-danger">Dano</text>
       </g>
       <rect x="266" y="54" width="38" height="20" rx="4" class="fill-raised" />
-      <text x="285" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Cura</text>
+      <text x="285" y="68" text-anchor="middle" font-size="10" font-weight="700" class="fill-fg">Curar</text>
       <text x="188" y="97" font-size="10" font-weight="700" class="fill-fg">Efeitos</text>
       <text x="300" y="97" text-anchor="end" font-size="10" font-weight="700" class="cb-press-2 fill-accent">+ Efeito</text>
       <g class="cb-chip">

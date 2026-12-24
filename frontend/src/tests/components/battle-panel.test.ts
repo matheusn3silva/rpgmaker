@@ -160,6 +160,7 @@ describe('BattleBar', () => {
     const end = bar.get('[data-testid="bar-end-turn"]')
     expect(end.text()).toBe('')
     expect(end.attributes('data-tip')).toBe('Finalizar ação')
+    expect(end.classes()).toContain('max-sm:hidden')
     await end.trigger('click')
     expect(bar.emitted('end-turn')).toHaveLength(1)
     expect(bar.find('[data-testid="bar-roll-initiative"]').exists()).toBe(false)

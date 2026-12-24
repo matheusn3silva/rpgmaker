@@ -29,18 +29,19 @@
     >
       <AppIcon name="dice" :size="14" /> Rolar iniciativa
     </BaseButton>
+    <!-- No celular, o botão com o nome fica embaixo do mapa (TableView): aqui, só no computador -->
     <button
       v-else-if="canEnd"
       type="button"
-      class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-bg text-on-accent shadow-md hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
-      aria-label="Finalizar ação"
-      data-tip="Finalizar ação"
+      class="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-bg text-on-accent shadow-md hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60 max-sm:hidden"
+      :aria-label="END_TURN.label"
+      :data-tip="END_TURN.label"
       data-tip-end
       :disabled="busy"
       data-testid="bar-end-turn"
       @click="$emit('end-turn')"
     >
-      <AppIcon name="check" :size="16" />
+      <AppIcon :name="END_TURN.icon" :size="18" />
     </button>
   </div>
 </template>
@@ -49,7 +50,7 @@
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import { battleStatus, battleTurnLabel, myPendingRolls } from '@/domain/battle'
+import { battleStatus, battleTurnLabel, END_TURN, myPendingRolls } from '@/domain/battle'
 import type { BoardCombat, BoardToken } from '@/types/table.types'
 
 const props = defineProps<{ combat: BoardCombat; tokens: BoardToken[]; canEnd: boolean; myId?: number; busy?: boolean }>()

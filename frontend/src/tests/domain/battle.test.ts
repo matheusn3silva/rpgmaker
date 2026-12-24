@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   battleStatus,
   battleTurnLabel,
+  END_TURN,
   canEndTurn,
   combatantColor,
   combatantKind,
   combatants,
   currentCombatant,
   defaultCombatants,
-  initiativeAsked,
   myPendingRolls,
   myTurnStarted,
   outsideBattle,
@@ -71,6 +71,10 @@ describe('batalha (tela)', () => {
     expect(defaultCombatants(tokens)).toEqual([1, 2])
   })
 
+  it('Finalizar ação: a espada na pedra', () => {
+    expect(END_TURN).toEqual({ label: 'Finalizar ação', icon: 'sword-stone' })
+  })
+
   it('texto da barra: só a rodada ou, rolando, quantos já rolaram; de quem é a vez vai na dica', () => {
     expect(battleStatus(combat, tokens)).toBe('Rodada 2')
     expect(battleTurnLabel(combat, tokens)).toBe('Vez de Lobo')
@@ -95,16 +99,6 @@ describe('batalha (tela)', () => {
     expect(myPendingRolls(combat, tokens, 7)).toEqual([])
     expect(myPendingRolls(null, tokens, 7)).toEqual([])
     expect(myPendingRolls(rolling, tokens, undefined)).toEqual([])
-  })
-
-  it('"Role a iniciativa": só quando o pedido aparece para uma peça minha', () => {
-    expect(initiativeAsked(null, rolling, tokens, 7)).toEqual([iris])
-    expect(initiativeAsked(rolling, rolling, tokens, 7)).toEqual([])
-    expect(initiativeAsked(rolling, combat, tokens, 7)).toEqual([])
-    // Peça que entra no meio da batalha
-    const added = { ...combat, entries: [...combat.entries, { tokenId: 4, rolled: false, roll: null }] }
-    const knight = token(4, 'Cavaleiro', { ownerId: 7 })
-    expect(initiativeAsked(combat, added, [...tokens, knight], 7)).toEqual([knight])
   })
 
   it('"Sua vez": só quando a vez chega numa peça minha', () => {

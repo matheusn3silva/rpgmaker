@@ -99,6 +99,8 @@ describe('PartyHud (Vida na mesa)', () => {
     const end = wrapper.get('[data-testid="party-end-turn"]')
     expect(end.text()).toBe('')
     expect(end.attributes('data-tip')).toBe('Finalizar ação')
+    // Só no computador (no celular, o botão com o nome fica embaixo do mapa)
+    expect(end.classes()).toContain('max-sm:hidden')
     await end.trigger('click')
     expect(wrapper.emitted('end-turn')).toHaveLength(1)
     expect(wrapper.emitted('end-visible')).toEqual([[true]])

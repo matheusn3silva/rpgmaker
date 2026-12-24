@@ -36,9 +36,7 @@
             :system="table.system"
             :world="table.world"
             :other-system-count="myCharacters.length - tableCharacters.length"
-            :can-control="canControl"
             :is-master="isMaster"
-            :selected="selectedToken"
             :busy-key="busyKey"
             :creatures="tableCreatures"
             :npcs="tableNpcs"
@@ -302,16 +300,6 @@
                 @motion="showDiceMotion"
               />
 
-              <!-- Rolagens que chegam com o chat fechado -->
-              <ol v-if="!chatOpen && popups.length" class="absolute right-3 bottom-24 z-35 flex w-72 flex-col gap-2" aria-live="polite">
-                <li v-for="m in popups" :key="m.id" class="pointer-events-auto rounded-xl border border-line bg-surface p-3 shadow-xl">
-                  <p class="mb-1 truncate text-xs text-fg-muted">
-                    <strong class="text-fg">{{ m.characterName ?? m.authorName }}</strong> · {{ m.text }}
-                  </p>
-                  <RollResultView v-if="m.roll" :roll="m.roll" />
-                </li>
-              </ol>
-
               <!-- Embaixo: seleção de várias peças, a Visão da peça (Mestre, com névoa) e as ferramentas -->
               <div class="absolute inset-x-3 bottom-3 flex flex-col items-center gap-2 sm:items-stretch">
                 <!-- Habilidade com alvos: tocar nas peças afetadas e "Usar" (no lugar das ferramentas) -->
@@ -333,10 +321,14 @@
                   @clear="hitting = { ...hitting, targets: [] }"
                   @close="stopHitting"
                 />
-                <!-- Seleção de várias peças (no celular, o botão "Selecionar várias" faz o papel do Ctrl) -->
+                <!--
+                  Seleção de várias peças. No celular, "Selecionar várias" faz o papel do Ctrl; no
+                  computador (Ctrl/Shift ou o retângulo), a barra só aparece com mais de uma escolhida.
+                -->
                 <div
                   v-if="!aiming && !hitting && tool === 'move' && (selected || multiSelect)"
                   class="hud pointer-events-auto flex max-w-full flex-wrap items-center gap-1 rounded-lg px-2 py-1 text-sm shadow-lg sm:self-start"
+                  :class="selection.length <= 1 && !multiSelect && 'sm:hidden'"
                   role="status"
                   data-testid="selection-bar"
                 >
@@ -346,23 +338,13 @@
                   <button
                     type="button"
                     class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
-                    :class="multiSelect && 'hud-btn-on'"
+                    :class="multiSelect ? 'hud-btn-on' : 'sm:hidden'"
                     :aria-pressed="multiSelect"
                     data-testid="multi-select"
                     @click="multiSelect = !multiSelect"
                   >
                     <AppIcon :name="multiSelect ? 'check' : 'square'" :size="14" />
                     {{ multiSelect ? 'Pronto' : 'Selecionar várias' }}
-                  </button>
-                  <button
-                    v-if="pickedIds.length"
-                    type="button"
-                    class="hud-btn flex items-center gap-1.5 rounded-md px-2 py-1"
-                    data-testid="selection-hit"
-                    @click="startHitting(pickedIds)"
-                  >
-                    <AppIcon name="swords" :size="14" />
-                    Dano e cura
                   </button>
                   <button
                     v-if="selection.length > 1"
@@ -385,6 +367,18 @@
                   @preview="(vision) => (previewVision = vision)"
                   @preview-end="previewVision = undefined"
                 />
+                <!-- Sua vez, no celular: o botão com o nome, perto do polegar (no computador, o ícone fica no HUD de Vida) -->
+                <button
+                  v-if="canEndMyTurn && !aiming && !hitting"
+                  type="button"
+                  class="pointer-events-auto flex items-center gap-2 rounded-full bg-accent-bg py-2.5 pr-5 pl-4 text-sm font-bold text-on-accent shadow-lg hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60 sm:hidden"
+                  :disabled="busyKey === 'battle'"
+                  data-testid="mobile-end-turn"
+                  @click="endTurn"
+                >
+                  <AppIcon :name="END_TURN.icon" :size="20" />
+                  {{ END_TURN.label }}
+                </button>
                 <BoardToolbar
                   v-if="!aiming && !hitting"
                   v-model:tool="tool"
@@ -396,7 +390,6 @@
                   v-model:fog-preview="fogPreview"
                   class="sm:self-center"
                   :is-master="isMaster"
-                  :zoom-percent="Math.round((camera.scale / ZOOM.default) * 100)"
                   :background="table.board.background"
                   :show-grid="table.board.showGrid"
                   :map-busy="busyKey === 'map'"
@@ -542,12 +535,11 @@ import ChatPanel from '@/components/table/ChatPanel.vue'
 import HelpPanel from '@/components/table/HelpPanel.vue'
 import DiceRollOverlay, { type DiceShow } from '@/components/table/DiceRollOverlay.vue'
 import Dice3DOverlay from '@/components/table/Dice3DOverlay.vue'
-import RollResultView from '@/components/table/RollResultView.vue'
 import SheetPanel from '@/components/table/SheetPanel.vue'
 import PiecesPanel from '@/components/table/PiecesPanel.vue'
 import BattlePanel from '@/components/table/BattlePanel.vue'
 import BattleBar from '@/components/table/BattleBar.vue'
-import { canEndTurn, initiativeAsked, myTurnStarted } from '@/domain/battle'
+import { canEndTurn, END_TURN, myTurnStarted } from '@/domain/battle'
 import ScenesPanel from '@/components/table/ScenesPanel.vue'
 import { namesLabel, playersIn, tablePlayers } from '@/domain/scenes'
 import type { PanelBadge } from '@/components/table/TablePanelBar.vue'
@@ -1053,10 +1045,6 @@ async function hitMany(input: TokenHitInput) {
       const reason = failed.reason instanceof Error ? failed.reason.message : 'tente de novo'
       toast.error(`${results.length - done.length} de ${results.length} peças não receberam: ${reason}`)
     }
-    // Quem não vê a Vida dos alvos (o jogador, nos monstros) não vê o número subir: avisa aqui
-    else if (done.some((t) => !hpVisible(t, canControl(t)))) {
-      toast.success(`${input.kind === 'DANO' ? 'Dano' : 'Cura'} de ${input.amount} em ${done.length === 1 ? '1 peça' : `${done.length} peças`}.`)
-    }
   } finally {
     ids.forEach((id) => markPending(id, -1))
     combatBusy.value = false
@@ -1211,9 +1199,7 @@ function setCombat(next: BoardCombat | null) {
   const before = table.value.board.combat
   table.value.board.combat = next
   if (isMaster.value) return
-  // Avisa o jogador quando o Mestre pede a iniciativa e quando a vez chega numa peça dele
-  const asked = initiativeAsked(before, next, table.value.board.tokens, myId.value)
-  if (asked.length) toast.info(`Role a iniciativa de ${asked.map((t) => t.name).join(', ')}: toque em Rolar iniciativa.`)
+  // Avisa o jogador quando a vez chega numa peça dele (o pedido da iniciativa já aparece na barra da batalha)
   const mine = myTurnStarted(before, next, table.value.board.tokens, myId.value)
   if (mine) toast.info(`Sua vez: ${mine.name}`)
 }
@@ -1716,28 +1702,20 @@ const loadingOlder = ref(false)
 const rolling = ref(false)
 const unread = ref(0)
 /** Rolagens recentes mostradas com o chat fechado (somem sozinhas). */
-const popups = ref<ChatMessage[]>([])
 
 /** Peças em nome das quais posso rolar (as minhas; o Mestre, todas). */
 const rollers = computed(() => (table.value?.board.tokens ?? []).filter(canControl))
 
 watch(chatOpen, (open) => {
-  if (open) {
-    unread.value = 0
-    popups.value = []
-  }
+  if (open) unread.value = 0
 })
 
 function addMessage(message: ChatMessage) {
   if (messages.value.some((m) => m.id === message.id)) return
   messages.value = [...messages.value, message]
   animateRoll(message)
-  if (chatOpen.value) return
-  if (message.authorId !== myId.value) unread.value++
-  if (message.roll) {
-    popups.value = [...popups.value, message].slice(-3)
-    setTimeout(() => (popups.value = popups.value.filter((m) => m.id !== message.id)), 6000)
-  }
+  // Com o chat fechado, a rolagem aparece só no cartão dos dados no meio do mapa (o balão do canto saiu em 2026-12-24)
+  if (!chatOpen.value && message.authorId !== myId.value) unread.value++
 }
 
 async function loadMessages() {

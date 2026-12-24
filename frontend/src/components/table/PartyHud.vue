@@ -129,20 +129,23 @@
       <span class="block h-1 w-10 rounded-full" aria-hidden="true" />
     </div>
 
-    <!-- Sua vez: finalizar a ação, à direita do seu retrato (fora da lista, para a dica não ser cortada) -->
+    <!--
+      Sua vez (no computador): finalizar a ação, só o ícone, à direita do seu retrato (fora da lista,
+      para a dica não ser cortada). No celular, o botão com o nome fica embaixo do mapa (TableView).
+    -->
     <button
       v-if="endTurnId !== null && endTop !== null"
       type="button"
-      class="absolute left-full ml-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-accent-bg text-on-accent shadow-md hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60"
+      class="absolute left-full ml-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-full bg-accent-bg text-on-accent shadow-md hover:bg-accent-bg-hover focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none disabled:opacity-60 max-sm:hidden"
       :style="{ top: `${endTop}px` }"
-      aria-label="Finalizar ação"
-      data-tip="Finalizar ação"
+      :aria-label="END_TURN.label"
+      :data-tip="END_TURN.label"
       data-tip-start
       :disabled="endBusy"
       data-testid="party-end-turn"
       @click="$emit('end-turn')"
     >
-      <AppIcon name="check" :size="16" />
+      <AppIcon :name="END_TURN.icon" :size="20" />
     </button>
   </nav>
 </template>
@@ -150,7 +153,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
-import { combatantColor } from '@/domain/battle'
+import { combatantColor, END_TURN } from '@/domain/battle'
 import { chatColors } from '@/domain/chat-colors'
 import { clampHudHeight, HUD_HEIGHT_STEP, hudBars, hudGroups, readHudHeight, writeHudHeight, writeHudOpen } from '@/domain/party-hud'
 import type { BoardToken, TableMember } from '@/types/table.types'
