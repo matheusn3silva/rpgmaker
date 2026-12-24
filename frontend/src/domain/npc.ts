@@ -6,6 +6,7 @@
  * do backend, que normalizam de verdade ao salvar.
  */
 import type { BadgeTone } from '@/components/ui/BaseBadge.vue'
+import { cleanAttacks, cleanPulseAbilities, type PulseRules } from '@/domain/combat-sheet'
 import { sheetValuesPayload } from '@/domain/system-sheet'
 import type { Npc, NpcCategory, NpcImportance, NpcInput, NpcPayload, NpcRelation, NpcSheet, NpcSystem } from '@/types/npc.types'
 import type { BasePart, SavedSheetField } from '@/types/system.types'
@@ -16,7 +17,7 @@ export const IMPORTANCE_INFO: Record<NpcImportance, { label: string; short: stri
   IMPORTANTE: {
     label: 'NPC Importante',
     short: 'Importante',
-    hint: 'Move a história: aliado, rival, mentor ou vilão. Tem segredos, conexões e ganchos.',
+    hint: 'Use para NPCs que participam ativamente da trama ao longo da campanha, não apenas em uma cena isolada.',
   },
 }
 
@@ -100,7 +101,19 @@ export const NPC_LIMITS = {
   linkText: 300,
   attacks: 10,
   maxStat: 999,
+  abilities: 3,
 } as const
+
+/** Pulso do NPC Importante (combate opcional): não tem, 2 ou 3 usos; Pulso de Brasa de 0 a 2. */
+export const NPC_PULSES = [0, 2, 3] as const
+export const NPC_EMBER_PULSES_MAX = 2
+
+/** As Habilidades de Pulso que a ficha aceita (só o Importante com Pulso). */
+export function npcPulseRules(npc: Pick<NpcSheet, 'importance' | 'pulses' | 'emberPulses'>): PulseRules {
+  const pulses = npc.importance === 'IMPORTANTE' && (NPC_PULSES as readonly number[]).includes(npc.pulses) ? npc.pulses : 0
+  const emberPulses = pulses > 0 ? Math.min(Math.max(Math.round(npc.emberPulses) || 0, 0), NPC_EMBER_PULSES_MAX) : 0
+  return { max: pulses > 0 ? NPC_LIMITS.abilities : 0, pulses, emberPulses, costs: true }
+}
 
 export const DEFAULT_NPC_MAX_HP = 10
 export const DEFAULT_NPC_DEXTERITY = 10
@@ -119,8 +132,13 @@ export function emptyNpc(importance: NpcImportance = 'SECUNDARIO'): NpcSheet {
     hooks: [],
     arc: '',
     notes: '',
-    defense: null,
+    physicalDefense: null,
+    supernaturalDefense: null,
+    hitValue: null,
     attacks: [],
+    pulses: 0,
+    emberPulses: 0,
+    abilities: [],
   }
 }
 
@@ -165,12 +183,14 @@ export const maxSecrets = (importance: NpcImportance) => (importance === 'IMPORT
 
 /**
  * A ficha que vai para o servidor: textos sem espaços nas pontas, sem linhas vazias e só o que o
- * tipo tem (Secundário não manda segredos extras, conexões, ganchos, papel, histórico nem arco).
+ * tipo tem (Secundário não manda segredos extras, conexões, ganchos, papel, histórico, arco nem
+ * Pulso).
  */
 export function sheetPayload(npc: NpcSheet): NpcSheet {
   const important = npc.importance === 'IMPORTANTE'
   const t = (s: string) => s.trim()
-  const defense = npc.defense === null || !Number.isFinite(npc.defense) ? null : Math.max(0, Math.round(npc.defense))
+  const stat = (n: number | null) => (n === null || !Number.isFinite(n) ? null : Math.max(0, Math.round(n)))
+  const pulseRules = npcPulseRules(npc)
   return {
     importance: npc.importance,
     location: t(npc.location),
@@ -184,8 +204,13 @@ export function sheetPayload(npc: NpcSheet): NpcSheet {
     hooks: important ? npc.hooks.map((h) => ({ character: t(h.character), hook: t(h.hook) })).filter((h) => h.character || h.hook) : [],
     arc: important ? t(npc.arc) : '',
     notes: t(npc.notes),
-    defense,
-    attacks: npc.attacks.map((a) => ({ name: t(a.name), damage: t(a.damage), effect: t(a.effect) })).filter((a) => a.name),
+    physicalDefense: stat(npc.physicalDefense),
+    supernaturalDefense: stat(npc.supernaturalDefense),
+    hitValue: stat(npc.hitValue),
+    attacks: cleanAttacks(npc.attacks),
+    pulses: pulseRules.pulses,
+    emberPulses: pulseRules.emberPulses,
+    abilities: cleanPulseAbilities(npc.abilities, pulseRules),
   }
 }
 
@@ -238,7 +263,9 @@ export function npcInitiativeInput(system: NpcInitiativeSystem | null): { label:
   return inNpcSheet ? null : { label: attribute.label, hint: 'Teste de iniciativa' }
 }
 
-export type NpcFormErrors = Partial<Record<'name' | 'maxHp' | 'movement' | 'dexterity' | 'defense' | 'notes', string>>
+export type NpcFormErrors = Partial<
+  Record<'name' | 'maxHp' | 'movement' | 'dexterity' | 'physicalDefense' | 'supernaturalDefense' | 'hitValue' | 'notes', string>
+>
 
 const isIntIn = (value: unknown, min: number, max: number) => Number.isInteger(value) && (value as number) >= min && (value as number) <= max
 
@@ -247,13 +274,15 @@ export function validateNpcForm(form: NpcInput): NpcFormErrors {
   const name = form.name.trim()
   if (!name) errors.name = 'Dê um nome ao NPC.'
   else if (name.length > NPC_LIMITS.name) errors.name = `O nome pode ter até ${NPC_LIMITS.name} caracteres.`
-  if (!isIntIn(Number(form.maxHp), NPC_LIMITS.minHp, NPC_LIMITS.maxHp)) errors.maxHp = `A Vida vai de ${NPC_LIMITS.minHp} a ${NPC_LIMITS.maxHp}.`
+  if (!isIntIn(Number(form.maxHp), NPC_LIMITS.minHp, NPC_LIMITS.maxHp)) errors.maxHp = `A Vitalidade vai de ${NPC_LIMITS.minHp} a ${NPC_LIMITS.maxHp}.`
   if (form.movement !== null && !isIntIn(Number(form.movement), 0, NPC_LIMITS.movement)) {
     errors.movement = `O Movimento vai de 0 a ${NPC_LIMITS.movement} (ou deixe em branco).`
   }
   if (!isIntIn(Number(form.dexterity), 0, NPC_LIMITS.dexterity)) errors.dexterity = `A DES vai de 0 a ${NPC_LIMITS.dexterity}.`
-  if (form.defense !== null && !isIntIn(form.defense, 0, NPC_LIMITS.maxStat)) {
-    errors.defense = `A Defesa vai de 0 a ${NPC_LIMITS.maxStat} (ou deixe em branco).`
+  const stats = { physicalDefense: 'A Defesa Física', supernaturalDefense: 'A Defesa Sobrenatural', hitValue: 'O Valor de Acerto' } as const
+  for (const key of Object.keys(stats) as (keyof typeof stats)[]) {
+    const value = form[key]
+    if (value !== null && !isIntIn(value, 0, NPC_LIMITS.maxStat)) errors[key] = `${stats[key]} vai de 0 a ${NPC_LIMITS.maxStat} (ou deixe em branco).`
   }
   if (form.notes.length > NPC_LIMITS.notes) errors.notes = `As notas podem ter até ${NPC_LIMITS.notes} caracteres.`
   return errors

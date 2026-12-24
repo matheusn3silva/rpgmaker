@@ -45,7 +45,8 @@ describe('bestiário', () => {
     const wolf = await createCreature(cookie)
     await createCreature(cookie, { name: '  Aranha  ' })
 
-    expect(wolf).toMatchObject({ name: 'Lobo Cinzento', maxHp: 14, dexterity: 10, notes: 'Mordida 1d6', imageUrl: null, onBoard: 0 })
+    // Monstro comum não tem Notas do Mestre (só o Chefão, como nos PDFs)
+    expect(wolf).toMatchObject({ name: 'Lobo Cinzento', maxHp: 14, dexterity: 10, notes: '', imageUrl: null, onBoard: 0 })
 
     const list = await http().get('/creatures').set('Cookie', cookie).expect(200)
     expect(list.body.map((c: Creature) => c.name)).toEqual(['Aranha', 'Lobo Cinzento'])
@@ -62,7 +63,7 @@ describe('bestiário', () => {
   it('cada um só vê e mexe no próprio bestiário (404 para o dos outros)', async () => {
     const owner = await loginAs(app, prisma, 'mestre@test.com')
     const other = await loginAs(app, prisma, 'outro@test.com')
-    const wolf = await createCreature(owner)
+    const wolf = await createCreature(owner, { name: 'Lobo Cinzento', kind: 'CHEFE', notes: 'Mordida 1d6' })
 
     expect((await http().get('/creatures').set('Cookie', other)).body).toEqual([])
     await http().get(`/creatures/${wolf.id}`).set('Cookie', other).expect(404)
@@ -177,34 +178,36 @@ describe('fichas do bestiário', () => {
     maxHp: 80,
     description: 'Senhor da torre',
     storyRole: 'Vilão do arco 1',
-    defense: 15,
+    physicalDefense: 15,
+    supernaturalDefense: 9,
     movement: 8,
+    hitValue: 12,
     pulses: 3,
     emberPulses: 1,
-    spark: 20,
-    embers: null,
-    attacks: [{ name: 'Garra', damage: '1d8+2', effect: 'Sangramento' }],
-    abilities: [
-      { kind: 'PULSO', name: 'Grito', effect: 'Medo por 2 turnos' },
-      { kind: 'PULSO_BRASA', name: 'Chama Negra', effect: '2d6 de fogo' },
-    ],
+    attacks: [{ name: 'Garra', hit: 14, damage: '1d8+2', effect: 'Sangramento' }],
+    abilities: [{ name: 'Grito', hit: null, effect: 'Medo por 2 turnos', cost: 2, upgradeCost: 1, upgrade: 'Medo em todos a 3 casas' }],
     effects: [{ name: 'Medo', text: 'Alvo foge por 2 turnos, resistido por Psicologia' }],
     notes: 'Fase 2 com metade da Vida',
   }
 
-  it('cria um Chefão com a ficha completa', async () => {
+  it('cria um Chefão com a ficha completa (como no PDF de Chefões)', async () => {
     const cookie = await loginAs(app, prisma, 'mestre@test.com')
     const created = await createCreature(cookie, boss)
-    expect(created).toMatchObject({ ...boss, embers: null, onBoard: 0 })
+    expect(created).toMatchObject({ ...boss, onBoard: 0 })
+    // Sem Centelha nem Brasa (decisão do autor em 2026-12-24)
+    expect(created).not.toHaveProperty('spark')
+    expect(created).not.toHaveProperty('defense')
   })
 
   it('trocar para Mini-chefe ou Monstro descarta o que o tipo não tem', async () => {
     const cookie = await loginAs(app, prisma, 'mestre@test.com')
     const created = await createCreature(cookie, boss)
     const mini = (await http().patch(`/creatures/${created.id}`).set('Cookie', cookie).send({ kind: 'MINI_CHEFE' }).expect(200)).body
-    expect(mini).toMatchObject({ kind: 'MINI_CHEFE', pulses: 1, emberPulses: 0, storyRole: '', spark: null })
-    expect(mini.abilities).toEqual([{ kind: 'PULSO', name: 'Grito', effect: 'Medo por 2 turnos' }])
+    // As Notas do Mestre só ficam no Chefão; a habilidade do Mini-chefe custa 1 Pulso e não tem aprimoramento
+    expect(mini).toMatchObject({ kind: 'MINI_CHEFE', pulses: 1, emberPulses: 0, storyRole: '', notes: '' })
+    expect(mini.abilities).toEqual([{ name: 'Grito', hit: null, effect: 'Medo por 2 turnos', cost: 1, upgradeCost: 0, upgrade: '' }])
     expect(mini.attacks).toHaveLength(1)
+    expect((await prisma.creature.findUniqueOrThrow({ where: { id: created.id } })).notes).toBe('')
 
     const monster = (await http().patch(`/creatures/${created.id}`).set('Cookie', cookie).send({ kind: 'MONSTRO' }).expect(200)).body
     expect(monster).toMatchObject({ kind: 'MONSTRO', pulses: 0, abilities: [] })
@@ -216,8 +219,10 @@ describe('fichas do bestiário', () => {
     const cookie = await loginAs(app, prisma, 'mestre@test.com')
     await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', kind: 'DRAGAO' }).expect(400)
     await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', attacks: [{ name: 'Garra' }] }).expect(400)
-    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', abilities: [{ kind: 'MAGIA', name: 'a', effect: '' }] }).expect(400)
-    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', defense: -1 }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', abilities: [{ name: 'a', effect: '', cost: 9 }] }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', physicalDefense: -1 }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', hitValue: 1000 }).expect(400)
+    await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', attacks: [{ name: 'Garra', hit: 'muito', damage: '', effect: '' }] }).expect(400)
     await http().post('/creatures').set('Cookie', cookie).send({ name: 'X', attacks: 'garra' }).expect(400)
   })
 

@@ -1,3 +1,4 @@
+import type { CombatAttack, PulseAbility } from './creature.types'
 import type { SheetValues } from './system.types'
 import type { TableWorld } from './world.types'
 
@@ -6,12 +7,8 @@ export type NpcRelation = 'DESCONHECIDA' | 'NEUTRO' | 'ALIADO' | 'DESCONFIADO' |
 /** Papel na história (só o Mestre vê): a cor do cartão na lista de NPCs. */
 export type NpcCategory = 'VILAO' | 'ALIADO' | 'NEUTRO'
 
-export interface NpcAttack {
-  name: string
-  /** Texto livre; se for uma fórmula (`1d8+2`), dá para rolar na mesa. */
-  damage: string
-  effect: string
-}
+export type NpcAttack = CombatAttack
+export type NpcAbility = PulseAbility
 
 /** Ficha de NPC (fichas de NPC do RPG Maker: Secundário e Importante). Regras em domain/npc.ts. */
 export interface NpcSheet {
@@ -28,9 +25,15 @@ export interface NpcSheet {
   hooks: { character: string; hook: string }[]
   arc: string
   notes: string
-  /** Combate opcional. */
-  defense: number | null
+  /** Combate opcional: Defesa Física e Sobrenatural, Valor de Acerto e ataques. */
+  physicalDefense: number | null
+  supernaturalDefense: number | null
+  hitValue: number | null
   attacks: NpcAttack[]
+  /** Só no Importante: Pulso (0 = não tem, 2 ou 3), Pulso de Brasa (0–2) e as Habilidades de Pulso. */
+  pulses: number
+  emberPulses: number
+  abilities: NpcAbility[]
 }
 
 /** NPC do Mestre (`GET /npcs`): só o dono recebe, com a ficha. */

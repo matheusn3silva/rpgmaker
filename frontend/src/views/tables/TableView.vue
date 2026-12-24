@@ -78,7 +78,7 @@
             @duplicate="sheetToken && copyToken(sheetToken)"
             @remove="sheetToken && removeToken(sheetToken)"
             @attack="(a) => sheetToken && creatureAttack(sheetToken, a)"
-            @ability="(a) => sheetToken && creatureAbility(sheetToken, a)"
+            @ability="(a, upgrade) => sheetToken && creatureAbility(sheetToken, a, upgrade)"
             @roll-proficiency="rollProficiency"
             @roll-attribute="rollAttribute"
             @roll-field="rollSheetField"
@@ -588,7 +588,8 @@ import { useToast } from '@/composables/useToast'
 import type { CharacterAttributes, CharacterSummary } from '@/types/character.types'
 import type { Creature, CreatureAbility, CreatureAttack } from '@/types/creature.types'
 import type { Npc } from '@/types/npc.types'
-import { ABILITY_INFO, formulaIn } from '@/domain/bestiary'
+import { formulaIn } from '@/domain/bestiary'
+import { pulseUseLabel, pulseUseProblem } from '@/domain/combat-sheet'
 import type { TestMode } from '@/domain/test-rules'
 import type { ChatMessage, RollInput, SheetSkill, TableSheet } from '@/types/play.types'
 import type {
@@ -869,17 +870,20 @@ async function placeToken(
 }
 
 /** Muda posição e/ou Vida/Centelha na hora (otimista) e confirma na API; se falhar, volta. */
-async function updateToken(id: number, input: TokenUpdateInput) {
+/** Muda a peça (mostra na hora; volta se o servidor recusar). `true` = salvou. */
+async function updateToken(id: number, input: TokenUpdateInput): Promise<boolean> {
   const before = table.value?.board.tokens.find((t) => t.id === id)
-  if (!before) return
+  if (!before) return false
   setTokens((tokens) => patchToken(tokens, id, input as Partial<BoardToken>))
   markPending(id, 1)
   try {
     const { data } = await tablesApi.updateToken(tableId.value, id, input)
     if (pendingTokens.get(id) === 1) setTokens((tokens) => upsertById(tokens, data))
+    return true
   } catch (err) {
     setTokens((tokens) => upsertById(tokens, before))
     toast.error(err instanceof Error ? err.message : 'Não foi possível mudar a peça.')
+    return false
   } finally {
     markPending(id, -1)
   }
@@ -1239,30 +1243,34 @@ const sheetNpc = computed(() => {
   return id ? (npcs.value?.find((n) => n.id === id) ?? null) : null
 })
 
-/** Ataque de criatura ou de NPC: rola o dano se for uma fórmula; senão, avisa no chat. */
+/**
+ * Ataque de criatura ou de NPC: rola o dano se for uma fórmula; senão, avisa no chat. O Acerto
+ * (o do ataque ou o Valor de Acerto da ficha) vai junto, para o Mestre comparar.
+ */
 async function creatureAttack(token: BoardToken, attack: CreatureAttack) {
   const formula = formulaIn(attack.damage)
-  if (formula) await roll({ formula, label: attack.name.slice(0, 60), tokenId: token.id })
-  else await sendChat(`atacou com ${attack.name}${attack.damage ? ` (dano ${attack.damage})` : ''}`, token.id)
+  const hit = attack.hit !== null ? ` · Acerto ${attack.hit}` : ''
+  if (formula) await roll({ formula, label: `${attack.name}${hit}`.slice(0, 60), tokenId: token.id })
+  else await sendChat(`atacou com ${attack.name}${hit}${attack.damage ? ` (dano ${attack.damage})` : ''}`, token.id)
 }
 
 /**
- * Habilidade da criatura: as de Pulso gastam um uso (até o fim do combate); se o efeito
- * tiver um dado (ex.: "2d6 de fogo"), ele é rolado; senão, o chat avisa.
+ * Habilidade de Pulso (criatura ou NPC Importante): gasta o custo em Pulsos (e, aprimorada, os
+ * Pulsos de Brasa do aprimoramento) até o fim do combate; se o efeito tiver um dado
+ * (ex.: "2d6 de fogo"), ele é rolado; senão, o chat avisa.
  */
-async function creatureAbility(token: BoardToken, ability: CreatureAbility) {
-  const info = ABILITY_INFO[ability.kind]
-  if (info.uses) {
-    const counter = token[info.uses]
-    if (!counter || counter.used >= counter.max) {
-      toast.error('Sem usos neste combate.')
-      return
-    }
-    await updateToken(token.id, info.uses === 'pulses' ? { pulsesUsed: counter.used + 1 } : { emberPulsesUsed: counter.used + 1 })
+async function creatureAbility(token: BoardToken, ability: CreatureAbility, upgrade = false) {
+  const problem = pulseUseProblem(ability, token, upgrade)
+  if (problem) {
+    toast.error(`${problem}.`)
+    return
   }
-  const cost = ability.kind === 'CENTELHA' ? `, −${ability.cost ?? 0} Centelha` : ''
-  const label = `${ability.name} (${info.one}${cost})`.slice(0, 60)
-  const formula = formulaIn(ability.effect)
+  const spend: TokenUpdateInput = { pulsesUsed: token.pulses!.used + ability.cost }
+  if (upgrade) spend.emberPulsesUsed = token.emberPulses!.used + ability.upgradeCost
+  if (!(await updateToken(token.id, spend))) return
+  const hit = ability.hit !== null ? ` · Acerto ${ability.hit}` : ''
+  const label = `${pulseUseLabel(ability, upgrade)}${hit}`.slice(0, 60)
+  const formula = (upgrade && formulaIn(ability.upgrade)) || formulaIn(ability.effect)
   if (formula) await roll({ formula, label, tokenId: token.id })
   else await sendChat(`usou ${label}`, token.id)
 }

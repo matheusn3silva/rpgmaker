@@ -59,10 +59,10 @@
       </BaseCard>
 
       <BaseCard class="space-y-3">
-        <SectionTitle>Vida e movimento</SectionTitle>
+        <SectionTitle>Vitalidade e movimento</SectionTitle>
         <div class="grid grid-cols-3 gap-3">
-          <BaseInput v-model="hp" type="number" label="Vida" required :min="NPC_LIMITS.minHp" :max="NPC_LIMITS.maxHp" :error="errors.maxHp" />
-          <BaseInput v-model="movement" type="number" label="Movimento" hint="Opcional" :min="0" :max="NPC_LIMITS.movement" :error="errors.movement" />
+          <BaseInput v-model="hp" type="number" label="Vitalidade" required :min="NPC_LIMITS.minHp" :max="NPC_LIMITS.maxHp" :error="errors.maxHp" />
+          <BaseInput v-model="movement" type="number" label="Movimento" hint="Opcional" nullable :min="0" :max="NPC_LIMITS.movement" :error="errors.movement" />
           <BaseInput
             v-if="initiative"
             v-model="dexterity"
@@ -92,7 +92,7 @@
       <BaseCard class="space-y-3">
         <SectionTitle>{{ pdf ? 'Ficha de NPC' : 'Notas e combate' }}</SectionTitle>
         <p class="text-sm text-fg-muted">Só você vê. Na mesa, os jogadores veem a peça, sem a Vida.</p>
-        <NpcSheetForm v-model="form" :pdf="pdf" :defense-error="errors.defense" />
+        <NpcSheetForm v-model="form" :pdf="pdf" :errors="errors" />
         <p v-if="errors.notes" class="text-sm text-danger">{{ errors.notes }}</p>
       </BaseCard>
 

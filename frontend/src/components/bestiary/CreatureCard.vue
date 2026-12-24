@@ -27,8 +27,11 @@
       <span class="flex items-center gap-0.5 font-semibold text-vitality tabular-nums" title="Vitalidade">
         <AppIcon name="heart" :size="13" class="shrink-0" />{{ creature.maxHp }}<span class="sr-only"> de Vitalidade</span>
       </span>
-      <span v-if="creature.defense !== null" class="flex items-center gap-0.5 font-semibold text-shield tabular-nums" title="Defesa">
-        <AppIcon name="shield" :size="13" class="shrink-0" />{{ creature.defense }}<span class="sr-only"> de Defesa</span>
+      <span v-if="creature.physicalDefense !== null" class="flex items-center gap-0.5 font-semibold text-shield tabular-nums" title="Defesa Física">
+        <AppIcon name="shield" :size="13" class="shrink-0" />{{ creature.physicalDefense }}<span class="sr-only"> de Defesa Física</span>
+      </span>
+      <span v-if="creature.supernaturalDefense !== null" class="flex items-center gap-0.5 font-semibold text-soul tabular-nums" title="Defesa Sobrenatural">
+        <AppIcon name="sparkles" :size="13" class="shrink-0" />{{ creature.supernaturalDefense }}<span class="sr-only"> de Defesa Sobrenatural</span>
       </span>
       <span v-if="creature.pulses" class="flex items-center gap-0.5 font-semibold text-spark tabular-nums" title="Pulsos por combate">
         <AppIcon name="zap" :size="13" class="shrink-0" />{{ creature.pulses }}<span class="sr-only"> {{ creature.pulses === 1 ? 'Pulso' : 'Pulsos' }}</span>
@@ -55,7 +58,7 @@ import type { Creature } from '@/types/creature.types'
 const props = defineProps<{ creature: Creature }>()
 
 const style = computed(() => KIND_STYLE[props.creature.kind])
-/** Uma linha: a descrição ou, sem ela, as notas do Mestre. */
+/** Uma linha: a descrição ou, sem ela, as notas do Mestre (só o Chefão tem). */
 const excerpt = computed(() => notesPreview(props.creature.description || props.creature.notes || ''))
 const onBoardLabel = computed(() => (props.creature.onBoard === 1 ? '1 peça nas mesas' : `${props.creature.onBoard} peças nas mesas`))
 </script>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  canAddAbility,
+  abilitiesTitle,
   changeKind,
   clampHp,
   countByCreatureKind,
@@ -10,12 +10,16 @@ import {
   creatureToForm,
   emptyCreatureForm,
   formulaIn,
-  newAbility,
+  KIND_INFO,
+  KIND_RULES,
+  normalizeSheet,
   notesPreview,
   optionalStat,
   searchCreatures,
+  SPECIAL_EFFECTS,
   validateCreatureForm,
 } from '@/domain/bestiary'
+import { newAttack, newPulseAbility } from '@/domain/combat-sheet'
 import type { CreatureInput } from '@/types/creature.types'
 
 const wolf = (extra: Partial<CreatureInput> = {}): CreatureInput => ({ ...emptyCreatureForm(), name: 'Lobo', maxHp: 14, ...extra })
@@ -34,21 +38,30 @@ describe('formulário da criatura', () => {
     expect(validateCreatureForm(wolf({ dexterity: -1 }))).toHaveProperty('dexterity')
     expect(validateCreatureForm(wolf({ dexterity: CREATURE_LIMITS.dexterity + 1 }))).toHaveProperty('dexterity')
     expect(validateCreatureForm(wolf({ dexterity: 0 }))).not.toHaveProperty('dexterity')
-    expect(validateCreatureForm(wolf({ defense: -1 }))).toHaveProperty('defense')
+    expect(validateCreatureForm(wolf({ physicalDefense: -1 }))).toHaveProperty('physicalDefense')
+    expect(validateCreatureForm(wolf({ supernaturalDefense: 1.5 }))).toHaveProperty('supernaturalDefense')
+    expect(validateCreatureForm(wolf({ hitValue: 1000 }))).toHaveProperty('hitValue')
     expect(validateCreatureForm(wolf({ movement: NaN }))).toHaveProperty('movement')
     expect(validateCreatureForm(wolf({ notes: 'x'.repeat(CREATURE_LIMITS.notes + 1) }))).toHaveProperty('notes')
-    expect(validateCreatureForm(wolf({ defense: 12, movement: null, notes: 'Mordida' }))).toEqual({})
+    expect(validateCreatureForm(wolf({ physicalDefense: 12, supernaturalDefense: 6, hitValue: 13, movement: null, notes: 'Mordida' }))).toEqual({})
   })
 
-  it('o envio tira os espaços e as linhas sem nome', () => {
+  it('o envio tira os espaços e as linhas sem nome (o Acerto do ataque vai junto)', () => {
     const payload = creaturePayload(
-      wolf({ name: '  Lobo ', notes: ' Mordida \n', attacks: [{ name: ' Mordida ', damage: ' 1d6+2 ', effect: '' }, { name: '', damage: '1d4', effect: '' }] }),
+      wolf({ name: '  Lobo ', attacks: [{ name: ' Mordida ', hit: 14, damage: ' 1d6+2 ', effect: '' }, { ...newAttack(), damage: '1d4' }] }),
     )
-    expect(payload).toMatchObject({ name: 'Lobo', notes: 'Mordida', attacks: [{ name: 'Mordida', damage: '1d6+2', effect: '' }] })
+    expect(payload).toMatchObject({ name: 'Lobo', attacks: [{ name: 'Mordida', hit: 14, damage: '1d6+2', effect: '' }] })
+  })
+
+  it('as Notas do Mestre só vão no Chefão (decisão do autor em 2026-12-24)', () => {
+    expect(creaturePayload(wolf({ notes: ' Foge com metade da Vida ' })).notes).toBe('')
+    expect(creaturePayload({ ...wolf({ notes: 'Fase 2' }), kind: 'MINI_CHEFE', pulses: 1 }).notes).toBe('')
+    expect(creaturePayload({ ...wolf({ notes: ' Fase 2 \n' }), kind: 'CHEFE', pulses: 2 }).notes).toBe('Fase 2')
+    expect(KIND_RULES.CHEFE.notes && !KIND_RULES.MONSTRO.notes && !KIND_RULES.MINI_CHEFE.notes).toBe(true)
   })
 
   it('converte uma criatura salva em formulário (cópia, sem id e imagem)', () => {
-    const saved = { ...wolf(), id: 1, imageUrl: null, world: { id: 3, name: 'Terra' }, onBoard: 0, attacks: [{ name: 'Mordida', damage: '1d6', effect: '' }] }
+    const saved = { ...wolf(), id: 1, imageUrl: null, world: { id: 3, name: 'Terra' }, onBoard: 0, attacks: [{ name: 'Mordida', hit: null, damage: '1d6', effect: '' }] }
     const form = creatureToForm(saved)
     expect(form).not.toHaveProperty('id')
     // O mundo vira o id que vai para o servidor
@@ -59,20 +72,33 @@ describe('formulário da criatura', () => {
   })
 
   it('trocar o tipo ajusta os Pulsos e tira o que o tipo não tem', () => {
-    const boss = { ...emptyCreatureForm('CHEFE'), pulses: 3, spark: 10, storyRole: 'Vilão', abilities: [newAbility('PULSO'), newAbility('PULSO_BRASA')] }
+    const upgraded = { ...newPulseAbility(), name: 'Grito', cost: 3, upgradeCost: 2, upgrade: 'Em área' }
+    const boss = { ...emptyCreatureForm('CHEFE'), pulses: 3, emberPulses: 2, storyRole: 'Vilão', abilities: [upgraded, { ...newPulseAbility(), name: 'Garra' }] }
     const mini = changeKind(boss, 'MINI_CHEFE')
-    expect(mini).toMatchObject({ kind: 'MINI_CHEFE', pulses: 1, spark: null, storyRole: '' })
-    expect(mini.abilities.map((a) => a.kind)).toEqual(['PULSO'])
+    expect(mini).toMatchObject({ kind: 'MINI_CHEFE', pulses: 1, emberPulses: 0, storyRole: '' })
+    // Mini-chefe: 1 habilidade, custa 1 Pulso, sem aprimoramento
+    expect(mini.abilities).toEqual([{ ...upgraded, cost: 1, upgradeCost: 0, upgrade: '' }])
     expect(changeKind(mini, 'MONSTRO')).toMatchObject({ pulses: 0, abilities: [] })
   })
 
-  it('limite de habilidades por tipo', () => {
-    const mini = emptyCreatureForm('MINI_CHEFE')
-    expect(canAddAbility(mini, 'PULSO')).toBe(true)
-    expect(canAddAbility({ ...mini, abilities: [newAbility('PULSO')] }, 'PULSO')).toBe(false)
-    expect(canAddAbility(mini, 'PULSO_BRASA')).toBe(false)
-    expect(canAddAbility(emptyCreatureForm(), 'PULSO')).toBe(false)
-    expect(canAddAbility(emptyCreatureForm('CHEFE'), 'CENTELHA')).toBe(true)
+  it('Chefão: até 3 habilidades, custo até os Pulsos e aprimoramento só com Pulso de Brasa', () => {
+    const ability = { ...newPulseAbility(), name: 'Chama', cost: 3, upgradeCost: 2, upgrade: '4d6' }
+    const four = Array.from({ length: 4 }, (_, i) => ({ ...ability, name: `H${i}` }))
+    const boss = normalizeSheet({ ...emptyCreatureForm('CHEFE'), pulses: 2, emberPulses: 1, abilities: four })
+    expect(boss.abilities).toHaveLength(3)
+    expect(boss.abilities[0]).toMatchObject({ cost: 2, upgradeCost: 1, upgrade: '4d6' })
+    const noEmber = normalizeSheet({ ...emptyCreatureForm('CHEFE'), pulses: 3, emberPulses: 0, abilities: [ability] })
+    expect(noEmber.abilities[0]).toMatchObject({ cost: 3, upgradeCost: 0, upgrade: '' })
+    expect(abilitiesTitle('MINI_CHEFE')).toBe('Habilidade de Pulso')
+    expect(abilitiesTitle('CHEFE')).toBe('Habilidades de Pulso')
+  })
+
+  it('os textos e a Corrosão seguem as fichas do sistema', () => {
+    expect(KIND_INFO.CHEFE.label).toBe('Chefão / Inteligente')
+    expect(KIND_INFO.MONSTRO.hint).toContain('efeitos embutidos')
+    const names = SPECIAL_EFFECTS.flatMap((g) => g.effects.map((e) => e.name))
+    expect(names).toEqual(expect.arrayContaining(['Corrosão (Física)', 'Corrosão (Sobrenatural)']))
+    expect(names).not.toContain('Corrosão')
   })
 
   it('número opcional: vazio vira null', () => {

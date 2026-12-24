@@ -72,6 +72,14 @@ describe('BaseInput', () => {
     await input.trigger('change')
     expect(lastEmit(wrapper)).toEqual([0])
   })
+
+  test('número opcional (nullable) deixado vazio devolve vazio, não 0', async () => {
+    const wrapper = mount(BaseInput, { props: { type: 'number', modelValue: 5, nullable: true } })
+    const input = wrapper.get('input')
+    ;(input.element as HTMLInputElement).value = ''
+    await input.trigger('change')
+    expect(lastEmit(wrapper)).toEqual([''])
+  })
 })
 
 describe('BaseTabs', () => {

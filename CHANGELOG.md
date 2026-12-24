@@ -8,6 +8,16 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ## Próxima versão
 
+**Fichas de criaturas e NPCs iguais às do sistema**
+- As fichas do **Bestiário** (Monstro comum, Mini-chefe e Chefão / Inteligente) e dos **NPCs** (Secundário e Importante) agora seguem as fichas oficiais do RPG Maker.
+- A **Defesa** virou duas: **Defesa Física** (golpes, armas, quedas) e **Defesa Sobrenatural** (magia, sombras, fogo, veneno, raio…). A cada 3 pontos de Defesa, a criatura sofre 1 de dano a menos daquele tipo; a ficha mostra quanto ("−3 de dano"). As criaturas e NPCs que já tinham Defesa ficaram com o mesmo valor nas duas.
+- Novo **Valor de Acerto**: o número usado por padrão em qualquer ataque ou habilidade que precise rolar para acertar. Cada ataque pode ter um **Acerto** próprio (deixe em branco para usar o padrão), e o Acerto aparece no chat junto com o dano.
+- **Habilidades de Pulso**: o Mini-chefe tem 1 (custa 1 Pulso). O Chefão tem até 3, cada uma com o seu **custo em Pulso** e, se ele tiver Pulso de Brasa, o **Aprimoramento com Pulso de Brasa** (um reforço usado junto com a habilidade, não outra habilidade). Na mesa, **Usar** gasta os Pulsos do custo e **Aprimorar** gasta também o Pulso de Brasa.
+- O **NPC Importante** que luta ganhou **Pulso** (2 ou 3 usos), **Pulso de Brasa** e até 3 Habilidades de Pulso, como o Chefão. O NPC Secundário continua sem Pulso.
+- Saíram do Chefão a **Centelha**, a **Brasa** e as habilidades com Centelha (as fichas do sistema não têm). As **Notas do Mestre** ficam só no Chefão (e nos NPCs); as notas antigas de Monstros e Mini-chefes foram apagadas.
+- Nos **Efeitos especiais**, a Corrosão virou duas: **Corrosão (Física)** e **Corrosão (Sobrenatural)**.
+- Continuam como antes: a **DES** (iniciativa), a **imagem** e a **categoria** dos NPCs.
+
 **Efeito diferente ao aprimorar uma habilidade**
 - Na habilidade com alvos e aprimoramento (Brasa), a parte **Alvos na mesa** ganhou a chave **Outro efeito ao aprimorar**. Ela abre uma cópia do efeito para você mudar o que quiser no aprimorado: mais turnos, mais dano por turno, **Perde a vez**… Sem a chave, o aprimorado põe o mesmo efeito, como antes.
 - O efeito pode existir só no aprimorado (por exemplo, a habilidade só atordoa quando você gasta Brasa). Nesse caso, o **Usar** comum rola sem pedir alvos, e o **Aprimorar** pede as peças.

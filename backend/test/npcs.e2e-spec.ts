@@ -44,8 +44,13 @@ const rhys = {
   hooks: [{ character: 'Iris', hook: 'conhece o pai dela' }],
   arc: 'Vira aliado se salvarem a filha',
   notes: 'Mente sobre o nome',
-  defense: 12,
-  attacks: [{ name: 'Sabre', damage: '1d8', effect: '' }],
+  physicalDefense: 12,
+  supernaturalDefense: 6,
+  hitValue: 13,
+  attacks: [{ name: 'Sabre', hit: null, damage: '1d8', effect: '' }],
+  pulses: 2,
+  emberPulses: 1,
+  abilities: [{ name: 'Ordem de ataque', hit: null, effect: 'Os guardas atacam', cost: 1, upgradeCost: 1, upgrade: 'Atacam duas vezes' }],
 }
 
 async function createNpc(cookie: string[], body: Record<string, unknown> = rhys) {
@@ -139,6 +144,10 @@ describe('NPCs do Mestre', () => {
       { name: 'Tomé', importance: 'CHEFE' },
       { name: 'Tomé', secrets: Array(6).fill('x') },
       { name: 'Tomé', notes: 'x'.repeat(5001) },
+      { name: 'Tomé', physicalDefense: -1 },
+      { name: 'Tomé', pulses: 1 },
+      { name: 'Tomé', emberPulses: 3 },
+      { name: 'Tomé', abilities: Array(4).fill({ name: 'x', effect: '' }) },
     ]
     for (const body of bad) expect((await http().post('/npcs').set('Cookie', cookie).send(body)).status).toBe(400)
   })
@@ -189,6 +198,21 @@ describe('NPCs na mesa', () => {
     // A peça de NPC não é ficha de personagem: a rota /sheet não abre
     await http().get(`/tables/${table.id}/tokens/${placed.body.id}/sheet`).set('Cookie', master).expect(404)
     expect((await http().get('/npcs').set('Cookie', master)).body[0].onBoard).toBe(1)
+  })
+
+  it('NPC Importante com Pulso: a peça conta os Pulsos e os Pulsos de Brasa usados', async () => {
+    const { master, player, table } = await tableWithPlayer()
+    const npc = await createNpc(master)
+    const token = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ npcId: npc.id, x: 0, y: 0 }).expect(201)).body
+    expect(token).toMatchObject({ pulses: { used: 0, max: 2 }, emberPulses: { used: 0, max: 1 } })
+    const used = await http().patch(`/tables/${table.id}/tokens/${token.id}`).set('Cookie', master).send({ pulsesUsed: 5, emberPulsesUsed: 1 }).expect(200)
+    expect(used.body).toMatchObject({ pulses: { used: 2, max: 2 }, emberPulses: { used: 1, max: 1 } })
+    await http().patch(`/tables/${table.id}/tokens/${token.id}`).set('Cookie', player).send({ pulsesUsed: 0 }).expect(403)
+    // O NPC Secundário não tem Pulso
+    const secondary = await createNpc(master, { name: 'Tomé' })
+    const plain = (await http().post(`/tables/${table.id}/tokens`).set('Cookie', master).send({ npcId: secondary.id, x: 2, y: 0 }).expect(201)).body
+    expect(plain.pulses).toBeNull()
+    await http().patch(`/tables/${table.id}/tokens/${plain.id}`).set('Cookie', master).send({ pulsesUsed: 1 }).expect(400)
   })
 
   it('não coloca NPC de outra pessoa (404) e jogador não coloca NPCs (403)', async () => {

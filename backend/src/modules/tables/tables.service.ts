@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma, type TableMember } from '@prisma/client'
 import { ONLY_MASTER, type SceneTarget, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
-import { TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
+import { pulseMaximums, TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
 import { clampResource, clampVision, isOccupied, nearestFreeCell } from './domain/board-rules'
 import { DEAD_TOKEN } from './domain/token-death'
 import { nextCopyName } from './domain/token-copy'
@@ -311,9 +311,10 @@ export class TablesService {
     if (dto.shield !== undefined) data.shield = dto.shield
     if (dto.vision !== undefined) data.vision = clampVision(dto.vision)
     if (dto.pulsesUsed !== undefined || dto.emberPulsesUsed !== undefined) {
-      if (!row.creature) throw new BadRequestException('Só criaturas do bestiário têm Pulso')
-      if (dto.pulsesUsed !== undefined) data.pulsesUsed = clampUses(dto.pulsesUsed, row.creature.pulses)
-      if (dto.emberPulsesUsed !== undefined) data.emberPulsesUsed = clampUses(dto.emberPulsesUsed, row.creature.emberPulses)
+      const max = pulseMaximums(row)
+      if (!max.pulses) throw new BadRequestException('Só criaturas do bestiário e NPCs Importantes têm Pulso')
+      if (dto.pulsesUsed !== undefined) data.pulsesUsed = clampUses(dto.pulsesUsed, max.pulses)
+      if (dto.emberPulsesUsed !== undefined) data.emberPulsesUsed = clampUses(dto.emberPulsesUsed, max.emberPulses)
     }
 
     const updated = await this.prisma.tableToken.update({ where: { id: row.id }, data, include: TOKEN_INCLUDE })

@@ -188,18 +188,21 @@
           :busy="rolling || combatBusy"
           data-testid="sheet-creature"
           @attack="(a) => $emit('attack', a)"
-          @ability="(a) => $emit('ability', a)"
+          @ability="(a, upgrade) => $emit('ability', a, upgrade)"
           @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
         />
         <NpcSheetView
           v-else-if="shownTab === 'sheet' && !sheet && npc"
           :npc="npc"
           :fields="npcFields"
+          :token="token"
           compact
           rollable
           :busy="rolling || combatBusy"
           data-testid="sheet-npc"
           @attack="(a) => $emit('attack', a)"
+          @ability="(a, upgrade) => $emit('ability', a, upgrade)"
+          @reset-pulses="$emit('update', { pulsesUsed: 0, emberPulsesUsed: 0 })"
           @roll-field="(fieldId) => $emit('roll-field', fieldId, 'NORMAL')"
           @roll-list="(fieldId, row, column) => $emit('roll-list', fieldId, row, column)"
         />
@@ -527,7 +530,8 @@ const emit = defineEmits<{
   remove: []
   // Ficha da criatura ou do NPC (Mestre)
   attack: [attack: CreatureAttack]
-  ability: [ability: CreatureAbility]
+  /** Habilidade de Pulso (`upgrade` = com o aprimoramento de Pulso de Brasa). */
+  ability: [ability: CreatureAbility, upgrade: boolean]
 }>()
 const tokenId = defineModel<number | null>('tokenId', { required: true })
 /** Aba aberta (`sheet` = Atributos); na Mesa ela é o próprio painel, para os atalhos H e I. */
