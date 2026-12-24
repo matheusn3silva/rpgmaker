@@ -173,8 +173,10 @@
           :can-control="canControl"
           :show-hp="showHp"
           :is-master="isMaster"
+          :battle="battle"
           :busy="combatBusy"
           @death="(dead) => $emit('death', dead)"
+          @battle="(join) => $emit('battle', join)"
           @hit="(input) => $emit('hit', input)"
           @shield="(shield) => $emit('update', { shield })"
           @add-effect="(input) => $emit('add-effect', input)"
@@ -487,6 +489,8 @@ const props = defineProps<{
   testRule: string
   /** O Mestre decide a morte (aba Combate). */
   isMaster?: boolean
+  /** (Mestre, com uma batalha na cena) A peça está na fila ou fora (aba Combate); `null` = sem batalha. */
+  battle?: 'in' | 'out' | null
   /** A peça é de um personagem seu (atalho para a ficha completa). */
   isMine?: boolean
   /** Nome de quem é a peça (aparece nos personagens dos outros). */
@@ -524,6 +528,8 @@ const emit = defineEmits<{
   'remove-effect': [id: string]
   /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
   death: [dead: boolean]
+  /** (Mestre) Pôr na batalha (`true`) ou tirar dela (`false`). */
+  battle: [join: boolean]
   // Ações da peça (no topo)
   center: []
   duplicate: []

@@ -24,6 +24,24 @@
       </template>
     </div>
 
+    <!--
+      Batalha (Mestre; desde 2026-12-24 o painel Batalha saiu): tirar a peça da fila ou pôr uma que
+      chegou depois (ela rola a iniciativa para entrar). A ordem muda arrastando os retratos na Vida.
+    -->
+    <div v-if="battle" class="vtt-card flex items-center gap-2 p-2.5 text-sm" data-testid="token-battle">
+      <AppIcon name="swords" :size="18" class="shrink-0 text-accent" />
+      <p class="flex-1 font-semibold text-fg">{{ battle === 'in' ? 'Na batalha' : 'Fora da batalha' }}</p>
+      <BaseButton
+        :variant="battle === 'in' ? 'danger-ghost' : 'secondary'"
+        size="sm"
+        :disabled="busy"
+        data-testid="token-battle-toggle"
+        @click="$emit('battle', battle !== 'in')"
+      >
+        {{ battle === 'in' ? 'Tirar da batalha' : 'Pôr na batalha' }}
+      </BaseButton>
+    </div>
+
     <!-- Peça morta: sem dano, cura nem escudo até o Mestre reviver -->
     <div v-if="canHit" class="vtt-card space-y-3 p-2.5">
       <!-- Personagens não têm Defesa: o tipo do dano só aparece em criaturas e NPCs -->
@@ -135,11 +153,15 @@ const props = defineProps<{
   showHp: boolean
   /** O Mestre decide se a peça sem Vida morreu. */
   isMaster?: boolean
+  /** (Mestre, com uma batalha na cena) A peça está na fila ou fora dela; `null` = sem batalha. */
+  battle?: 'in' | 'out' | null
   busy?: boolean
 }>()
 const emit = defineEmits<{
   /** (Mestre) Morreu (`true`) ou voltou à vida (`false`). */
   death: [dead: boolean]
+  /** (Mestre) Pôr na batalha (`true`) ou tirar dela (`false`). */
+  battle: [join: boolean]
   hit: [input: TokenHitInput]
   shield: [value: number]
   'add-effect': [input: EffectInput]

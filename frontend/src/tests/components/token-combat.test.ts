@@ -31,11 +31,26 @@ const token: BoardToken = {
   effects: [{ id: 'e1', name: 'Cego', kind: 'DEBUFF', icon: 'blind', maxHp: 0, maxSpark: 0, test: 'DESVANTAGEM', perTurn: 0, turns: 2, skipTurn: false }],
 }
 
-function mountCombat(props: Partial<{ token: BoardToken; canControl: boolean; showHp: boolean }> = {}) {
+function mountCombat(props: Partial<{ token: BoardToken; canControl: boolean; showHp: boolean; isMaster: boolean; battle: 'in' | 'out' | null }> = {}) {
   return mount(TokenCombat, { props: { token, canControl: true, showHp: true, ...props } })
 }
 
 describe('TokenCombat', () => {
+  test('Mestre, com batalha na cena: tira a peça da fila ou põe uma que está fora', async () => {
+    const inside = mountCombat({ isMaster: true, battle: 'in' })
+    expect(inside.get('[data-testid="token-battle"]').text()).toContain('Na batalha')
+    await inside.get('[data-testid="token-battle-toggle"]').trigger('click')
+    expect(inside.emitted('battle')).toEqual([[false]])
+
+    const outside = mountCombat({ isMaster: true, battle: 'out' })
+    expect(outside.get('[data-testid="token-battle-toggle"]').text()).toBe('Pôr na batalha')
+    await outside.get('[data-testid="token-battle-toggle"]').trigger('click')
+    expect(outside.emitted('battle')).toEqual([[true]])
+
+    // Sem batalha (ou para o jogador, que recebe null): nada
+    expect(mountCombat({ battle: null }).find('[data-testid="token-battle"]').exists()).toBe(false)
+  })
+
   test('dano e cura enviam a quantidade digitada (o dano, com o tipo: Física por padrão)', async () => {
     const wrapper = mountCombat()
     await wrapper.find('input[aria-label="Quantos pontos de dano ou cura"]').setValue('4')

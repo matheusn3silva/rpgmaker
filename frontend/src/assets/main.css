@@ -470,8 +470,10 @@ html.vtt.dark .frame {
   /*
    * HUD de Vida sobre o mapa (PartyHud, pedido do autor em 2026-12-24: "sem fundo, igual um RPG"):
    * sem painel por trás; o texto ganha um contorno na cor da página para ler sobre qualquer mapa.
-   *  .party-hud-chip   botões do topo (Vida, Dano e cura): o fundo do HUD, translúcido
-   *  .party-frame      retrato + barras de uma peça; realça ao passar, escolhida, alvo e na vez
+   *  .party-hud-chip   botões do topo (Vida, Dano e cura, Batalha): o fundo do HUD, translúcido
+   *  .party-frame      retrato + barras de uma peça; realça ao passar, escolhida, alvo, entrando
+   *                    na batalha (join), na vez e sendo arrastada (lifted)
+   *  .party-reorder    alça de arrastar do Mestre (muda a fila da batalha)
    *  .party-hud-name   nome e números com contorno; .party-hud-label = títulos dos grupos
    *  .party-bar        trilha das barras (Vida, escudo, Centelha)
    */
@@ -510,8 +512,25 @@ html.vtt.dark .frame {
     background-color: color-mix(in srgb, var(--c-danger-soft) 85%, transparent);
     box-shadow: inset 0 0 0 1px var(--c-danger);
   }
+  .party-frame.party-frame-join {
+    background-color: color-mix(in srgb, var(--c-accent-soft) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--c-accent);
+  }
   .party-frame.party-frame-turn {
     box-shadow: inset 0 0 0 1px var(--c-master);
+  }
+  .party-frame.party-frame-lifted {
+    background-color: var(--c-hud);
+    box-shadow:
+      inset 0 0 0 1px var(--c-accent),
+      0 6px 16px color-mix(in srgb, var(--c-page) 70%, transparent);
+  }
+  .party-reorder {
+    color: var(--c-fg-faint);
+  }
+  .party-reorder:hover,
+  .party-reorder:focus-visible {
+    color: var(--c-accent);
   }
   /* Número de dano ou cura sobre a peça: contorno na cor da página, para ler sobre qualquer mapa */
   .hp-float {

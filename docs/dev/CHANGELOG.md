@@ -18,6 +18,38 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: a batalha nos retratos da Vida, sem o painel Batalha  (branch `feat/batalha-no-hud`)
+- **Onde:**
+  - Regras: `domain/party-hud.ts` (`hudGroups` com `combat`: grupos `battle`, na ordem da fila, e `outside`; `HUD_COLLAPSED`; `dragIndex` e `battleDropPosition`).
+  - HUD: `components/table/PartyHud.vue`.
+    - A lista segue a fila e mostra o resultado da iniciativa enquanto todos rolam (`party-initiative`).
+    - O botão **Batalha** (Mestre, sem batalha) emite `battle-mode`; os escolhidos ganham o ✓ (`mark: 'join'`, `.party-frame-join`).
+    - O Mestre arrasta os retratos para mudar a fila: pela alça `party-reorder-*` (`touch-none`, também com as setas do teclado) ou, com o mouse, pelo retrato todo. Emite `move(tokenId, position)`.
+    - Os grupos recolhíveis ficaram genéricos (`party-hud-creature-toggle`, `party-hud-outside-toggle`). `endBusy` virou `battleBusy`, e a largura máxima no computador foi para `sm:max-w-64`.
+  - Rodada: `components/table/BattleBar.vue` (menu do Mestre `battle-menu`, com `finish`, `next-round` e `end-battle`; o jogador vê só a rodada, sem botão).
+  - Começar: `components/table/BattleStartBar.vue` (novo; a barra de quem entra, como a `HitBar`).
+  - Combate: `components/table/TokenCombat.vue` e `SheetPanel.vue` (prop `battle`: `'in' | 'out' | null`; evento `battle(join)`).
+  - Mapa: `components/table/TableCanvas.vue` (prop `aimMark`: a mira vermelha ou o ✓ azul).
+  - Tela: `views/tables/TableView.vue`.
+    - O modo `enlisting` funciona como o `hitting`; `aimTargets` cobre os três modos e `picking` esconde as outras barras de baixo.
+    - Novos: `moveInBattle`, `setInBattle` e `sheetBattle`. O `battleAction` agora devolve `boolean`. O `BattlePanel` saiu.
+  - Menus e atalhos: `domain/table-panels.ts` e `domain/shortcuts.ts` (sem o `battle`: painel, `DEFAULT_PINNED.master` e o atalho B).
+  - Estilo: `assets/main.css` (`.party-frame-join`, `.party-frame-lifted`, `.party-reorder`).
+  - Textos: `domain/tutorial.ts` (Batalha, atalhos, Vida de todos, Dano e cura) e `components/tutorial/TutorialAnimation.vue` (a cena da batalha virou os retratos na ordem da fila).
+  - Removidos: `components/table/BattlePanel.vue` e `tests/components/battle-panel.test.ts`.
+- **O quê:** o painel Batalha saiu, e a batalha passou para o HUD de Vida e para a barra da rodada.
+  - Na batalha, o HUD lista as peças na ordem da fila, com as de fora num grupo recolhido; quando a batalha acaba, ele volta aos grupos.
+  - Para começar, o Mestre toca em **Batalha** no HUD: as peças vivas vêm marcadas (`defaultCombatants`) e ele confirma em **Rolar iniciativa**.
+  - O menu da rodada tem **Passar rodada** ou **Definir a ordem agora**, e **Finalizar batalha**, que abre a mesma confirmação de antes.
+  - A ordem muda arrastando os retratos; tirar ou pôr uma peça fica na aba Combate da Ficha.
+  - O **Dano e cura** do HUD e a `HitBar` passaram a usar o ícone de mira.
+- **Por quê:** pedido do autor em 2026-12-24: "a ordem dos personagens no token deve ser a ordem da batalha, acho que podemos remover a aba de batalha e manter só os tokens. Ao acabar a batalha, deixe dessa maneira". Ele escolheu três coisas: voltar aos grupos no fim, o menu na rodada e arrastar no HUD.
+- **Impacto:**
+  - Sem backend nem migration: usa as rotas da batalha que já existiam (`POST /combat`, `PUT`/`POST`/`DELETE …/combat/entries`).
+  - Menus fixados e atalhos salvos com `battle` são ignorados ao ler, e o B fica livre.
+  - Testes novos ou atualizados: `domain/party-hud` (fila, névoa, fim da batalha, `dragIndex`, `battleDropPosition`), `components/party-hud` (ordem, iniciativa, alça, arrasto, botão Batalha), `battle-bar` (menu do Mestre), `battle-start-bar`, `token-combat` (pôr e tirar), `table-panels` e `shortcuts` (o `battle` antigo é ignorado).
+  - Conferido no Docker de teste: computador 1400×860 (fila rolando, rodada com o menu, arrasto real com o servidor gravando a ordem, modo de começar) e celular 390×844.
+
 ### refactor: mesa mais limpa (revisão do autor) e Finalizar ação com a espada na pedra  (branch `feat/mesa-mais-limpa`)
 - **Onde:**
   - Ícone e Finalizar ação: `components/ui/AppIcon.vue` (ícone `sword-stone`), `domain/battle.ts` (`END_TURN`; saiu `initiativeAsked`), `components/table/PartyHud.vue` e `BattleBar.vue` (o ícone novo, `max-sm:hidden`).

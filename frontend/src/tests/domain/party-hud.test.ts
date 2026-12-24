@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import {
+  battleDropPosition,
   clampHudHeight,
+  dragIndex,
+  HUD_COLLAPSED,
   HUD_HEIGHT_KEY,
   HUD_HEIGHT_MIN,
   HUD_STORAGE_KEY,
@@ -11,7 +14,7 @@ import {
   writeHudHeight,
   writeHudOpen,
 } from '@/domain/party-hud'
-import type { BoardToken } from '@/types/table.types'
+import type { BoardCombat, BoardToken } from '@/types/table.types'
 
 const base: BoardToken = {
   id: 1,
@@ -61,6 +64,65 @@ describe('hudGroups (quem aparece no HUD de Vida)', () => {
     const groups = hudGroups([pc(2, 'Ana', 3), creature(5, 'Lobo')], { hiddenIds: [5] })
     expect(groups.map((g) => g.id)).toEqual(['character'])
     expect(hudGroups([], {})).toEqual([])
+  })
+})
+
+/** Fila: Lobo, Zé, Rhys (a Ana ficou de fora). */
+const fight = (over: Partial<BoardCombat> = {}): BoardCombat => ({
+  round: 1,
+  turn: 0,
+  rolling: false,
+  currentTokenId: 5,
+  entries: [5, 3, 4].map((tokenId) => ({ tokenId, rolled: true, roll: null })),
+  ...over,
+})
+const scene = [pc(2, 'Ana', 3), pc(3, 'Zé', 7), npc(4, 'Rhys'), creature(5, 'Lobo'), creature(6, 'Corvo')]
+
+describe('hudGroups na batalha (pedido do autor em 2026-12-24: a ordem da fila)', () => {
+  test('"Na batalha" na ordem da fila; as peças de fora, embaixo, na ordem dos grupos de sempre', () => {
+    const groups = hudGroups(scene, { combat: fight(), myId: 7 })
+    expect(groups.map((g) => [g.id, g.label, g.tokens.map((t) => t.name)])).toEqual([
+      ['battle', 'Na batalha', ['Lobo', 'Zé', 'Rhys']],
+      ['outside', 'Fora da batalha', ['Ana', 'Corvo']],
+    ])
+    // As de fora começam recolhidas, como as criaturas
+    expect(HUD_COLLAPSED).toEqual(['creature', 'outside'])
+  })
+
+  test('a névoa continua escondendo, dentro e fora da fila; sem ninguém de fora, só a fila', () => {
+    expect(hudGroups(scene, { combat: fight(), hiddenIds: [5, 6] }).map((g) => g.tokens.map((t) => t.name))).toEqual([['Zé', 'Rhys'], ['Ana']])
+    const all = fight({ entries: scene.map((t) => ({ tokenId: t.id, rolled: false, roll: null })) })
+    expect(hudGroups(scene, { combat: all }).map((g) => g.id)).toEqual(['battle'])
+  })
+
+  test('acabou a batalha: volta aos grupos (Personagens, NPCs, Criaturas)', () => {
+    expect(hudGroups(scene, { combat: null }).map((g) => g.id)).toEqual(['character', 'npc', 'creature'])
+  })
+})
+
+describe('mudar a fila arrastando os retratos (Mestre)', () => {
+  test('dragIndex: conta os retratos (sem o arrastado) com o meio acima do ponteiro', () => {
+    const centers = [20, 60, 100, 140]
+    expect(dragIndex(centers, 0, 20)).toBe(0) // não andou
+    expect(dragIndex(centers, 0, 70)).toBe(1) // passou do 2º
+    expect(dragIndex(centers, 0, 500)).toBe(3) // foi para o fim
+    expect(dragIndex(centers, 3, 10)).toBe(0) // do fim para o começo
+    expect(dragIndex(centers, 2, 50)).toBe(1)
+  })
+
+  test('battleDropPosition: a peça toma o lugar da que estava ali, na fila do servidor', () => {
+    const combat = fight() // fila: 5, 3, 4
+    expect(battleDropPosition(combat, [5, 3, 4], 5, 2)).toBe(2) // Lobo para o fim
+    expect(battleDropPosition(combat, [5, 3, 4], 4, 0)).toBe(0) // Rhys para o começo
+    expect(battleDropPosition(combat, [5, 3, 4], 3, 1)).toBeNull() // não mudou
+    expect(battleDropPosition(combat, [5, 3, 4], 3, 9)).toBe(2) // além do fim: o último lugar
+    expect(battleDropPosition(combat, [5, 3, 4], 99, 0)).toBeNull() // peça fora da lista
+  })
+
+  test('com a névoa escondendo uma peça da fila, a posição é a do servidor', () => {
+    // O Mestre vendo como jogador: o Zé (3) está escondido; arrastar o Rhys para cima do Lobo
+    expect(battleDropPosition(fight(), [5, 4], 4, 0)).toBe(0)
+    expect(battleDropPosition(fight(), [5, 4], 5, 1)).toBe(2)
   })
 })
 
