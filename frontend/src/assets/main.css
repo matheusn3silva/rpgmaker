@@ -520,6 +520,15 @@ html.vtt.dark .frame {
       0 0 4px var(--c-page),
       0 1px 3px var(--c-page);
   }
+  /* Alça de baixo do HUD (muda a altura da lista): um risquinho discreto que acende ao passar */
+  .party-hud-grip > span {
+    background-color: var(--c-fg-faint);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-page) 60%, transparent);
+  }
+  .party-hud-grip:hover > span,
+  .party-hud-grip:focus-visible > span {
+    background-color: var(--c-accent);
+  }
   .party-bar {
     background-color: color-mix(in srgb, var(--c-page) 70%, transparent);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-page) 60%, transparent);

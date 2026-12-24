@@ -124,14 +124,21 @@ export function initiativeAsked(before: BoardCombat | null, after: BoardCombat |
   return myPendingRolls(after, tokens, myId).filter((t) => !waitingBefore.has(t.id))
 }
 
-/** "Rodada 2 · Vez de Iris" ou, rolando a iniciativa, "Iniciativa: 2 de 4 rolaram". */
+/** "Rodada 2" ou, rolando a iniciativa, "Iniciativa: 2 de 4 rolaram". */
 export function battleStatus(combat: BoardCombat, tokens: BoardToken[]): string {
   if (combat.rolling) {
     const list = combatants(combat, tokens)
     return `Iniciativa: ${list.filter((c) => c.rolled).length} de ${list.length} rolaram`
   }
+  // Só a rodada (pedido do autor em 2026-12-24): de quem é a vez fica no HUD de Vida e na dica
+  return `Rodada ${combat.round}`
+}
+
+/** "Vez de Iris" (a dica da barra da batalha); `null` rolando a iniciativa ou sem ninguém na vez. */
+export function battleTurnLabel(combat: BoardCombat, tokens: BoardToken[]): string | null {
+  if (combat.rolling) return null
   const current = currentCombatant(combat, tokens)
-  return `Rodada ${combat.round}${current ? ` · Vez de ${current.name}` : ''}`
+  return current ? `Vez de ${current.name}` : null
 }
 
 /**

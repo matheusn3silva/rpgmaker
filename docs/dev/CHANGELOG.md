@@ -18,6 +18,28 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+### feat: HUD com altura ajustável e batalha mais limpa  (branch `feat/mesa-mais-limpa`)
+- **Onde:**
+  - `frontend/src/components/table/PartyHud.vue`: alça de altura, `v-model:open`, botão de finalizar a ação, `end-visible`, criaturas abertas na vez de uma criatura, frames com `p-1.5`.
+  - `frontend/src/domain/party-hud.ts`: `HUD_HEIGHT_KEY`, `HUD_HEIGHT_MIN`, `HUD_HEIGHT_STEP`, `clampHudHeight`, `readHudHeight`, `writeHudHeight`.
+  - `components/table/BattleBar.vue`: só a rodada, a vez na dica, o finalizar como ícone.
+  - `domain/battle.ts`: `battleStatus` sem "Vez de", `battleTurnLabel` novo.
+  - `views/tables/TableView.vue`: `hudOpen`, `hudEndShown`.
+  - `assets/main.css` (`.party-hud-grip`) e `domain/tutorial.ts`.
+- **O quê:**
+  - **Altura do HUD:** a lista do HUD ganhou uma alça embaixo, que funciona com o ponteiro (com captura) e com as setas do teclado (de 24 em 24 px). A altura vai de 72 px até o espaço que sobra no mapa e é lembrada em `rpgmaker.table.hud.height`. Dois toques voltam ao automático: 30vh no celular e 50vh no computador. A largura não muda.
+  - **Barra da batalha:** mostra só "Rodada N". A dica mostra "Vez de X".
+  - **Finalizar ação:** virou um botão redondo, só com o ícone, posicionado fora da lista (`absolute left-full`, alinhado ao meio do retrato da vez). Fica fora da lista porque o `overflow` dela cortaria a dica.
+  - **Quando o botão aparece:** só na sua vez. Some se o retrato sair da vista pela rolagem. O HUD avisa (`end-visible`) se o botão está à vista; quando não está (HUD recolhido, retrato escondido ou fora da vista), a `BattleBar` mostra o mesmo botão.
+- **Por quê:** pedido do autor em 2026-12-24.
+  - Pedido: "adicione um padding… deixe ajustável o tamanho… da altura que quiserem, largura não mexe" e, sobre a barra da batalha, "mostre apenas a rodada; o botão de finalizar ação no lado direito dos tokens, só o ícone, com a descrição ao passar o mouse".
+- **Impacto:**
+  - Sem backend.
+  - Testes:
+    - `party-hud.test.ts` (domínio: altura; componente: alça, finalizar, criaturas na vez, `update:open`);
+    - `battle.test.ts` (`battleStatus`, `battleTurnLabel`);
+    - `battle-panel.test.ts` (`BattleBar`).
+
 ### feat: Defesa no dano, Vida de todos na mesa, dano e cura em várias peças e fichas de criaturas/NPCs ao vivo  (branch `feat/defesa-e-vida-na-mesa`)
 - **Onde:**
   - Backend:

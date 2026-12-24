@@ -14,6 +14,11 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 - O número ficou mais rápido de pôr: atalhos **1**, **2**, **5** e **10**, além de **−** e **+**. Isso vale também na aba Combate da Ficha.
 - Os retratos também servem para escolher os alvos das **habilidades com alvos**, não só o mapa.
 - Quando uma peça leva dano ou cura, o número sobe dela no mapa (**−5** em vermelho, **+3** em verde).
+- A lista de retratos ganhou mais espaço em volta de cada um e uma **alça embaixo** para mudar a altura (em telas grandes, cabem todos). Dois toques na alça voltam à altura automática.
+
+**Batalha mais limpa**
+- A barra da batalha mostra só a **Rodada**. De quem é a vez aparece ao parar o mouse nela e no contorno dourado do retrato, no canto do mapa.
+- **Finalizar ação** virou um botão redondo com o ✓, à direita do seu retrato na sua vez (o nome aparece ao parar o mouse). Com os retratos recolhidos, ele fica na barra da batalha.
 
 **A Defesa desconta o dano sozinha**
 - Ao dar dano numa criatura ou num NPC, escolha o tipo: **Física** (golpes e armas), **Sobrenatural** (magia, sombras e elementos) ou **Ignora** (sem Defesa). A mesa desconta a Defesa daquele tipo (a cada 3 pontos, 1 de dano a menos); depois o escudo absorve e o resto sai da Vida. Os personagens não têm Defesa, então o dano neles entra inteiro.

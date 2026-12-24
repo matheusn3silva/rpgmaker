@@ -39,7 +39,9 @@ Para criar uma cor nova, defina `--c-nome` em `:root` (claro) e em `.dark` (escu
   - Estilo: os nomes e números ganham um contorno na cor da página (`.party-hud-name`, `.party-hud-label`, `.party-frame`, `.party-bar` e `.party-hud-chip` em `main.css`).
   - Conteúdo: os grupos vêm de `hudGroups` (sem as peças de `hiddenTokenIds`) e as barras de `hudBars` (Vida por `hpVisible`).
   - Toques: o `pick` vai para `pickFromHud` no `TableView`, que imita o toque no mapa (escolhe, solta, toque duplo abre a Ficha, Ctrl/Shift juntam) ou, mirando, chama `aimAt`.
-  - A preferência aberto/recolhido fica em `rpgmaker.table.hud`.
+  - A preferência aberto/recolhido fica em `rpgmaker.table.hud`; o `TableView` lê ao abrir (`hudOpen`, `v-model:open`).
+  - A alça embaixo muda a altura máxima da lista (ponteiro com captura ou setas; dois toques = automático), guardada em `rpgmaker.table.hud.height` (`clampHudHeight`: de 72 px até o espaço que sobra no mapa). A largura é fixa.
+  - Na sua vez, o botão de finalizar a ação (só o ícone, com `data-tip`) fica fora da lista com rolagem, para a dica não ser cortada, alinhado ao retrato da vez (`placeEnd`). O HUD emite `end-visible`; sem ele à vista, a `BattleBar` (que mostra só a rodada; a vez fica na dica, `battleTurnLabel`) mostra o mesmo botão.
 - **Modo de dano e cura** (`hitting` no `TableView`): usa o mesmo `aimTargets` do `TableCanvas` que a mira das habilidades (os dois modos não convivem; Esc sai) e troca a barra de ferramentas pelo `HitBar`.
   - O `HitControls` (número, atalhos, tipo do dano, Dano e Curar) é o mesmo da aba Combate (`TokenCombat`, que esconde o tipo nos personagens).
   - O `hitMany` manda um `hit` por alvo com `Promise.allSettled`.

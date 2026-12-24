@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   battleStatus,
+  battleTurnLabel,
   canEndTurn,
   combatantColor,
   combatantKind,
@@ -70,11 +71,13 @@ describe('batalha (tela)', () => {
     expect(defaultCombatants(tokens)).toEqual([1, 2])
   })
 
-  it('texto da barra: a rodada ou, rolando, quantos já rolaram', () => {
-    expect(battleStatus(combat, tokens)).toBe('Rodada 2 · Vez de Lobo')
-    expect(battleStatus({ ...combat, currentTokenId: null }, tokens)).toBe('Rodada 2')
+  it('texto da barra: só a rodada ou, rolando, quantos já rolaram; de quem é a vez vai na dica', () => {
+    expect(battleStatus(combat, tokens)).toBe('Rodada 2')
+    expect(battleTurnLabel(combat, tokens)).toBe('Vez de Lobo')
+    expect(battleTurnLabel({ ...combat, currentTokenId: null }, tokens)).toBeNull()
     const oneRolled = { ...rolling, entries: [{ tokenId: 1, ...rolled(9) }, ...rolling.entries.slice(1)] }
     expect(battleStatus(oneRolled, tokens)).toBe('Iniciativa: 1 de 3 rolaram')
+    expect(battleTurnLabel(oneRolled, tokens)).toBeNull()
   })
 
   it('resultado na fila: nível e dado no RPG Maker e no d100; o total nas regras sem níveis', () => {

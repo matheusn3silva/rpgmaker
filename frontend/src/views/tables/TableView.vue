@@ -259,7 +259,7 @@
 
               <!-- Vida na mesa (pedido do autor em 2026-12-24): retratos com Vida e Centelha, sem fundo; tocar escolhe ou mira -->
               <PartyHud
-                class="max-h-[34vh] sm:max-h-[58vh]"
+                v-model:open="hudOpen"
                 :tokens="table.board.tokens"
                 :hidden-ids="hiddenTokenIds"
                 :members="table.members"
@@ -269,8 +269,12 @@
                 :targets="aimTargets"
                 :current-token-id="combat?.currentTokenId ?? null"
                 :hitting="hitting !== null"
+                :end-turn-id="canEndMyTurn ? (combat?.currentTokenId ?? null) : null"
+                :end-busy="busyKey === 'battle'"
                 @pick="pickFromHud"
                 @hit-mode="toggleHitting"
+                @end-turn="endTurn"
+                @end-visible="(visible) => (hudEndShown = visible)"
               />
               </div>
               <BattleBar
@@ -278,7 +282,7 @@
                 class="tips-down shrink-0"
                 :combat="combat"
                 :tokens="table.board.tokens"
-                :can-end="canEndMyTurn"
+                :can-end="canEndMyTurn && !hudEndShown"
                 :my-id="myId"
                 :busy="busyKey === 'battle'"
                 @open="panel = 'battle'"
@@ -555,6 +559,7 @@ import TokenVisionPicker from '@/components/table/TokenVisionPicker.vue'
 import SkillAimBar from '@/components/table/SkillAimBar.vue'
 import HitBar from '@/components/table/HitBar.vue'
 import PartyHud from '@/components/table/PartyHud.vue'
+import { readHudOpen } from '@/domain/party-hud'
 import AppIcon, { type IconName } from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
@@ -752,6 +757,11 @@ function pickTokens(ids: number[]) {
   selection.value = ids
   if (selectedToken.value === null || !ids.includes(selectedToken.value)) selectedToken.value = ids[0]!
 }
+
+/** HUD de Vida aberto (lembrado no aparelho, `domain/party-hud.ts`). */
+const hudOpen = ref(readHudOpen(window.localStorage))
+/** O botão de finalizar a ação está à vista no HUD (então a barra da batalha não repete o dela). */
+const hudEndShown = ref(false)
 
 /** Último toque num retrato do HUD de Vida (para o toque duplo). */
 let hudTap: TokenTap | null = null

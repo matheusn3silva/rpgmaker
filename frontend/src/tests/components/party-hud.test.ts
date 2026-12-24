@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, test } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import HitBar from '@/components/table/HitBar.vue'
 import PartyHud from '@/components/table/PartyHud.vue'
-import { HUD_STORAGE_KEY } from '@/domain/party-hud'
+import { HUD_HEIGHT_KEY, HUD_HEIGHT_MIN, HUD_HEIGHT_STEP, HUD_STORAGE_KEY } from '@/domain/party-hud'
 import type { BoardToken } from '@/types/table.types'
 
 const base: BoardToken = {
@@ -88,8 +88,42 @@ describe('PartyHud (Vida na mesa)', () => {
     expect(wrapper.emitted('hit-mode')).toHaveLength(1)
     await wrapper.get('[data-testid="party-hud-toggle"]').trigger('click')
     expect(wrapper.find('[data-testid="party-frame-1"]').exists()).toBe(false)
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
     expect(localStorage.getItem(HUD_STORAGE_KEY)).toBe('closed')
-    expect(mountHud().find('[data-testid="party-frame-1"]').exists()).toBe(false)
+    expect(mountHud({ open: false }).find('[data-testid="party-frame-1"]').exists()).toBe(false)
+  })
+
+  test('na sua vez, o botão de finalizar a ação fica à direita do seu retrato, só com o ícone', async () => {
+    const wrapper = mountHud({ currentTokenId: 1, endTurnId: 1 })
+    await flushPromises()
+    const end = wrapper.get('[data-testid="party-end-turn"]')
+    expect(end.text()).toBe('')
+    expect(end.attributes('data-tip')).toBe('Finalizar ação')
+    await end.trigger('click')
+    expect(wrapper.emitted('end-turn')).toHaveLength(1)
+    expect(wrapper.emitted('end-visible')).toEqual([[true]])
+    // Sem ser a sua vez: nada
+    expect(mountHud({ currentTokenId: 1 }).find('[data-testid="party-end-turn"]').exists()).toBe(false)
+  })
+
+  test('na vez de uma criatura, o grupo das criaturas abre sozinho', () => {
+    const wrapper = mountHud({ currentTokenId: 5 })
+    expect(wrapper.find('[data-testid="party-frame-5"]').exists()).toBe(true)
+  })
+
+  test('a alça muda a altura da lista (setas do teclado) e dois toques voltam ao automático', async () => {
+    const wrapper = mountHud()
+    const list = () => wrapper.get('[data-testid="party-hud-list"]')
+    expect(list().attributes('style')).toBeUndefined()
+    const grip = wrapper.get('[data-testid="party-hud-grip"]')
+    await grip.trigger('keydown', { key: 'ArrowDown' })
+    await grip.trigger('keydown', { key: 'ArrowDown' })
+    // Começa do mínimo (no teste, a lista não tem altura) e cresce de 24 em 24
+    expect(list().attributes('style')).toContain(`max-height: ${HUD_HEIGHT_MIN + HUD_HEIGHT_STEP}px`)
+    expect(localStorage.getItem(HUD_HEIGHT_KEY)).toBe(String(HUD_HEIGHT_MIN + HUD_HEIGHT_STEP))
+    await grip.trigger('dblclick')
+    expect(list().attributes('style')).toBeUndefined()
+    expect(localStorage.getItem(HUD_HEIGHT_KEY)).toBeNull()
   })
 })
 

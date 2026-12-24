@@ -85,3 +85,37 @@ export function writeHudOpen(storage: Pick<Storage, 'setItem'> | undefined, open
     // Sem armazenamento (modo privado): só não lembra
   }
 }
+
+/**
+ * Altura da lista do HUD (pedido do autor em 2026-12-24: "em telas grandes, podem deixar da altura
+ * que quiserem; largura não mexe"). Arrasta-se a alça de baixo; dois toques nela voltam ao automático
+ * (`null`: até um terço da tela no celular e metade no computador). Vale para todas as mesas, neste aparelho.
+ */
+export const HUD_HEIGHT_KEY = 'rpgmaker.table.hud.height'
+/** Menor altura da lista (px): um retrato e meio. */
+export const HUD_HEIGHT_MIN = 72
+/** Passo das setas do teclado na alça (px). */
+export const HUD_HEIGHT_STEP = 24
+
+/** A altura dentro dos limites: no mínimo `HUD_HEIGHT_MIN`, no máximo o espaço que sobra no mapa. */
+export function clampHudHeight(height: number, max: number): number {
+  return Math.round(Math.max(HUD_HEIGHT_MIN, Math.min(height, Math.max(max, HUD_HEIGHT_MIN))))
+}
+
+export function readHudHeight(storage: Pick<Storage, 'getItem'> | undefined): number | null {
+  try {
+    const value = Number(storage?.getItem(HUD_HEIGHT_KEY))
+    return Number.isFinite(value) && value >= HUD_HEIGHT_MIN ? Math.round(value) : null
+  } catch {
+    return null
+  }
+}
+
+export function writeHudHeight(storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined, height: number | null): void {
+  try {
+    if (height === null) storage?.removeItem(HUD_HEIGHT_KEY)
+    else storage?.setItem(HUD_HEIGHT_KEY, String(Math.round(height)))
+  } catch {
+    // Sem armazenamento (modo privado): só não lembra
+  }
+}

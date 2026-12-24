@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { HUD_STORAGE_KEY, hudBars, hudGroups, readHudOpen, writeHudOpen } from '@/domain/party-hud'
+import {
+  clampHudHeight,
+  HUD_HEIGHT_KEY,
+  HUD_HEIGHT_MIN,
+  HUD_STORAGE_KEY,
+  hudBars,
+  hudGroups,
+  readHudHeight,
+  readHudOpen,
+  writeHudHeight,
+  writeHudOpen,
+} from '@/domain/party-hud'
 import type { BoardToken } from '@/types/table.types'
 
 const base: BoardToken = {
@@ -85,6 +96,24 @@ describe('HUD aberto ou recolhido (lembrado no aparelho)', () => {
     expect(readHudOpen(storage)).toBe(false)
     writeHudOpen(storage, true)
     expect(readHudOpen(storage)).toBe(true)
+  })
+
+  test('altura da lista: entre o mínimo e o espaço do mapa; lembrada; null = automática', () => {
+    expect(clampHudHeight(300, 500)).toBe(300)
+    expect(clampHudHeight(900, 500)).toBe(500)
+    expect(clampHudHeight(10, 500)).toBe(HUD_HEIGHT_MIN)
+    // Tela pequena demais: fica no mínimo
+    expect(clampHudHeight(300, 20)).toBe(HUD_HEIGHT_MIN)
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) }
+    expect(readHudHeight(storage)).toBeNull()
+    writeHudHeight(storage, 260.4)
+    expect(store.get(HUD_HEIGHT_KEY)).toBe('260')
+    expect(readHudHeight(storage)).toBe(260)
+    writeHudHeight(storage, null)
+    expect(readHudHeight(storage)).toBeNull()
+    store.set(HUD_HEIGHT_KEY, 'abc')
+    expect(readHudHeight(storage)).toBeNull()
   })
 
   test('sem armazenamento (modo privado): aberto e sem erro', () => {
