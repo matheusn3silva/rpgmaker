@@ -6,7 +6,9 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão
+## 2.4.1 — 24/12/2026
+
+Correção do Bestiário.
 
 **Correção**
 - No **Bestiário**, tocar em **Novo** ou abrir um monstro deixava a tela carregando para sempre. Agora a ficha abre normalmente.
