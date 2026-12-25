@@ -6,6 +6,13 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## 2.4.1 — 24/12/2026
+
+Correção do Bestiário.
+
+**Correção**
+- No **Bestiário**, tocar em **Novo** ou abrir um monstro deixava a tela carregando para sempre. Agora a ficha abre normalmente.
+
 ## 2.4.0 — 24/12/2026
 
 A Vida de todos no canto da mesa, com a batalha na ordem da fila; dano e cura em várias peças com a Defesa descontando sozinha; fichas de criaturas e NPCs iguais às do livro, atualizadas na hora na mesa; uma mesa mais limpa; e um efeito diferente ao aprimorar uma habilidade.

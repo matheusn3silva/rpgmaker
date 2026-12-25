@@ -20,6 +20,29 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 Nada ainda.
 
+## [2.4.1] — 2026-12-24
+
+### docs: versão 2.4.1  (branch `docs/versao-2.4.1`)
+- **Onde:**
+  - `CHANGELOG.md`: a seção "Próxima versão" vira 2.4.1.
+  - Este arquivo: o que estava em "Não lançado" vira 2.4.1.
+  - `CLAUDE.md`: a versão atual.
+  - `backend/package.json`, `frontend/package.json` e os dois `package-lock.json`: 2.4.0 → 2.4.1.
+- **O quê:** marca a correção. O #119 (bestiário carregando para sempre) já está na `develop`, que vai para a `main`.
+- **Por quê:** pedido do autor em 2026-12-24 ("faça como 2.4.1 e coloque em produção").
+- **Impacto:** só documentação e número de versão; sem migration.
+
+### fix: bestiário carregando para sempre ao abrir "Novo" ou uma criatura  (branch `fix/bestiario-carregando`)
+- **Onde:** `frontend/src/views/bestiary/CreatureEditView.vue` (o watch dos Pulsos); teste novo `frontend/src/tests/views/creature-edit-view.test.ts`; aviso em `docs/dev/FRONTEND.md`.
+- **O quê:** o watch que põe os custos das Habilidades de Pulso dentro da faixa passou a ter uma fonte por número: `watch([() => form.value.pulses, () => form.value.emberPulses], …)`, no lugar de `() => [pulses, emberPulses]`.
+- **Por quê:** bug de produção relatado pelo autor em 2026-12-24.
+  - A causa: o getter devolvia uma lista nova a cada leitura, que o Vue sempre considera "mudada", e o callback trocava o `form` inteiro (`normalizeSheet`). Trocar o `form` disparava o watch de novo, sem fim.
+  - Em desenvolvimento, o Vue corta em 100 voltas ("Maximum recursive updates exceeded in component <CreatureEditView>") e a tela abre; na produção não há esse limite e a página trava.
+  - Começou com as fichas dos PDFs (#113, c713d5f), que criou esse watch. Não tem relação com a ficha atualizada na mesa (#114).
+- **Impacto:**
+  - Só o frontend, sem migration. As outras telas de edição (NPC, Classe, Personagem, Sistema, Mundo) foram conferidas no navegador e não têm o laço.
+  - Testes: a tela abre "Nova criatura" e uma criatura salva sem laço (o teste falhava antes da correção, com o mesmo erro), e menos Pulsos ainda trazem o custo para dentro da faixa.
+
 ---
 
 ## [2.4.0] — 2026-12-24
