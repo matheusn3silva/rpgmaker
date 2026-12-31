@@ -20,8 +20,8 @@ export interface Area extends Cell {
   size?: number
 }
 
-/** Tamanho da peça: lado de 1 a 5 casas. */
-export const TOKEN_SIZE = { min: 1, max: 5 } as const
+/** Tamanho da peça: lado de 1 a 5 casas. A peça nova entra com `initial` (2×2: dá para ver a foto sem aproximar). */
+export const TOKEN_SIZE = { min: 1, max: 5, initial: 2 } as const
 
 export function clampTokenSize(size: number | null | undefined): number {
   const n = typeof size === 'number' && Number.isFinite(size) ? Math.round(size) : 1

@@ -93,6 +93,7 @@ Muitos jogadores usam só o celular. Por isso:
 | `BaseModal` | Diálogo acessível (Esc, clique fora, `aria-modal`). Vira bottom sheet no celular. Slots: default e `footer` |
 | `BaseTabs` | Abas com `v-model` e navegação por setas. `badge` marca aba pendente |
 | `BaseCard`, `BaseBadge`, `BaseAlert`, `SectionTitle`, `OrnamentDivider` | Blocos visuais e ornamentos |
+| `LongText` | Texto longo já convertido por `renderMarkdown` (a história), com rolagem própria (até 65% da altura da tela) e "Voltar ao início". No `renderMarkdown`, cada Enter é um parágrafo e `---` é sempre uma divisória |
 | `StateMessage` | Carregando / erro / vazio, com slot `action` |
 | `GalleryCard` / `GalleryGrid` | Galerias (Personagens, NPCs, Bestiário): cartão com a imagem grande (`aspect` portrait 3:4 ou landscape 4:3), selo, Editar/Excluir no canto, link que cobre o cartão, slot e `#footer`; `accent` pinta a borda e a faixa. A grade usa `@container` (2/3/4 colunas) e a página `AppLayout gallery` (no máximo 4 cartões de 18rem) |
 | `BaseSwitch` | Chave de ligar/desligar com nome e explicação (`role="switch"`, `v-model`, `testid`): Dados 3D e Fundo animado |

@@ -178,6 +178,13 @@ describe('morte', () => {
 })
 
 describe('tamanho da peça', () => {
+  it('a peça nova entra com 2×2; dá para pedir outro tamanho', async () => {
+    const { master, tableId } = await setup()
+    const place = (body: Record<string, unknown>) => http().post(`/tables/${tableId}/tokens`).set('Cookie', master).send(body).expect(201)
+    expect((await place({ name: 'Bandido', x: 20, y: 20 })).body).toMatchObject({ size: 2, x: 20, y: 20 })
+    expect((await place({ name: 'Rato', x: 30, y: 30, size: 1 })).body).toMatchObject({ size: 1, x: 30, y: 30 })
+  })
+
   it('cresce se couber; peça grande ocupa todas as suas casas', async () => {
     const { master, player, tableId, token, wolfId } = await setup()
     // Iris em (0,0) e Lobo em (3,0)

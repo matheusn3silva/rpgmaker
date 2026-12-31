@@ -78,8 +78,8 @@ describe('cenas da mesa', () => {
     // A jogadora não controla a peça que ficou na outra cena…
     await http().patch(`/tables/${tableId}/tokens/${tokenId}`).set('Cookie', player).send({ x: 5, y: 5 }).expect(404)
     // …mas colocar o personagem traz a mesma peça (com a Vida dela) para a cena em que está
-    const moved = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', player).send({ characterId, x: 1, y: 1 }).expect(201)).body
-    expect(moved).toMatchObject({ id: tokenId, sceneId: scene.id, x: 1, y: 1 })
+    const moved = (await http().post(`/tables/${tableId}/tokens`).set('Cookie', player).send({ characterId, x: 4, y: 4 }).expect(201)).body
+    expect(moved).toMatchObject({ id: tokenId, sceneId: scene.id, x: 4, y: 4 })
   })
 
   it('o Mestre leva só alguns jogadores para outra cena; cada um vê a sua', async () => {

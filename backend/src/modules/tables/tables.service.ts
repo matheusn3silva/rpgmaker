@@ -3,7 +3,7 @@ import { Prisma, type TableMember } from '@prisma/client'
 import { ONLY_MASTER, type SceneTarget, TableAccess } from './table-access.service'
 import { PrismaService } from '../../prisma/prisma.service'
 import { pulseMaximums, TOKEN_INCLUDE, toBoardDrawing, toBoardToken, tokenMaximums } from './board.mapper'
-import { clampResource, clampVision, isOccupied, nearestFreeCell } from './domain/board-rules'
+import { clampResource, clampVision, isOccupied, nearestFreeCell, TOKEN_SIZE } from './domain/board-rules'
 import { DEAD_TOKEN } from './domain/token-death'
 import { nextCopyName } from './domain/token-copy'
 import { groupMoveConflict } from './domain/group-move'
@@ -253,7 +253,7 @@ export class TablesService {
     }
 
     const taken = await this.prisma.tableToken.findMany({ where: { sceneId: scene.id }, select: { x: true, y: true, size: true } })
-    const size = dto.size ?? 1
+    const size = dto.size ?? TOKEN_SIZE.initial
     const cell = nearestFreeCell({ x: dto.x, y: dto.y }, taken, size)
     const row = await this.prisma.tableToken.create({ data: { ...data, ...cell, size }, include: TOKEN_INCLUDE })
     const token = toBoardToken(row)

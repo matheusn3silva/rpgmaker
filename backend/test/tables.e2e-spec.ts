@@ -268,10 +268,10 @@ describe('tabuleiro', () => {
     expect(table.system.key).toBe('RPGMAKER')
   })
 
-  it('coloca a peça na casa pedida ou na livre mais próxima', async () => {
+  it('coloca a peça (2×2) na casa pedida ou no lugar livre mais próximo', async () => {
     const { masterToken, playerToken } = await boardWithTokens()
-    expect(masterToken).toMatchObject({ x: 0, y: 0, name: 'Vilão', hp: 10, maxHp: 10 })
-    expect(playerToken).toMatchObject({ x: -1, y: -1 })
+    expect(masterToken).toMatchObject({ x: 0, y: 0, size: 2, name: 'Vilão', hp: 10, maxHp: 10 })
+    expect(playerToken).toMatchObject({ x: -2, y: -2, size: 2 })
   })
 
   it('cada um coloca vários personagens, mas o mesmo personagem só uma vez', async () => {
@@ -366,7 +366,7 @@ describe('tabuleiro', () => {
 
   it('soltar a peça no mesmo lugar não é conflito', async () => {
     const { player, table, playerToken } = await boardWithTokens()
-    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: -1, y: -1 }).expect(200)
+    await http().patch(`/tables/${table.id}/tokens/${playerToken.id}`).set('Cookie', player).send({ x: playerToken.x, y: playerToken.y }).expect(200)
   })
 
   it('move várias peças juntas: uma entra na casa que a outra do grupo deixou', async () => {
@@ -374,18 +374,18 @@ describe('tabuleiro', () => {
     const res = await http()
       .post(`/tables/${table.id}/tokens/move`)
       .set('Cookie', master)
-      .send({ moves: [{ id: playerToken.id, x: 0, y: 0 }, { id: masterToken.id, x: 1, y: 0 }] })
+      .send({ moves: [{ id: playerToken.id, x: 0, y: 0 }, { id: masterToken.id, x: 2, y: 0 }] })
     expect(res.status).toBe(201)
     expect(res.body.map((t: Token) => [t.id, t.x, t.y])).toEqual([
       [playerToken.id, 0, 0],
-      [masterToken.id, 1, 0],
+      [masterToken.id, 2, 0],
     ])
   })
 
   it('grupo: o jogador só move as dele; casa ocupada, peça repetida ou de outra mesa recusam (nada se move)', async () => {
     const { master, player, table, masterToken, playerToken } = await boardWithTokens()
     const url = `/tables/${table.id}/tokens/move`
-    await http().post(url).set('Cookie', player).send({ moves: [{ id: playerToken.id, x: 3, y: 3 }, { id: masterToken.id, x: 4, y: 3 }] }).expect(403)
+    await http().post(url).set('Cookie', player).send({ moves: [{ id: playerToken.id, x: 3, y: 3 }, { id: masterToken.id, x: 5, y: 3 }] }).expect(403)
 
     const wolf = (await place(master, table.id, { name: 'Lobo', x: 8, y: 8 }).expect(201)).body as Token
     const blocked = await http().post(url).set('Cookie', master).send({ moves: [{ id: playerToken.id, x: 2, y: 2 }, { id: masterToken.id, x: wolf.x, y: wolf.y }] })

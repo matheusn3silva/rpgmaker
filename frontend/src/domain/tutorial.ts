@@ -60,6 +60,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
     steps: [
       'Toque em **Novo personagem**.',
       'Preencha as abas: **Dados gerais**, **Atributos e status**, **Perícias** e **História**. Só o nome e a **Classe** são obrigatórios (nos outros sistemas, a classe é opcional).',
+      'Na **História**, escreva ou cole o texto de um documento, até um milhão de caracteres. Cada **Enter** começa um parágrafo, **#** e um espaço no começo da linha fazem um título e **---** sozinho numa linha faz uma divisória. Veja como fica em **Pré-visualizar**.',
       'Nos atributos, a sugestão é distribuir **8, 10, 10, 10, 12, 12, 14, 16** (total 92). O Tamanho (TAM) mostra a altura e o peso típicos.',
       'Na aba **Habilidades**, toque em **Criar nova habilidade** e escolha o **Tipo**: **Ativa** (ação, movimento, reação ou ação bônus) ou **Passiva**, que vale o tempo todo e não gasta Centelha.',
       'Toque em **Salvar**. Na criação, **Vida**, **Centelha**, **Brasa**, **Alma** e **Movimento** são calculados pelos atributos.',
@@ -272,7 +273,7 @@ export const TUTORIAL_TOPICS: readonly TutorialTopic[] = [
       '**Mover:** arraste a peça, ou toque nela e depois na casa de destino. No teclado, use as setas.',
       '**Várias de uma vez (como no Windows):** segure **Ctrl** ou **Shift** e clique nas peças, ou segure e arraste no vazio para fazer um retângulo. No celular, toque numa peça e depois em **Selecionar várias** (no computador, esse botão não aparece: use o Ctrl). Arrastar uma das escolhidas leva todas juntas; **Soltar** desfaz a seleção.',
       'Dê **dois toques** na peça (ou escolha e aperte **Enter**) para abrir a **Ficha** dela: em cima, a Vida, a Centelha e a Brasa e, embaixo delas, os botões da peça: tamanho (**−** e **+**), **Centralizar**, **Duplicar** e **Tirar da mesa**. Com a Ficha aberta, um toque noutra peça troca a Ficha para ela.',
-      '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** na Ficha. Ela ocupa de 1×1 até 5×5 casas (um ogro, um dragão) e só cresce se houver espaço livre.',
+      '**Tamanho:** toque na peça e arraste a **alça do canto** (o quadradinho embaixo, à direita), ou use **−** e **+** na Ficha. Toda peça entra na mesa com 2×2 casas e pode ir de 1×1 (um rato) até 5×5 (um dragão) e só cresce se houver espaço livre.',
       '**Duplicar:** cria uma cópia ao lado, com a Vida e os efeitos de agora. No computador, escolha as peças e aperte **Ctrl+C** e **Ctrl+V**. A cópia de um personagem (clonagem) usa a mesma ficha, mas tem Vida e Centelha próprias.',
     ],
     tips: [

@@ -20,6 +20,16 @@ const MESSAGE_OVERRIDES: Partial<Record<number, string>> = {
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'Arquivo muito grande (máximo 5MB).',
 }
 
+const BODY_TOO_LARGE_MESSAGE = 'O texto é grande demais para salvar. Encurte um pouco e tente de novo.'
+
+/**
+ * Corpo JSON acima do limite (`JSON_BODY_LIMIT`, app.setup.ts). O body-parser recusa o pedido
+ * antes de chegar ao Nest, com um erro próprio que não é `HttpException`.
+ */
+function isBodyTooLarge(exception: unknown): boolean {
+  return exception instanceof Error && (exception as Error & { type?: unknown }).type === 'entity.too.large'
+}
+
 /**
  * Garante que TODO erro da API tenha o formato `{ message: string, code?: string }`,
  * contrato que o frontend (interceptor do axios) já espera.
@@ -41,6 +51,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
   }
 
   static toErrorBody(exception: unknown): { status: number; body: ErrorBody } {
+    if (isBodyTooLarge(exception)) {
+      return { status: HttpStatus.PAYLOAD_TOO_LARGE, body: { message: BODY_TOO_LARGE_MESSAGE } }
+    }
+
     if (!(exception instanceof HttpException)) {
       return { status: HttpStatus.INTERNAL_SERVER_ERROR, body: { message: INTERNAL_ERROR_MESSAGE } }
     }

@@ -32,6 +32,14 @@ describe('HttpExceptionFilter.toErrorBody', () => {
     )
   })
 
+  it('texto grande demais (erro do body-parser, que não é HttpException) vira 413 com mensagem clara', () => {
+    const error = Object.assign(new Error('request entity too large'), { type: 'entity.too.large', status: 413 })
+    expect(toBody(error)).toEqual({
+      status: 413,
+      body: { message: 'O texto é grande demais para salvar. Encurte um pouco e tente de novo.' },
+    })
+  })
+
   it('esconde detalhes de erros inesperados', () => {
     expect(toBody(new Error('senha do banco: 123'))).toEqual({
       status: 500,

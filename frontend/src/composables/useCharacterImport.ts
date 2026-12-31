@@ -27,7 +27,7 @@ export function takePendingImport(): CharacterFile | null {
 /** Lê o arquivo escolhido pelo jogador (com limite de tamanho) e valida o conteúdo. */
 export async function readCharacterFile(file: File): Promise<ParseResult> {
   if (file.size > MAX_CHARACTER_FILE_BYTES) {
-    return { ok: false, error: 'Arquivo grande demais para ser um personagem (máximo de 512 KB).' }
+    return { ok: false, error: 'Arquivo grande demais para ser um personagem (máximo de 4 MB).' }
   }
   return parseCharacterFile(await file.text())
 }

@@ -20,6 +20,50 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 Nada ainda.
 
+## [2.4.2] — 2026-12-31
+
+### docs: versão 2.4.2  (branch `docs/versao-2.4.2`)
+- **Onde:**
+  - `CHANGELOG.md`: a seção "Próxima versão" vira 2.4.2.
+  - Este arquivo: o que estava em "Não lançado" vira 2.4.2.
+  - `CLAUDE.md`: a versão atual.
+  - `backend/package.json`, `frontend/package.json` e os dois `package-lock.json`: 2.4.1 → 2.4.2.
+- **O quê:** marca a versão com o #122 (história longa e peças 2×2).
+- **Por quê:** pedido do autor em 2026-12-31 (lançar e atualizar a produção).
+- **Impacto:** só documentação e número de versão; sem migration.
+
+### feat: peças novas entram com 2×2 casas  (branch `fix/historia-longa-e-pecas-2x2`)
+- **Onde:**
+  - Backend: `tables/domain/board-rules.ts` (`TOKEN_SIZE.initial = 2`), `tables.service.ts` (`placeToken`), `dto/table-input.dto.ts` e o comentário de `TableToken.size` no schema.
+  - Frontend: `domain/board.ts` (`fitTokens`), `domain/tutorial.ts`, `types/table.types.ts`.
+- **O quê:**
+  - Sem `size` no pedido, `POST /tables/:id/tokens` coloca a peça com lado 2 (era 1): personagem, criatura avulsa, do bestiário e NPC. Com `size`, vale o pedido.
+  - `fitTokens` ("Mostrar todas as peças") passa a contar o tamanho da peça; antes, supunha 1 casa.
+- **Por quê:** pedido do autor em 2026-12-31: com 1 casa, era preciso aproximar muito para ver a foto.
+- **Impacto:**
+  - Sem migration. O padrão da coluna continua 1, mas a API sempre informa o tamanho. As peças já colocadas, e as trazidas de outra cena, mantêm o tamanho.
+  - Testes: tamanho inicial e tamanho pedido em `table-combat.e2e-spec.ts`; `tables` e `table-scenes` ajustados às casas que a peça 2×2 ocupa; `board.test.ts`.
+
+### fix: história longa não salvava e aparecia grudada  (branch `fix/historia-longa-e-pecas-2x2`)
+- **Onde:**
+  - Backend: `app.setup.ts` (`JSON_BODY_LIMIT`), `common/filters/http-exception.filter.ts`, `characters/domain/history.ts` (novo), `characters/dto/character-input.dto.ts`, `characters/character.mapper.ts`.
+  - Frontend: `utils/markdown.ts`, `components/ui/LongText.vue` (novo), `FormHistory.vue`, `TabHistory.vue`, `domain/character-transfer.ts`, `composables/useCharacterImport.ts`, `domain/tutorial.ts`.
+- **O quê:**
+  - O corpo JSON aceita até 4 MB (`useBodyParser`, depois do CORS). A história tem limite próprio: `HISTORY_MAX` = 1.000.000 de caracteres (400 acima).
+  - O erro do body-parser (`entity.too.large`, que não é `HttpException`) vira 413 com mensagem em português; antes, saía como 500 "Erro interno do servidor".
+  - `GET /characters` manda só os primeiros 1.000 caracteres da história (`historySummary`); o cartão usa uma linha. A história inteira vai em `GET /characters/:id`.
+  - `renderMarkdown`: cada quebra de linha vira um `<p>`, e o título "sublinhado" do Markdown (`lheading`) foi desligado, então `---` abaixo de um texto é sempre `<hr>`.
+  - `LongText`: texto com rolagem própria (até 65% da altura da tela), foco pelo teclado e "Voltar ao início".
+  - O arquivo importado pode ter até 4 MB (era 512 KB). O formato não mudou (v9).
+- **Por quê:** erro de produção relatado pelo autor em 2026-12-31, com uma história de 204 mil caracteres (210 KB).
+  - O padrão do body-parser é 100 KB, e ninguém o tinha mudado.
+  - Colado do Word, o texto tem um Enter por parágrafo, e o Markdown padrão junta linhas seguidas num parágrafo só. Um `---` no meio transformava tudo o que vinha antes em título.
+  - A página crescia com o texto (mais de 100 mil pixels), sem jeito rápido de voltar ao topo.
+- **Impacto:**
+  - Sem migration nem variável nova. O Caddy já aceita 8 MB.
+  - Muda o contrato da lista (`history` cortada) e a aparência de todo texto em Markdown do app: Enter agora separa parágrafos também em mundos, sistemas, bestiário, conteúdos e diário.
+  - Testes: `history.spec.ts`, `character.mapper.spec.ts`, `http-exception.filter.spec.ts`, `characters.e2e-spec.ts` (300 KB, 400 e 413 com CORS), `markdown.test.ts`, `long-text.test.ts`.
+
 ## [2.4.1] — 2026-12-24
 
 ### docs: versão 2.4.1  (branch `docs/versao-2.4.1`)
