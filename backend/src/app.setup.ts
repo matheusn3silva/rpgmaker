@@ -9,6 +9,13 @@ import { AppConfigService } from './config/app-config.service'
 import { LOCAL_UPLOADS_ROUTE, StorageService } from './modules/storage/storage.service'
 
 /**
+ * Tamanho máximo do corpo de um pedido em JSON. O padrão do body-parser (100 KB) não deixava
+ * salvar uma história longa; aqui cabe a maior história aceita (`HISTORY_MAX`, com os acentos,
+ * que ocupam mais de 1 byte) e a ficha. O Caddy (deploy/Caddyfile) aceita até 8 MB.
+ */
+export const JSON_BODY_LIMIT = '4mb'
+
+/**
  * Configuração HTTP compartilhada entre o servidor (main.ts) e os testes e2e,
  * para que os testes exercitem exatamente o mesmo app.
  */
@@ -23,6 +30,8 @@ export function setupApp(app: INestApplication): INestApplication {
   if (config.trustProxy > 0) (app as NestExpressApplication).set('trust proxy', config.trustProxy)
   app.use(cookieParser())
   app.enableCors({ origin: config.frontendUrl, credentials: true })
+  // Depois do CORS, para o navegador conseguir ler a mensagem do erro 413
+  ;(app as NestExpressApplication).useBodyParser('json', { limit: JSON_BODY_LIMIT })
   app.useWebSocketAdapter(new CorsIoAdapter(app, config.frontendUrl)) // tempo real da Mesa
   app.useGlobalPipes(createValidationPipe())
 

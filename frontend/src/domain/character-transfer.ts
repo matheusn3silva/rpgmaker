@@ -37,8 +37,8 @@ export const CHARACTER_FILE_VERSION = 9
 
 /** Primeira versão em que os status do arquivo valem na importação. */
 const STATUS_KEPT_FROM = 5
-/** Um personagem com história longa ainda fica bem abaixo disso. */
-export const MAX_CHARACTER_FILE_BYTES = 512 * 1024
+/** Cabe a maior história aceita pelo servidor (1 milhão de caracteres) e o resto da ficha. */
+export const MAX_CHARACTER_FILE_BYTES = 4 * 1024 * 1024
 
 const MAX_SKILLS = 50
 

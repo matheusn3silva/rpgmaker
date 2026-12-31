@@ -14,6 +14,7 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { MAX_STATUS_VALUE } from '../domain/derived-stats'
+import { HISTORY_MAX } from '../domain/history'
 import { Trim } from '../../../common/transformers/trim'
 
 /** Mesma mensagem da API antiga (o frontend e os testes dependem dela). */
@@ -84,6 +85,7 @@ export class CharacterInputDto {
   @IsOptional()
   @Trim()
   @IsString()
+  @MaxLength(HISTORY_MAX, { message: `A história pode ter até ${HISTORY_MAX.toLocaleString('pt-BR')} caracteres` })
   history?: string
 
   /** Moedas Luminar */

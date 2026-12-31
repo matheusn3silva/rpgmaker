@@ -26,6 +26,35 @@ describe('renderMarkdown', () => {
     expect(html).toContain('<li>item</li>')
   })
 
+  test('cada Enter começa um parágrafo (história colada do Word)', () => {
+    const html = renderMarkdown('Capítulo 1\r\nNasci em **Lensy**.\r\n— Aposto que não!\n\nMeu pai era lenhador.')
+
+    expect(html.match(/<p>.*?<\/p>/g)).toEqual([
+      '<p>Capítulo 1</p>',
+      '<p>Nasci em <strong>Lensy</strong>.</p>',
+      '<p>— Aposto que não!</p>',
+      '<p>Meu pai era lenhador.</p>',
+    ])
+    expect(html).not.toContain('<br')
+  })
+
+  test('--- logo abaixo de um texto é uma divisória, não transforma o texto em título', () => {
+    const html = renderMarkdown('Uma noite longa.\n---\nNo dia seguinte.\n***\nFim.')
+
+    expect(html).not.toContain('<h2')
+    expect(html.match(/<hr>/g)).toHaveLength(2)
+    expect(html).toContain('<p>Uma noite longa.</p>')
+    expect(html).toContain('<p>No dia seguinte.</p>')
+  })
+
+  test('listas e citações continuam funcionando sem linha em branco antes', () => {
+    const html = renderMarkdown('Itens:\n- corda\n- lanterna\n\n> primeira\n> segunda')
+
+    expect(html).toContain('<p>Itens:</p>')
+    expect(html.match(/<li>/g)).toHaveLength(2)
+    expect(html).toMatch(/<blockquote>\s*<p>primeira<\/p>\s*<p>segunda<\/p>\s*<\/blockquote>/)
+  })
+
   test('remove tags <script>', () => {
     const html = renderMarkdown('Olá <script>alert("xss")</script>')
 
