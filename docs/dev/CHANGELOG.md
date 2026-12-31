@@ -18,6 +18,20 @@ Tipos: `feat`, `fix`, `refactor`, `security`, `docs`, `test`, `infra`, `breaking
 
 ## [Não lançado]
 
+Nada ainda.
+
+## [2.4.2] — 2026-12-31
+
+### docs: versão 2.4.2  (branch `docs/versao-2.4.2`)
+- **Onde:**
+  - `CHANGELOG.md`: a seção "Próxima versão" vira 2.4.2.
+  - Este arquivo: o que estava em "Não lançado" vira 2.4.2.
+  - `CLAUDE.md`: a versão atual.
+  - `backend/package.json`, `frontend/package.json` e os dois `package-lock.json`: 2.4.1 → 2.4.2.
+- **O quê:** marca a versão com o #122 (história longa e peças 2×2).
+- **Por quê:** pedido do autor em 2026-12-31 (lançar e atualizar a produção).
+- **Impacto:** só documentação e número de versão; sem migration.
+
 ### feat: peças novas entram com 2×2 casas  (branch `fix/historia-longa-e-pecas-2x2`)
 - **Onde:**
   - Backend: `tables/domain/board-rules.ts` (`TOKEN_SIZE.initial = 2`), `tables.service.ts` (`placeToken`), `dto/table-input.dto.ts` e o comentário de `TableToken.size` no schema.
