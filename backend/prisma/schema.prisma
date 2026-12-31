@@ -460,7 +460,7 @@ model TableToken {
   /// Canto de cima à esquerda; a peça ocupa `size` × `size` casas a partir dele.
   x      Int
   y      Int
-  /// Lado da peça em casas (1 a 5).
+  /// Lado da peça em casas (1 a 5). A API coloca as novas com 2 (`TOKEN_SIZE.initial`).
   size   Int     @default(1)
   /// O Mestre confirmou a morte (só nesta mesa; a ficha não muda). Só com a Vida em 0.
   dead   Boolean @default(false)

@@ -143,7 +143,7 @@ export class PlaceTokenDto {
   @Min(1, { message: 'Cena inválida' })
   sceneId?: number
 
-  /** Tamanho da peça (lado em casas, 1 a 5). Padrão: 1. */
+  /** Tamanho da peça (lado em casas, 1 a 5). Padrão: 2 (`TOKEN_SIZE.initial`). */
   @ApiPropertyOptional({ minimum: TOKEN_SIZE.min, maximum: TOKEN_SIZE.max })
   @IsOptional()
   @IsInt({ message: 'Tamanho inválido' })
