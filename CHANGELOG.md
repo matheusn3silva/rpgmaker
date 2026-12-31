@@ -6,6 +6,20 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
+## Próxima versão
+
+Histórias longas salvam e ficam fáceis de ler, e as peças entram maiores na mesa.
+
+**História do personagem**
+- Histórias longas agora **salvam**. Antes, um texto muito grande dava "Erro interno do servidor". O limite agora é de um milhão de caracteres.
+- **Cada Enter começa um parágrafo.** Um texto colado do Word não fica mais todo grudado. Isso vale também para o livro do mundo, as regras dos sistemas, as notas, os conteúdos e o diário da mesa.
+- Uma linha com **---** é sempre uma divisória. Antes, ela podia transformar o texto de cima num título enorme.
+- A história rola **dentro da própria caixa**, na ficha e na pré-visualização: a página não cresce mais com o texto, e as abas e os botões continuam por perto. Depois de rolar, aparece o botão **Voltar ao início**.
+- O arquivo de **Exportar/Importar** personagem aceita essas histórias longas.
+
+**Mesa**
+- As peças novas (personagens, criaturas e NPCs) entram com **2×2 casas**, para dar para ver a foto sem aproximar tanto. As que já estão na mesa continuam do tamanho em que estavam; para mudar, arraste a alça do canto da peça ou use **−** e **+** na Ficha.
+
 ## 2.4.1 — 24/12/2026
 
 Correção do Bestiário.

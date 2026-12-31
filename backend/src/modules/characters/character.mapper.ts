@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { ATTRIBUTE_KEYS, AttributeValues, DEFAULT_ATTRIBUTE_VALUE } from './domain/attributes'
 import { calculatedStatus, resolveStatus, type EditableStatus } from './domain/derived-stats'
+import { historySummary } from './domain/history'
 import type { SparkAttribute } from './domain/spark-calculator'
 import { readBaseParts } from '../systems/domain/base-parts'
 import type { CharacterInputDto, CharacterProficiencyInputDto } from './dto/character-input.dto'
@@ -81,7 +82,8 @@ export function toCharacterSummary(c: Prisma.CharacterGetPayload<{ include: type
     world: c.world,
     photoUrl: c.photoUrl,
     createdAt: c.createdAt,
-    history: c.history,
+    /** Só o começo (o cartão mostra uma linha); a história inteira vai na ficha. */
+    history: historySummary(c.history),
     status: c.status ?? null,
   }
 }

@@ -71,6 +71,8 @@ describe('câmera', () => {
     const fit = fitTokens([{ x: 0, y: 0 }, { x: 40, y: 0 }], 800, 600)
     expect(fit.scale).toBeLessThan(ZOOM.default)
     expect(fitTokens([{ x: 1, y: 1 }], 800, 600).scale).toBe(ZOOM.default)
+    // Uma peça 2×2 em (0, 0): o meio dela (casa 1, 1) fica no meio da tela
+    expect(screenToWorld(fitTokens([{ x: 0, y: 0, size: 2 }], 800, 600), 400, 300)).toEqual({ x: 1, y: 1 })
     const empty = fitTokens([], 800, 600)
     expect(worldToScreen(empty, 0.5, 0.5)).toEqual({ x: 400, y: 300 })
   })

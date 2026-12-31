@@ -25,6 +25,39 @@ async function createCharacter(cookie: string[], body: Record<string, unknown> =
   return res.body.id as number
 }
 
+describe('história longa', () => {
+  /** ~300 KB, com acentos: acima do padrão de 100 KB do body-parser. */
+  const LONG_HISTORY = 'Nasci em Lensy, uma cidade no norte da Zona Baixa. Não havia neve lá.\n'.repeat(4_200).trim()
+
+  it('salva e devolve inteira na ficha; a lista leva só o começo', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const id = await createCharacter(cookie, { history: LONG_HISTORY })
+    const rpgClass = await ensureClass(prisma)
+    const edited = `${LONG_HISTORY}\nFim.`
+    await http().put(`/characters/${id}`).set('Cookie', cookie).send({ name: 'Aragorn', race: 'Humano', classId: rpgClass.id, history: edited }).expect(200)
+
+    const sheet = await http().get(`/characters/${id}`).set('Cookie', cookie).expect(200)
+    expect(sheet.body.history).toBe(edited)
+    const list = await http().get('/characters').set('Cookie', cookie).expect(200)
+    expect(list.body.data[0].history).toBe(edited.slice(0, 1_000))
+  })
+
+  it('acima de 1 milhão de caracteres = 400; pedido grande demais = 413 com mensagem (e com CORS)', async () => {
+    const cookie = await loginAs(app, prisma, 'char@test.com')
+    const rpgClass = await ensureClass(prisma)
+    const send = (history: string) => http().post('/characters').set('Cookie', cookie).set('Origin', 'http://localhost:5173').send({ name: 'X', race: 'Y', classId: rpgClass.id, history })
+
+    const tooLong = await send('a'.repeat(1_000_001))
+    expect(tooLong.status).toBe(400)
+    expect(tooLong.body.message).toBe('A história pode ter até 1.000.000 caracteres')
+
+    const tooBig = await send('a'.repeat(4 * 1024 * 1024 + 1))
+    expect(tooBig.status).toBe(413)
+    expect(tooBig.body.message).toBe('O texto é grande demais para salvar. Encurte um pouco e tente de novo.')
+    expect(tooBig.headers['access-control-allow-origin']).toBeTruthy()
+  })
+})
+
 describe('POST /characters', () => {
   it('cria personagem com ficha completa', async () => {
     const cookie = await loginAs(app, prisma, 'char@test.com')

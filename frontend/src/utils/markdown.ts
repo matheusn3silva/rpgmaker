@@ -1,5 +1,35 @@
-import { marked } from 'marked'
+import { Marked, type Token } from 'marked'
 import DOMPurify from 'dompurify'
+
+/**
+ * Markdown do jeito de quem escreve (ou cola do Word), não de quem programa:
+ *
+ * - **Enter = parágrafo novo.** No Markdown padrão, linhas seguidas viram um parágrafo só, e
+ *   uma história colada do Word (um Enter por parágrafo) ficava toda grudada.
+ * - **`---` é sempre uma linha divisória.** No padrão, logo abaixo de um texto ele transforma
+ *   o parágrafo inteiro em título (títulos continuam com `#`).
+ */
+const markdown = new Marked({
+  breaks: true,
+  tokenizer: { lheading: () => undefined },
+  renderer: {
+    paragraph({ tokens }) {
+      return splitLines(tokens)
+        .map((line) => `<p>${this.parser.parseInline(line)}</p>\n`)
+        .join('')
+    },
+  },
+})
+
+/** Separa o conteúdo de um parágrafo nas quebras de linha (sem as linhas vazias). */
+function splitLines(tokens: Token[]): Token[][] {
+  const lines: Token[][] = [[]]
+  for (const token of tokens) {
+    if (token.type === 'br') lines.push([])
+    else lines[lines.length - 1]!.push(token)
+  }
+  return lines.filter((line) => line.length > 0)
+}
 
 /**
  * Converte Markdown em HTML **seguro** para usar com `v-html`.
@@ -12,7 +42,7 @@ import DOMPurify from 'dompurify'
 export function renderMarkdown(source: string | null | undefined): string {
   if (!source) return ''
 
-  const html = marked.parse(source, { async: false })
+  const html = markdown.parse(source, { async: false })
   return DOMPurify.sanitize(html)
 }
 

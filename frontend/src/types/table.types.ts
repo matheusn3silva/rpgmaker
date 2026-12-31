@@ -271,7 +271,7 @@ export type PlaceTokenInput = {
   y: number
   /** Cena (padrão: a ativa; outra, só o Mestre). */
   sceneId?: number
-  /** Lado em casas (padrão 1). */
+  /** Lado em casas (sem ele, o servidor usa 2). */
   size?: number
 } & (
   | { characterId: number }

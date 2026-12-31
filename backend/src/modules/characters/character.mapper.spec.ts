@@ -89,6 +89,11 @@ describe('toCharacterSummary', () => {
     expect(summary).toMatchObject({ classId: null, class_name: null, archetype: null, system: { baseParts: ['PERICIAS'] } })
   })
 
+  it('leva só o começo de uma história longa (a lista tem vários personagens)', () => {
+    const summary = toCharacterSummary({ ...base, history: 'a'.repeat(200_000), status: null } as never)
+    expect(summary.history).toHaveLength(1_000)
+  })
+
   it('status null quando o personagem ainda não tem status', () => {
     expect(toCharacterSummary({ ...base, status: null } as never).status).toBeNull()
   })

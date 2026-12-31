@@ -7,13 +7,14 @@
   </div>
 
   <!-- História renderizada em Markdown -->
-  <div v-else class="prose-rpg break-words" v-html="renderedHistory" />
+  <LongText v-else :html="renderedHistory" label="História" />
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import LongText from '@/components/ui/LongText.vue'
 import { renderMarkdown } from '@/utils/markdown'
 import type { Character } from '@/types/character.types'
 

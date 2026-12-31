@@ -90,14 +90,14 @@ export function centerOn(cell: Cell & { size?: number }, camera: Camera, width: 
  * Enquadra todas as peças (zoom até o padrão, nunca mais perto que isso).
  * Sem peças: casa (0, 0) no meio da tela.
  */
-export function fitTokens(tokens: Cell[], width: number, height: number, margin = 2): Camera {
+export function fitTokens(tokens: (Cell & { size?: number })[], width: number, height: number, margin = 2): Camera {
   if (!tokens.length) return centerOn({ x: 0, y: 0 }, { x: 0, y: 0, scale: ZOOM.default }, width, height)
   const xs = tokens.map((t) => t.x)
   const ys = tokens.map((t) => t.y)
   const minX = Math.min(...xs) - margin
   const minY = Math.min(...ys) - margin
-  const spanX = Math.max(...xs) + 1 + margin - minX
-  const spanY = Math.max(...ys) + 1 + margin - minY
+  const spanX = Math.max(...tokens.map((t) => t.x + tokenSize(t.size))) + margin - minX
+  const spanY = Math.max(...tokens.map((t) => t.y + tokenSize(t.size))) + margin - minY
   const scale = clamp(Math.min(width / spanX, height / spanY, ZOOM.default), ZOOM.min, ZOOM.max)
   return { scale, x: minX + spanX / 2 - width / 2 / scale, y: minY + spanY / 2 - height / 2 / scale }
 }
