@@ -6,7 +6,7 @@ Aqui você encontra, em linguagem simples, o que mudou no app a cada versão.
 
 ---
 
-## Próxima versão
+## 2.4.2 — 31/12/2026
 
 Histórias longas salvam e ficam fáceis de ler, e as peças entram maiores na mesa.
 
